@@ -377,3 +377,21 @@ func TestRepository_MonorepoKeepsPerTemplateHome(t *testing.T) {
 	assert.NotEqual(t, repo.GetHomePath(1), repo.GetHomePath(2))
 	assert.NotEqual(t, repo.GetInternalPath(1), repo.GetInternalPath(2))
 }
+
+func TestRepository_ValidateLocalPath(t *testing.T) {
+	previous := util.Config
+	util.Config = &util.ConfigType{Dirs: &util.ConfigDirs{Repos: "/srv/ansible"}}
+	t.Cleanup(func() { util.Config = previous })
+
+	assert.NoError(t, Repository{GitURL: "/srv/ansible/prod"}.ValidateLocalPath())
+	assert.NoError(t, Repository{GitURL: "/srv/ansible"}.ValidateLocalPath())
+	assert.NoError(t, Repository{GitURL: "https://example.com/x.git"}.ValidateLocalPath())
+
+	assert.Error(t, Repository{GitURL: "/etc"}.ValidateLocalPath())
+	assert.Error(t, Repository{GitURL: "/srv/ansible-other"}.ValidateLocalPath())
+	assert.Error(t, Repository{GitURL: "/srv/ansible/../../etc"}.ValidateLocalPath())
+
+	util.Config.Dirs.Repos = ""
+
+	assert.NoError(t, Repository{GitURL: "/etc"}.ValidateLocalPath())
+}

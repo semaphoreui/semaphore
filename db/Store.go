@@ -974,6 +974,8 @@ func ValidateInventory(store Store, inventory *Inventory) (err error) {
 	// repository path at run time.
 	if inventory.Type != InventoryFile {
 		inventory.RepositoryID = nil
+	} else if err = ValidateInventoryPath(inventory.Inventory); err != nil {
+		return
 	}
 
 	if inventory.RepositoryID != nil {
