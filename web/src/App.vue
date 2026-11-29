@@ -1471,10 +1471,13 @@ export default {
     },
 
     // The browser upper-cases labels by the language of the document (Turkish needs the dotted
-    // İ there), and screen readers read the page in it.
+    // İ there), and screen readers read the page in it. A locale without messages of its own,
+    // such as tr_tr from the browser, shows the fallback language, so the document names that.
     '$i18n.locale': {
       handler(locale) {
-        document.documentElement.lang = locale.replace('_', '-');
+        const { availableLocales, fallbackLocale } = this.$i18n;
+        const shown = availableLocales.includes(locale) ? locale : fallbackLocale;
+        document.documentElement.lang = String(shown).replace('_', '-');
       },
       immediate: true,
     },
