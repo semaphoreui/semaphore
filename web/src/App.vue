@@ -1469,6 +1469,15 @@ export default {
         localStorage.removeItem('darkMode');
       }
     },
+
+    // The browser upper-cases labels by the language of the document (Turkish needs the dotted
+    // İ there), and screen readers read the page in it.
+    '$i18n.locale': {
+      handler(locale) {
+        document.documentElement.lang = locale.replace('_', '-');
+      },
+      immediate: true,
+    },
   },
 
   computed: {
