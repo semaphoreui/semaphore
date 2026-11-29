@@ -1320,6 +1320,9 @@ const LANGUAGES = {
   cs: {
     title: 'Czech',
   },
+  tr: {
+    title: 'Türkçe',
+  },
 };
 
 function getLangInfo(locale) {
