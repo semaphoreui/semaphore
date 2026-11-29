@@ -131,7 +131,7 @@ veya güncellemek yerine yok eder.
 Bir Terraform, OpenTofu veya Terragrunt şablonunda gösterilir.
 
 Planı bir onay beklemeden uygular. Yalnızca şablon otomatik onaya izin veriyorsa çalışır; her
-görevi onaylamak üzere ayarlanmış bir şablon planı her durumda uygular.
+görevi otomatik olarak onaylamak üzere ayarlanmış bir şablon planı her durumda uygular.
 
 Otomatik onay olmadan zamanlanmış bir görev plandan sonra durur ve birisi görev sayfasında planı
 onaylayana ya da reddedene kadar bekler.
