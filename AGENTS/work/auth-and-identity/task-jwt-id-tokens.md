@@ -15,11 +15,11 @@ fix in PR #4194 (2026-09-04). Every deviation from the plan is listed below.
 
 - Signature is ES256 (ECDSA P-256) through `go-jose/v4`, not RS256 through `golang-jwt`
   (`e818991ef`): smaller keys and tokens, one dependency that also produces the JWKS.
-- One signing key, generated lazily on first start and stored as the encrypted DB option
-  `jwt_signing_key` under the option keyring (`option_encryption`, falling back to the access key)
-  — not as an `access_key` row plus a metadata table as planned. `kid` is the SHA-256 of the public
-  key. `semaphore vault rekey` re-encrypts it and `vault check` reports its slot; that is
-  re-encryption, not rotation.
+- One active signing key is generated lazily on first start and stored as the encrypted DB option
+  `jwt_signing_key` under the option keyring (`option_encryption`, falling back to the access key).
+  Previous signing keys are stored separately in the encrypted `jwt_retiring_keys` option.
+  `kid` is the SHA-256 of the public key. `semaphore vault rekey` re-encrypts both active and
+  retiring keys; that is re-encryption, not JWT signing-key rotation.
 - Claims carry IDs only (`4ff3a9def`): `iss`, `sub = task:<id>`, `aud`, `iat`/`nbf`/`exp`, `jti`,
   `project_id`, `template_id`, `task_id`, `user_id` (omitted for schedules and integrations).
   Names, runner, git ref, schedule and integration IDs from the plan were dropped — names change
@@ -42,33 +42,42 @@ fix in PR #4194 (2026-09-04). Every deviation from the plan is listed below.
 - HA: each node builds its signer from the same DB option at start, so tokens from any node
   verify against the one JWKS.
 
-## Open, broken or deferred
+## Key rotation
 
-- No key rotation: no retiring keys in the JWKS, no cron, no CLI `rotate-key`, no admin page.
-  The documented procedure is "delete the `jwt_signing_key` option row and restart", which
-  invalidates every outstanding token.
-- ⚠️ 2026-09-27: `jwt.issuer` is not validated; when empty the `iss` claim is omitted
-  (`omitempty`). The plan wanted fail-fast on an empty issuer.
-- ⚠️ 2026-09-27: on a fresh HA cluster the key is created lazily by whichever node starts first;
-  two nodes racing on first start could each generate a key and the loser keeps signing with an
-  unpersisted one until restart. Not verified against code paths — check before relying on it.
-- No audit-log entry per issuance and no masking rule for the token in task logs (the plan wanted
-  both); not verified whether `SEMAPHORE_JWT` can leak through verbose Ansible output.
+- JWT signing key rotation is supported through `semaphore jwt rotate-key`.
+- The command generates a new ES256 signing key, makes it active, and retains previous signing
+  keys in the encrypted `jwt_retiring_keys` DB option.
+- The JWKS endpoint publishes both the active and retiring public keys. Only the active key is
+  used to sign new tokens; retiring keys remain available to verify tokens issued before rotation.
+- Multiple rotations are supported. Retiring keys remain published until explicitly removed
+  from the stored option.
+- `semaphore vault rekey` re-encrypts both the active and retiring JWT keys under the active
+  option encryption key. This is encryption-key rekeying, not JWT signing-key rotation.
+- There is no automatic expiry or cleanup of retiring keys. Removing a retiring key can
+  invalidate tokens signed with it that have not yet expired.
+
+## Other open, broken or deferred items
+
+- ⚠️ `jwt.issuer` is not validated; when empty the `iss` claim is omitted (`omitempty`).
+  The original plan wanted fail-fast on an empty issuer.
+- ⚠️ On a fresh HA cluster, two nodes racing on first start could generate different signing
+  keys. This behavior still needs verification.
+- No audit-log entry per issuance and no confirmed masking rule for JWTs in task logs.
 - `nbf` equals `iat`; no clock-skew allowance on the issuing side.
-- Named multi-token support, `sub` customisation and presets for Vault/AWS/GCP/Azure remain
-  ideas only.
-- PR #3719 ("JWT proxy authentication for reverse proxy setups", open) is a different feature —
-  inbound user auth — and shares nothing with this issuer.
+- Named multi-token support, `sub` customisation and Vault/AWS/GCP/Azure presets remain deferred.
+- PR #3719 (JWT proxy authentication) is a separate inbound-authentication feature.
 
 ## Key files and references
 
 - `pkg/jwt/signer.go`, `pkg/jwt/claims.go` (and tests)
-- `util/jwt.go` (`InitJWTSignerFromStore`, `RekeyJWTSigningKey`, `CheckJWTSigningKey`),
-  `util/config.go` (`JWTConfig`, `OptionEncryption`, `EncryptionKeysConfig`)
+- `util/jwt.go` (`InitJWTSignerFromStore`, `RekeyJWTSigningKey`, `CheckJWTSigningKey`,
+  `RotateJWTSigningKey`), `util/config.go` (`JWTConfig`, `OptionEncryption`,
+  `EncryptionKeysConfig`)
 - `db/TemplateJWT.go`, `db/Template.go` (`JWTParams`), `db/sql/migrations/v2.18.6.sql`
 - `api/jwks.go`, `api/router.go` (`/.well-known/jwks.json`), `api/runners/runners.go`
 - `services/tasks/TaskRunner.go`, `services/tasks/local_executor.go`, `services/runners/types.go`
-- `cli/cmd/root.go`, `cli/cmd/vault_rekey.go`, `cli/cmd/vault_check.go`
+- `cli/cmd/root.go`, `cli/cmd/vault_rekey.go`, `cli/cmd/vault_check.go`,
+  `cli/cmd/jwt_rotate.go`
 - `web/src/components/TemplateForm.vue` (JWT section)
 - Docs: `docs/docs/admin-guide/security/jwt.md`, `docs/docs/user-guide/task-templates/jwt.md`
 - Plan: `AGENTS/plans/2_19/oidc-id-tokens.md`; related plan on key handling:
