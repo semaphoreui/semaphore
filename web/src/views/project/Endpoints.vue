@@ -131,7 +131,7 @@
         <v-card-subtitle class="pb-2 Endpoints__cardMeta">
           <span class="mr-4" data-testid="endpoints-auth">
             <v-icon size="small" class="mr-1">mdi-shield-key-outline</v-icon>
-            {{ $t('authMethod') }}: {{ authMethodTitle(item.auth_method) }}
+            <b>{{ $t('authMethod') }}</b>: {{ authMethodTitle(item.auth_method) }}
           </span>
           <span
             v-if="item.description"

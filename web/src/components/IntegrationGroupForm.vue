@@ -44,7 +44,6 @@
     <v-checkbox
       v-model="item.auth_override"
       :label="$t('overrideAuth')"
-      :hint="$t('overrideAuthHint')"
       persistent-hint
       :disabled="formSaving"
       class="mt-0 mb-6 IntegrationGroupForm__override"

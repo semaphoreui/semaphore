@@ -118,7 +118,7 @@
       >{{ $t('history') }}</v-tab>
     </v-tabs>
 
-    <v-divider />
+    <v-divider style="margin-top: -1px;" />
 
     <Endpoints
       v-if="tab === 'endpoints'"
@@ -202,7 +202,7 @@
             data-testid="integrations-groupEndpoint"
           >
             <v-icon size="small" class="mr-1">mdi-webhook</v-icon>
-            {{ $t('endpoint') }}: {{ endpointName(group.endpoint_id) }}
+            <b>{{ $t('endpoint') }}</b>: {{ endpointName(group.endpoint_id) }}
           </router-link>
 
           <span class="Integrations__groupAuth" data-testid="integrations-groupAuth">
@@ -218,9 +218,8 @@
           :items="groupIntegrations(group.id)"
           :items-per-page="-1"
           hide-default-footer
-          density="compact"
           :no-data-text="$t('noIntegrationsInGroup')"
-          class="Integrations__table"
+          class="Integrations__table py-1"
           data-testid="integrations-table"
           :data-state="groupIntegrations(group.id).length === 0 ? 'empty' : 'ready'"
         >
@@ -276,6 +275,12 @@
   </div>
 </template>
 <style lang="scss">
+.Integrations__groupEndpoint {
+  text-decoration: none;
+  &:hover {
+    text-decoration: underline;
+  }
+}
 .Integrations__groups {
   max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
   margin: auto;
