@@ -50,18 +50,24 @@ func TestMigration_2_20_14(t *testing.T) {
 		templateID, project.ID, integration.ID, time.Now())
 	require.NoError(t, err)
 
-	require.NoError(t, db.Migrate(store, nil))
-
-	// Child rows survived the rebuild and still point at the same integration;
-	// the alias moved to the integration's endpoint in 2.21.11.
-	for table, want := range map[string]int64{
-		"project__integration_matcher":       1,
-		"project__integration_extract_value": 1,
-	} {
+	childRows := func(table string) int64 {
 		count, err := store.Sql().SelectInt("select count(*) from "+table+" where integration_id = ?", integration.ID)
 		require.NoError(t, err)
-		assert.Equal(t, want, count, table)
+		return count
 	}
+
+	// Child rows survived the rebuild and still point at the same integration.
+	rebuilt := "2.21.10"
+	require.NoError(t, db.Migrate(store, &rebuilt))
+	assert.Equal(t, int64(1), childRows("project__integration_matcher"))
+	assert.Equal(t, int64(1), childRows("project__integration_extract_value"))
+
+	// 2.21.11 moves the alias to the integration's endpoint and removes the
+	// matcher: the integration is reached by its own alias, where matchers
+	// were never checked.
+	require.NoError(t, db.Migrate(store, nil))
+	assert.Equal(t, int64(0), childRows("project__integration_matcher"))
+	assert.Equal(t, int64(1), childRows("project__integration_extract_value"))
 	migratedTask, err := store.GetTask(project.ID, taskID)
 	require.NoError(t, err)
 	require.NotNil(t, migratedTask.IntegrationID)
@@ -85,11 +91,16 @@ func TestMigration_2_20_14(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, workflowHook.TemplateID)
 
+	_, err = store.CreateIntegrationMatcher(project.ID, db.IntegrationMatcher{
+		Name: "m", IntegrationID: integration.ID, MatchType: db.IntegrationMatchHeader,
+		Method: db.IntegrationMatchMethodEquals, Key: "X-Event", Value: "push",
+	})
+	require.NoError(t, err)
+	require.Equal(t, int64(1), childRows("project__integration_matcher"))
+
 	require.NoError(t, store.DeleteIntegration(project.ID, integration.ID))
 	for _, table := range []string{"project__integration_matcher", "project__integration_extract_value"} {
-		count, err := store.Sql().SelectInt("select count(*) from "+table+" where integration_id = ?", integration.ID)
-		require.NoError(t, err)
-		assert.Zero(t, count, table)
+		assert.Zero(t, childRows(table), table)
 	}
 	orphanedTask, err := store.GetTask(project.ID, taskID)
 	require.NoError(t, err)

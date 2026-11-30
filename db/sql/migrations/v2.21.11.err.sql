@@ -1,9 +1,24 @@
 -- Rollback puts aliases and authorization back on integrations. The original split cannot be
--- recovered, so it is derived: an endpoint reached by exactly one integration gives that
--- integration its aliases and auth as its own (searchable = false), an endpoint with several
--- integrations becomes project aliases and its integrations turn searchable, each with the auth
--- its group checked (its own override, else the endpoint's). An alias of an endpoint with no
--- integrations becomes a project alias that starts nothing, which is what it did.
+-- recovered, so it is derived from what the previous receiver does with each kind of alias:
+--
+--   * a project alias reaches every searchable integration of the project, each checking its own
+--     auth and then its matchers,
+--   * an integration's own alias runs that integration after its auth, whatever its matchers say.
+--
+-- An endpoint with aliases and several integrations, or with an integration that has matchers,
+-- needs the first kind: its aliases become project aliases and its integrations searchable, each
+-- with the auth its group checked (its own override, else the endpoint's). An endpoint whose only
+-- integration has no matchers gives it its aliases and auth as its own. The integrations of an
+-- endpoint without aliases stay unreachable: not searchable, no alias. The aliases of an endpoint
+-- without integrations become project aliases, which start nothing while nothing is searchable.
+--
+-- The old schema has one set of project aliases per project, so this is exact only for a project
+-- with at most one endpoint of the first kind, and with no alias of an empty endpoint next to it.
+-- migration_2_21_11.PreRollback refuses anything else before this file runs: a URL must never
+-- start a job it did not start, and a matcher or an auth must never stop being checked.
+--
+-- One difference is left: an integration without matchers on an endpoint of the first kind stops
+-- running, because the old receiver never ran a searchable integration without matchers.
 alter table `project__integration` add `auth_method` varchar(15) not null default '';
 
 alter table `project__integration` add `auth_secret_id` int null;
@@ -20,6 +35,19 @@ set `integration_count` = (select count(*)
                            join `project__integration_group` g on g.`id` = i.`group_id`
                            where g.`endpoint_id` = `project__endpoint`.`id`);
 
+alter table `project__endpoint` add `needs_project_alias` bool not null default false;
+
+-- Keep this rule in step with migration_2_21_11.PreRollback, which counts the same endpoints.
+update `project__endpoint`
+set `needs_project_alias` = true
+where exists (select 1 from `project__endpoint_alias` a where a.`endpoint_id` = `project__endpoint`.`id`)
+  and (`integration_count` > 1
+    or exists (select 1
+               from `project__integration_matcher` m
+               join `project__integration` i on i.`id` = m.`integration_id`
+               join `project__integration_group` g on g.`id` = i.`group_id`
+               where g.`endpoint_id` = `project__endpoint`.`id`));
+
 update `project__integration`
 set `auth_method`    = (select case when g.`auth_override` = true then g.`auth_method` else e.`auth_method` end
                         from `project__integration_group` g
@@ -33,7 +61,7 @@ set `auth_method`    = (select case when g.`auth_override` = true then g.`auth_m
                         from `project__integration_group` g
                         join `project__endpoint` e on e.`id` = g.`endpoint_id`
                         where g.`id` = `project__integration`.`group_id`),
-    `searchable`     = (select case when e.`integration_count` > 1 then true else false end
+    `searchable`     = (select e.`needs_project_alias`
                         from `project__integration_group` g
                         join `project__endpoint` e on e.`id` = g.`endpoint_id`
                         where g.`id` = `project__integration`.`group_id`);
@@ -56,7 +84,7 @@ create index `project__integration_alias__integration_id` on `project__integrati
 
 insert into `project__integration_alias` (`alias`, `project_id`, `integration_id`)
 select a.`alias`, a.`project_id`,
-       case when e.`integration_count` = 1
+       case when e.`needs_project_alias` = false and e.`integration_count` = 1
             then (select i.`id`
                   from `project__integration` i
                   join `project__integration_group` g on g.`id` = i.`group_id`

@@ -101,6 +101,13 @@ join `project__endpoint` e on e.`project_id` = i.`project_id`
 update `project__integration`
 set `group_id` = (select g.`id` from `project__integration_group` g where g.`legacy_integration_id` = `project__integration`.`id`);
 
+-- The matchers of an integration reached by its own aliases were never checked, and the old UI
+-- did not show them: they are what was left when "Use project alias" was switched off. Every
+-- matcher is checked now, so kept they would start refusing a webhook that has always run.
+-- migration_2_21_11.PreApply logs each integration this touches.
+delete from `project__integration_matcher`
+where `integration_id` in (select i.`id` from `project__integration` i where i.`searchable` = false);
+
 alter table `project__endpoint` drop column `legacy_integration_id`;
 alter table `project__integration_group` drop column `legacy_integration_id`;
 

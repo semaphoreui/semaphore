@@ -275,7 +275,11 @@ func Rollback(d Store, targetVersion string) error {
 			continue
 		}
 
-		d.TryRollbackMigration(version)
+		// A version that is still applied ends the undo: rolling back the
+		// versions below it would leave the database between two versions.
+		if err = d.TryRollbackMigration(version); err != nil {
+			return fmt.Errorf("migration %s was not rolled back: %w", version.HumanoidVersion(), err)
+		}
 
 		didRun = true
 	}
@@ -308,7 +312,9 @@ func Migrate(d Store, targetVersion *string) error {
 		fmt.Printf("Executing migration %s (at %v)...\n", version.HumanoidVersion(), tz.Now())
 		if err := d.ApplyMigration(version); err != nil {
 			fmt.Printf("Rolling back %s (time: %v)...\n", version.HumanoidVersion(), tz.Now())
-			d.TryRollbackMigration(version)
+			// The migration's own error is the one to report; why the cleanup
+			// did not finish is already in the log.
+			_ = d.TryRollbackMigration(version)
 			return err
 		}
 	}

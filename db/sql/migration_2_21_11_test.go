@@ -112,6 +112,12 @@ func seedLegacyIntegrations(t *testing.T, store *SqlDb) legacyIntegrations {
 		"insert into project__integration_matcher (name, integration_id, match_type, `method`, body_data_type, `key`, `value`) values ('m', ?, 'header', 'equals', '', 'X-Event', 'push')"),
 		f.searchableToken)
 	require.NoError(t, err)
+	// Left behind when "Use project alias" was switched off: never checked
+	// by the old receiver and not shown by the old UI.
+	_, err = store.Sql().Exec(store.PrepareQuery(
+		"insert into project__integration_matcher (name, integration_id, match_type, `method`, body_data_type, `key`, `value`) values ('dormant', ?, 'header', 'equals', '', 'X-Event', 'push')"),
+		f.ownAliases)
+	require.NoError(t, err)
 	_, err = store.Sql().Exec(store.PrepareQuery(
 		"insert into project__integration_extract_value (name, integration_id, value_source, body_data_type, `key`, `variable`, variable_type) values ('v', ?, 'header', '', 'X-Ref', 'ref', 'environment')"),
 		f.ownAliases)
@@ -215,6 +221,12 @@ func TestMigration_2_21_11_MovesAliasesAndAuthToEndpointsAndGroups(t *testing.T)
 	matchers, err := store.GetIntegrationMatchers(f.project.ID, db.RetrieveQueryParams{}, f.searchableToken)
 	require.NoError(t, err)
 	assert.Len(t, matchers, 1)
+	// The matchers of an integration with its own aliases were never checked.
+	// Every matcher is checked now, so they go: kept, they would start
+	// refusing a webhook that has always run.
+	dormant, err := store.GetIntegrationMatchers(f.project.ID, db.RetrieveQueryParams{}, f.ownAliases)
+	require.NoError(t, err)
+	assert.Empty(t, dormant)
 	values, err := store.GetIntegrationExtractValues(f.project.ID, db.RetrieveQueryParams{}, f.ownAliases)
 	require.NoError(t, err)
 	assert.Len(t, values, 1)
@@ -362,4 +374,232 @@ func TestMigration_2_21_11_KeepsIntegrationCallHistory(t *testing.T) {
 	require.NoError(t, store.DeleteIntegration(f.project.ID, f.ownAliases))
 	assert.Nil(t, recorded().IntegrationID, "the foreign key follows the rebuilt table")
 	assert.Equal(t, "own aliases", recorded().IntegrationName)
+}
+
+// currentHooks builds endpoints, groups and integrations on the current
+// schema, the way a project looks some time after the upgrade.
+type currentHooks struct {
+	t        *testing.T
+	store    *SqlDb
+	project  db.Project
+	template db.Template
+}
+
+func newCurrentHooks(t *testing.T, store *SqlDb) currentHooks {
+	t.Helper()
+	project, template := createTestTemplate(t, store)
+	return currentHooks{t: t, store: store, project: project, template: template}
+}
+
+// endpoint creates an endpoint with the given aliases.
+func (h currentHooks) endpoint(name string, aliases ...string) db.Endpoint {
+	h.t.Helper()
+	endpoint, err := h.store.CreateEndpoint(db.Endpoint{Name: name, ProjectID: h.project.ID})
+	require.NoError(h.t, err)
+	for _, alias := range aliases {
+		_, err = h.store.CreateEndpointAlias(db.EndpointAlias{ProjectID: h.project.ID, EndpointID: endpoint.ID, Alias: alias})
+		require.NoError(h.t, err)
+	}
+	return endpoint
+}
+
+// integration creates an integration in a group of its own on the endpoint,
+// with one matcher on X-Event when event is not empty.
+func (h currentHooks) integration(endpoint db.Endpoint, name string, event string) int {
+	h.t.Helper()
+	group, err := h.store.CreateIntegrationGroup(db.IntegrationGroup{Name: name, ProjectID: h.project.ID, EndpointID: endpoint.ID})
+	require.NoError(h.t, err)
+	integration, err := h.store.CreateIntegration(db.Integration{Name: name, ProjectID: h.project.ID, GroupID: group.ID, TemplateID: &h.template.ID})
+	require.NoError(h.t, err)
+	if event != "" {
+		_, err = h.store.CreateIntegrationMatcher(h.project.ID, db.IntegrationMatcher{
+			Name: "event", IntegrationID: integration.ID, MatchType: db.IntegrationMatchHeader,
+			Method: db.IntegrationMatchMethodEquals, Key: "X-Event", Value: event,
+		})
+		require.NoError(h.t, err)
+	}
+	return integration.ID
+}
+
+// rolledBack is how the pre-2.21.11 receiver sees a project: which
+// integrations the project aliases reach (searchable, matchers apply) and
+// which alias belongs to which integration (nil: a project alias).
+type rolledBack struct {
+	searchable map[int]bool
+	aliases    map[string]*int
+}
+
+func readRolledBack(t *testing.T, store *SqlDb, projectID int) rolledBack {
+	t.Helper()
+	res := rolledBack{searchable: map[int]bool{}, aliases: map[string]*int{}}
+
+	var integrations []struct {
+		ID         int  `db:"id"`
+		Searchable bool `db:"searchable"`
+	}
+	_, err := store.Sql().Select(&integrations, store.PrepareQuery(
+		"select id, searchable from project__integration where project_id = ?"), projectID)
+	require.NoError(t, err)
+	for _, i := range integrations {
+		res.searchable[i.ID] = i.Searchable
+	}
+
+	var aliases []struct {
+		Alias         string `db:"alias"`
+		IntegrationID *int   `db:"integration_id"`
+	}
+	_, err = store.Sql().Select(&aliases, store.PrepareQuery(
+		"select alias, integration_id from project__integration_alias where project_id = ?"), projectID)
+	require.NoError(t, err)
+	for _, a := range aliases {
+		res.aliases[a.Alias] = a.IntegrationID
+	}
+
+	return res
+}
+
+// The pre-2.21.11 receiver applies matchers only to a searchable integration
+// reached through a project alias; an integration's own alias runs it whatever
+// its matchers say. An endpoint whose only integration has matchers must
+// therefore come back as a project alias and a searchable integration, or the
+// downgrade would start jobs the matchers reject.
+func TestMigration_2_21_11_RollbackKeepsMatchersInForce(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	h := newCurrentHooks(t, store)
+	filtered := h.integration(h.endpoint("filtered", "filtered-url"), "pushes only", "push")
+	plain := h.integration(h.endpoint("plain", "plain-url"), "every call", "")
+
+	require.NoError(t, db.Rollback(store, "2.21.10"))
+
+	old := readRolledBack(t, store, h.project.ID)
+	assert.True(t, old.searchable[filtered], "the old receiver checks matchers of searchable integrations only")
+	require.Contains(t, old.aliases, "filtered-url")
+	assert.Nil(t, old.aliases["filtered-url"], "the old receiver checks matchers behind a project alias only")
+
+	// Without matchers the integration's own alias is exactly what it was.
+	assert.False(t, old.searchable[plain])
+	require.Contains(t, old.aliases, "plain-url")
+	require.NotNil(t, old.aliases["plain-url"])
+	assert.Equal(t, plain, *old.aliases["plain-url"])
+}
+
+// An endpoint nothing can reach must not turn its integrations searchable:
+// the project aliases of another endpoint would start them.
+func TestMigration_2_21_11_RollbackKeepsUnreachableIntegrationsUnreachable(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	h := newCurrentHooks(t, store)
+	shared := h.endpoint("shared", "shared-url")
+	one := h.integration(shared, "one", "push")
+	two := h.integration(shared, "two", "tag")
+	noURL := h.endpoint("no url")
+	hiddenOne := h.integration(noURL, "hidden one", "push")
+	hiddenTwo := h.integration(noURL, "hidden two", "")
+
+	require.NoError(t, db.Rollback(store, "2.21.10"))
+
+	old := readRolledBack(t, store, h.project.ID)
+	assert.True(t, old.searchable[one])
+	assert.True(t, old.searchable[two])
+	assert.False(t, old.searchable[hiddenOne], "shared-url must not start an integration it never reached")
+	assert.False(t, old.searchable[hiddenTwo], "shared-url must not start an integration it never reached")
+	assert.Equal(t, map[string]*int{"shared-url": nil}, old.aliases)
+}
+
+// An endpoint without integrations starts nothing. Alone in its project it
+// comes back as a project alias, which starts nothing either as long as no
+// integration is searchable.
+func TestMigration_2_21_11_RollbackOfAnEmptyEndpoint(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	h := newCurrentHooks(t, store)
+	h.endpoint("empty", "empty-url")
+	own := h.integration(h.endpoint("own", "own-url"), "own", "")
+
+	require.NoError(t, db.Rollback(store, "2.21.10"))
+
+	old := readRolledBack(t, store, h.project.ID)
+	assert.Equal(t, map[int]bool{own: false}, old.searchable)
+	require.Contains(t, old.aliases, "empty-url")
+	assert.Nil(t, old.aliases["empty-url"])
+}
+
+// The old schema has one set of project aliases per project, and every one of
+// them reaches every searchable integration. A layout that needs more than
+// that cannot be rolled back without a URL starting jobs it never started, so
+// the rollback refuses it and changes nothing.
+func TestMigration_2_21_11_RollbackRefusesWhatWouldWidenAnAlias(t *testing.T) {
+	tests := []struct {
+		name  string
+		seed  func(h currentHooks)
+		names []string
+	}{
+		{
+			name: "an empty endpoint next to an endpoint shared by several integrations",
+			seed: func(h currentHooks) {
+				shared := h.endpoint("shared", "shared-url")
+				h.integration(shared, "one", "push")
+				h.integration(shared, "two", "tag")
+				h.endpoint("empty", "empty-url")
+			},
+			names: []string{"empty"},
+		},
+		{
+			name: "two endpoints that need the project aliases",
+			seed: func(h currentHooks) {
+				first := h.endpoint("first", "first-url")
+				h.integration(first, "one", "push")
+				h.integration(first, "two", "tag")
+				h.integration(h.endpoint("second", "second-url"), "three", "push")
+			},
+			names: []string{"first", "second"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			store := InitConfigCreateTestStore()
+			h := newCurrentHooks(t, store)
+			tt.seed(h)
+			integrations, err := store.GetIntegrations(h.project.ID, db.RetrieveQueryParams{}, false)
+			require.NoError(t, err)
+
+			err = db.Rollback(store, "2.21.10")
+
+			require.Error(t, err)
+			for _, name := range tt.names {
+				assert.ErrorContains(t, err, name, "the error names the endpoint to fix")
+			}
+			assert.NotContains(t, err.Error(), "-url", "an alias is a bearer secret and stays out of the error")
+
+			// Nothing moved: the schema and the data are the current ones.
+			applied, err := store.IsMigrationApplied(db.Migration{Version: "2.21.11"})
+			require.NoError(t, err)
+			assert.True(t, applied)
+			after, err := store.GetIntegrations(h.project.ID, db.RetrieveQueryParams{}, false)
+			require.NoError(t, err)
+			assert.Equal(t, integrations, after)
+			endpoints, err := store.GetEndpoints(h.project.ID, db.RetrieveQueryParams{})
+			require.NoError(t, err)
+			for _, endpoint := range endpoints {
+				assert.NotEmpty(t, aliasesOf(t, store, endpoint), endpoint.Name)
+			}
+		})
+	}
+}
+
+// A refused rollback stops the whole undo: the migrations below the refused
+// one stay applied, or the database would be left between two versions.
+func TestRollback_StopsAtAMigrationThatWasNotRolledBack(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	h := newCurrentHooks(t, store)
+	h.integration(h.endpoint("first", "first-url"), "one", "push")
+	h.integration(h.endpoint("second", "second-url"), "two", "push")
+
+	err := db.Rollback(store, "2.21.9")
+
+	require.Error(t, err)
+	for _, version := range []string{"2.21.11", "2.21.10"} {
+		applied, err := store.IsMigrationApplied(db.Migration{Version: version})
+		require.NoError(t, err)
+		assert.True(t, applied, version)
+	}
 }

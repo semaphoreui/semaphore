@@ -76,6 +76,9 @@ func seedLegacyWebhooks(t *testing.T) legacyWebhooks {
 	alias(&f.ownAliases, "own-alias")
 	alias(&f.workflowHook, "workflow-alias")
 	exec("insert into project__integration_matcher (name, integration_id, match_type, `method`, body_data_type, `key`, `value`) values ('m', ?, 'header', 'equals', '', 'X-Event', 'push')", f.searchableToken)
+	// Left behind when "Use project alias" was switched off: the old receiver
+	// never looked at the matchers of an integration reached by its own alias.
+	exec("insert into project__integration_matcher (name, integration_id, match_type, `method`, body_data_type, `key`, `value`) values ('dormant', ?, 'header', 'equals', '', 'X-Event', 'push')", f.ownAliases)
 
 	require.NoError(t, db.Migrate(base, nil))
 	return f

@@ -50,6 +50,8 @@ func isNoAuth(method db.IntegrationAuthMethod) bool {
 //     carrying its auth and its aliases, which its group inherits.
 //
 // The alias of a searchable integration never matched before and is dropped.
+// So are the matchers of an integration with its own aliases, which the
+// caller removes: they were never checked and every matcher is checked now.
 // Names are made unique the way the backup loader does, with a " (n)" suffix.
 func ConvertLegacyIntegrations(projectAliases []string, integrations []LegacyIntegration) LegacyConversion {
 	conv := LegacyConversion{
@@ -160,6 +162,11 @@ func (backup *BackupFormat) upgradeLegacyIntegrations() {
 	for n := range backup.Integration {
 		groupName := conv.GroupOf[n]
 		backup.Integration[n].Group = &groupName
+		if !backup.Integration[n].LegacySearchable {
+			// Never checked behind the integration's own alias; restored as
+			// they are, they would refuse webhooks that always ran.
+			backup.Integration[n].Matchers = nil
+		}
 	}
 	backup.IntegrationAliases = nil
 }

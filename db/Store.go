@@ -219,8 +219,8 @@ type MigrationManager interface {
 	// ApplyMigration runs executes a database migration
 	ApplyMigration(version Migration) error
 	// TryRollbackMigration attempts to roll back the database to an earlier version
-	// if a rollback exists
-	TryRollbackMigration(version Migration)
+	// if a rollback exists. The error says why the version is still applied.
+	TryRollbackMigration(version Migration) error
 }
 
 // OptionsManager handles system options

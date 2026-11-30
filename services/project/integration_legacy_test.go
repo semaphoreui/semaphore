@@ -84,7 +84,8 @@ const legacyBackup = `{
     {"name": "searchable token", "template": "Deploy", "auth_method": "token", "auth_header": "X-Token", "auth_secret": "hook secret", "searchable": true, "aliases": ["dead-alias"],
      "matchers": [{"name": "m", "match_type": "header", "method": "equals", "body_data_type": "", "key": "X-Event", "value": "push"}], "extract_values": []},
     {"name": "own aliases", "template": "Deploy", "auth_method": "hmac", "auth_header": "X-Sig", "auth_secret": "hook secret", "searchable": false, "aliases": ["own-one", "own-two"],
-     "matchers": [], "extract_values": []}
+     "matchers": [{"name": "dormant", "match_type": "header", "method": "equals", "body_data_type": "", "key": "X-Event", "value": "push"}],
+     "extract_values": [{"name": "v", "value_source": "header", "body_data_type": "", "key": "X-Ref", "variable": "ref", "variable_type": "environment"}]}
   ],
   "integration_aliases": ["project-one"]
 }`
@@ -145,6 +146,14 @@ func TestRestore_LegacyBackupBecomesEndpointsAndGroups(t *testing.T) {
 		case "own aliases":
 			assert.Equal(t, own.ID, group.EndpointID)
 			assert.False(t, group.AuthOverride)
+			// The old receiver never checked the matchers of an integration
+			// reached by its own alias; restored, they would start to filter.
+			matchers, err := store.GetIntegrationMatchers(project.ID, db.RetrieveQueryParams{}, integration.ID)
+			require.NoError(t, err)
+			assert.Empty(t, matchers)
+			values, err := store.GetIntegrationExtractValues(project.ID, db.RetrieveQueryParams{}, integration.ID)
+			require.NoError(t, err)
+			assert.Len(t, values, 1, "extract values were used by both kinds of integration and stay")
 		}
 	}
 }
