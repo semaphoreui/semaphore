@@ -20,6 +20,7 @@ func TestValidateInventoryPath(t *testing.T) {
 		{"hidden parent escape", "inventories/../../hosts", false},
 		{"windows absolute path", "c:\\ansible\\hosts", false},
 		{"windows parent escape", "..\\hosts", false},
+		{"backslash kept by the server", "dir\\sub/../../hosts", false},
 	}
 
 	for _, tt := range tests {

@@ -50,7 +50,7 @@ func TestGetPlaybookArgs_UsesRepositoryRootedPaths(t *testing.T) {
 func TestGetPlaybookArgs_RejectsInventoryOutsideRepository(t *testing.T) {
 	setupExecutorConfig(t)
 
-	for _, file := range []string{"/etc/semaphore/hosts", "../../etc/semaphore/hosts"} {
+	for _, file := range []string{"/etc/semaphore/hosts", "../../etc/semaphore/hosts", "dir\\sub/../../hosts"} {
 		executor := LocalExecutor{
 			Template:   db.Template{Playbook: "site.yml"},
 			Inventory:  db.Inventory{Type: db.InventoryFile, Inventory: file},
