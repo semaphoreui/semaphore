@@ -20,7 +20,6 @@ Modern UI for Ansible, Terraform/OpenTofu/Terragrunt, PowerShell and other DevOp
 
 If your project has grown and deploying from the terminal is no longer feasible, then Semaphore UI is the tool you need.
 
-<!--
 ## Demo
 
 [Try Semaphore UI online](https://portal.semaphoreui.com/demo)
@@ -28,7 +27,6 @@ If your project has grown and deploying from the terminal is no longer feasible,
 ## Live Demo
 
 Try the latest version of Semaphore at [https://portal.semaphoreui.com](https://portal.semaphoreui.com).
--->
 
 ## What is Semaphore UI?
 
