@@ -8,11 +8,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestMigration_2_21_10_AddsProxies(t *testing.T) {
+func TestMigration_2_21_11_AddsProxies(t *testing.T) {
 	before := "2.21.8"
 	store := InitConfigCreateTestStoreAt(&before)
 
-	target := "2.21.10"
+	target := "2.21.11"
 	require.NoError(t, db.Migrate(store, &target))
 
 	for _, query := range []string{

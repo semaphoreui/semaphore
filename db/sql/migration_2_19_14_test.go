@@ -43,7 +43,7 @@ func TestMigration_2_19_14_DataSurvivesRebuild(t *testing.T) {
 	require.NoError(t, err)
 
 	// SqlDb.CreateRepository writes monorepo and proxy_id, which appear only in
-	// 2.20.11 and 2.21.10, so seed the repository with SQL matching the 2.19.12
+	// 2.20.11 and 2.21.11, so seed the repository with SQL matching the 2.19.12
 	// schema.
 	repoID, err := store.insert("id",
 		"insert into project__repository (project_id, name, git_url, git_branch, ssh_key_id) "+
