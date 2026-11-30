@@ -694,14 +694,15 @@ func (t *LocalExecutor) resolvePlaybookFile() string {
 func (t *LocalExecutor) resolveInventoryFile() (string, error) {
 	switch t.Inventory.Type {
 	case db.InventoryFile:
-		file := t.Inventory.GetFilename()
+		// Inventories stored before the path was validated are rejected here.
+		if err := db.ValidateInventoryPath(t.Inventory.GetFilename()); err != nil {
+			return "", err
+		}
+		root := t.Repository.GetFullPath(t.Template.ID)
 		if t.Inventory.RepositoryID != nil {
-			return filepath.Join(t.tmpInventoryFullPath(), file), nil
+			root = t.tmpInventoryFullPath()
 		}
-		if filepath.IsAbs(file) {
-			return file, nil
-		}
-		return filepath.Join(t.Repository.GetFullPath(t.Template.ID), file), nil
+		return filepath.Join(root, t.Inventory.GetFilename()), nil
 	case db.InventoryStatic, db.InventoryStaticYaml:
 		return t.tmpInventoryFullPath(), nil
 	default:
@@ -976,6 +977,16 @@ func (t *LocalExecutor) Prepare(username string, incomingVersion *string, alias 
 	// task, so they are installed before the first clone.
 	if err = t.installHostConfigs(); err != nil {
 		return
+	}
+
+	// Repositories stored before dirs.repos was set are rejected here.
+	if err = t.Repository.ValidateLocalPath(); err != nil {
+		return
+	}
+	if t.Inventory.Repository != nil {
+		if err = t.Inventory.Repository.ValidateLocalPath(); err != nil {
+			return
+		}
 	}
 
 	// Defense in depth: reject playbook paths pointing outside the repository

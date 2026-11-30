@@ -8,10 +8,6 @@ import (
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/services/audit"
-
-	"os"
-	"path/filepath"
-	"strings"
 )
 
 // InventoryMiddleware ensures an inventory exists and loads it to the context
@@ -136,27 +132,6 @@ func AddInventory(w http.ResponseWriter, r *http.Request) {
 	helpers.WriteJSON(w, http.StatusCreated, newInventory)
 }
 
-// IsValidInventoryPath tests a path to ensure it is below the cwd
-func IsValidInventoryPath(path string) bool {
-
-	currentPath, err := os.Getwd()
-	if err != nil {
-		return false
-	}
-
-	absPath, err := filepath.Abs(path)
-	if err != nil {
-		return false
-	}
-
-	relPath, err := filepath.Rel(currentPath, absPath)
-	if err != nil {
-		return false
-	}
-
-	return !strings.HasPrefix(relPath, "..")
-}
-
 // UpdateInventory writes updated values to an existing inventory item in the database
 func UpdateInventory(w http.ResponseWriter, r *http.Request) {
 	oldInventory := helpers.GetFromContext(r, "inventory").(db.Inventory)
@@ -185,10 +160,6 @@ func UpdateInventory(w http.ResponseWriter, r *http.Request) {
 	case db.InventoryTerraformWorkspace, db.InventoryTofuWorkspace:
 	case db.InventoryStatic, db.InventoryStaticYaml:
 	case db.InventoryFile:
-		if !IsValidInventoryPath(inventory.Inventory) {
-			helpers.WriteErrorStatus(w, "Invalid inventory file pathname. Must be: path/to/inventory.", http.StatusBadRequest)
-			return
-		}
 	default:
 		helpers.WriteErrorStatus(w,
 			"unknown inventory type: "+string(inventory.Type),

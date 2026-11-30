@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"path"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -246,6 +247,22 @@ func (r Repository) GetType() RepositoryType {
 	}
 }
 
+// ValidateLocalPath checks that a local repository lies inside the directory
+// of the dirs.repos option. An empty option allows any path.
+func (r Repository) ValidateLocalPath() error {
+	if r.GetType() != RepositoryLocal || util.Config == nil || util.Config.Dirs == nil || util.Config.Dirs.Repos == "" {
+		return nil
+	}
+
+	root := util.NormalizeLocalFilesystemPath(util.Config.Dirs.Repos)
+	rel, err := filepath.Rel(root, util.NormalizeLocalFilesystemPath(r.GitURL))
+	if err != nil || !filepath.IsLocal(rel) {
+		return common_errors.NewValidationError("repository path must be inside " + root)
+	}
+
+	return nil
+}
+
 func (r Repository) Validate() error {
 	if r.Name == "" {
 		return common_errors.NewValidationError("repository name can't be empty")
@@ -256,6 +273,10 @@ func (r Repository) Validate() error {
 	}
 
 	if err := ValidateGitURL(r.GitURL, "repository"); err != nil {
+		return err
+	}
+
+	if err := r.ValidateLocalPath(); err != nil {
 		return err
 	}
 
