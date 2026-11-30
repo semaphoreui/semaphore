@@ -78,7 +78,7 @@ func (d *SqlDb) UpdateEndpoint(endpoint db.Endpoint) error {
 		return err
 	}
 
-	res, err := d.exec(
+	return d.updateProjectObject(db.EndpointProps, endpoint.ProjectID, endpoint.ID,
 		"update project__endpoint set "+
 			"`name`=?, "+
 			"description=?, "+
@@ -93,20 +93,6 @@ func (d *SqlDb) UpdateEndpoint(endpoint db.Endpoint) error {
 		endpoint.AuthHeader,
 		endpoint.ProjectID,
 		endpoint.ID)
-	if err = validateMutationResult(res, err); err != nil {
-		return err
-	}
-
-	rows, err := res.RowsAffected()
-	if err != nil {
-		return err
-	}
-
-	if rows == 0 {
-		return db.ErrNotFound
-	}
-
-	return nil
 }
 
 func (d *SqlDb) DeleteEndpoint(projectID int, endpointID int) error {

@@ -193,3 +193,33 @@ func TestAccessKeyRefs_EndpointsAndGroups(t *testing.T) {
 	assert.Equal(t, []db.ObjectReferrer{{ID: endpoint.ID, Name: endpoint.Name}}, refs.Endpoints)
 	assert.Equal(t, []db.ObjectReferrer{{ID: group.ID, Name: group.Name}}, refs.IntegrationGroups)
 }
+
+// Saving an endpoint without changing it is not "not found". MySQL reports 0
+// rows for such an UPDATE, where SQLite and PostgreSQL count the matched row,
+// so this test cannot fail for that reason on SQLite; it holds the contract:
+// the store tells an unchanged row from a missing one on every dialect.
+func TestEndpoint_UpdateTellsUnchangedFromMissing(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, _ := createTestProjectWithKey(t, store)
+	endpoint, err := store.CreateEndpoint(db.Endpoint{Name: "GitHub", ProjectID: project.ID})
+	require.NoError(t, err)
+
+	require.NoError(t, store.UpdateEndpoint(endpoint), "an unchanged save succeeds")
+	loaded, err := store.GetEndpoint(project.ID, endpoint.ID)
+	require.NoError(t, err)
+	assert.Equal(t, endpoint, loaded)
+
+	missing := endpoint
+	missing.ID += 1000
+	assert.ErrorIs(t, store.UpdateEndpoint(missing), db.ErrNotFound)
+
+	other, err := store.CreateProject(db.Project{Name: "other project"})
+	require.NoError(t, err)
+	foreign := endpoint
+	foreign.ProjectID = other.ID
+	foreign.Name = "taken over"
+	assert.ErrorIs(t, store.UpdateEndpoint(foreign), db.ErrNotFound, "another project cannot update it")
+	loaded, err = store.GetEndpoint(project.ID, endpoint.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "GitHub", loaded.Name)
+}

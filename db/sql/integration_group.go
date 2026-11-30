@@ -1,6 +1,8 @@
 package sql
 
 import (
+	"errors"
+
 	"github.com/Masterminds/squirrel"
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/pkg/common_errors"
@@ -89,7 +91,7 @@ func (d *SqlDb) UpdateIntegrationGroup(group db.IntegrationGroup) error {
 
 	group.NormalizeAuth()
 
-	res, err := d.exec(
+	return d.updateProjectObject(db.IntegrationGroupProps, group.ProjectID, group.ID,
 		"update project__integration_group set "+
 			"`name`=?, "+
 			"endpoint_id=?, "+
@@ -106,25 +108,11 @@ func (d *SqlDb) UpdateIntegrationGroup(group db.IntegrationGroup) error {
 		group.AuthHeader,
 		group.ProjectID,
 		group.ID)
-	if err = validateMutationResult(res, err); err != nil {
-		return err
-	}
-
-	rows, err := res.RowsAffected()
-	if err != nil {
-		return err
-	}
-
-	if rows == 0 {
-		return db.ErrNotFound
-	}
-
-	return nil
 }
 
-// DeleteIntegrationGroup removes the group with its integrations. The
-// integrations go through DeleteIntegration so their task params rows, which
-// no foreign key covers, are removed too.
+// DeleteIntegrationGroup removes the group with its integrations. Each
+// integration is deleted here and not left to the foreign key, so its task
+// params row, which no foreign key covers, goes with it.
 func (d *SqlDb) DeleteIntegrationGroup(projectID int, groupID int) error {
 	var group db.IntegrationGroup
 	if err := d.getObject(projectID, db.IntegrationGroupProps, groupID, &group); err != nil {
@@ -137,12 +125,45 @@ func (d *SqlDb) DeleteIntegrationGroup(projectID int, groupID int) error {
 	}
 
 	for _, integration := range integrations {
-		if err = d.DeleteIntegration(projectID, integration.ID); err != nil {
+		if err = d.deleteIntegrationOfGroup(integration); err != nil {
 			return err
 		}
 	}
 
 	return d.deleteObject(projectID, db.IntegrationGroupProps, groupID)
+}
+
+// deleteIntegrationOfGroup deletes an integration read from its group's list,
+// but only while it is still in that group: another request may have moved it
+// to a different group since the list was read, and then it is not this
+// group's to delete. The group is part of the delete statement itself, so
+// there is no moment between the check and the delete.
+func (d *SqlDb) deleteIntegrationOfGroup(integration db.Integration) error {
+	res, err := d.exec(
+		"delete from project__integration where project_id=? and `id`=? and group_id=?",
+		integration.ProjectID,
+		integration.ID,
+		integration.GroupID)
+	if err = validateMutationResult(res, err); err != nil {
+		return err
+	}
+
+	deleted, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	// Moved or deleted meanwhile: it and its task params are not touched.
+	if deleted == 0 || integration.TaskParamsID == nil {
+		return nil
+	}
+
+	err = d.deleteObject(integration.ProjectID, db.TaskParamsProps, *integration.TaskParamsID)
+	if errors.Is(err, db.ErrNotFound) {
+		err = nil
+	}
+
+	return err
 }
 
 func (d *SqlDb) GetIntegrationGroupRefs(projectID int, groupID int) (refs db.IntegrationGroupReferrers, err error) {

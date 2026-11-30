@@ -500,6 +500,46 @@ func requireDeletedRow(res sql.Result, err error) error {
 	return nil
 }
 
+// updateProjectObject runs an UPDATE of one row of a project and returns
+// db.ErrNotFound when the project has no such row. The row count of the
+// UPDATE cannot tell: MySQL counts changed rows unless clientFoundRows is set,
+// so saving an object without changing it reports 0 for a row that exists.
+// When nothing was changed the row is looked up, in the same transaction, so
+// the answer is about the row the UPDATE saw.
+func (d *SqlDb) updateProjectObject(props db.ObjectProps, projectID int, objectID int, query string, args ...any) error {
+	tx, err := d.Sql().Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() //nolint:errcheck
+
+	res, err := d.execTx(tx, query, args...)
+	if err = validateMutationResult(res, err); err != nil {
+		return err
+	}
+
+	changed, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if changed == 0 {
+		count, err := tx.SelectInt(
+			d.PrepareQuery("select count(1) from "+props.TableName+" where project_id=? and `id`=?"),
+			projectID,
+			objectID)
+		if err != nil {
+			return err
+		}
+
+		if count == 0 {
+			return db.ErrNotFound
+		}
+	}
+
+	return tx.Commit()
+}
+
 func (d *SqlDb) PrepareQuery(query string) string {
 	return d.connection.PrepareQuery(query)
 }

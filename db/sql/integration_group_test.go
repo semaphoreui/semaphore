@@ -1,6 +1,7 @@
 package sql
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/semaphoreui/semaphore/db"
@@ -190,4 +191,67 @@ func TestDeleteProject_WithEndpointsAndGroups(t *testing.T) {
 	}
 	_, err = store.GetIntegration(project.ID, integration.ID)
 	assert.ErrorIs(t, err, db.ErrNotFound)
+}
+
+// Deleting a group lists its integrations and then deletes them one by one.
+// Another request can move an integration to a different group in between;
+// that integration is no longer the group's and must survive with its task
+// params. The trigger stands in for the other request: it moves the last
+// integration of the list (the list is sorted by name) at the moment the
+// first one is deleted.
+func TestIntegrationGroup_DeleteLeavesAnIntegrationMovedMeanwhile(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, first := createTestIntegration(t, store)
+	endpoint, err := store.GetEndpoints(project.ID, db.RetrieveQueryParams{})
+	require.NoError(t, err)
+	require.Len(t, endpoint, 1)
+	other, err := store.CreateIntegrationGroup(db.IntegrationGroup{Name: "other group", ProjectID: project.ID, EndpointID: endpoint[0].ID})
+	require.NoError(t, err)
+
+	moved, err := store.CreateIntegration(db.Integration{
+		Name: "zz moved meanwhile", ProjectID: project.ID, GroupID: first.GroupID, TemplateID: first.TemplateID,
+		TaskParams: &db.TaskParams{Message: "keep me"},
+	})
+	require.NoError(t, err)
+	require.NotNil(t, moved.TaskParamsID)
+
+	listed, err := store.GetIntegrationsByGroup(project.ID, first.GroupID, false)
+	require.NoError(t, err)
+	require.Len(t, listed, 2)
+	require.Equal(t, moved.ID, listed[1].ID, "the moved integration must be deleted after the trigger fires")
+
+	_, err = store.Sql().Exec(fmt.Sprintf(
+		"create trigger move_meanwhile before delete on project__integration when old.id = %d "+
+			"begin update project__integration set group_id = %d where id = %d; end",
+		first.ID, other.ID, moved.ID))
+	require.NoError(t, err)
+
+	require.NoError(t, store.DeleteIntegrationGroup(project.ID, first.GroupID))
+
+	_, err = store.GetIntegrationGroup(project.ID, first.GroupID)
+	assert.ErrorIs(t, err, db.ErrNotFound)
+	_, err = store.GetIntegration(project.ID, first.ID)
+	assert.ErrorIs(t, err, db.ErrNotFound)
+
+	survivor, err := store.GetIntegration(project.ID, moved.ID)
+	require.NoError(t, err, "the integration left the group before it was deleted")
+	assert.Equal(t, other.ID, survivor.GroupID)
+	require.NotNil(t, survivor.TaskParams, "its task params stay with it")
+	assert.Equal(t, "keep me", survivor.TaskParams.Message)
+}
+
+// See TestEndpoint_UpdateTellsUnchangedFromMissing: the same contract for a group.
+func TestIntegrationGroup_UpdateTellsUnchangedFromMissing(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, _ := createTestProjectWithKey(t, store)
+	_, group := createTestIntegrationGroup(t, store, project.ID)
+
+	require.NoError(t, store.UpdateIntegrationGroup(group), "an unchanged save succeeds")
+	loaded, err := store.GetIntegrationGroup(project.ID, group.ID)
+	require.NoError(t, err)
+	assert.Equal(t, group, loaded)
+
+	missing := group
+	missing.ID += 1000
+	assert.ErrorIs(t, store.UpdateIntegrationGroup(missing), db.ErrNotFound)
 }
