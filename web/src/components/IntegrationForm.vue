@@ -224,33 +224,6 @@ export default {
       target: 'template',
     };
   },
-  async created() {
-    const [templates, groups] = await Promise.all([
-      axios({
-        method: 'get',
-        url: `/api/project/${this.projectId}/templates`,
-        responseType: 'json',
-      }),
-      axios({
-        method: 'get',
-        url: `/api/project/${this.projectId}/integration_groups`,
-        responseType: 'json',
-      }),
-    ]);
-    this.templates = templates.data || [];
-    this.groups = groups.data || [];
-
-    if (this.workflowsEnabled) {
-      this.workflows = (
-        await axios({
-          method: 'get',
-          url: `/api/project/${this.projectId}/workflows`,
-          responseType: 'json',
-        })
-      ).data || [];
-    }
-  },
-
   computed: {
     isLoaded() {
       return this.item != null;
@@ -275,6 +248,35 @@ export default {
   },
 
   methods: {
+    // Runs on every opening of the dialog, which keeps this form mounted: a group, a template
+    // or a workflow created after the first opening must be in the lists.
+    async beforeLoadData() {
+      const [templates, groups] = await Promise.all([
+        axios({
+          method: 'get',
+          url: `/api/project/${this.projectId}/templates`,
+          responseType: 'json',
+        }),
+        axios({
+          method: 'get',
+          url: `/api/project/${this.projectId}/integration_groups`,
+          responseType: 'json',
+        }),
+      ]);
+      this.templates = templates.data || [];
+      this.groups = groups.data || [];
+
+      if (this.workflowsEnabled) {
+        this.workflows = (
+          await axios({
+            method: 'get',
+            url: `/api/project/${this.projectId}/workflows`,
+            responseType: 'json',
+          })
+        ).data || [];
+      }
+    },
+
     getNewItem() {
       return {
         group_id: this.groupId || null,

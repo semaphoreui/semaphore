@@ -244,7 +244,7 @@ const routes = [
   },
   {
     path: '/project/:projectId/endpoints',
-    redirect: '/project/:projectId/integrations/endpoints',
+    redirect: redirectTo((p) => `/project/${p.projectId}/integrations/endpoints`),
   },
   {
     path: '/project/:projectId/repositories',

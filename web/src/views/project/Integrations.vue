@@ -127,6 +127,7 @@
       :project-id="projectId"
       :project-type="projectType"
       :user-permissions="userPermissions"
+      :is-admin="isAdmin"
       :user-id="userId"
       :user="user"
     />
@@ -367,6 +368,16 @@ export default {
         && this.endpoints != null
         && this.templates != null
         && this.workflows != null;
+    },
+  },
+
+  watch: {
+    // Both tabs are this one component: the router only swaps `tab`, `created()` does not run
+    // again. Endpoints edited on their tab are read again when the groups come back into view.
+    async tab(tab) {
+      if (tab !== 'endpoints') {
+        await this.loadItems();
+      }
     },
   },
 

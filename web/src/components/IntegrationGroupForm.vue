@@ -73,17 +73,19 @@ export default {
     };
   },
 
-  async created() {
-    this.endpoints = (
-      await axios({
-        method: 'get',
-        url: `/api/project/${this.projectId}/endpoints`,
-        responseType: 'json',
-      })
-    ).data || [];
-  },
-
   methods: {
+    // Runs on every opening of the dialog, which keeps this form mounted: an endpoint created
+    // after the first opening must be in the list.
+    async beforeLoadData() {
+      this.endpoints = (
+        await axios({
+          method: 'get',
+          url: `/api/project/${this.projectId}/endpoints`,
+          responseType: 'json',
+        })
+      ).data || [];
+    },
+
     getNewItem() {
       return {
         name: '',
