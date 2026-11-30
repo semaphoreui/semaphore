@@ -83,6 +83,8 @@ describe('KeyForm.vue', () => {
     await flush();
 
     expect(wrapper.vm.sourceStorageTab).to.equal('file');
+    expect(wrapper.find('[data-testid="key-tab-file"]').attributes('aria-selected')).to.equal('true');
+    expect(wrapper.find('[data-testid="key-tab-local"]').attributes('aria-selected')).to.equal('false');
     expect(wrapper.find('[data-testid="key-sourceStorageKey-file"] input').element.value)
       .to.equal('/run/secrets/id_ed25519');
   });
