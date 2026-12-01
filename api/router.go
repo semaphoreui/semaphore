@@ -95,6 +95,7 @@ func Route(
 	subscriptionService pro_interfaces.SubscriptionService,
 	jwtSigner jwt.Signer,
 	runnerService server.RunnerService,
+	inventorySourceService *server.InventorySourceService,
 	workflowService pro_interfaces.WorkflowService,
 	appMetrics *metrics.Metrics,
 ) *mux.Router {
@@ -107,8 +108,7 @@ func Route(
 	environmentController := projects.NewEnvironmentController(store, encryptionService, accessKeyService, environmentService, secretStorageService)
 	secretStorageController := projects.NewSecretStorageController(store, secretStorageService)
 	repositoryController := projects.NewRepositoryController(accessKeyInstallationService, encryptionService)
-	inventorySourceController := projects.NewInventorySourceController(server.NewInventorySourceService(store,
-		server.NewGitInventoryFetcher(store, accessKeyInstallationService, encryptionService), encryptionService))
+	inventorySourceController := projects.NewInventorySourceController(inventorySourceService)
 	keyController := projects.NewKeyController(accessKeyService)
 	projectsController := projects.NewProjectsController(accessKeyService)
 	terraformController := proApi.NewTerraformController(encryptionService, terraformStore, store)

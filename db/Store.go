@@ -378,6 +378,8 @@ type InventorySourceManager interface {
 	GetScheduledInventorySources() ([]InventorySource, error)
 	// StartInventorySourceSync returns the number of the new run, 0 when the source is syncing and started after staleBefore
 	StartInventorySourceSync(projectID, inventoryID, sourceID int, now, staleBefore time.Time) (int, error)
+	// StartScheduledInventorySourceSync also returns 0 when a sync of the source started or ended or its schedule was changed after it was read
+	StartScheduledInventorySourceSync(source InventorySource, now, staleBefore time.Time) (int, error)
 	// ApplyInventoryDocument reads the inventory, plans the sync, writes it and the success of the run in one transaction
 	// It returns ErrNotFound when run is not the current run of the source
 	ApplyInventoryDocument(projectID, inventoryID, sourceID, run int, doc InventoryDocument) (InventorySyncResult, error)
