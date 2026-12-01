@@ -1309,10 +1309,7 @@ import YesNoDialog from '@/components/YesNoDialog.vue';
 import TaskLogDialog from '@/components/TaskLogDialog.vue';
 import WorkflowRunPanel from '@/components/WorkflowRunPanel.vue';
 import SystemInfoDialog from '@/components/SystemInfoDialog.vue';
-// The dialog has two makes while the owner chooses between them: this one, on the scrolling of
-// the browser, and the one on Swiper, components/WhatsNewDialog.vue. Name the other one here to
-// see it; the one not chosen is to be deleted.
-import WhatsNewDialog from '@/components/WhatsNewDialogNative.vue';
+import WhatsNewDialog from '@/components/WhatsNewDialog.vue';
 import { releases as whatsNewReleasesOfBuild } from '@/whats-new';
 import {
   SEEN_OPTION_KEY,

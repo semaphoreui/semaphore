@@ -52,116 +52,130 @@
       <!-- One feature at a time. Titles and texts are plain text put on the page by
            interpolation: never v-html. -->
       <v-card-text v-else class="pa-0" data-testid="whatsNew-content" style="overflow: hidden;">
-        <!-- The slides are a Swiper: it drags them with a finger, with the mouse and with a
-             sideways swipe of a trackpad over them (the Mousewheel module; `forceToAxis` leaves
-             up and down to the scrolling of the dialog). In the free mode the slides move with
-             the fingers on the trackpad, and `sticky` brings the nearest slide into place when
-             they are let go. The dots, the keys and the click on the screenshot are ours and
-             only tell it which slide to show. -->
-        <swiper
-          class="WhatsNewDialog__slides"
-          :modules="SWIPER_MODULES"
-          :initial-slide="index"
-          :speed="speed"
-          :grab-cursor="items.length > 1"
-          :free-mode="FREE_MODE"
-          :mousewheel="{ forceToAxis: true }"
-          @swiper="onSwiper"
-          @slide-change="onSlideChange"
-          @before-destroy="onSwiperDestroy"
+        <!-- The slides stand in a row inside a box the browser scrolls sideways, and the browser
+             brings a slide into place when the scrolling ends (CSS scroll snap). So a finger on
+             a touch screen and two fingers on a trackpad move the slides the way they scroll
+             any page, under the fingers; nothing here moves the row for them.
+             One swipe turns one slide at most: only the slide the row rests on and its two
+             neighbours stand in the row (`range`), so there is nowhere further to scroll. When
+             the row comes to rest on a neighbour, the row is laid out around that one.
+             Ours are the mouse that drags the row, the dots, the keys and the click on the
+             screenshot. -->
+        <div
+          ref="track"
+          class="WhatsNewTrack"
+          :class="{
+            'WhatsNewTrack--free': free,
+            'WhatsNewTrack--dragging': dragging,
+            'WhatsNewTrack--single': items.length < 2,
+          }"
+          data-testid="whatsNew-track"
+          @scroll.passive="onScroll"
+          @scrollend.passive="onRest"
+          @wheel.passive="onWheel"
+          @touchstart.passive="onTouch(true)"
+          @touchend.passive="onTouch(false)"
+          @touchcancel.passive="onTouch(false)"
+          @pointerdown="onDragStart"
+          @pointermove="onDragMove"
+          @pointerup="onDragEnd"
+          @pointercancel="onDragCancel"
+          @click.capture="onDragClick"
+          @dragstart.prevent
         >
-          <swiper-slide v-for="(item, i) in items" :key="item.id">
-            <!-- A slide beside the one shown is on the page but out of sight: `inert` keeps the
-                 keyboard and a screen reader out of it. -->
-            <section
-              class="WhatsNewSlide"
-              :inert="i !== index || null"
-              role="group"
-              aria-roledescription="slide"
-              :aria-label="position(i)"
-              :data-testid="`whatsNew-item-${item.id}`"
-              :data-edition="item.edition || 'community'"
-              :data-action="item.action"
+          <!-- A slide beside the one shown is on the page but out of sight: `inert` keeps the
+               keyboard and a screen reader out of it. -->
+          <section
+            v-for="(item, i) in items"
+            :key="item.id"
+            class="WhatsNewSlide"
+            :class="{ 'WhatsNewSlide--away': i < range.lo || i > range.hi }"
+            :inert="i !== index || null"
+            role="group"
+            aria-roledescription="slide"
+            :aria-label="position(i)"
+            :data-testid="`whatsNew-item-${item.id}`"
+            :data-edition="item.edition || 'community'"
+            :data-action="item.action"
+          >
+            <!-- The text beside it says what the picture shows: it has no text of its own.
+                 A click on it turns to the next slide: a shortcut for the mouse, beside the
+                 dots and the keys, so it is not a control of its own for the keyboard. -->
+            <div
+              class="WhatsNewSlide__shot"
+              :class="{ 'WhatsNewSlide__shot--next': i < items.length - 1 }"
+              @click="go(i + 1)"
             >
-              <!-- The text beside it says what the picture shows: it has no text of its own.
-                   A click on it turns to the next slide: a shortcut for the mouse, beside the
-                   dots and the keys, so it is not a control of its own for the keyboard. -->
-              <div
-                class="WhatsNewSlide__shot"
-                :class="{ 'WhatsNewSlide__shot--next': i < items.length - 1 }"
-                @click="go(i + 1)"
+              <img
+                v-if="item.image"
+                :src="item.image"
+                alt=""
+                width="1440"
+                height="810"
+                draggable="false"
+                :data-testid="`whatsNew-image-${item.id}`"
               >
-                <img
-                  v-if="item.image"
-                  :src="item.image"
-                  alt=""
-                  width="1440"
-                  height="810"
-                  draggable="false"
-                  :data-testid="`whatsNew-image-${item.id}`"
+            </div>
+
+            <div class="WhatsNewSlide__body">
+              <div class="WhatsNewSlide__head">
+                <h3
+                  class="WhatsNewSlide__title text-title-large font-weight-medium"
+                  :data-testid="`whatsNew-itemTitle-${item.id}`"
+                >{{ item.title }}</h3>
+                <v-chip
+                  v-if="item.edition"
+                  class="WhatsNewSlide__badge text-white"
+                  :color="ACCENT"
+                  variant="flat"
+                  size="x-small"
+                  label
+                  :data-testid="`whatsNew-badge-${item.id}`"
+                >{{ EDITION_TITLES[item.edition] }}</v-chip>
+              </div>
+
+              <div
+                class="WhatsNewSlide__text text-body-medium"
+                :data-testid="`whatsNew-itemText-${item.id}`"
+              >{{ item.text }}</div>
+
+              <div class="WhatsNewSlide__actions">
+                <a
+                  v-if="item.docs"
+                  class="WhatsNewSlide__link"
+                  :href="item.docs"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  :aria-label="externalLabel('whatsNewLearnMore', item)"
+                  :data-testid="`whatsNew-learnMore-${item.id}`"
                 >
+                  {{ $t('whatsNewLearnMore') }}
+                  <v-icon size="x-small" class="ml-1" aria-hidden="true">mdi-open-in-new</v-icon>
+                </a>
+
+                <v-btn
+                  v-if="item.action === ACTIONS.dialog"
+                  class="WhatsNewSlide__upgrade text-white"
+                  variant="flat"
+                  size="small"
+                  :color="ACCENT"
+                  @click="upgrade(item)"
+                  :data-testid="`whatsNew-upgrade-${item.id}`"
+                >{{ $t('whatsNewUpgrade', { edition: EDITION_TITLES[item.edition] }) }}</v-btn>
+
+                <span
+                  v-else-if="item.action === ACTIONS.contact"
+                  class="WhatsNewSlide__contact text-body-small"
+                  :data-testid="`whatsNew-contactAdmin-${item.id}`"
+                >{{
+                  $t(item.edition === 'enterprise'
+                    ? 'contact_admin_to_upgrade_enterprise'
+                    : 'contact_admin_to_upgrade')
+                }}</span>
               </div>
-
-              <div class="WhatsNewSlide__body">
-                <div class="WhatsNewSlide__head">
-                  <h3
-                    class="WhatsNewSlide__title text-title-large font-weight-medium"
-                    :data-testid="`whatsNew-itemTitle-${item.id}`"
-                  >{{ item.title }}</h3>
-                  <v-chip
-                    v-if="item.edition"
-                    class="WhatsNewSlide__badge text-white"
-                    :color="ACCENT"
-                    variant="flat"
-                    size="x-small"
-                    label
-                    :data-testid="`whatsNew-badge-${item.id}`"
-                  >{{ EDITION_TITLES[item.edition] }}</v-chip>
-                </div>
-
-                <div
-                  class="WhatsNewSlide__text text-body-medium"
-                  :data-testid="`whatsNew-itemText-${item.id}`"
-                >{{ item.text }}</div>
-
-                <div class="WhatsNewSlide__actions">
-                  <a
-                    v-if="item.docs"
-                    class="WhatsNewSlide__link"
-                    :href="item.docs"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    :aria-label="externalLabel('whatsNewLearnMore', item)"
-                    :data-testid="`whatsNew-learnMore-${item.id}`"
-                  >
-                    {{ $t('whatsNewLearnMore') }}
-                    <v-icon size="x-small" class="ml-1" aria-hidden="true">mdi-open-in-new</v-icon>
-                  </a>
-
-                  <v-btn
-                    v-if="item.action === ACTIONS.dialog"
-                    class="WhatsNewSlide__upgrade text-white"
-                    variant="flat"
-                    size="small"
-                    :color="ACCENT"
-                    @click="upgrade(item)"
-                    :data-testid="`whatsNew-upgrade-${item.id}`"
-                  >{{ $t('whatsNewUpgrade', { edition: EDITION_TITLES[item.edition] }) }}</v-btn>
-
-                  <span
-                    v-else-if="item.action === ACTIONS.contact"
-                    class="WhatsNewSlide__contact text-body-small"
-                    :data-testid="`whatsNew-contactAdmin-${item.id}`"
-                  >{{
-                    $t(item.edition === 'enterprise'
-                      ? 'contact_admin_to_upgrade_enterprise'
-                      : 'contact_admin_to_upgrade')
-                  }}</span>
-                </div>
-              </div>
-            </section>
-          </swiper-slide>
-        </swiper>
+            </div>
+          </section>
+        </div>
       </v-card-text>
 
       <!-- No button to confirm: the cross, Esc and a click outside close the dialog. -->
@@ -369,17 +383,65 @@
   font-weight: bold;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .WhatsNewDialog__slides .swiper-wrapper {
-    transition-duration: 0s !important;
+// The row of slides: a box the browser scrolls sideways, one slide wide, that stops on a slide.
+.WhatsNewTrack {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  // A swipe that reaches the first or the last slide is not "back" or "forward" of the browser.
+  overscroll-behavior-x: contain;
+  // No scroll bar: the dots say where the slides are.
+  scrollbar-width: none;
+  // The mouse drags the row, so it does not select the text of a slide.
+  cursor: grab;
+  user-select: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  > .WhatsNewSlide {
+    flex: 0 0 100%;
+    min-width: 0;
+    scroll-snap-align: start;
+    // A browser that keeps to it does not run past a slide; Chrome does on a hard flick, and
+    // is held by the row being three slides long at most.
+    scroll-snap-stop: always;
+  }
+
+  // A slide further than a neighbour of the one the row rests on takes no room in the row, so
+  // it cannot be scrolled to: it lies unseen over the slide before it. It still counts for
+  // the height, so that the dialog is as high for every slide.
+  > .WhatsNewSlide--away {
+    margin-left: -100%;
+    visibility: hidden;
+    scroll-snap-align: none;
+  }
+}
+
+// A single feature: nothing to drag.
+.WhatsNewTrack--single {
+  cursor: auto;
+  user-select: auto;
+}
+
+// While the mouse holds the row, and while the row slides to the slide of a dot or a key, the
+// browser does not pull it to a slide of its own choice.
+.WhatsNewTrack--free {
+  scroll-snap-type: none;
+}
+
+.WhatsNewTrack--dragging {
+  cursor: grabbing;
+
+  .WhatsNewSlide__shot {
+    cursor: grabbing;
   }
 }
 </style>
 
 <script>
-import { Swiper, SwiperSlide } from 'swiper/vue';
-import { FreeMode, Mousewheel } from 'swiper/modules';
-import 'swiper/swiper.css';
 import EventBus from '@/event-bus';
 import { loadRelease } from '@/whats-new';
 import {
@@ -389,33 +451,39 @@ import {
 // The colour every Pro and Enterprise marker of the interface uses.
 const ACCENT = 'hsl(348deg, 86%, 61%)';
 
-// What Swiper is built with. A trackpad swiped sideways is wheel events (Mousewheel), and only
-// in the free mode does Swiper move the slides with them, under the fingers, instead of
-// turning a slide at the first event.
-const SWIPER_MODULES = Object.freeze([FreeMode, Mousewheel]);
-// `sticky`: let go, the slides do not stop between two of them, the nearest one comes into
-// place. `momentumRatio`: how far a flick of a finger or the mouse carries; Swiper's own is 1.
-// Measured on the stand at a slide of 720 px: at 1 a flick of 300 px in 120 ms runs through two
-// slides; at 0.5 it turns one, and only a harder one (500 px in 150 ms) turns two; at 0.2 every
-// flick turns one.
-const FREE_MODE = Object.freeze({ enabled: true, sticky: true, momentumRatio: 0.4 });
-// How long a turn takes, in ms.
-const SPEED = 300;
+// The mouse moved this far with its button down, in px, drags the slides and no longer clicks.
+const DRAG_START = 5;
+// Slides dragged further than this part of a slide are turned when the mouse lets go.
+const DRAG_TURN = 0.3;
+// So are slides let go at more than this speed, in px per ms: a flick.
+const FLICK_SPEED = 0.3;
+// The speed is taken over the last moves of the mouse within this time, in ms.
+const FLICK_WINDOW = 100;
+// A slide that slides into place by a dot, a key or a click is taken to be there after this
+// long, in ms, whatever the browser says: no browser slides longer.
+const ARRIVAL = 1000;
+// A browser that does not say when the scrolling has ended (`scrollend`): the row is taken to
+// be at rest when it has not moved, and no wheel event has come, for this long, in ms. While
+// the scrolling of a trackpad slows down the wheel events come every frame.
+const REST = 150;
+
+const clamp = (value, least, most) => Math.min(Math.max(value, least), most);
 
 /**
  * The "What's new" dialog: the features of a release as slides, one feature at a time with its
  * screenshot, the edition of a paid feature and a way to upgrade when the license does not
- * include it. The slides are a Swiper (swiper/vue): they are dragged with a finger or the mouse
- * and swiped on a trackpad. The dots under them, the ← and → keys and a click on the screenshot
- * (to the next one) turn them too. They never turn on their own.
+ * include it.
+ *
+ * The slides are a row the browser itself scrolls and stops on a slide (CSS scroll snap), so a
+ * finger and a trackpad move them as they move any page; no library moves them. The mouse drags
+ * the row; the dots under the slides, the ← and → keys and a click on the screenshot (to the
+ * next one) turn them too. They never turn on their own, and one swipe turns one slide at most.
  *
  * The dialog only shows. Whether it opens on its own, and remembering that the user has closed
  * it, is the job of App.vue; every way of closing it (the cross, Esc, a click outside) ends in
  * `update:modelValue` with false.
  */
 export default {
-  components: { Swiper, SwiperSlide },
-
   props: {
     modelValue: Boolean,
     // The releases the user can look through, newest first (shownReleases of lib/whatsNew).
@@ -440,15 +508,21 @@ export default {
       shownVersion: '',
       // The slide shown: the position of a feature in `items`.
       index: 0,
-      // No sliding for who asked the system for less motion.
-      speed: typeof window !== 'undefined' && window.matchMedia
-        && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : SPEED,
+      // The slide the row rests on. It and its neighbours stand in the row; a swipe cannot
+      // leave them.
+      home: 0,
+      // The slide the row is sliding to by a dot, a key or a click, or null. The slides on the
+      // way to it stand in the row too.
+      heading: null,
+      // The mouse is dragging the row of slides.
+      dragging: false,
+      // The row is not pulled to a slide by the browser: the mouse holds it, or it is on its
+      // way to the slide of a dot, a key or a click.
+      free: false,
       loaded: null,
       loading: false,
       error: false,
       ACCENT,
-      SWIPER_MODULES,
-      FREE_MODE,
       EDITION_TITLES,
       ACTIONS: UPGRADE_ACTIONS,
     };
@@ -463,6 +537,17 @@ export default {
       if (this.loading) return 'loading';
       if (this.error) return 'error';
       return this.loaded ? 'ready' : 'loading';
+    },
+
+    // The slides that stand in the row, from `lo` to `hi`: the one the row rests on, its
+    // neighbours, and on the way to the slide of a dot or a key the slides up to that one.
+    range() {
+      const last = Math.max(this.items.length - 1, 0);
+      const to = this.heading === null ? this.home : this.heading;
+      return {
+        lo: Math.max(Math.min(this.home, to) - 1, 0),
+        hi: Math.min(Math.max(this.home, to) + 1, last),
+      };
     },
 
     items() {
@@ -483,7 +568,15 @@ export default {
   watch: {
     dialog(val) {
       this.$emit('update:modelValue', val);
-      this.listenToKeys(val);
+      this.listen(val);
+    },
+
+    // The row of slides is put on the page when the texts have arrived, at its start: it is
+    // moved to the slide shown (another language loaded, the dialog opened again).
+    state(state) {
+      if (state === 'ready') {
+        this.$nextTick(() => this.show(this.index, false));
+      }
     },
 
     modelValue(val) {
@@ -499,15 +592,9 @@ export default {
       if (this.index > items.length - 1) {
         this.index = Math.max(0, items.length - 1);
       }
-    },
-
-    // Whatever changed the slide (a dot, a key, a click, another release), Swiper shows it; the
-    // picture of the next slide is fetched while this one is read.
-    index(index) {
-      if (this.swiper && this.swiper.activeIndex !== index) {
-        this.swiper.slideTo(index);
+      if (this.home > items.length - 1) {
+        this.home = this.index;
       }
-      this.preloadNext();
     },
 
     '$i18n.locale': function onLocale() {
@@ -518,15 +605,30 @@ export default {
   },
 
   created() {
-    // The Swiper of the slides while they are on the page. Not in `data`: Vue must not wrap it.
-    this.swiper = null;
+    // Nothing on the page depends on these.
+    // The mouse with its button down over the slides, from the press to the release.
+    this.drag = null;
+    // A drag has just ended: the click that follows it is not a click.
+    this.dragged = false;
+    // The timer that ends the wait for the slide the row is sliding to.
+    this.arrival = null;
+    // A finger is on the row. The timer that takes the row to be at rest.
+    this.touching = false;
+    this.rest = null;
+    // A frame is asked for to read where the row stands.
+    this.frame = null;
     if (this.modelValue) {
       this.open();
     }
   },
 
   beforeUnmount() {
-    this.listenToKeys(false);
+    this.listen(false);
+    clearTimeout(this.arrival);
+    clearTimeout(this.rest);
+    if (this.frame !== null) {
+      cancelAnimationFrame(this.frame);
+    }
   },
 
   methods: {
@@ -540,42 +642,291 @@ export default {
       this.shownVersion = version || '';
       this.index = 0;
       // At once, not by sliding: the dialog opens, or shows another release, on its first slide.
-      if (this.swiper) {
-        this.swiper.slideTo(0, 0);
-      }
+      this.show(0, false);
       this.loadTexts();
     },
 
+    // Turns to a slide: by a dot, a key, a click on the screenshot.
     go(index) {
-      if (index >= 0 && index < this.items.length) {
-        this.index = index;
+      if (index < 0 || index >= this.items.length) {
+        return Promise.resolve();
+      }
+      this.index = index;
+      return this.show(index, true);
+    },
+
+    // Where a slide stands in the row, in px from its start.
+    place(index, track) {
+      return (index - this.range.lo) * track.clientWidth;
+    },
+
+    // The slide nearest to where the row stands.
+    nearest(track) {
+      const across = track.clientWidth > 0 ? Math.round(track.scrollLeft / track.clientWidth) : 0;
+      return clamp(this.range.lo + across, 0, Math.max(this.items.length - 1, 0));
+    },
+
+    // Lays the row out around a slide (and up to another one it is to slide to). What is on
+    // the screen stays where it is: when slides before it enter or leave the row, the row is
+    // moved by their width, in the same turn of the page, before it is drawn.
+    async layOut(home, heading) {
+      const track = this.$refs.track;
+      const before = this.range.lo;
+      const left = track ? track.scrollLeft : 0;
+      this.home = home;
+      this.heading = heading;
+      const entered = before - this.range.lo;
+      await this.$nextTick();
+      if (track && entered !== 0) {
+        track.scrollLeft = left + entered * track.clientWidth;
       }
     },
 
-    onSwiper(swiper) {
-      this.swiper = swiper;
+    // Moves the row so that a slide is in place: by sliding, or at once.
+    async show(index, sliding) {
+      const track = this.$refs.track;
+      clearTimeout(this.arrival);
+      const still = typeof window !== 'undefined' && window.matchMedia
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!track || !sliding || still || typeof track.scrollTo !== 'function') {
+        this.free = false;
+        await this.layOut(index, null);
+        if (track) {
+          track.scrollLeft = this.place(index, track);
+        }
+        return;
+      }
+      // The slides between where the row stands and the slide asked for enter the row.
+      await this.layOut(this.nearest(track), index);
+      const left = this.place(index, track);
+      if (Math.abs(track.scrollLeft - left) < 1) {
+        await this.arrive();
+        return;
+      }
+      // On its way the row passes other slides; the browser must not stop it on one.
+      this.free = true;
+      this.arrival = setTimeout(() => this.arrive(), ARRIVAL);
+      track.scrollTo({ left, behavior: 'smooth' });
     },
 
-    // The slides leave the page while the texts of another language are loaded.
-    onSwiperDestroy() {
-      this.swiper = null;
+    // The row has come to the slide it was sliding to, or is not waited for any longer: the
+    // row is laid out around that slide and put on it to the pixel, so that the browser, which
+    // holds the row to a slide again from now on, has nothing to pull.
+    async arrive() {
+      clearTimeout(this.arrival);
+      const { heading } = this;
+      const track = this.$refs.track;
+      if (heading === null || !track) {
+        return;
+      }
+      await this.layOut(heading, null);
+      track.scrollLeft = this.place(heading, track);
+      this.free = false;
     },
 
-    // A slide dragged or swiped to.
-    onSlideChange(swiper) {
-      this.index = swiper.activeIndex;
+    // The row has moved: by a finger, a trackpad, the mouse, or on its way to a slide. The
+    // slide nearest to its place is the one shown; read once per frame.
+    onScroll() {
+      this.rests();
+      if (this.frame !== null) {
+        return;
+      }
+      this.frame = requestAnimationFrame(() => {
+        this.frame = null;
+        const track = this.$refs.track;
+        if (!track || track.clientWidth === 0) {
+          return;
+        }
+        if (this.heading !== null) {
+          // Not until it is there: the dot of the slide asked for stays lit on the way.
+          if (Math.abs(track.scrollLeft - this.place(this.heading, track)) < 1) {
+            this.arrive();
+          }
+          return;
+        }
+        this.index = this.nearest(track);
+      });
+    },
+
+    // Without `scrollend`: the row is at rest when nothing has moved it for a while.
+    rests() {
+      if (typeof window !== 'undefined' && 'onscrollend' in window) {
+        return;
+      }
+      clearTimeout(this.rest);
+      this.rest = setTimeout(() => this.onRest(), REST);
+    },
+
+    // The scrolling has ended. On its way to a slide, the row is there. Scrolled by a finger
+    // or a trackpad onto a neighbour, the row is laid out around that neighbour: its own
+    // neighbours enter the row, and the next swipe can reach them. Only now, so that what is
+    // left of this swipe has had nowhere further to go.
+    async onRest() {
+      const track = this.$refs.track;
+      if (!track || track.clientWidth === 0) {
+        return;
+      }
+      if (this.heading !== null) {
+        await this.arrive();
+        return;
+      }
+      if (this.touching || (this.drag && this.drag.moved)) {
+        return;
+      }
+      const here = this.nearest(track);
+      if (here !== this.home && Math.abs(track.scrollLeft - this.place(here, track)) < 1) {
+        this.index = here;
+        await this.layOut(here, null);
+      }
+    },
+
+    // A finger or a trackpad takes the row while it slides to a slide: it is theirs. The row is
+    // laid out around the slide it stands nearest to.
+    taken() {
+      const track = this.$refs.track;
+      if (this.heading === null || !track) {
+        return;
+      }
+      clearTimeout(this.arrival);
+      this.free = false;
+      this.index = this.nearest(track);
+      this.layOut(this.index, null);
+    },
+
+    onWheel() {
+      this.taken();
+      this.rests();
+    },
+
+    onTouch(down) {
+      this.touching = down;
+      if (down) {
+        this.taken();
+      } else {
+        this.rests();
+      }
+    },
+
+    // The mouse. A finger and a trackpad scroll the row themselves; the mouse has to be told
+    // to. It drags the row by any place of a slide but a link and a button.
+    onDragStart(event) {
+      // A click that did not follow the drag before it must not be swallowed.
+      this.dragged = false;
+      if (event.pointerType !== 'mouse' || event.button !== 0 || this.items.length < 2) {
+        return;
+      }
+      const track = this.$refs.track;
+      // Not while the row slides to a slide: it is there in a moment.
+      if (!track || this.heading !== null
+        || (event.target.closest && event.target.closest('a, button'))) {
+        return;
+      }
+      this.drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        left: track.scrollLeft,
+        from: this.nearest(track),
+        moved: false,
+        // Where the mouse was and when, for its speed when it lets go.
+        trail: [],
+      };
+    },
+
+    onDragMove(event) {
+      const { drag } = this;
+      const track = this.$refs.track;
+      if (!drag || !track || event.pointerId !== drag.id) {
+        return;
+      }
+      const dx = event.clientX - drag.x;
+      if (!drag.moved) {
+        if (Math.abs(dx) < DRAG_START) {
+          return;
+        }
+        drag.moved = true;
+        this.dragging = true;
+        this.free = true;
+        // The drag goes on, and ends, outside the slides too.
+        if (track.setPointerCapture) {
+          track.setPointerCapture(drag.id);
+        }
+      }
+      // Not past the ends of the row, which are the neighbours: one drag, one slide.
+      const most = (this.range.hi - this.range.lo) * track.clientWidth;
+      track.scrollLeft = clamp(drag.left - dx, 0, most);
+      drag.trail.push({ x: event.clientX, at: event.timeStamp });
+    },
+
+    // The mouse lets go: the neighbour is shown when the row was dragged far enough towards
+    // it, or thrown towards it; otherwise the slide the drag started from comes back.
+    onDragEnd(event) {
+      const { drag } = this;
+      const track = this.$refs.track;
+      if (!drag || event.pointerId !== drag.id) {
+        return;
+      }
+      this.drag = null;
+      if (!drag.moved || !track) {
+        return;
+      }
+      this.dragging = false;
+      // The mouse let go over the slide clicks it: that click is not a turn of its own.
+      this.dragged = true;
+      const pulled = track.scrollLeft - this.place(drag.from, track);
+      // The speed over the last moves; to the left is on, to the next slide. A mouse at rest
+      // before it let go has made no move in that time and has no speed.
+      const recent = drag.trail.filter((move) => event.timeStamp - move.at <= FLICK_WINDOW);
+      const time = recent.length > 0 ? event.timeStamp - recent[0].at : 0;
+      const speed = time > 0 ? (recent[0].x - event.clientX) / time : 0;
+      let step = 0;
+      if (Math.abs(pulled) > track.clientWidth * DRAG_TURN) {
+        step = Math.sign(pulled);
+      } else if (Math.abs(speed) > FLICK_SPEED && Math.sign(speed) === Math.sign(pulled)) {
+        step = Math.sign(speed);
+      }
+      this.go(clamp(drag.from + step, this.range.lo, this.range.hi));
+    },
+
+    // The browser takes the mouse away: the slide the drag started from comes back.
+    onDragCancel(event) {
+      const { drag } = this;
+      if (!drag || event.pointerId !== drag.id) {
+        return;
+      }
+      this.drag = null;
+      if (drag.moved) {
+        this.dragging = false;
+        this.go(drag.from);
+      }
+    },
+
+    onDragClick(event) {
+      if (this.dragged) {
+        this.dragged = false;
+        event.stopPropagation();
+        event.preventDefault();
+      }
+    },
+
+    // The window changed its size, and the slides with it: the one shown stays in place.
+    onResize() {
+      if (!this.drag || !this.drag.moved) {
+        this.show(this.index, false);
+      }
     },
 
     // The arrow keys are heard on the whole page while the dialog is open, not on the dialog:
     // a click on the picture or on the text of a slide takes the keyboard focus out of the
     // card, and the keys have to turn the slides after it too.
-    listenToKeys(on) {
+    listen(on) {
       if (typeof document === 'undefined') {
         return;
       }
       document.removeEventListener('keydown', this.onKey);
+      window.removeEventListener('resize', this.onResize);
       if (on) {
         document.addEventListener('keydown', this.onKey);
+        window.addEventListener('resize', this.onResize);
       }
     },
 
@@ -598,19 +949,14 @@ export default {
       )) {
         return;
       }
+      // Handled here: the browser does not scroll the row by the key as well.
+      event.preventDefault();
       this.go(this.index + step);
     },
 
     // "2 of 5": what a screen reader says for a slide and for its dot.
     position(i) {
       return this.$t('whatsNewSlide', { n: i + 1, total: this.items.length });
-    },
-
-    preloadNext() {
-      const next = this.items[this.index + 1];
-      if (next && next.image && typeof Image !== 'undefined') {
-        new Image().src = next.image;
-      }
     },
 
     async loadTexts() {
@@ -629,7 +975,6 @@ export default {
           return;
         }
         this.loaded = loaded;
-        this.preloadNext();
       } catch {
         if (version !== this.shownVersion || locale !== this.$i18n.locale) {
           return;

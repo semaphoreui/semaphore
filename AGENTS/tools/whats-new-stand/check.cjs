@@ -87,12 +87,11 @@ const featureIds = (page) => page.locator(`${DIALOG} [data-testid^="whatsNew-dot
 // The slide the dialog shows. The others are on the page too, beside it and out of sight, so a
 // control of a slide is looked for in this one.
 const ACTIVE = `${DIALOG} .WhatsNewSlide:not([inert])`;
-// The box the slides are seen through: one slide wide. The dialog has two makes (on Swiper and
-// on the scrolling of the browser); what is asked of the page here is true of both.
+// The box the slides are seen through: one slide wide.
 const FRAME = `${DIALOG} [data-testid="whatsNew-content"]`;
 
 // Waits until a turn has ended: the slide shown is in its place and has stood there since the
-// last look, and neither make of the dialog is still moving the slides.
+// last look, and the dialog is not sliding the row to a slide.
 const settled = (page) => page.waitForFunction(() => {
   const dialog = [...document.querySelectorAll('[data-testid="whatsNewDialog"]')].pop();
   const frame = dialog && dialog.querySelector('[data-testid="whatsNew-content"]');
@@ -101,9 +100,7 @@ const settled = (page) => page.waitForFunction(() => {
   const left = active.getBoundingClientRect().left - frame.getBoundingClientRect().left;
   const before = frame.whatsNewLeft;
   frame.whatsNewLeft = left;
-  const swiper = (frame.querySelector('.swiper') || {}).swiper;
-  return Math.abs(left) < 1 && before === left && !(swiper && swiper.animating)
-    && !frame.querySelector('.WhatsNewTrack--free');
+  return Math.abs(left) < 1 && before === left && !frame.querySelector('.WhatsNewTrack--free');
 }, null, { timeout: 5000, polling: 100 });
 
 // Turns to the slide of a feature and waits until it is there.
@@ -167,7 +164,6 @@ const phases = {
     });
     check('it shows one feature at a time, the first one',
       JSON.stringify(seen) === JSON.stringify([`whatsNew-item-${ids[0]}`]), seen.join(' '));
-    // Not on a touch screen, where Swiper shows no cursor of its own.
     const grab = await page.locator(`${ACTIVE} .WhatsNewSlide__text`).evaluate((el) => getComputedStyle(el).cursor);
     check('the slides show the hand that grabs', grab === 'grab', grab);
     const reachable = await page.locator(`${DIALOG} .WhatsNewSlide:not([inert])`).count();

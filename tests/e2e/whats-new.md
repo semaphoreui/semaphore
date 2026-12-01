@@ -182,8 +182,6 @@ Run on **new**, signed in as `admin`, with the row of **A** holding `"2.21"`. Op
 
 Run on **new**, signed in as `admin`, with the row of **A** holding `"2.21"`. Open the dialog as in case 6. Steps 1–6 use the mouse; steps 7–11 a touch screen, or the touch emulation of the browser's developer tools (turn it on, reload the page, open the dialog again); steps 12–16 a trackpad.
 
-The expected results are those of the make of the dialog that moves its slides with the browser's own scrolling (`WhatsNewDialogNative.vue`, the one `App.vue` shows). The make on Swiper differs in steps 3, 6, 11, 15 and 16: it has no limit of one slide per swipe.
-
 1. Move the pointer over the text of slide 1. The cursor is an open hand. Press the mouse button on the screenshot and move the pointer about 300 px to the left without letting go. The slide moves with the pointer, and slide 2 comes in beside it. Let go. Slide 2 is shown, not slide 3: letting go over the screenshot is not counted as a click on it.
 2. Drag the screenshot about 300 px to the right. Slide 1 is shown.
 3. Drag the screenshot of slide 1 about 200 px to the right. The slide does not move. Slide 1 is still shown.

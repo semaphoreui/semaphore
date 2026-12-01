@@ -4,9 +4,7 @@ import { vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import i18n from '@/plugins/i18';
 import EventBus from '@/event-bus';
-import { Swiper } from 'swiper/vue';
 import WhatsNewDialog from '@/components/WhatsNewDialog.vue';
-import WhatsNewDialogNative from '@/components/WhatsNewDialogNative.vue';
 
 const RELEASES = [
   { version: '9.2', items: [] },
@@ -48,11 +46,8 @@ function loader(calls = []) {
   };
 }
 
-// The make of the dialog under test: the suite below runs once for each.
-const made = { Dialog: WhatsNewDialog };
-
 async function mountDialog(props = {}) {
-  const wrapper = mount(made.Dialog, {
+  const wrapper = mount(WhatsNewDialog, {
     props: {
       modelValue: true,
       releases: RELEASES,
@@ -104,14 +99,8 @@ async function show(wrapper, id) {
 // An open dialog listens to the keys of the page: none is left behind for the next test.
 enableAutoUnmount(afterEach);
 
-// The dialog has two makes while the owner chooses between them. What a user sees and does is
-// the same in both and is tested for both; how each moves its slides is tested at the end.
-describe.each([
-  ['WhatsNewDialog.vue, on Swiper', WhatsNewDialog, true],
-  ['WhatsNewDialogNative.vue, on the scrolling of the browser', WhatsNewDialogNative, false],
-])('%s', (make, Dialog, onSwiper) => {
+describe('WhatsNewDialog.vue', () => {
   beforeEach(() => {
-    made.Dialog = Dialog;
     i18n.global.locale.value = 'en';
   });
 
@@ -459,74 +448,9 @@ describe.each([
       expect(shown(wrapper)).to.equal(0);
     });
 
-    // Dragging with a finger or the mouse and the swipe of a trackpad are Swiper's own; how
-    // they feel is checked in a browser (the `gestures` phase of the stand). Here: that the
-    // dialog and Swiper tell each other which slide is shown.
-    describe.runIf(onSwiper)('Swiper', () => {
-      it('is told the slide a dot, a key or a click on the screenshot turns to', async () => {
-        const wrapper = await mountDialog();
-        const slideTo = vi.spyOn(wrapper.vm.swiper, 'slideTo');
-
-        await show(wrapper, 'top');
-        expect(slideTo.mock.calls.at(-1)[0]).to.equal(2);
-
-        await press('ArrowLeft');
-        expect(slideTo.mock.calls.at(-1)[0]).to.equal(1);
-
-        await find(wrapper, 'whatsNew-image-paid').trigger('click');
-        expect(slideTo.mock.calls.at(-1)[0]).to.equal(2);
-      });
-
-      it('tells the slide the user dragged or swiped to', async () => {
-        const wrapper = await mountDialog();
-
-        wrapper.findComponent(Swiper).vm.$emit('slideChange', { activeIndex: 2 });
-        await flushPromises();
-
-        expect(shown(wrapper)).to.equal(2);
-        expect(find(wrapper, 'whatsNew-dot-top').attributes('aria-current')).to.equal('true');
-        expect(find(wrapper, 'whatsNew-item-top').attributes('inert')).to.equal(undefined);
-      });
-
-      it('turns only by a sideways swipe of a trackpad: up and down scrolls the dialog', async () => {
-        const wrapper = await mountDialog();
-
-        expect(wrapper.vm.swiper.params.mousewheel.enabled).to.equal(true);
-        expect(wrapper.vm.swiper.params.mousewheel.forceToAxis).to.equal(true);
-      });
-
-      // Without the free mode Swiper turns a slide at the first wheel event of a swipe.
-      it('moves the slides with the fingers on a trackpad, and stops on a slide', async () => {
-        const wrapper = await mountDialog();
-        const { freeMode } = wrapper.vm.swiper.params;
-
-        expect(freeMode.enabled).to.equal(true);
-        expect(freeMode.sticky).to.equal(true);
-        // How far a flick carries is tuned by hand; it is never more than Swiper's own.
-        expect(freeMode.momentumRatio).to.be.within(0.05, 1);
-        expect(find(wrapper, 'whatsNew-content').find('.swiper').classes()).to.include('swiper-free-mode');
-      });
-
-      it('never turns on its own, and does not wrap at the ends', async () => {
-        const wrapper = await mountDialog();
-
-        expect(wrapper.vm.swiper.params.autoplay).to.equal(undefined);
-        expect(wrapper.vm.swiper.params.loop).to.equal(false);
-      });
-
-      it('is taken off the page with the dialog', async () => {
-        const wrapper = await mountDialog();
-        const { swiper } = wrapper.vm;
-
-        wrapper.unmount();
-
-        expect(swiper.destroyed).to.equal(true);
-      });
-    });
-
     // How a finger and a trackpad move the row is the browser's own scrolling and is checked in
     // a browser (the `gestures` phase of the stand). Here: what the dialog does around it.
-    describe.runIf(!onSwiper)('the row of slides', () => {
+    describe('the row of slides', () => {
       const WIDTH = 720;
       const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
 
@@ -596,8 +520,7 @@ describe.each([
 
         expect(row(wrapper).findAll('.WhatsNewSlide').length).to.equal(3);
         expect(row(wrapper).classes()).to.deep.equal(['WhatsNewTrack']);
-        expect(wrapper.find('.swiper').exists()).to.equal(false);
-        expect(wrapper.find('.v-window').exists()).to.equal(false);
+        expect(wrapper.find('.v-window').exists(), 'no slider of Vuetify').to.equal(false);
       });
 
       describe('one swipe turns one slide at most', () => {

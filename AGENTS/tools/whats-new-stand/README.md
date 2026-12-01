@@ -77,8 +77,7 @@ $ cwebp -q 82 -resize 1440 810 hosts.png -o web/src/whats-new/2_21/images/hosts.
   pictures show the real pages with that data, not a licensed server.
 - Every slide of the dialog is on the page at once, and Playwright takes them all for
   visible: look for a control of the slide shown under `ACTIVE` (the slide that is not
-  `inert`), and turn to a slide before clicking in it (`slide` in `check.cjs`). The checks
-  ask nothing of the page that only one of the two makes of the dialog has.
+  `inert`), and turn to a slide before clicking in it (`slide` in `check.cjs`).
 - A swipe of a trackpad is `gesture(..., 'mouse', ...)` in `check.cjs` (CDP
   `Input.synthesizeScrollGesture`), not `page.mouse.wheel`: that one is a notch of a mouse
   wheel, which Chrome smooths and snaps after each, so a row with CSS scroll snap hardly
@@ -87,8 +86,6 @@ $ cwebp -q 82 -resize 1440 810 hosts.png -o web/src/whats-new/2_21/images/hosts.
   slide: wait until the focus is on the title (`gestures` in `check.cjs`).
 - While a slide turns, two slides are on the screen: `await settled(page)` before a click or
   a measurement (`check.cjs`).
-- Swiper shows no grab cursor in a context with `hasTouch`, and takes a mouse move shorter
-  than 300 ms for a flick, which turns the slide whatever its length.
 - Each check sets the value it starts from, but a script of your own that leaves a user "not
   seen" makes the dialog open over the menu the next check clicks.
 - The versions in the checks (`2.21`, `"2.20"`) are those of the newest release in

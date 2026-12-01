@@ -53,7 +53,7 @@ flowchart TD
 
 - **State on the server, per user, in `option`.** The owner's requirement, and the only choice
   that holds in HA and on a second device. `localStorage` is not used at all.
-- **No new route or table; one dependency, Swiper** (below). The value goes through the existing
+- **No new route, table or dependency.** The value goes through the existing
   `GET/POST /api/user/options` with one more allow-listed suffix; `GET /api/info` got three
   additive fields: `release`, `plan_tier` (`""`, `pro`, `enterprise`, from the same `plan` the
   feature flags are computed from) and `whats_new_mode`. `pro_impl` and `pro_interfaces` are
@@ -65,28 +65,26 @@ flowchart TD
   decide whether the dialog opens; the texts are a chunk per release and language (1–2 KB),
   loaded when the dialog opens. Nothing is fetched from outside, so it works air-gapped.
 - **A slider, one feature per slide** (the owner's review, 2026-12-01; the first version was a
-  list). A Swiper with our own dots and no arrows (the owner took the arrows away,
+  list). A row of slides with our own dots and no arrows (the owner took the arrows away,
   2026-12-01): the dots show how many features there are and take the user to any of them.
   The slides turn by the dots, the ← → keys, a click on the screenshot (to the next slide; the
   owner's review, 2026-12-01) and by dragging, and never on their own — a timer takes the text
-  away from a slow reader. The ends do not wrap. The ← → keys are heard on the document while the dialog is open, not on the
-  card: a click on the picture or the text of a slide moves the focus to the wrapper of the
+  away from a slow reader. The ends do not wrap. The ← → keys are heard on the document while
+  the dialog is open, not on the card: a click on the picture or the text of a slide moves the focus to the wrapper of the
   overlay, outside the card, and a handler on the card stopped answering (the owner's review,
   2026-12-01). They are ignored with a modifier (Alt+← is "back"), in a field, and while
   something is open over the dialog (`globalTop` of the overlay: the subscription dialog, the
   menu of the release selector). The screenshot is not a button for the keyboard or a screen
-  reader: the dots and the keys already do the same, and the picture has no text. The picture
-  of the next slide is fetched ahead. Every slide
+  reader: the dots and the keys already do the same, and the picture has no text. Every slide
   has the same height (room for three lines of text and the row of actions is kept), so the
   dialog does not jump.
-- **The dialog has two makes while the owner chooses** (2026-12-01). `WhatsNewDialog.vue` moves
-  its slides with Swiper (below); `WhatsNewDialogNative.vue`, written after it at the owner's
-  request with no library and no Vuetify slider, with the browser's own scrolling. They take
-  the same props and look the same; `App.vue` names the one shown in its `import` — change
-  that line to see the other. ⚠️ The one not chosen is to be deleted, with its half of
-  `whats-new-dialog.spec.js` (`describe.each` runs the shared tests for both), and `swiper`
-  from `package.json` if it is the first.
-- **The second make: a row the browser scrolls** (`WhatsNewDialogNative.vue`). The slides stand
+- **The slides are a row the browser scrolls, with no library** (`WhatsNewDialog.vue`; the
+  fourth make, 2026-12-01 to 12-02). Before it: the swipe of `v-window`, which knows no mouse;
+  our own pointer and wheel handlers, which the owner rejected; Swiper (`swiper/vue`), which
+  turned a slide at the first wheel event of a trackpad, and in its free mode ran through
+  several slides by one swipe — a limit of ours on top of it the owner found worse still. The
+  owner then asked for a make without Swiper and without a Vuetify slider, chose it and had
+  the one on Swiper deleted (`swiper` is no longer in `web/package.json`). The slides stand
   in a row in a box with `overflow-x: auto` and CSS scroll snap, so a finger and two fingers on
   a trackpad move them as they scroll any page — under the fingers, with the system's own
   inertia — and the browser brings a slide into place. Nothing listens to a touch or to the
@@ -103,30 +101,6 @@ flowchart TD
   `scrollTo` — while it slides, snapping is off (`WhatsNewTrack--free`) and the slides on the
   way stand in the row. `overscroll-behavior-x: contain` keeps a swipe at an end from being
   "back" of the browser.
-- **The first make: the slides are a Swiper** (`swiper/vue`, `swiper` 14.5.0 in `web/package.json`, MIT; the
-  owner's choice, 2026-12-01, after two hand-made versions: the swipe of `v-window`, which
-  knows no mouse, then our own pointer and wheel handlers, which the owner rejected). Swiper
-  drags the slides with a finger and with the mouse anywhere on the slide (so the mouse does
-  not select the text of a slide), and its Mousewheel module moves them by a sideways swipe of
-  a trackpad; `forceToAxis` leaves up and down to the scrolling of the dialog. The free mode
-  (`FreeMode`, `sticky`) is on for the trackpad: without it Mousewheel turns a slide at the
-  first wheel event, and the owner wanted the slide to move with the fingers (2026-12-01); with
-  it the slides follow the wheel events and the nearest slide comes into place when they slow
-  down or stop for 500 ms. A swipe longer than a slide and a half goes two slides. The free
-  mode also changes what a finger or the mouse let go does: while moving, the slide goes on
-  the way it went; after a rest, the nearest one comes into place. `momentumRatio` (`FREE_MODE` in
-  the component) is how far a flick carries; the owner tunes it by hand, so no test or stand
-  check depends on its value. Measured at a slide of 720 px: at Swiper's 1 a flick of 300 px
-  in 120 ms runs through two slides, at 0.5 only a harder one (500 px in 150 ms) does, at 0.2
-  none. The click that
-  ends a drag is swallowed by Swiper. Ours stay: the dots, the ← → keys, the click on the
-  screenshot — they change `index`, and a watcher tells Swiper (`slideTo`); a drag comes back
-  as `slideChange`. Every slide is on the page at once, so the ones out of sight are `inert`.
-  Not used: the Keyboard module (it knows nothing of a dialog open over this one), Pagination
-  (our dots carry the title of the feature for a screen reader), `eventsTarget` of Mousewheel
-  (it looks the element up with `document.querySelector` again when Swiper is destroyed, and
-  throws when the card has left the page first). Swiper adds about 28 KB gzip to the main
-  bundle.
 - **A screenshot per feature, one for all languages.** 1440x810 WebP (16:9, twice the width it
   is shown at), 30–70 KB each, in the bundle and so in the binary; the registry finds it by the
   id of the feature and gives its address as `image`. The pictures are of the English interface
@@ -212,10 +186,11 @@ entry opens nothing. Do this before the release is tagged:
   `GET /api/info` as a license sets them, and for `hosts.webp` also the list of hosts
   (`HOST_ROWS` in `shoot-features.cjs`); the pages themselves are the real ones. Retake both on
   a licensed stand when one is at hand.
-- ⚠️ 2026-12-01: the swipe of a trackpad was checked with wheel events sent by Playwright
-  (`gestures` in `check.cjs`), not with a real trackpad. Dragging was checked in Chrome only,
-  a touch by its emulation. A sideways swipe of a trackpad over the title or the dots is not
-  Swiper's: there the browser may take it for "back".
+- ⚠️ 2026-12-02: the swipe of a trackpad and of a finger was checked in Chrome only, with
+  scroll gestures the browser made itself (`gestures` in `check.cjs`), not with a real
+  trackpad or phone. Not checked: Safari and Firefox; a browser without `scrollend`, where
+  the row is taken to be at rest by a timer. A sideways swipe of a trackpad over the title or
+  the dots scrolls nothing: there the browser may take it for "back".
 - The screenshots show the English interface in the light theme, in every language and in the
   dark theme too.
 - The item texts name the Hosts page in English in every language but Turkish, because that is
@@ -228,8 +203,7 @@ entry opens nothing. Do this before the release is tagged:
   `api/system_info.go` (`planTier`), `pkg/apiclient/info.go`, `api-docs.yml`,
   `config.schema.yaml`, `tools/docsref/groups.json`
 - Interface: `web/src/lib/whatsNew.js` (every rule as a pure function),
-  `web/src/whats-new/index.js`, `web/src/components/WhatsNewDialog.vue` and
-  `WhatsNewDialogNative.vue` (the two makes), `web/src/App.vue`
+  `web/src/whats-new/index.js`, `web/src/components/WhatsNewDialog.vue`, `web/src/App.vue`
   (`offerWhatsNew`, `openWhatsNew`, `markWhatsNewSeen`), `web/src/components/SystemInfoDialog.vue`
 - Tests: `util/version_test.go`, `util/config_whats_new_test.go`, `api/system_info_test.go`,
   `api/user_options_test.go`, `db/sql/user_test.go`, `web/tests/unit/lib/whatsNew.spec.js`,
