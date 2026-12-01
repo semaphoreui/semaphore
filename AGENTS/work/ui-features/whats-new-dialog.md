@@ -1,7 +1,7 @@
 # What's new dialog
 
 After an upgrade to a new minor release every user sees, once, a dialog with the features that
-release added. Paid features carry a **Pro** or **Enterprise** badge and, where the license does
+release added: a slider, one feature per slide with its screenshot. Paid features carry a **Pro** or **Enterprise** badge and, where the license does
 not include them, a way to upgrade. The dialog can be opened again from **System Information** and
 from the version in the user menu. An administrator can stop it opening or hide the upgrade
 offers with `whats_new.mode`.
@@ -43,8 +43,9 @@ flowchart TD
   one and gets it. `ImportUser` (restore from a backup) does not mark. It lives in the store and
   not in the four callers so that a fifth caller cannot forget it; the price is that the store
   knows about the build version. A failure is logged and does not fail the creation.
-- **Closing is what is remembered**, whatever closed the dialog (the button, the cross, Esc, a
-  click outside) and however it was opened. Opening the dialog of a release already seen writes
+- **Closing is what is remembered**, whatever closed the dialog (the cross, Esc, a click outside)
+  and however it was opened. The dialog has no button to confirm (the owner removed **Got it**,
+  2026-12-01), and no footer unless the build carries more than one release. Opening the dialog of a release already seen writes
   nothing. The release counts as seen in the page at once, whatever the server answers, and a
   failed request is not reported to the user.
 
@@ -59,10 +60,29 @@ flowchart TD
   untouched: the tier is derived in `api/system_info.go` from the plan name (`enterprise_*` is
   Enterprise, any other plan is Pro).
 - **Content is part of the build.** `web/src/whats-new/<release>/`: `release.js` holds the
-  structure (id, edition, feature key, docs link, icon), `<locale>.js` the texts. The structures
-  are loaded with the application because they decide whether the dialog opens; the texts are a
-  chunk per release and language (1–2 KB), loaded when the dialog opens. Nothing is fetched from
-  outside, so it works air-gapped.
+  structure (id, edition, feature key, docs link), `<locale>.js` the texts, `images/<id>.webp`
+  the screenshot of each feature. The structures are loaded with the application because they
+  decide whether the dialog opens; the texts are a chunk per release and language (1–2 KB),
+  loaded when the dialog opens. Nothing is fetched from outside, so it works air-gapped.
+- **A slider, one feature per slide** (the owner's review, 2026-12-01; the first version was a
+  list). `v-window` with our own arrows and dots: the dots show how many features there are and
+  take the user to any of them. The slides turn by the arrows, the dots, the ← → keys, a
+  click on the screenshot (to the next slide; the owner's review, 2026-12-01) and a swipe, and
+  never on their own — a timer takes the text away from a slow reader. The ends do
+  not wrap. The ← → keys are heard on the document while the dialog is open, not on the
+  card: a click on the picture or the text of a slide moves the focus to the wrapper of the
+  overlay, outside the card, and a handler on the card stopped answering (the owner's review,
+  2026-12-01). They are ignored with a modifier (Alt+← is "back"), in a field, and while
+  something is open over the dialog (`globalTop` of the overlay: the subscription dialog, the
+  menu of the release selector). The screenshot is not a button for the keyboard or a screen
+  reader: the arrows and the keys already do the same, and the picture has no text. A slide is rendered when it is first shown; the picture of
+  the next one is fetched ahead. Every slide has the same height (room for three lines of text
+  and the row of actions is kept), so the dialog does not jump.
+- **A screenshot per feature, one for all languages.** 1440x810 WebP (16:9, twice the width it
+  is shown at), 30–70 KB each, in the bundle and so in the binary; the registry finds it by the
+  id of the feature and gives its address as `image`. The pictures are of the English interface
+  in the light theme: a picture per language and theme would be 34 files per feature. The
+  picture has an empty `alt`: the title and the text beside it say what it shows.
 - **Not the help compiler, not `src/lang`.** `web/vite/help` ties a document to a form (`form:`,
   field anchors, coverage checks) and a two-sentence text needs no markup. `src/lang` is loaded
   whole at start, and release texts would pile up there forever.
@@ -73,12 +93,11 @@ flowchart TD
   Pajamas shows the badge only below the needed plan; the owner asked for paid features to stand
   out, so only the **Upgrade** control depends on the license.
 - **Who can upgrade.** The control follows the pages the dialog talks about (`Hosts.vue`,
-  `Runners.vue`): a user with `canManageSystem` gets **Upgrade**, anyone else the existing
-  `contact_admin_to_upgrade` texts. In a Pro build **Upgrade** emits `i-subscription` and the
-  subscription dialog opens over this one. In a community build there is nowhere to enter a key,
-  so it is a link to `semaphoreui.com/pro` or `/enterprise` carrying `utm_source=app` and
-  `utm_content=whats_new_<feature>` and nothing about the instance or the user (`upgradeUrl`
-  drops a feature key that is not `[a-z0-9_]+`).
+  `Runners.vue`): a user with `canManageSystem` gets a filled button **Upgrade to Pro** or
+  **Upgrade to Enterprise** (`whatsNewUpgrade` with `{edition}`), anyone else the existing
+  `contact_admin_to_upgrade` texts. The button emits `i-subscription` and the subscription
+  dialog opens over this one, in every build — as every other Upgrade button of the application
+  does. The dialog has no link to the site (the owner replaced it, 2026-12-01).
 - **A switch for the administrator** (`whats_new.mode`, `SEMAPHORE_WHATS_NEW_MODE`): `all`,
   `current_plan` (features the license lacks are not listed at all, so no badge and no offer),
   `off` (never opens on its own; by hand it does). Not in the owner's first request; added
@@ -96,8 +115,8 @@ A release gets an entry only when it has something worth a user's half minute. A
 entry opens nothing. Do this before the release is tagged:
 
 1. Create `web/src/whats-new/<major>_<minor>/release.js` with one to five items (three is the
-   aim). `edition` only for a paid feature, with the `feature` key the subscription dialog and
-   the `utm_content` use. `docs` only when a page describes exactly this.
+   aim). `edition` only for a paid feature, with the `feature` key the subscription dialog
+   gets. `docs` only when a page describes exactly this.
 2. Check every claim against the tree of the release, not against release notes:
    `git grep <term> <previous-stable-branch> -- web/src api db pro_interfaces` must find nothing,
    the same on the release branch must.
@@ -106,10 +125,16 @@ entry opens nothing. Do this before the release is tagged:
 4. Translate it into every language of `web/src/lang` — a file per language with the same ids. A
    name of a page or a button is written as that language's interface shows it (most labels are
    not translated; check `web/src/lang/<locale>.js`).
-5. Delete the oldest release when there are more than three.
-6. `cd web && npx vitest run tests/unit/whats-new-content.spec.js` — it checks all of the above
-   per language (`-t "locale=de "` for one).
-7. Update the versions in `AGENTS/tools/whats-new-stand/check.cjs` and `run.sh`, then run
+5. Take a screenshot of every feature: add a scenario per id to
+   `AGENTS/tools/whats-new-stand/shoot-features.cjs`, run it against a Pro stand, look at each
+   picture, then convert: `cwebp -q 82 -resize 1440 810 <id>.png -o
+   web/src/whats-new/<major>_<minor>/images/<id>.webp`. A dialog is shot whole in a 1024x576
+   window; a page is shot without the navigation. Use made-up data only: no real host names,
+   keys or people.
+6. Delete the oldest release when there are more than three.
+7. `cd web && npx vitest run tests/unit/whats-new-content.spec.js` — it checks all of the above
+   per language (`-t "locale=de "` for one), and that every feature has a 1440x810 picture.
+8. Update the versions in `AGENTS/tools/whats-new-stand/check.cjs` and `run.sh`, then run
    `AGENTS/tools/whats-new-stand/run.sh`.
 
 ## Open, broken or deferred
@@ -118,6 +143,10 @@ entry opens nothing. Do this before the release is tagged:
   can reach a node of the previous version, which answers 400 (it does not know the key). The
   page stays quiet and the dialog may open once more after a reload. Accepted.
 - ⚠️ 2026-12-01: two tabs opened at once both show the dialog; each close writes the same value.
+- ⚠️ 2026-12-01: in a community build the subscription dialog the button opens has a title and
+  no content: `GET /api/subscription` answers 404 there (`pro/api/subscriptions.go`) and
+  `SubscriptionForm.vue` renders nothing without the item. Every Upgrade button of a community
+  build ends the same way; fixing it belongs to the subscription dialog, not to this one.
 - ⚠️ 2026-12-01: the Pro and Enterprise rows of the Upgrade matrix were checked on a stand without
   a license, with `plan_tier` replaced in the browser; the server side of `plan_tier` is covered
   by `api/system_info_test.go` only. Case 9 of `tests/e2e/whats-new.md` is a draft until it is
@@ -129,8 +158,13 @@ entry opens nothing. Do this before the release is tagged:
   tokens, so this needs a new plan in the portal to matter; add it to `planTier` then.
 - The routes of the license (`/api/subscription`) check no permission on the server; the menu
   item is hidden by the interface only. Outside this work, recorded in the task journal.
-- Screenshots in entries (`image`) are not implemented: the first release did not need them and
-  a picture per language is expensive.
+- ⚠️ 2026-12-01: the stand the screenshots of 2.21 were taken on has no license. For
+  `hosts.webp` and `workflow-schedules.webp` the browser was given the feature flags of
+  `GET /api/info` as a license sets them, and for `hosts.webp` also the list of hosts
+  (`HOST_ROWS` in `shoot-features.cjs`); the pages themselves are the real ones. Retake both on
+  a licensed stand when one is at hand.
+- The screenshots show the English interface in the light theme, in every language and in the
+  dark theme too.
 - The item texts name the Hosts page in English in every language but Turkish, because that is
   what the interface shows there.
 

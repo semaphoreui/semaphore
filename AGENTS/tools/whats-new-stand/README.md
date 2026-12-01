@@ -10,6 +10,7 @@ AGENTS/tools/whats-new-stand/stand.sh build [--pro] <version>... | old <tag> | s
 AGENTS/tools/whats-new-stand/seed.sh
 NODE_PATH=<playwright> node AGENTS/tools/whats-new-stand/check.cjs <phase>
 NODE_PATH=<playwright> node AGENTS/tools/whats-new-stand/shoot-docs.cjs [out.png]
+NODE_PATH=<playwright> node AGENTS/tools/whats-new-stand/shoot-features.cjs [feature...]
 ```
 
 ## Examples
@@ -52,6 +53,17 @@ $ AGENTS/tools/whats-new-stand/stand.sh build --pro 2.21.0 && AGENTS/tools/whats
 $ node AGENTS/tools/whats-new-stand/check.cjs pro
 ```
 
+The screenshots the dialog shows, one PNG per feature in `AGENTS/tmp/whats-new-stand/shots/features`
+(needs the Pro stand up and seeded; adds a managed inventory and a workflow to it):
+
+```
+$ node AGENTS/tools/whats-new-stand/shoot-features.cjs
+.../shots/features/ai-agents.png
+.../shots/features/hosts.png
+$ node AGENTS/tools/whats-new-stand/shoot-features.cjs hosts      # one feature
+$ cwebp -q 82 -resize 1440 810 hosts.png -o web/src/whats-new/2_21/images/hosts.webp
+```
+
 ## Traps
 
 - `build` runs the Vite build, which empties `api/public`: do not run Go tests of the `api`
@@ -60,6 +72,14 @@ $ node AGENTS/tools/whats-new-stand/check.cjs pro
 - The stand has no license, so `check.cjs pro` checks the Pro and Enterprise plans by replacing
   `plan_tier` of `GET /api/info` in the browser. The server side of `plan_tier` is covered by
   `api/system_info_test.go` only.
+- `shoot-features.cjs` has no license either: for the Pro features it gives the browser the
+  feature flags of `GET /api/info`, and for the Hosts page the list of hosts (`HOST_ROWS`). The
+  pictures show the real pages with that data, not a licensed server.
+- A slide of the dialog is on the page only after it was shown: a check that counts a control
+  of another slide turns to it first (`slide`, `walk` in `check.cjs`).
+- While a slide turns, two slides are on the screen. A click on `.WhatsNewSlide… :visible` sent
+  then can be aimed at the one that leaves, and Playwright waits for it until the timeout:
+  `await settled(page)` first (`check.cjs`).
 - Each check sets the value it starts from, but a script of your own that leaves a user "not
   seen" makes the dialog open over the menu the next check clicks.
 - The versions in the checks (`2.21`, `"2.20"`) are those of the newest release in

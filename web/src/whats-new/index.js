@@ -3,19 +3,35 @@
 // works without the internet and nothing is fetched from elsewhere.
 //
 // A release is a folder named after it (`2_21` for 2.21):
-//   release.js   its features: `{ version, items: [{ id, edition?, feature?, docs?, icon? }] }`
+//   release.js   its features: `{ version, items: [{ id, edition?, feature?, docs? }] }`
 //   en.js        their texts in English: `{ items: { <id>: { title, text } } }`
 //   <locale>.js  the same texts in a language of the interface (src/lang)
+//   images/<id>.webp   the screenshot of a feature, 1440x810; every feature has one
 //
 // The structures are small and loaded with the application, because they decide whether the
 // dialog opens. The texts are a chunk per release and language, loaded when the dialog opens.
+// Of a screenshot only the address is known here; the browser fetches the file when its slide
+// is shown.
 // A text is plain: it is put on the page as text, never as HTML.
 //
 // How to add a release: AGENTS/work/ui-features/whats-new-dialog.md.
 const STRUCTURE_FILE = /^\.\/(\d+)_(\d+)\/release\.js$/;
 const TEXT_FILE = /^\.\/(\d+)_(\d+)\/([a-z_]+)\.js$/;
+const IMAGE_FILE = /^\.\/(\d+)_(\d+)\/images\/([a-z0-9-]+)\.webp$/;
 
 const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+
+// The address of the screenshot of a feature, by release and id of the feature.
+const images = (() => {
+  const byVersion = {};
+  Object.entries(import.meta.glob('./*/images/*.webp', { eager: true, query: '?url', import: 'default' }))
+    .forEach(([file, url]) => {
+      const [, major, minor, id] = IMAGE_FILE.exec(file);
+      const version = `${major}.${minor}`;
+      byVersion[version] = { ...byVersion[version], [id]: url };
+    });
+  return byVersion;
+})();
 
 const structures = (() => {
   const byVersion = {};
@@ -28,7 +44,10 @@ const structures = (() => {
       }
       byVersion[version] = Object.freeze({
         version,
-        items: Object.freeze(release.items.map((item) => Object.freeze({ ...item }))),
+        items: Object.freeze(release.items.map((item) => Object.freeze({
+          ...item,
+          image: (images[version] || {})[item.id],
+        }))),
       });
     });
   return Object.freeze(byVersion);
@@ -56,8 +75,9 @@ export function hasRelease(version) {
 }
 
 /**
- * @returns {{ version: string, items: { id: string, edition?: string, feature?: string,
- *   docs?: string, icon?: string }[] }[]} the releases of the build, in no particular order
+ * @returns {{ version: string, items: { id: string, image?: string, edition?: string,
+ *   feature?: string, docs?: string }[] }[]} the releases of the build, in no particular order;
+ *   `image` is the address of the screenshot of the feature
  */
 export function releases() {
   return Object.keys(structures).filter(hasRelease).map((version) => structures[version]);
@@ -100,7 +120,7 @@ function usable(text) {
  * @param {string} version
  * @param {string} [locale] the language of the interface
  * @returns {Promise<{ version: string, locale: string, items: { id: string, title: string,
- *   text: string, edition?: string, feature?: string, docs?: string, icon?: string }[] }>}
+ *   text: string, image?: string, edition?: string, feature?: string, docs?: string }[] }>}
  */
 export async function loadRelease(version, locale = 'en') {
   if (!hasRelease(version)) {

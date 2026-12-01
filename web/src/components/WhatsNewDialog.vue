@@ -1,7 +1,8 @@
 <template>
   <v-dialog
+    ref="overlay"
     v-model="dialog"
-    max-width="640"
+    max-width="720"
     scrollable
     aria-labelledby="whatsNewDialogTitle"
     @after-enter="focusTitle"
@@ -11,6 +12,8 @@
       data-testid="whatsNewDialog"
       :data-state="state"
       :data-release="shownVersion"
+      :data-count="items.length"
+      :data-index="index"
     >
       <v-card-title class="WhatsNewDialog__head text-headline-medium font-weight-medium">
         <span
@@ -46,85 +49,108 @@
         </v-alert>
       </v-card-text>
 
-      <v-card-text v-else class="pt-2 pb-4" data-testid="whatsNew-content">
-        <!-- Titles and texts are plain text put on the page by interpolation: never v-html. -->
-        <ul class="WhatsNewDialog__items">
-          <li
-            v-for="item in items"
-            :key="item.id"
-            class="WhatsNewItem"
-            :data-testid="`whatsNew-item-${item.id}`"
-            :data-edition="item.edition || 'community'"
-            :data-action="item.action"
-          >
-            <v-icon v-if="item.icon" class="WhatsNewItem__icon" aria-hidden="true">
-              {{ item.icon }}
-            </v-icon>
-
-            <div class="WhatsNewItem__body">
-              <div class="WhatsNewItem__head">
-                <span
-                  class="WhatsNewItem__title text-title-medium font-weight-medium"
-                  :data-testid="`whatsNew-itemTitle-${item.id}`"
-                >{{ item.title }}</span>
-                <v-chip
-                  v-if="item.edition"
-                  class="WhatsNewItem__badge text-white"
-                  :color="ACCENT"
-                  variant="flat"
-                  size="x-small"
-                  label
-                  :data-testid="`whatsNew-badge-${item.id}`"
-                >{{ EDITION_TITLES[item.edition] }}</v-chip>
-              </div>
-
+      <!-- One feature at a time. Titles and texts are plain text put on the page by
+           interpolation: never v-html. -->
+      <v-card-text v-else class="pa-0" data-testid="whatsNew-content">
+        <v-window v-model="index" class="WhatsNewDialog__slides">
+          <v-window-item v-for="(item, i) in items" :key="item.id" :value="i">
+            <section
+              class="WhatsNewSlide"
+              role="group"
+              aria-roledescription="slide"
+              :aria-label="position(i)"
+              :data-testid="`whatsNew-item-${item.id}`"
+              :data-edition="item.edition || 'community'"
+              :data-action="item.action"
+            >
+              <!-- The text beside it says what the picture shows: it has no text of its own.
+                   A click on it turns to the next slide: a shortcut for the mouse, beside the
+                   arrows and the keys, so it is not a control of its own for the keyboard. -->
               <div
-                class="WhatsNewItem__text text-body-medium"
-                :data-testid="`whatsNew-itemText-${item.id}`"
-              >{{ item.text }}</div>
-
-              <div v-if="item.docs || item.action !== ACTIONS.none" class="WhatsNewItem__actions">
-                <a
-                  v-if="item.docs"
-                  class="WhatsNewItem__link"
-                  :href="item.docs"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  :aria-label="externalLabel('whatsNewLearnMore', item)"
-                  :data-testid="`whatsNew-learnMore-${item.id}`"
+                class="WhatsNewSlide__shot"
+                :class="{ 'WhatsNewSlide__shot--next': i < items.length - 1 }"
+                @click="go(i + 1)"
+              >
+                <img
+                  v-if="item.image"
+                  :src="item.image"
+                  alt=""
+                  width="1440"
+                  height="810"
+                  draggable="false"
+                  :data-testid="`whatsNew-image-${item.id}`"
                 >
-                  {{ $t('whatsNewLearnMore') }}
-                  <v-icon size="x-small" class="ml-1" aria-hidden="true">mdi-open-in-new</v-icon>
-                </a>
-
-                <v-btn
-                  v-if="item.action === ACTIONS.dialog"
-                  class="WhatsNewItem__upgrade text-white"
-                  variant="flat"
-                  size="small"
-                  :color="ACCENT"
-                  @click="upgrade(item)"
-                  :data-testid="`whatsNew-upgrade-${item.id}`"
-                >{{ $t('whatsNewUpgrade', { edition: EDITION_TITLES[item.edition] }) }}</v-btn>
-
-                <span
-                  v-else-if="item.action === ACTIONS.contact"
-                  class="WhatsNewItem__contact text-body-small"
-                  :data-testid="`whatsNew-contactAdmin-${item.id}`"
-                >{{
-                  $t(item.edition === 'enterprise'
-                    ? 'contact_admin_to_upgrade_enterprise'
-                    : 'contact_admin_to_upgrade')
-                }}</span>
               </div>
-            </div>
-          </li>
-        </ul>
+
+              <div class="WhatsNewSlide__body">
+                <div class="WhatsNewSlide__head">
+                  <h3
+                    class="WhatsNewSlide__title text-title-large font-weight-medium"
+                    :data-testid="`whatsNew-itemTitle-${item.id}`"
+                  >{{ item.title }}</h3>
+                  <v-chip
+                    v-if="item.edition"
+                    class="WhatsNewSlide__badge text-white"
+                    :color="ACCENT"
+                    variant="flat"
+                    size="x-small"
+                    label
+                    :data-testid="`whatsNew-badge-${item.id}`"
+                  >{{ EDITION_TITLES[item.edition] }}</v-chip>
+                </div>
+
+                <div
+                  class="WhatsNewSlide__text text-body-medium"
+                  :data-testid="`whatsNew-itemText-${item.id}`"
+                >{{ item.text }}</div>
+
+                <div class="WhatsNewSlide__actions">
+                  <a
+                    v-if="item.docs"
+                    class="WhatsNewSlide__link"
+                    :href="item.docs"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    :aria-label="externalLabel('whatsNewLearnMore', item)"
+                    :data-testid="`whatsNew-learnMore-${item.id}`"
+                  >
+                    {{ $t('whatsNewLearnMore') }}
+                    <v-icon size="x-small" class="ml-1" aria-hidden="true">mdi-open-in-new</v-icon>
+                  </a>
+
+                  <v-btn
+                    v-if="item.action === ACTIONS.dialog"
+                    class="WhatsNewSlide__upgrade text-white"
+                    variant="flat"
+                    size="small"
+                    :color="ACCENT"
+                    @click="upgrade(item)"
+                    :data-testid="`whatsNew-upgrade-${item.id}`"
+                  >{{ $t('whatsNewUpgrade', { edition: EDITION_TITLES[item.edition] }) }}</v-btn>
+
+                  <span
+                    v-else-if="item.action === ACTIONS.contact"
+                    class="WhatsNewSlide__contact text-body-small"
+                    :data-testid="`whatsNew-contactAdmin-${item.id}`"
+                  >{{
+                    $t(item.edition === 'enterprise'
+                      ? 'contact_admin_to_upgrade_enterprise'
+                      : 'contact_admin_to_upgrade')
+                  }}</span>
+                </div>
+              </div>
+            </section>
+          </v-window-item>
+        </v-window>
       </v-card-text>
 
       <!-- No button to confirm: the cross, Esc and a click outside close the dialog. -->
-      <v-card-actions v-if="versions.length > 1" class="px-6 pb-4">
+      <v-card-actions
+        v-if="versions.length > 1 || items.length > 1"
+        class="WhatsNewDialog__foot px-4 pb-3"
+      >
         <v-select
+          v-if="versions.length > 1"
           :model-value="shownVersion"
           @update:model-value="showRelease"
           :items="versions"
@@ -135,6 +161,44 @@
           hide-details
           data-testid="whatsNew-releaseSelect"
         />
+
+        <nav v-if="items.length > 1" class="WhatsNewDialog__nav" data-testid="whatsNew-nav">
+          <v-btn
+            icon
+            variant="text"
+            size="small"
+            :disabled="index === 0"
+            :aria-label="$t('whatsNewPrev')"
+            @click="go(index - 1)"
+            data-testid="whatsNew-prev"
+          >
+            <v-icon>mdi-chevron-left</v-icon>
+          </v-btn>
+
+          <button
+            v-for="(item, i) in items"
+            :key="item.id"
+            type="button"
+            class="WhatsNewDialog__dot"
+            :class="{ 'WhatsNewDialog__dot--active': i === index }"
+            :aria-label="`${position(i)}: ${item.title}`"
+            :aria-current="i === index ? 'true' : undefined"
+            @click="go(i)"
+            :data-testid="`whatsNew-dot-${item.id}`"
+          ></button>
+
+          <v-btn
+            icon
+            variant="text"
+            size="small"
+            :disabled="index === items.length - 1"
+            :aria-label="$t('whatsNewNext')"
+            @click="go(index + 1)"
+            data-testid="whatsNew-next"
+          >
+            <v-icon>mdi-chevron-right</v-icon>
+          </v-btn>
+        </nav>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -148,6 +212,7 @@
   align-items: flex-start;
   gap: 8px;
   white-space: normal;
+  padding-top: 16px;
 }
 
 .WhatsNewDialog__title {
@@ -169,79 +234,146 @@
   flex: none;
 }
 
-.WhatsNewDialog__items {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
 .WhatsNewDialog__release {
   max-width: 150px;
 }
 
-.WhatsNewItem {
-  display: flex;
-  gap: 16px;
-  padding: 12px 0;
+.WhatsNewDialog__foot {
+  position: relative;
+  min-height: 52px;
+}
 
-  & + & {
-    border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+// The dots stay in the middle of the dialog, with or without the release selector beside them.
+.WhatsNewDialog__nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 auto;
+}
+
+.WhatsNewDialog__release + .WhatsNewDialog__nav {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+// A dot is 8 px wide to the eye and 24 px to the finger.
+.WhatsNewDialog__dot {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  &::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(var(--v-theme-on-surface), 0.26);
+    transition: background-color 0.2s, transform 0.2s;
+  }
+
+  &:hover::before {
+    background: rgba(var(--v-theme-on-surface), 0.5);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--v-theme-primary));
+    outline-offset: -2px;
+    border-radius: 50%;
   }
 }
 
-.WhatsNewItem__icon {
-  flex: none;
-  margin-top: 2px;
-  opacity: 0.7;
+.WhatsNewDialog__dot--active::before,
+.WhatsNewDialog__dot--active:hover::before {
+  background: rgb(var(--v-theme-primary));
+  transform: scale(1.25);
 }
 
-.WhatsNewItem__body {
-  min-width: 0;
-  flex: 1;
+// The picture of a feature: a 16:9 screenshot of the light theme, in a frame of its own in
+// both themes. Its place is kept before the file arrives, so the slide does not jump.
+//
+// In a low window the picture gives way, so that the text under it is not scrolled out of
+// sight: 340 px is what the title, the text and the dots of the dialog take.
+.WhatsNewSlide__shot {
+  // The width is given, so the limit of the height does not narrow the frame: the picture is
+  // then centred in it.
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: max(120px, calc(100vh - 340px));
+  background: #eceff1;
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  overflow: hidden;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    user-select: none;
+  }
 }
 
-.WhatsNewItem__head {
+// The picture of every slide but the last one leads to the next one.
+.WhatsNewSlide__shot--next {
+  cursor: pointer;
+}
+
+.WhatsNewSlide__body {
+  padding: 16px 24px 8px;
+}
+
+.WhatsNewSlide__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
 }
 
-.WhatsNewItem__title {
+.WhatsNewSlide__title {
+  margin: 0;
   overflow-wrap: anywhere;
 }
 
-.WhatsNewItem__badge {
+.WhatsNewSlide__badge {
   flex: none;
 }
 
-.WhatsNewItem__text {
-  margin-top: 4px;
+// Room for three lines, the longest text at the full width: every slide is as high as the next.
+.WhatsNewSlide__text {
+  margin-top: 6px;
+  min-height: 4.5em;
   overflow-wrap: anywhere;
 }
 
-.WhatsNewItem__actions {
+// Kept also when a feature has neither a link nor an offer, for the same reason.
+.WhatsNewSlide__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 16px;
   margin-top: 8px;
-  min-height: 28px;
+  min-height: 32px;
 }
 
-.WhatsNewItem__link {
+.WhatsNewSlide__link {
   display: inline-flex;
   align-items: center;
 }
 
-.WhatsNewItem__contact {
+.WhatsNewSlide__contact {
   font-weight: bold;
 }
 
-// On a phone the icons give way to the text.
-@media (max-width: 420px) {
-  .WhatsNewItem__icon {
-    display: none;
+@media (prefers-reduced-motion: reduce) {
+  .WhatsNewDialog__slides .v-window-item {
+    transition: none !important;
   }
 }
 </style>
@@ -257,8 +389,10 @@ import {
 const ACCENT = 'hsl(348deg, 86%, 61%)';
 
 /**
- * The "What's new" dialog: the features of a release, with the edition of the paid ones and a
- * way to upgrade next to those the license does not include.
+ * The "What's new" dialog: the features of a release as slides, one feature at a time with its
+ * screenshot, the edition of a paid feature and a way to upgrade when the license does not
+ * include it. The slides are turned by the arrows and the dots under them, by the arrow keys,
+ * by a click on the screenshot (to the next one) and by a swipe; they never turn on their own.
  *
  * The dialog only shows. Whether it opens on its own, and remembering that the user has closed
  * it, is the job of App.vue; every way of closing it (the cross, Esc, a click outside) ends in
@@ -287,6 +421,8 @@ export default {
     return {
       dialog: false,
       shownVersion: '',
+      // The slide shown: the position of a feature in `items`.
+      index: 0,
       loaded: null,
       loading: false,
       error: false,
@@ -325,6 +461,7 @@ export default {
   watch: {
     dialog(val) {
       this.$emit('update:modelValue', val);
+      this.listenToKeys(val);
     },
 
     modelValue(val) {
@@ -334,6 +471,16 @@ export default {
         this.dialog = false;
       }
     },
+
+    // The features can become fewer (another release, another mode): the slide stays in range.
+    items(items) {
+      if (this.index > items.length - 1) {
+        this.index = Math.max(0, items.length - 1);
+      }
+    },
+
+    // The picture of the next slide is fetched while this one is read.
+    index: 'preloadNext',
 
     '$i18n.locale': function onLocale() {
       if (this.dialog) {
@@ -348,6 +495,10 @@ export default {
     }
   },
 
+  beforeUnmount() {
+    this.listenToKeys(false);
+  },
+
   methods: {
     open() {
       this.dialog = true;
@@ -357,7 +508,61 @@ export default {
     // Shows a release: the one the dialog opens on, or one picked in the selector.
     showRelease(version) {
       this.shownVersion = version || '';
+      this.index = 0;
       this.loadTexts();
+    },
+
+    go(index) {
+      if (index >= 0 && index < this.items.length) {
+        this.index = index;
+      }
+    },
+
+    // The arrow keys are heard on the whole page while the dialog is open, not on the dialog:
+    // a click on the picture or on the text of a slide takes the keyboard focus out of the
+    // card, and the keys have to turn the slides after it too.
+    listenToKeys(on) {
+      if (typeof document === 'undefined') {
+        return;
+      }
+      document.removeEventListener('keydown', this.onKey);
+      if (on) {
+        document.addEventListener('keydown', this.onKey);
+      }
+    },
+
+    // ← and → turn the slides. Not with a modifier (Alt+← is "back" of the browser), not in a
+    // field, where they move the caret or pick a value, and not while something is open over
+    // the dialog: the menu of the release selector, the subscription dialog.
+    onKey(event) {
+      const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      if (!step || event.defaultPrevented
+        || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+      }
+      const overlay = this.$refs.overlay;
+      if (overlay && overlay.globalTop === false) {
+        return;
+      }
+      const { target } = event;
+      if (target && target.closest && target.closest(
+        'input, textarea, select, [contenteditable]:not([contenteditable="false"]), .WhatsNewDialog__release',
+      )) {
+        return;
+      }
+      this.go(this.index + step);
+    },
+
+    // "2 of 5": what a screen reader says for a slide and for its dot.
+    position(i) {
+      return this.$t('whatsNewSlide', { n: i + 1, total: this.items.length });
+    },
+
+    preloadNext() {
+      const next = this.items[this.index + 1];
+      if (next && next.image && typeof Image !== 'undefined') {
+        new Image().src = next.image;
+      }
     },
 
     async loadTexts() {
@@ -376,6 +581,7 @@ export default {
           return;
         }
         this.loaded = loaded;
+        this.preloadNext();
       } catch {
         if (version !== this.shownVersion || locale !== this.$i18n.locale) {
           return;

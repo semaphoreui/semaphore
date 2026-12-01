@@ -1,6 +1,18 @@
 # What's new dialog
 
-The dialog lists the new features of a minor release. It opens once for a user who has not seen that release, and the server remembers that the user closed it.
+The dialog shows the new features of a minor release as slides, one feature at a time with its screenshot. It opens once for a user who has not seen that release, and the server remembers that the user closed it.
+
+The features of release 2.21, in the order of their slides:
+
+| Slide | Title | Badge |
+| --- | --- | --- |
+| 1 | **Run AI coding agents as tasks** | none |
+| 2 | **Edit inventory hosts in the interface** | none |
+| 3 | **Help next to every form** | none |
+| 4 | **See every host your tasks reach** | **Pro** |
+| 5 | **Start workflows on a schedule** | **Pro** |
+
+Under the slides there is a left arrow, one dot per feature and a right arrow. A click on the screenshot of a slide also turns to the next one. "Turn to slide N" below means: click dot N. The number of dots is the number of features.
 
 Run cases 1–3 in order: they share the database and replace the binary twice. Every other case stands alone and starts from the state its first step sets. The letters **A** and **B** stand for the IDs of the users `admin` and `user1`, **P** for the project ID and **T** for the task ID, all recorded in the fixture.
 
@@ -36,9 +48,9 @@ Wait for a state, not for a time. After a page is loaded, the dialog is the elem
 ## 1. A user who existed before the upgrade sees the dialog once
 
 1. Start **new** on the same database. `GET /api/info` as `admin` returns `"release": "2.21"`, `"plan_tier": ""` and `"whats_new_mode": "all"`.
-2. Sign in as `admin` and open `/project/<P>/history`. The dialog opens. Its title is **What's new in Semaphore 2.21** and it lists five features. The keyboard focus is on the title.
+2. Sign in as `admin` and open `/project/<P>/history`. The dialog opens. Its title is **What's new in Semaphore 2.21**. It shows slide 1 only, and has five dots. The keyboard focus is on the title.
 3. With the dialog still open, **A** has no row.
-4. Click **Got it**. The dialog closes. The row of **A** holds `"2.21"`.
+4. The dialog has no button to confirm: its only buttons are the cross and the **Upgrade to Pro** buttons. Click the cross in the upper right corner of the dialog. The dialog closes. The row of **A** holds `"2.21"`.
 5. Reload the page. The dialog does not open.
 6. Sign in as `admin` in a second browser profile and open the same page. The dialog does not open.
 
@@ -53,7 +65,6 @@ Repeat steps 1–3 for each row of the table, signed in as `user1`.
 | Way of closing |
 | --- |
 | Press Esc |
-| Click the cross in the upper right corner of the dialog |
 | Click the dimmed page outside the dialog |
 
 ## 3. A patch of the same release does not open the dialog
@@ -78,7 +89,7 @@ Repeat steps 1–3 for each row of the table, signed in as `user1`.
 
 1. Signed in as `admin`, with the row of **A** holding `"2.21"`, open `/project/<P>/history`. The dialog does not open.
 2. Click the account name in the lower left corner, then **System Information**. Next to the version there is a **What's new** button. Click it. System Information closes and the dialog opens.
-3. Click **Got it**. The row of **A** still holds `"2.21"`.
+3. Click the cross in the upper right corner of the dialog. The row of **A** still holds `"2.21"`.
 4. Signed in as `user1`, with the row of **B** holding `"2.21"`, click the account name in the lower left corner. The menu has no **System Information** item. The item with the version shows **What's new** under the version.
 5. Click that item. The dialog opens. Press Esc. The row of **B** still holds `"2.21"`.
 
@@ -87,34 +98,37 @@ Repeat steps 1–3 for each row of the table, signed in as `user1`.
 1. Mark `user1` as not having seen 2.21.
 2. Signed in as `user1`, open `/project/<P>/history?t=<T>` in a new tab. The task log opens. The dialog does not open, and the row of **B** still holds `"2.20"`.
 3. Close the task log with the cross in its header. The address no longer contains `t=`. The dialog opens.
-4. Click **Got it**. The row of **B** holds `"2.21"`.
+4. Press Esc. The row of **B** holds `"2.21"`.
 
-## 8. A community build marks paid features and sends the administrator to the site
+## 8. A paid feature has a badge, and only who manages the license gets the Upgrade button
 
 Run on **new** with both rows holding `"2.21"`. Open the dialog as in case 6.
 
-1. As `admin`: the features **Run AI coding agents as tasks**, **Edit inventory hosts in the interface** and **Help next to every form** have no badge and no **Upgrade**.
-2. As `admin`: **See every host your tasks reach** and **Start workflows on a schedule** have the badge **Pro** and an **Upgrade** link. The link of the first one leads to `https://semaphoreui.com/pro?utm_source=app&utm_content=whats_new_hosts`, has `target="_blank"` and `rel="noopener noreferrer"`. The address has no other parameter.
-3. As `admin`: **Learn more** of **See every host your tasks reach** leads to `https://semaphoreui.com/docs/user-guide/hosts` in a new tab. **Help next to every form** has no **Learn more**.
-4. As `user1`: the same two features have the badge **Pro**, no **Upgrade**, and the text **Contact your admin to activate PRO features.**
+1. As `admin`: slides 1, 2 and 3 have no badge and no button.
+2. As `admin`: slides 4 and 5 have the badge **Pro** and a filled button **UPGRADE TO PRO** (the label is `Upgrade to Pro`, shown in capitals). The button is a `<button>` without an address: the dialog has no link that leads to a page where a license is sold.
+3. As `admin`: **Learn more** on slide 4 leads to `https://semaphoreui.com/docs/user-guide/hosts` in a new tab. Slide 3 has no **Learn more**.
+4. As `admin`: on slide 4, click **UPGRADE TO PRO**. The dialog **Upgrade to Semaphore PRO** opens over the What's new dialog, which stays visible underneath. Press the ← key: the What's new dialog underneath still shows slide 4. Press Esc: only **Upgrade to Semaphore PRO** closes. Press the ← key: slide 3 is shown.
+5. As `user1`: slides 4 and 5 have the badge **Pro**, no button, and the text **Contact your admin to activate PRO features.**
 
-## 9. A Pro build offers the upgrade only above the current plan
+⚠️ In a community build the dialog **Upgrade to Semaphore PRO** of step 4 has a title and no content: `GET /api/subscription` answers `404` there. The same happens for every other **Upgrade to PRO** button of a community build; it is not part of this feature. Its content is checked in case 9, on a Pro build.
+
+## 9. The Upgrade button is offered only above the current plan, and opens the subscription dialog
 
 ⚠️ Draft for the rows with a license. The stand the suite was written on has no license key, so the rows **Pro** and **Enterprise** were checked with the `plan_tier` field of `GET /api/info` replaced in the browser, not with an activated license. Run them with real keys before relying on them.
 
-Run on **pro**. For each row, activate the license the row names (**Upgrade to PRO or EE** in the account menu), reload, and open the dialog as in case 6. A Pro feature here is **See every host your tasks reach**; the release has no Enterprise feature, so the last column is checked by the unit test `whats-new-dialog.spec.js` only.
+Run on **pro**. For each row, activate the license the row names (**Upgrade to PRO or EE** in the account menu), reload, open the dialog as in case 6 and turn to slide 4. A Pro feature here is **See every host your tasks reach** (slide 4); the release has no Enterprise feature, so the last column is checked by the unit test `whats-new-dialog.spec.js` only.
 
 | License | User | Next to a Pro feature | Next to an Enterprise feature |
 | --- | --- | --- | --- |
-| none | `admin` | badge **Pro**, button **Upgrade** | badge **Enterprise**, button **Upgrade** |
+| none | `admin` | badge **Pro**, button **UPGRADE TO PRO** | badge **Enterprise**, button **UPGRADE TO ENTERPRISE** |
 | none | `user1` | badge **Pro**, text **Contact your admin to activate PRO features.** | badge **Enterprise**, text **Contact your admin to activate Enterprise features.** |
-| Pro | `admin` | badge **Pro**, nothing else | badge **Enterprise**, button **Upgrade** |
+| Pro | `admin` | badge **Pro**, nothing else | badge **Enterprise**, button **UPGRADE TO ENTERPRISE** |
 | Pro | `user1` | badge **Pro**, nothing else | badge **Enterprise**, text **Contact your admin to activate Enterprise features.** |
 | Enterprise | any | badge **Pro**, nothing else | badge **Enterprise**, nothing else |
 
 Then, without a license, as `admin`:
 
-1. Click **Upgrade** next to **See every host your tasks reach**. The dialog **Upgrade to Semaphore PRO** opens over the What's new dialog, which stays visible underneath.
+1. On slide 4, click **UPGRADE TO PRO**. The dialog **Upgrade to Semaphore PRO** opens over the What's new dialog, which stays visible underneath. It has the field **Enter your PRO or EE key** and the buttons **Activate New Key**, **Buy Pro** and **Get 30-day free trial**.
 2. Press Esc. Only **Upgrade to Semaphore PRO** closes.
 3. Press Esc again. The What's new dialog closes.
 
@@ -143,8 +157,23 @@ After all six requests the rows of **A** and **B** still hold `"2.21"`. The same
 
 1. Stop the server and start **new** with the environment variable `SEMAPHORE_WHATS_NEW_MODE=off`. `GET /api/info` returns `"whats_new_mode": "off"`.
 2. Mark `user1` as not having seen 2.21 and open `/project/<P>/history` as `user1`. The dialog does not open. The row of **B** still holds `"2.20"`.
-3. Open the dialog from the version item of the account menu. It opens and lists five features. Click **Got it**. The row of **B** holds `"2.21"`.
+3. Open the dialog from the version item of the account menu. It opens and has five dots. Press Esc. The row of **B** holds `"2.21"`.
 4. Stop the server and start **new** with `SEMAPHORE_WHATS_NEW_MODE=current_plan`. `GET /api/info` returns `"whats_new_mode": "current_plan"`.
-5. Mark `user1` as not having seen 2.21 and open `/project/<P>/history` as `user1`. The dialog opens and lists three features: **Run AI coding agents as tasks**, **Edit inventory hosts in the interface** and **Help next to every form**. It has no badge, no **Upgrade** and no **Contact your admin** text.
-6. Click **Got it**. The row of **B** holds `"2.21"`.
+5. Mark `user1` as not having seen 2.21 and open `/project/<P>/history` as `user1`. The dialog opens and has three dots. Turn through the slides: they are **Run AI coding agents as tasks**, **Edit inventory hosts in the interface** and **Help next to every form**. No slide has a badge, an **Upgrade to Pro** button or a **Contact your admin** text.
+6. Press Esc. The row of **B** holds `"2.21"`.
 7. Stop the server and start it with `SEMAPHORE_WHATS_NEW_MODE=sometimes`. The server does not start and prints `whats_new.mode must be all, current_plan or off`.
+
+## 13. The features are slides with a screenshot each, turned by hand only
+
+Run on **new**, signed in as `admin`, with the row of **A** holding `"2.21"`. Open the dialog as in case 6.
+
+1. The dialog shows slide 1: a screenshot, the title **Run AI coding agents as tasks** and its text. No other feature is visible. The left arrow is disabled, dot 1 is highlighted.
+2. Wait 10 seconds without touching anything. Slide 1 is still shown. (The duration is the thing under test: the slides must not turn on their own.)
+3. Click the right arrow. Slide 2 is shown: **Edit inventory hosts in the interface**, with its own screenshot; dot 2 is highlighted.
+4. Press the → key twice. Slide 4 is shown: **See every host your tasks reach**. Press the ← key. Slide 3 is shown.
+5. Click the screenshot of the slide. Slide 4 is shown. Press the ← key. Slide 3 is shown. (A click on a slide takes the keyboard focus out of the dialog; the keys must turn the slides after it too.)
+6. Click the text under the screenshot. Slide 3 is still shown. Press the → key. Slide 4 is shown.
+7. Click dot 5. Slide 5 is shown: **Start workflows on a schedule**. The right arrow is disabled. Click it: nothing changes. Click the screenshot: nothing changes.
+8. For each of the five slides, the screenshot is loaded (not a broken image) and its address starts with the address of the stand: in the network panel of the browser no request of the dialog goes to another host.
+9. Close the dialog with the cross and open it again as in case 6. Slide 1 is shown.
+10. Narrow the browser window to 320 px and open the dialog. The slide, the arrows and the five dots fit the width of the window without a horizontal scroll bar.

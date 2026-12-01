@@ -71,6 +71,7 @@ binary creates the users, this work copy replaces it as a new minor release and 
 patch, then the `off` and `current_plan` modes and a new installation; `check.cjs` drives a
 browser through each state and prints PASS/FAIL per check, reading the stored value from the
 `option` table. `stand.sh` builds a binary of any version (community or Pro), `seed.sh` adds the
-user, project and task the checks need, `shoot-docs.cjs` retakes the screenshot of the docs page.
-Use it after changing when the dialog opens, what closing it stores, the Upgrade control, or
-after adding a release to `web/src/whats-new` — unit tests have no upgrade and no second user.
+user, project and task the checks need, `shoot-docs.cjs` retakes the screenshot of the docs page,
+`shoot-features.cjs` takes the screenshot of each feature the slides of the dialog show.
+Use it after changing when the dialog opens, what closing it stores, the slides, the Upgrade
+button, or after adding a release to `web/src/whats-new` — unit tests have no upgrade and no second user.

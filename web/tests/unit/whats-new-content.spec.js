@@ -23,15 +23,34 @@ const MAX_TITLE = 60;
 const MAX_TEXT = 240;
 // German, French and the like run longer than English; the limit is the same for all.
 const DOCS = /^https:\/\/semaphoreui\.com\/docs\/[a-z0-9/_-]+(#[a-z0-9_-]+)?$/;
-const ICON = /^mdi-[a-z0-9-]+$/;
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const FEATURE = /^[a-z0-9_]+$/;
-const ITEM_FIELDS = ['id', 'edition', 'feature', 'docs', 'icon'];
+const ITEM_FIELDS = ['id', 'image', 'edition', 'feature', 'docs'];
+// A screenshot: 16:9, twice the width it is shown at, and small enough to stay in the binary.
+const IMAGE_WIDTH = 1440;
+const IMAGE_HEIGHT = 810;
+const MAX_IMAGE_BYTES = 120 * 1024;
 
 function folders() {
   return fs.readdirSync(ROOT, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);
+}
+
+// The width and the height a WebP file declares, for the two layouts cwebp writes: plain lossy
+// (`VP8 `) and extended (`VP8X`).
+function webpSize(bytes) {
+  if (bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WEBP') {
+    return null;
+  }
+  const chunk = bytes.toString('ascii', 12, 16);
+  if (chunk === 'VP8 ') {
+    return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff };
+  }
+  if (chunk === 'VP8X') {
+    return { width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1 };
+  }
+  return null;
 }
 
 async function texts(version, locale) {
@@ -47,6 +66,7 @@ describe('whats-new dialog labels', () => {
   it('has the labels of the dialog in English', () => {
     expect(keys).to.include.members([
       'whatsNew', 'whatsNewTitle', 'whatsNewLearnMore', 'whatsNewUpgrade',
+      'whatsNewPrev', 'whatsNewNext', 'whatsNewSlide',
       'whatsNewRelease', 'whatsNewLoadError', 'whatsNewOpensInNewTab',
     ]);
   });
@@ -60,6 +80,8 @@ describe('whats-new dialog labels', () => {
         .to.include('{version}');
       expect(messages[locale].whatsNewUpgrade, 'the button names the edition')
         .to.include('{edition}');
+      expect(messages[locale].whatsNewSlide, 'the position of a slide')
+        .to.include('{n}').and.include('{total}');
       expect(messages[locale].whatsNewGotIt, 'the dialog has no button to confirm')
         .to.equal(undefined);
     });
@@ -116,9 +138,23 @@ describe('whats-new content', () => {
             expect(item.docs, 'docs is a page of the documentation site, over https')
               .to.match(DOCS);
           }
-          if (item.icon !== undefined) {
-            expect(item.icon).to.match(ICON);
-          }
+          expect(item.image, `images/${item.id}.webp is missing`).to.be.a('string');
+          expect(item.image).to.match(new RegExp(`/images/${item.id}[^/]*\\.webp$`));
+        });
+      });
+
+      it('has one screenshot per feature, and no other file in images/', () => {
+        const dir = path.join(ROOT, release.version.replace('.', '_'), 'images');
+        expect(fs.readdirSync(dir).sort())
+          .to.deep.equal(release.items.map((item) => `${item.id}.webp`).sort());
+      });
+
+      release.items.forEach((item) => {
+        it(`the screenshot of ${item.id} is a ${IMAGE_WIDTH}x${IMAGE_HEIGHT} WebP file`, () => {
+          const file = path.join(ROOT, release.version.replace('.', '_'), 'images', `${item.id}.webp`);
+          const bytes = fs.readFileSync(file);
+          expect(bytes.length, 'size in bytes').to.be.below(MAX_IMAGE_BYTES);
+          expect(webpSize(bytes)).to.deep.equal({ width: IMAGE_WIDTH, height: IMAGE_HEIGHT });
         });
       });
 

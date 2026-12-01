@@ -86,6 +86,7 @@ only when the task touches that topic. Keep this file under 150 lines.
   task (only type, priority, group/parent change) — propose a brief via `note_add(type="decision")`.
 - Workbench MCP: body limits refuse instead of trimming — task plan accepts ≥5 300 chars, a task note ≥9 000 (limit 65 536 per the tool, seen 2026-10-15);
   stages exist only on `extended` tasks and have their own bodies, so move detail there.
+  Exceptions: task `result` refuses past 2 048, and `stage_close` evidence is cut silently near 1 000 (seen 2026-12-01) — put the proof first.
 - Subagents on the Fable model hit 403 twice during the docs audit and had to be rerun on Opus.
 - `GOWORK=off go test ./api/` hangs locally in `TestGlobalRoutes_TableCoversTheRouter` (probe of
   `GET /api/info`, spins in `GetSystemInfo`; same on a clean HEAD, 2026-10-19) — run the package

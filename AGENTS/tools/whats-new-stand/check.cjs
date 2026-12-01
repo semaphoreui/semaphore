@@ -12,7 +12,7 @@
 //   fresh          a new installation: the first administrator does not get the dialog
 //   mode-off, mode-current-plan   the stand was started in that mode
 //   pro            a Pro build without a license, then with plan_tier of GET /api/info replaced
-//   shots          screenshots: desktop, 320 px, dark theme
+//   shots          screenshots: desktop, 320 px, dark theme, a Pro slide
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -78,6 +78,32 @@ async function closed(page) {
   await page.locator(DIALOG).last().waitFor({ state: 'hidden', timeout: 5000 });
 }
 
+// The features of the dialog in the order of their slides: every feature has a dot.
+const featureIds = (page) => page.locator(`${DIALOG} [data-testid^="whatsNew-dot-"]`)
+  .evaluateAll((els) => els.map((el) => el.dataset.testid.replace('whatsNew-dot-', '')));
+
+// Turns to the slide of a feature. A slide is put on the page when it is first shown.
+async function slide(page, id) {
+  await page.locator(`[data-testid="whatsNew-dot-${id}"]`).last().click();
+  await page.locator(`[data-testid="whatsNew-item-${id}"]`).last().waitFor({ state: 'visible', timeout: 5000 });
+}
+
+// Waits until a turn has ended: one slide on the screen and none on its way. A click sent while
+// two slides are on the screen can be aimed at the one that leaves, and then never lands.
+const settled = (page) => page.waitForFunction(() => {
+  const slides = [...document.querySelectorAll('[data-testid="whatsNewDialog"] .v-window-item')];
+  return slides.filter((el) => el.getClientRects().length > 0).length === 1
+    && !slides.some((el) => /transition-(enter|leave)-active/.test(el.className));
+}, null, { timeout: 5000 });
+
+// Turns through every slide, so that all of them are on the page, and back to the first one.
+async function walk(page) {
+  const ids = await featureIds(page);
+  for (const id of ids) await slide(page, id);
+  if (ids.length) await slide(page, ids[0]);
+  return ids;
+}
+
 // The account item at the bottom of the navigation drawer; its menu holds the version.
 async function openUserMenu(page) {
   const menu = page.locator('[data-testid="sidebar-userMenu-editAccount"]');
@@ -100,7 +126,6 @@ const phases = {
     check('the dialog opens for a user who existed before the upgrade', await shown(page));
     check('its title names the release',
       (await page.locator('[data-testid="whatsNew-title"]').last().innerText()) === "What's new in Semaphore 2.21");
-    check('it lists five features', (await page.locator('.WhatsNewItem').count()) === 5);
     check('nothing is stored while the dialog is open', stored(IDS.admin) === '');
     // The title takes the focus when the opening transition ends.
     await page.waitForFunction(() => document.activeElement.id === 'whatsNewDialogTitle', null, { timeout: 3000 })
@@ -112,6 +137,61 @@ const phases = {
       return `${overlay.getAttribute('role')} ${overlay.getAttribute('aria-modal')} ${overlay.getAttribute('aria-labelledby')}`;
     });
     check('the dialog is a modal dialog named by its title', aria === 'dialog true whatsNewDialogTitle', aria);
+    const ids = await featureIds(page);
+    check('it has five features, one slide each', ids.length === 5
+      && (await page.locator(DIALOG).last().getAttribute('data-count')) === '5', ids.join(' '));
+    check('it shows one feature at a time, the first one',
+      (await page.locator(`${DIALOG} .WhatsNewSlide:visible`).count()) === 1
+      && (await page.locator(`[data-testid="whatsNew-item-${ids[0]}"]`).last().isVisible()));
+    const pictures = [];
+    for (const id of ids) {
+      await slide(page, id);
+      const img = page.locator(`[data-testid="whatsNew-image-${id}"]`).last();
+      await img.evaluate((el) => (el.complete ? null : new Promise((done) => { el.onload = done; el.onerror = done; })));
+      pictures.push(`${id}:${await img.evaluate((el) => `${el.naturalWidth}x${el.naturalHeight}`)}`);
+    }
+    check('every feature has its screenshot, served by this server',
+      pictures.every((picture) => picture.endsWith(':1440x810')), pictures.join(' '));
+    const origins = await page.locator(`${DIALOG} .WhatsNewSlide img`).evaluateAll((els) => [...new Set(els.map((el) => new URL(el.src).origin))]);
+    check('no screenshot comes from another host', origins.length === 1 && origins[0] === BASE, origins.join(' '));
+    const index = () => page.locator(DIALOG).last().getAttribute('data-index');
+    check('the last slide has no way forward',
+      (await index()) === '4' && (await page.locator('[data-testid="whatsNew-next"]').last().isDisabled()));
+    await page.locator('[data-testid="whatsNew-prev"]').last().click();
+    check('the arrow turns back', (await index()) === '3');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    check('the arrow keys turn the slides', (await index()) === '1');
+    // A click on the picture turns to the next slide. It also takes the keyboard focus out of
+    // the card: the keys turn after it too.
+    const inCard = () => page.evaluate(() => !!document.activeElement.closest('[data-testid="whatsNewDialog"]'));
+    const shot = page.locator(`${DIALOG} .WhatsNewSlide__shot:visible`);
+    await settled(page);
+    const pointer = await shot.last().evaluate((el) => getComputedStyle(el).cursor);
+    await shot.last().click();
+    await settled(page);
+    check('a click on the picture turns to the next slide', (await index()) === '2' && pointer === 'pointer', `cursor: ${pointer}`);
+    const outside = !(await inCard());
+    await page.keyboard.press('ArrowLeft');
+    await settled(page);
+    check('the arrow keys turn after a click on the picture too', outside && (await index()) === '1', `focus outside the card: ${outside}`);
+    await page.keyboard.press('ArrowRight');
+    await settled(page);
+    await page.locator(`${DIALOG} .WhatsNewSlide__text:visible`).last().click();
+    await page.keyboard.press('ArrowLeft');
+    check('and after a click on the text', (await index()) === '1');
+    await settled(page);
+    await page.keyboard.press('Alt+ArrowRight');
+    check('an arrow with a modifier is left to the browser', (await index()) === '1');
+    await page.waitForTimeout(10000);
+    check('the slides do not turn on their own', (await index()) === '1');
+    await slide(page, ids[ids.length - 1]);
+    await settled(page);
+    const arrow = await shot.last().evaluate((el) => getComputedStyle(el).cursor);
+    await shot.last().click();
+    check('a click on the picture of the last slide changes nothing', (await index()) === '4' && arrow !== 'pointer', `cursor: ${arrow}`);
+    await slide(page, ids[0]);
+    check('the first slide has no way back', await page.locator('[data-testid="whatsNew-prev"]').last().isDisabled());
 
     await page.locator('[data-testid="whatsNew-close"]').last().click();
     await closed(page);
@@ -241,6 +321,7 @@ const phases = {
     const text = (id) => page.locator(`[data-testid="${id}"]`).last();
     check('community features have no badge',
       (await page.locator('[data-testid="whatsNew-badge-ai-agents"]').count()) === 0);
+    await slide(page, 'hosts');
     check('Hosts has the Pro badge', (await text('whatsNew-badge-hosts').innerText()) === 'Pro');
     const upgrade = text('whatsNew-upgrade-hosts');
     check('admin: Upgrade is a button of the application, not a link',
@@ -249,9 +330,8 @@ const phases = {
     check('the button names the edition', label.toLowerCase() === 'upgrade to pro', label);
     check('the dialog has no link that leaves for the site to buy',
       (await page.locator(`${DIALOG} a[href*="utm_"]`).count()) === 0);
-    check('the dialog has no Got it button and no footer',
-      (await page.locator('[data-testid="whatsNew-gotIt"]').count()) === 0
-      && (await page.locator(`${DIALOG} .v-card-actions`).count()) === 0);
+    check('the dialog has no Got it button',
+      (await page.locator('[data-testid="whatsNew-gotIt"]').count()) === 0);
     const answers = [];
     page.on('response', (res) => {
       if (res.url().endsWith('/api/subscription')) answers.push(res.status());
@@ -265,9 +345,17 @@ const phases = {
     console.log(`INFO community build: GET /api/subscription answered ${JSON.stringify(answers)}`);
     fs.mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: path.join(SHOTS, 'oss-subscription-over-whats-new.png') });
+    const under = await page.locator(DIALOG).last().getAttribute('data-index');
+    await page.keyboard.press('ArrowLeft');
+    check('the arrow keys do not turn the slides under the subscription dialog',
+      (await page.locator(DIALOG).last().getAttribute('data-index')) === under, under);
     await page.keyboard.press('Escape');
     await subscription.waitFor({ state: 'hidden', timeout: 5000 });
     check('Esc closes the subscription dialog only', await page.locator(DIALOG).last().isVisible());
+    await page.keyboard.press('ArrowLeft');
+    check('and the arrow keys turn the slides again',
+      Number(await page.locator(DIALOG).last().getAttribute('data-index')) === Number(under) - 1);
+    await slide(page, 'hosts');
     const docs = await text('whatsNew-learnMore-hosts').getAttribute('href');
     check('Learn more leads to the documentation', docs === 'https://semaphoreui.com/docs/user-guide/hosts', docs);
     check('the release selector is hidden for a single release',
@@ -279,6 +367,8 @@ const phases = {
     await openUserMenu(page);
     await page.locator('[data-testid="sidebar-userMenu-version"]').click();
     await shown(page);
+    await walk(page);
+    await slide(page, 'hosts');
     check('user1: no Upgrade control',
       (await page.locator('[data-testid^="whatsNew-upgrade-"]').count()) === 0);
     const contact = await page.locator('[data-testid="whatsNew-contactAdmin-hosts"]').last().innerText();
@@ -339,7 +429,7 @@ const phases = {
     await openUserMenu(page);
     await page.locator('[data-testid="sidebar-userMenu-version"]').click();
     check('it opens by hand', await shown(page));
-    check('with every feature', (await page.locator('.WhatsNewItem').count()) === 5);
+    check('with every feature', (await featureIds(page)).length === 5);
     await page.locator('[data-testid="whatsNew-close"]').last().click();
     await closed(page);
     await page.waitForTimeout(500);
@@ -353,9 +443,9 @@ const phases = {
     await setSeen(user, '"2.20"');
     const page = await open(user);
     check('the dialog opens on its own', await shown(page));
-    const ids = await page.locator('.WhatsNewItem').evaluateAll((els) => els.map((el) => el.dataset.testid));
+    const ids = await walk(page);
     check('only the features of every build are listed',
-      JSON.stringify(ids) === JSON.stringify(['whatsNew-item-ai-agents', 'whatsNew-item-managed-inventory', 'whatsNew-item-built-in-help']),
+      JSON.stringify(ids) === JSON.stringify(['ai-agents', 'managed-inventory', 'built-in-help']),
       ids.join(' '));
     check('no badge, no Upgrade, no contact text',
       (await page.locator('[data-testid^="whatsNew-badge-"], [data-testid^="whatsNew-upgrade-"], [data-testid^="whatsNew-contactAdmin-"]').count()) === 0);
@@ -387,6 +477,9 @@ const phases = {
         await page.locator('[data-testid="sidebar-userMenu-version"]').click();
       }
       await shown(page);
+      // Every slide is on the page, so a control is counted wherever it is; Hosts is shown.
+      await walk(page);
+      await slide(page, 'hosts');
       return page;
     };
     const count = (page, id) => page.locator(`[data-testid="${id}"]`).count();
@@ -439,26 +532,33 @@ const phases = {
 
   async shots(browser) {
     fs.mkdirSync(SHOTS, { recursive: true });
-    const shoot = async (name, login, password, options, prepare) => {
+    const shoot = async (name, login, password, options, prepare, feature) => {
       const ctx = await session(browser, login, password, options);
       if (prepare) await prepare(ctx);
       await setSeen(ctx, '"2.20"');
       const page = await open(ctx);
       const ok = await shown(page);
+      if (feature) await slide(page, feature);
       await page.waitForTimeout(600);
       await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
       const overflow = await page.evaluate(() => {
         const card = [...document.querySelectorAll('[data-testid="whatsNewDialog"]')].pop();
         const box = card.getBoundingClientRect();
-        return { left: box.left, right: box.right, viewport: window.innerWidth, scrollX: card.scrollWidth > card.clientWidth + 1 };
+        return {
+          left: box.left, right: box.right, top: box.top, bottom: box.bottom,
+          viewport: window.innerWidth, height: window.innerHeight, scrollX: card.scrollWidth > card.clientWidth + 1,
+        };
       });
-      check(`${name}: the dialog fits the window`, ok && overflow.left >= 0 && overflow.right <= overflow.viewport && !overflow.scrollX,
+      check(`${name}: the dialog fits the window`, ok && overflow.left >= 0 && overflow.right <= overflow.viewport
+        && overflow.top >= 0 && overflow.bottom <= overflow.height && !overflow.scrollX,
         JSON.stringify(overflow));
       await page.locator('[data-testid="whatsNew-close"]').last().click();
       await ctx.close();
     };
     await shoot('admin-desktop', 'admin', 'admin123', {});
-    await shoot('user-desktop', 'user1', 'user1pass1', {});
+    await shoot('admin-desktop-pro-slide', 'admin', 'admin123', {}, null, 'hosts');
+    await shoot('user-desktop', 'user1', 'user1pass1', {}, null, 'hosts');
+    await shoot('admin-laptop', 'admin', 'admin123', { viewport: { width: 1366, height: 660 } });
     await shoot('admin-320', 'admin', 'admin123', { viewport: { width: 320, height: 640 } });
     await shoot('admin-dark', 'admin', 'admin123', {}, (ctx) => ctx.addInitScript(() => localStorage.setItem('darkMode', '1')));
     await shoot('user-ru', 'user1', 'user1pass1', {}, (ctx) => ctx.addInitScript(() => localStorage.setItem('lang', 'ru')));
