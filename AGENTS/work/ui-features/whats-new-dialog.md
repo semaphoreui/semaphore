@@ -1,0 +1,152 @@
+# What's new dialog
+
+After an upgrade to a new minor release every user sees, once, a dialog with the features that
+release added. Paid features carry a **Pro** or **Enterprise** badge and, where the license does
+not include them, a way to upgrade. The dialog can be opened again from **System Information** and
+from the version in the user menu. An administrator can stop it opening or hide the upgrade
+offers with `whats_new.mode`.
+
+Status (2026-12-01): implemented on `feat/new_features_dialog`, task `TASK@36388BDDF2`, first
+entry is release 2.21. The practices it follows and the ones it deliberately breaks are in
+`RESEARCH@a60dbfcfc3` (the `research` MCP).
+
+## How it decides
+
+```mermaid
+flowchart TD
+  A[App.vue loaded /api/user, /api/info, /api/user/options] --> B{whats_new_mode is off?}
+  B -- yes --> Z[Stay closed]
+  B -- no --> C{release of /api/info is a release?}
+  C -- no, dev build --> Z
+  C -- yes --> D{An entry R in the build with seen < R <= release<br/>and something to list?}
+  D -- no --> Z
+  D -- yes --> E{Sign-in page, ?t= ?w= ?new_project=,<br/>or another dialog of App.vue open?}
+  E -- yes --> F[Wait for the next change of the route]
+  F --> E
+  E -- no --> G[Open R, once per page load]
+  G --> H[Closed any way: POST /api/user/options, seen = R]
+```
+
+- **A release is `major.minor`.** The server parses its own version (`util.MinorVersion`, from
+  `util.Ver`, not from `util.Version()` with the commit glued on) and gives it as `release` in
+  `GET /api/info`. A patch does not change `release`, so it cannot open the dialog. A development
+  build (`Ver` is a branch name or `undefined`) has no release: nothing opens on its own and
+  nothing is written. The interface never parses the full version.
+- **What a user has seen** is the per-user option `whatsNew.seenVersion`: the row
+  `user<ID>.whatsNew.seenVersion` of the `option` table, a JSON string such as `"2.21"`. The
+  server accepts only that shape (`validateUserOptionValue` in `api/user_options.go`). The value
+  only grows: the interface writes `R` only when `R` is newer than the stored value.
+- **A new user is marked at creation.** `markReleaseSeen` in `db/sql/user.go` stores the release
+  of the running build for a user made by `CreateUser` or `CreateUserWithoutPassword` (the API,
+  LDAP/OIDC first login, `user add`, `setup`). So a new installation and an account made after
+  the upgrade never get the dialog; an account older than the upgrade has no value or an older
+  one and gets it. `ImportUser` (restore from a backup) does not mark. It lives in the store and
+  not in the four callers so that a fifth caller cannot forget it; the price is that the store
+  knows about the build version. A failure is logged and does not fail the creation.
+- **Closing is what is remembered**, whatever closed the dialog (the button, the cross, Esc, a
+  click outside) and however it was opened. Opening the dialog of a release already seen writes
+  nothing. The release counts as seen in the page at once, whatever the server answers, and a
+  failed request is not reported to the user.
+
+## Decisions and why
+
+- **State on the server, per user, in `option`.** The owner's requirement, and the only choice
+  that holds in HA and on a second device. `localStorage` is not used at all.
+- **No new route, table or dependency.** The value goes through the existing
+  `GET/POST /api/user/options` with one more allow-listed suffix; `GET /api/info` got three
+  additive fields: `release`, `plan_tier` (`""`, `pro`, `enterprise`, from the same `plan` the
+  feature flags are computed from) and `whats_new_mode`. `pro_impl` and `pro_interfaces` are
+  untouched: the tier is derived in `api/system_info.go` from the plan name (`enterprise_*` is
+  Enterprise, any other plan is Pro).
+- **Content is part of the build.** `web/src/whats-new/<release>/`: `release.js` holds the
+  structure (id, edition, feature key, docs link, icon), `<locale>.js` the texts. The structures
+  are loaded with the application because they decide whether the dialog opens; the texts are a
+  chunk per release and language (1–2 KB), loaded when the dialog opens. Nothing is fetched from
+  outside, so it works air-gapped.
+- **Not the help compiler, not `src/lang`.** `web/vite/help` ties a document to a form (`form:`,
+  field anchors, coverage checks) and a two-sentence text needs no markup. `src/lang` is loaded
+  whole at start, and release texts would pile up there forever.
+- **Plain text only.** Titles and texts are interpolated, never `v-html`; a test refuses markup,
+  links and line breaks in them. Links are structure (`docs`), restricted by a test to
+  `https://semaphoreui.com/docs/…`.
+- **The badge is always shown on a paid feature**, also when the license includes it. GitLab's
+  Pajamas shows the badge only below the needed plan; the owner asked for paid features to stand
+  out, so only the **Upgrade** control depends on the license.
+- **Who can upgrade.** The control follows the pages the dialog talks about (`Hosts.vue`,
+  `Runners.vue`): a user with `canManageSystem` gets **Upgrade**, anyone else the existing
+  `contact_admin_to_upgrade` texts. In a Pro build **Upgrade** emits `i-subscription` and the
+  subscription dialog opens over this one. In a community build there is nowhere to enter a key,
+  so it is a link to `semaphoreui.com/pro` or `/enterprise` carrying `utm_source=app` and
+  `utm_content=whats_new_<feature>` and nothing about the instance or the user (`upgradeUrl`
+  drops a feature key that is not `[a-z0-9_]+`).
+- **A switch for the administrator** (`whats_new.mode`, `SEMAPHORE_WHATS_NEW_MODE`): `all`,
+  `current_plan` (features the license lacks are not listed at all, so no badge and no offer),
+  `off` (never opens on its own; by hand it does). Not in the owner's first request; added
+  because every product in the research has one and the one without (Portainer) drew the loudest
+  complaints. An unknown value stops the server at start.
+- **A second way in.** **System Information** exists only for `canManageSystem`, so for everyone
+  else the version item of the user menu became clickable and says **What's new**. Both entry
+  points disappear when the build has nothing to show.
+- **Three releases at most** are kept in the tree: each one costs a translation into every
+  language of the interface and stays in the bundle.
+
+## Add a release {#add-a-release}
+
+A release gets an entry only when it has something worth a user's half minute. A release with no
+entry opens nothing. Do this before the release is tagged:
+
+1. Create `web/src/whats-new/<major>_<minor>/release.js` with one to five items (three is the
+   aim). `edition` only for a paid feature, with the `feature` key the subscription dialog and
+   the `utm_content` use. `docs` only when a page describes exactly this.
+2. Check every claim against the tree of the release, not against release notes:
+   `git grep <term> <previous-stable-branch> -- web/src api db pro_interfaces` must find nothing,
+   the same on the release branch must.
+3. Write `en.js`: a title that says what the user gains (60 characters at most), a text of one or
+   two plain sentences (240 at most).
+4. Translate it into every language of `web/src/lang` — a file per language with the same ids. A
+   name of a page or a button is written as that language's interface shows it (most labels are
+   not translated; check `web/src/lang/<locale>.js`).
+5. Delete the oldest release when there are more than three.
+6. `cd web && npx vitest run tests/unit/whats-new-content.spec.js` — it checks all of the above
+   per language (`-t "locale=de "` for one).
+7. Update the versions in `AGENTS/tools/whats-new-stand/check.cjs` and `run.sh`, then run
+   `AGENTS/tools/whats-new-stand/run.sh`.
+
+## Open, broken or deferred
+
+- ⚠️ 2026-12-01: during a rolling upgrade of an HA cluster the request that stores the release
+  can reach a node of the previous version, which answers 400 (it does not know the key). The
+  page stays quiet and the dialog may open once more after a reload. Accepted.
+- ⚠️ 2026-12-01: two tabs opened at once both show the dialog; each close writes the same value.
+- ⚠️ 2026-12-01: the Pro and Enterprise rows of the Upgrade matrix were checked on a stand without
+  a license, with `plan_tier` replaced in the browser; the server side of `plan_tier` is covered
+  by `api/system_info_test.go` only. Case 9 of `tests/e2e/whats-new.md` is a draft until it is
+  run with real keys.
+- ⚠️ 2026-12-01: release 2.21 has no Enterprise item (nothing Enterprise-only is new in it), so
+  the Enterprise badge is exercised by unit tests only.
+- ⚠️ 2026-12-01: `plan_tier` treats every plan not named `enterprise_*` as Pro, an unknown plan
+  name included, while `pro_impl` gives such a plan no features. Plan names come from signed
+  tokens, so this needs a new plan in the portal to matter; add it to `planTier` then.
+- The routes of the license (`/api/subscription`) check no permission on the server; the menu
+  item is hidden by the interface only. Outside this work, recorded in the task journal.
+- Screenshots in entries (`image`) are not implemented: the first release did not need them and
+  a picture per language is expensive.
+- The item texts name the Hosts page in English in every language but Turkish, because that is
+  what the interface shows there.
+
+## Key files and references
+
+- Server: `util/version.go`, `util/config_whats_new.go`, `db/Option.go` (`UserOptionKey`,
+  `UserOptionWhatsNewSeen`), `db/sql/user.go` (`markReleaseSeen`), `api/user_options.go`,
+  `api/system_info.go` (`planTier`), `pkg/apiclient/info.go`, `api-docs.yml`,
+  `config.schema.yaml`, `tools/docsref/groups.json`
+- Interface: `web/src/lib/whatsNew.js` (every rule as a pure function),
+  `web/src/whats-new/index.js`, `web/src/components/WhatsNewDialog.vue`, `web/src/App.vue`
+  (`offerWhatsNew`, `openWhatsNew`, `markWhatsNewSeen`), `web/src/components/SystemInfoDialog.vue`
+- Tests: `util/version_test.go`, `util/config_whats_new_test.go`, `api/system_info_test.go`,
+  `api/user_options_test.go`, `db/sql/user_test.go`, `web/tests/unit/lib/whatsNew.spec.js`,
+  `whats-new-dialog.spec.js`, `whats-new-app.spec.js`, `whats-new-content.spec.js`
+- Manual cases: `tests/e2e/whats-new.md`; the stand that runs them: `AGENTS/tools/whats-new-stand/`
+- User documentation: `docs/docs/admin-guide/whats-new.md` (docs clone, branch
+  `feat/new_features_dialog`)
+- Per-user options in general: `user-options-unpinned-menu.md`

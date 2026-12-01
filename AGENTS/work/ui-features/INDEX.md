@@ -1,6 +1,6 @@
 # ui-features — zone index
 
-Cross-cutting UI features of the Vue frontend and their backend halves: per-user preferences stored on the server, server-side paging of task lists, the integration call history, and the built-in help panel.
+Cross-cutting UI features of the Vue frontend and their backend halves: per-user preferences stored on the server, server-side paging of task lists, the integration call history, the built-in help panel, and the What's new dialog shown after an upgrade.
 
 
 | When you need it | Read |
@@ -23,3 +23,8 @@ Cross-cutting UI features of the Vue frontend and their backend halves: per-user
 | Changing the format of help documents or the build that compiles and checks them (`web/vite/help`) | `contextual-help-panel.md` |
 | A build that fails with `HelpDocError`, or a help panel laid out against its dialog | `contextual-help-panel.md` |
 | Tempted to make a frontend build read the `docs/` clone | `contextual-help-panel.md` |
+
+| Adding the entry of a new release to the What's new dialog, or releasing a minor version | `whats-new-dialog.md` |
+| Changing when the What's new dialog opens, what closing it stores, or how a new user is marked | `whats-new-dialog.md` |
+| Changing the Pro / Enterprise badge, the Upgrade control or `whats_new.mode` | `whats-new-dialog.md` |
+| A user reports the What's new dialog keeps coming back, or never came | `whats-new-dialog.md` |

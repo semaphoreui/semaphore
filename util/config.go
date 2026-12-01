@@ -844,6 +844,8 @@ type ConfigType struct {
 
 	Subscription *SubscriptionConfig `json:"subscription,omitempty"`
 
+	WhatsNew *WhatsNewConfig `json:"whats_new,omitempty"`
+
 	Dirs *ConfigDirs `json:"dirs,omitempty"`
 
 	Runner *RunnerConfig `json:"runner,omitempty"`
@@ -2026,6 +2028,10 @@ func validateConfig() {
 	}
 
 	if err := Config.Subscription.Validate(); err != nil {
+		panic(err)
+	}
+
+	if err := Config.WhatsNew.Validate(); err != nil {
 		panic(err)
 	}
 

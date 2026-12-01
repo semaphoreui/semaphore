@@ -1237,4 +1237,14 @@ export default {
   agentLogFailed: 'Agent failed',
   agentLogTurns: 'turns: {n}',
   agentLogTokens: 'tokens: {input} in / {output} out',
+
+  // The "What's new" dialog shown after an upgrade. The features themselves are in
+  // src/whats-new, a folder per release.
+  whatsNew: "What's new",
+  whatsNewTitle: "What's new in Semaphore {version}",
+  whatsNewLearnMore: 'Learn more',
+  whatsNewUpgrade: 'Upgrade to {edition}',
+  whatsNewRelease: 'Release',
+  whatsNewLoadError: 'Failed to load the list of new features.',
+  whatsNewOpensInNewTab: 'opens in a new tab',
 };

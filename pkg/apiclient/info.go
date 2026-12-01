@@ -12,7 +12,13 @@ import (
 
 // SystemInfo is the part of GET /api/info a client cares about.
 type SystemInfo struct {
-	Version           string `json:"version"`
+	Version string `json:"version"`
+	// Release is the server release as "major.minor"; empty for a development build.
+	Release string `json:"release"`
+	// PlanTier is "pro", "enterprise", or "" when the server has no active license.
+	PlanTier string `json:"plan_tier"`
+	// WhatsNewMode is the whats_new.mode setting of the server: "all", "current_plan" or "off".
+	WhatsNewMode      string `json:"whats_new_mode"`
 	WebHost           string `json:"web_host"`
 	UseRemoteRunner   bool   `json:"use_remote_runner"`
 	LoginWithPassword bool   `json:"login_with_password"`

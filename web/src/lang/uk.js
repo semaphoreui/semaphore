@@ -418,4 +418,13 @@ export default {
   mcp_server_name_duplicate: 'Сервер із такою назвою вже є',
   mcp_server_url_required: 'URL обов’язковий',
   mcp_server_url_invalid: 'Потрібен URL з http або https, без імені користувача та пароля',
+
+  // The "What's new" dialog shown after an upgrade.
+  whatsNew: 'Що нового',
+  whatsNewTitle: 'Що нового в Semaphore {version}',
+  whatsNewLearnMore: 'Докладніше',
+  whatsNewUpgrade: 'Перейти на {edition}',
+  whatsNewRelease: 'Реліз',
+  whatsNewLoadError: 'Не вдалося завантажити список нових функцій.',
+  whatsNewOpensInNewTab: 'відкриється в новій вкладці',
 };

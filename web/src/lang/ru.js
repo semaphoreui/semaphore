@@ -426,4 +426,13 @@ export default {
   agentLogFailed: 'Агент завершился с ошибкой',
   agentLogTurns: 'ходов: {n}',
   agentLogTokens: 'токены: {input} вход / {output} выход',
+
+  // The "What's new" dialog shown after an upgrade.
+  whatsNew: 'Что нового',
+  whatsNewTitle: 'Что нового в Semaphore {version}',
+  whatsNewLearnMore: 'Подробнее',
+  whatsNewUpgrade: 'Перейти на {edition}',
+  whatsNewRelease: 'Релиз',
+  whatsNewLoadError: 'Не удалось загрузить список новых функций.',
+  whatsNewOpensInNewTab: 'откроется в новой вкладке',
 };

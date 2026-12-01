@@ -1,0 +1,487 @@
+// Browser checks of the "What's new" dialog on the stand, one phase per state of the stand.
+// usage: NODE_PATH=<playwright> node AGENTS/tools/whats-new-stand/check.cjs <phase>
+//   upgrade        after the old release was replaced by 2.21.0: the dialog opens, every way of
+//                  closing it stores the release, it does not open again
+//   patch          after 2.21.0 was replaced by 2.21.1: nothing opens, nothing is written
+//   new-user       a user created now does not get the dialog
+//   reopen         System Information and the version in the user menu open it; nothing is written
+//   task-link      a task opened by a link keeps the dialog away until the next page
+//   upsell         the badges and the Upgrade button of a community build
+//   api            what POST /api/user/options refuses
+//   delete-user    deleting a user removes their value
+//   fresh          a new installation: the first administrator does not get the dialog
+//   mode-off, mode-current-plan   the stand was started in that mode
+//   pro            a Pro build without a license, then with plan_tier of GET /api/info replaced
+//   shots          screenshots: desktop, 320 px, dark theme
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { chromium } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '../../..');
+const DIR = process.env.WHATS_NEW_STAND_DIR || path.join(ROOT, 'AGENTS/tmp/whats-new-stand');
+const BASE = `http://127.0.0.1:${process.env.WHATS_NEW_STAND_PORT || 3105}`;
+const SHOTS = path.join(DIR, 'shots');
+const IDS = JSON.parse(fs.readFileSync(path.join(DIR, 'ids.json'), 'utf8'));
+const KEY = 'whatsNew.seenVersion';
+const DIALOG = '[data-testid="whatsNewDialog"]';
+const results = [];
+
+function check(name, ok, detail = '') {
+  results.push(ok);
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`);
+}
+
+// The value of a user in the option table, read from the database and not through the API.
+function stored(userId) {
+  return execFileSync('sqlite3', [
+    path.join(DIR, 'database.sqlite'),
+    `select value from option where key = 'user${userId}.${KEY}'`,
+  ]).toString().trim();
+}
+
+async function session(browser, login, password, options = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...options });
+  const res = await ctx.request.post(`${BASE}/api/auth/login`, { data: { auth: login, password } });
+  if (res.status() !== 204) throw new Error(`login ${login}: ${res.status()}`);
+  return ctx;
+}
+
+const setSeen = (ctx, value) => ctx.request.post(`${BASE}/api/user/options`, {
+  data: { key: KEY, value },
+});
+
+// Opens a page and waits until the application has loaded and decided about the dialog.
+async function open(ctx, url = `/project/${IDS.project}/history`) {
+  const page = await ctx.newPage();
+  await page.goto(`${BASE}${url}`);
+  await page.waitForSelector('[data-testid="app-page"][data-state="ready"]', { timeout: 10000 });
+  return page;
+}
+
+// Whether the dialog is on the screen within 10 s; the dialog opens right after the load, so a
+// dialog that must not open is given 2 s.
+async function shown(page, timeout = 10000) {
+  try {
+    await page.locator(DIALOG).last().waitFor({ state: 'visible', timeout });
+    // The texts of the release are a chunk of their own, loaded when the dialog opens.
+    await page.locator(`${DIALOG}[data-state="ready"]`).last().waitFor({ state: 'visible', timeout: 5000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const absent = async (page) => !(await shown(page, 2000));
+
+async function closed(page) {
+  await page.locator(DIALOG).last().waitFor({ state: 'hidden', timeout: 5000 });
+}
+
+// The account item at the bottom of the navigation drawer; its menu holds the version.
+async function openUserMenu(page) {
+  const menu = page.locator('[data-testid="sidebar-userMenu-editAccount"]');
+  for (let attempt = 0; attempt < 3 && !(await menu.isVisible()); attempt += 1) {
+    await page.locator('.v-navigation-drawer .v-list-item:has(.mdi-account)').last().click({ timeout: 10000 });
+    await menu.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
+  }
+}
+
+const phases = {
+  async upgrade(browser) {
+    const admin = await session(browser, 'admin', 'admin123');
+    const info = await (await admin.request.get(`${BASE}/api/info`)).json();
+    check('GET /api/info gives release 2.21', info.release === '2.21', JSON.stringify({
+      version: info.version, release: info.release, plan_tier: info.plan_tier, mode: info.whats_new_mode,
+    }));
+    check('admin has no stored value before the first sign-in', stored(IDS.admin) === '');
+
+    let page = await open(admin);
+    check('the dialog opens for a user who existed before the upgrade', await shown(page));
+    check('its title names the release',
+      (await page.locator('[data-testid="whatsNew-title"]').last().innerText()) === "What's new in Semaphore 2.21");
+    check('it lists five features', (await page.locator('.WhatsNewItem').count()) === 5);
+    check('nothing is stored while the dialog is open', stored(IDS.admin) === '');
+    // The title takes the focus when the opening transition ends.
+    await page.waitForFunction(() => document.activeElement.id === 'whatsNewDialogTitle', null, { timeout: 3000 })
+      .catch(() => {});
+    const focused = await page.evaluate(() => document.activeElement && document.activeElement.id);
+    check('the focus is on the title', focused === 'whatsNewDialogTitle', focused);
+    const aria = await page.evaluate(() => {
+      const overlay = [...document.querySelectorAll('[data-testid="whatsNewDialog"]')].pop().closest('.v-overlay');
+      return `${overlay.getAttribute('role')} ${overlay.getAttribute('aria-modal')} ${overlay.getAttribute('aria-labelledby')}`;
+    });
+    check('the dialog is a modal dialog named by its title', aria === 'dialog true whatsNewDialogTitle', aria);
+
+    await page.locator('[data-testid="whatsNew-close"]').last().click();
+    await closed(page);
+    await page.waitForTimeout(500);
+    check('the cross stores "2.21" for admin', stored(IDS.admin) === '"2.21"', stored(IDS.admin));
+
+    await page.reload();
+    await page.waitForSelector('[data-testid="app-page"][data-state="ready"]');
+    check('it does not open after a reload', await absent(page));
+    const other = await session(browser, 'admin', 'admin123');
+    check('it does not open in another browser', await absent(await open(other)));
+
+    // The other ways of closing, each for a user who has not seen the release.
+    const user = await session(browser, 'user1', 'user1pass1');
+    check('user1 has no stored value', stored(IDS.user1) === '');
+    for (const [name, close] of [
+      ['Esc', (p) => p.keyboard.press('Escape')],
+      ['the cross', (p) => p.locator('[data-testid="whatsNew-close"]').last().click()],
+      ['a click outside', (p) => p.mouse.click(5, 5)],
+    ]) {
+      await setSeen(user, '"2.20"');
+      page = await open(user);
+      const opened = await shown(page);
+      await close(page);
+      await closed(page);
+      await page.waitForTimeout(500);
+      check(`${name} closes the dialog and stores "2.21"`, opened && stored(IDS.user1) === '"2.21"',
+        `opened=${opened} stored=${stored(IDS.user1)}`);
+      await page.close();
+    }
+  },
+
+  async patch(browser) {
+    const admin = await session(browser, 'admin', 'admin123');
+    const info = await (await admin.request.get(`${BASE}/api/info`)).json();
+    check('the server is a patch of the same release', info.release === '2.21' && info.version.startsWith('2.21.1'),
+      info.version);
+    const before = stored(IDS.admin);
+    check('it does not open after a patch', await absent(await open(admin)));
+    check('the stored value is unchanged', stored(IDS.admin) === before && before === '"2.21"', before);
+  },
+
+  async 'new-user'(browser) {
+    const admin = await session(browser, 'admin', 'admin123');
+    const login = `fresh${Date.now() % 100000}`;
+    const res = await admin.request.post(`${BASE}/api/users`, {
+      data: {
+        name: login, username: login, email: `${login}@example.com`, password: 'freshpass12', admin: false, alert: false,
+      },
+    });
+    const created = await res.json();
+    check('the user is created', res.status() === 201, `id ${created.id}`);
+    check('the release is stored for them at once', stored(created.id) === '"2.21"', stored(created.id));
+    await admin.request.post(`${BASE}/api/project/${IDS.project}/users`, {
+      data: { user_id: created.id, role: 'manager' },
+    });
+    const user = await session(browser, login, 'freshpass12');
+    check('the dialog does not open on their first sign-in', await absent(await open(user)));
+    fs.writeFileSync(path.join(DIR, 'fresh-user.json'), JSON.stringify({ id: created.id, login }));
+  },
+
+  async reopen(browser) {
+    const admin = await session(browser, 'admin', 'admin123');
+    let page = await open(admin);
+    check('admin: the dialog is closed at first', await absent(page));
+    await openUserMenu(page);
+    await page.locator('[data-testid="sidebar-userMenu-systemInfo"]').click();
+    await page.locator('[data-testid="systemInfo-whatsNew"]').click();
+    check('admin: System Information -> What\'s new opens the dialog', await shown(page));
+    const systemInfoClosed = await page.locator('[data-testid="systemInfoDialog"]').last()
+      .waitFor({ state: 'hidden', timeout: 3000 }).then(() => true, () => false);
+    check('System Information is closed underneath', systemInfoClosed);
+    await page.locator('[data-testid="whatsNew-close"]').last().click();
+    await closed(page);
+    check('admin: the stored value is unchanged', stored(IDS.admin) === '"2.21"', stored(IDS.admin));
+
+    const user = await session(browser, 'user1', 'user1pass1');
+    await setSeen(user, '"2.21"');
+    page = await open(user);
+    await openUserMenu(page);
+    check('user1 has no System Information item',
+      (await page.locator('[data-testid="sidebar-userMenu-systemInfo"]').count()) === 0);
+    const version = page.locator('[data-testid="sidebar-userMenu-version"]');
+    check('user1: the version item says What\'s new',
+      (await version.innerText()).includes("What's new"), (await version.innerText()).replace(/\n/g, ' | '));
+    await version.click();
+    check('user1: the version item opens the dialog', await shown(page));
+    await page.keyboard.press('Escape');
+    await closed(page);
+    check('user1: the stored value is unchanged', stored(IDS.user1) === '"2.21"', stored(IDS.user1));
+  },
+
+  async 'task-link'(browser) {
+    const user = await session(browser, 'user1', 'user1pass1');
+    await setSeen(user, '"2.20"');
+    const page = await open(user, `/project/${IDS.project}/history?t=${IDS.task}`);
+    await page.locator('[data-testid="taskLogDialog"]').last().waitFor({ state: 'visible', timeout: 10000 });
+    check('the dialog does not open over a task opened by a link', await absent(page));
+    check('nothing is stored meanwhile', stored(IDS.user1) === '"2.20"', stored(IDS.user1));
+    await page.goto(`${BASE}/project/${IDS.project}/templates`);
+    await page.waitForSelector('[data-testid="app-page"][data-state="ready"]');
+    check('it opens on the next page', await shown(page));
+    await page.locator('[data-testid="whatsNew-close"]').last().click();
+    await closed(page);
+    await page.waitForTimeout(500);
+    check('and is stored when closed', stored(IDS.user1) === '"2.21"', stored(IDS.user1));
+
+    // The same within one page load: the task is closed and the route changes.
+    await setSeen(user, '"2.20"');
+    const second = await open(user, `/project/${IDS.project}/history?t=${IDS.task}`);
+    check('again: closed over the task', await absent(second));
+    await second.locator('[data-testid="taskLogDialog"] [data-testid="editDialog-close"]').last().click();
+    await second.waitForFunction(() => !window.location.search.includes('t='), null, { timeout: 5000 });
+    check('it opens once the task is closed: the address no longer names a task', await shown(second));
+    check('nothing was stored before that', stored(IDS.user1) === '"2.20"', stored(IDS.user1));
+    await second.locator('[data-testid="whatsNew-close"]').last().click();
+    await closed(second);
+  },
+
+  async upsell(browser) {
+    const admin = await session(browser, 'admin', 'admin123');
+    let page = await open(admin);
+    await openUserMenu(page);
+    await page.locator('[data-testid="sidebar-userMenu-systemInfo"]').click();
+    await page.locator('[data-testid="systemInfo-whatsNew"]').click();
+    await shown(page);
+    const text = (id) => page.locator(`[data-testid="${id}"]`).last();
+    check('community features have no badge',
+      (await page.locator('[data-testid="whatsNew-badge-ai-agents"]').count()) === 0);
+    check('Hosts has the Pro badge', (await text('whatsNew-badge-hosts').innerText()) === 'Pro');
+    const upgrade = text('whatsNew-upgrade-hosts');
+    check('admin: Upgrade is a button of the application, not a link',
+      (await upgrade.evaluate((el) => el.tagName)) === 'BUTTON' && (await upgrade.getAttribute('href')) === null);
+    const label = (await upgrade.innerText()).trim();
+    check('the button names the edition', label.toLowerCase() === 'upgrade to pro', label);
+    check('the dialog has no link that leaves for the site to buy',
+      (await page.locator(`${DIALOG} a[href*="utm_"]`).count()) === 0);
+    check('the dialog has no Got it button and no footer',
+      (await page.locator('[data-testid="whatsNew-gotIt"]').count()) === 0
+      && (await page.locator(`${DIALOG} .v-card-actions`).count()) === 0);
+    const answers = [];
+    page.on('response', (res) => {
+      if (res.url().endsWith('/api/subscription')) answers.push(res.status());
+    });
+    await upgrade.click();
+    const subscription = page.locator('[data-testid="appSubscriptionDialog"]').last();
+    await subscription.waitFor({ state: 'visible', timeout: 5000 });
+    check('it opens the subscription dialog over the dialog of new features',
+      (await subscription.isVisible()) && (await page.locator(DIALOG).last().isVisible()));
+    await page.waitForTimeout(1000);
+    console.log(`INFO community build: GET /api/subscription answered ${JSON.stringify(answers)}`);
+    fs.mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: path.join(SHOTS, 'oss-subscription-over-whats-new.png') });
+    await page.keyboard.press('Escape');
+    await subscription.waitFor({ state: 'hidden', timeout: 5000 });
+    check('Esc closes the subscription dialog only', await page.locator(DIALOG).last().isVisible());
+    const docs = await text('whatsNew-learnMore-hosts').getAttribute('href');
+    check('Learn more leads to the documentation', docs === 'https://semaphoreui.com/docs/user-guide/hosts', docs);
+    check('the release selector is hidden for a single release',
+      (await page.locator('[data-testid="whatsNew-releaseSelect"]').count()) === 0);
+
+    const user = await session(browser, 'user1', 'user1pass1');
+    await setSeen(user, '"2.21"');
+    page = await open(user);
+    await openUserMenu(page);
+    await page.locator('[data-testid="sidebar-userMenu-version"]').click();
+    await shown(page);
+    check('user1: no Upgrade control',
+      (await page.locator('[data-testid^="whatsNew-upgrade-"]').count()) === 0);
+    const contact = await page.locator('[data-testid="whatsNew-contactAdmin-hosts"]').last().innerText();
+    check('user1: told to contact the administrator', contact === 'Contact your admin to activate PRO features.', contact);
+  },
+
+  async api(browser) {
+    const user = await session(browser, 'user1', 'user1pass1');
+    const before = stored(IDS.user1);
+    const adminBefore = stored(IDS.admin);
+    for (const [value, error] of [
+      ['"abc"', 'whatsNew.seenVersion must be a release as a JSON string, for example "2.21"'],
+      ['2.22', 'whatsNew.seenVersion must be a release as a JSON string, for example "2.21"'],
+      ['"2.22.1"', 'whatsNew.seenVersion must be a release as a JSON string, for example "2.21"'],
+      ['""', 'whatsNew.seenVersion must be a release as a JSON string, for example "2.21"'],
+      ['2.22.1', 'user option value must be valid JSON'],
+    ]) {
+      const res = await setSeen(user, value);
+      const body = await res.json();
+      check(`value ${value} -> 400`, res.status() === 400 && body.error === error, `${res.status()} ${body.error}`);
+    }
+    const unknown = await user.request.post(`${BASE}/api/user/options`, {
+      data: { key: `user${IDS.admin}.${KEY}`, value: '"2.19"' },
+    });
+    check('a key that names another user -> 400 unknown user option key',
+      unknown.status() === 400 && (await unknown.json()).error === 'unknown user option key');
+    check('the value of user1 is unchanged', stored(IDS.user1) === before, stored(IDS.user1));
+    check('the value of admin is unchanged', stored(IDS.admin) === adminBefore, stored(IDS.admin));
+    const anonymous = await browser.newContext();
+    const res = await anonymous.request.post(`${BASE}/api/user/options`, { data: { key: KEY, value: '"2.21"' } });
+    check('without a session -> 401', res.status() === 401, String(res.status()));
+  },
+
+  async 'delete-user'(browser) {
+    const fresh = JSON.parse(fs.readFileSync(path.join(DIR, 'fresh-user.json'), 'utf8'));
+    const admin = await session(browser, 'admin', 'admin123');
+    check('the user has a stored value', stored(fresh.id) === '"2.21"', stored(fresh.id));
+    const res = await admin.request.delete(`${BASE}/api/users/${fresh.id}`);
+    check('the user is deleted', res.status() === 204, String(res.status()));
+    check('their value is gone', stored(fresh.id) === '');
+  },
+
+  async fresh(browser) {
+    check('the administrator made by "user add" has the release stored', stored(IDS.admin) === '"2.21"', stored(IDS.admin));
+    const admin = await session(browser, 'admin', 'admin123');
+    check('the dialog does not open on the first sign-in', await absent(await open(admin)));
+    check('the stored value is unchanged', stored(IDS.admin) === '"2.21"', stored(IDS.admin));
+  },
+
+  async 'mode-off'(browser) {
+    const user = await session(browser, 'user1', 'user1pass1');
+    const info = await (await user.request.get(`${BASE}/api/info`)).json();
+    check('GET /api/info gives the mode', info.whats_new_mode === 'off', info.whats_new_mode);
+    await setSeen(user, '"2.20"');
+    const page = await open(user);
+    check('the dialog does not open on its own', await absent(page));
+    check('nothing is stored', stored(IDS.user1) === '"2.20"', stored(IDS.user1));
+    await openUserMenu(page);
+    await page.locator('[data-testid="sidebar-userMenu-version"]').click();
+    check('it opens by hand', await shown(page));
+    check('with every feature', (await page.locator('.WhatsNewItem').count()) === 5);
+    await page.locator('[data-testid="whatsNew-close"]').last().click();
+    await closed(page);
+    await page.waitForTimeout(500);
+    check('closing it stores the release', stored(IDS.user1) === '"2.21"', stored(IDS.user1));
+  },
+
+  async 'mode-current-plan'(browser) {
+    const user = await session(browser, 'user1', 'user1pass1');
+    const info = await (await user.request.get(`${BASE}/api/info`)).json();
+    check('GET /api/info gives the mode', info.whats_new_mode === 'current_plan', info.whats_new_mode);
+    await setSeen(user, '"2.20"');
+    const page = await open(user);
+    check('the dialog opens on its own', await shown(page));
+    const ids = await page.locator('.WhatsNewItem').evaluateAll((els) => els.map((el) => el.dataset.testid));
+    check('only the features of every build are listed',
+      JSON.stringify(ids) === JSON.stringify(['whatsNew-item-ai-agents', 'whatsNew-item-managed-inventory', 'whatsNew-item-built-in-help']),
+      ids.join(' '));
+    check('no badge, no Upgrade, no contact text',
+      (await page.locator('[data-testid^="whatsNew-badge-"], [data-testid^="whatsNew-upgrade-"], [data-testid^="whatsNew-contactAdmin-"]').count()) === 0);
+    await page.locator('[data-testid="whatsNew-close"]').last().click();
+    await closed(page);
+    await page.waitForTimeout(500);
+    check('closing it stores the release', stored(IDS.user1) === '"2.21"', stored(IDS.user1));
+  },
+
+  async pro(browser) {
+    // No license on the stand: plan_tier is ''. The Pro and Enterprise plans are simulated by
+    // replacing plan_tier in the answer of GET /api/info in the browser.
+    const withTier = async (login, password, tier) => {
+      const ctx = await session(browser, login, password);
+      // Seen already: the dialog is opened by hand below and must not be in the way of the menu.
+      await setSeen(ctx, '"2.21"');
+      if (tier != null) {
+        await ctx.route('**/api/info', async (route) => {
+          const res = await route.fetch();
+          await route.fulfill({ response: res, json: { ...(await res.json()), plan_tier: tier } });
+        });
+      }
+      const page = await open(ctx);
+      await openUserMenu(page);
+      if (login === 'admin') {
+        await page.locator('[data-testid="sidebar-userMenu-systemInfo"]').click();
+        await page.locator('[data-testid="systemInfo-whatsNew"]').click();
+      } else {
+        await page.locator('[data-testid="sidebar-userMenu-version"]').click();
+      }
+      await shown(page);
+      return page;
+    };
+    const count = (page, id) => page.locator(`[data-testid="${id}"]`).count();
+
+    let page = await withTier('admin', 'admin123', null);
+    const info = await page.evaluate(() => fetch('api/info').then((r) => r.json()));
+    check('Pro build without a license: plan_tier is empty', info.plan_tier === '', JSON.stringify(info.plan_tier));
+    const upgrade = page.locator('[data-testid="whatsNew-upgrade-hosts"]').last();
+    check('admin, no license: Upgrade is a button', (await upgrade.evaluate((el) => el.tagName)) === 'BUTTON');
+    const label = (await upgrade.innerText()).trim();
+    check('the button names the edition', label.toLowerCase() === 'upgrade to pro', label);
+    await upgrade.click();
+    const subscription = page.locator('[data-testid="appSubscriptionDialog"]').last();
+    await subscription.waitFor({ state: 'visible', timeout: 5000 });
+    check('it opens the subscription dialog', await subscription.isVisible());
+    check('the dialog of new features stays open underneath', await page.locator(DIALOG).last().isVisible());
+    const onTop = await page.evaluate(() => {
+      const z = (sel) => {
+        const el = [...document.querySelectorAll(sel)].pop();
+        const overlay = el && el.closest('.v-overlay');
+        return overlay ? Number(getComputedStyle(overlay).zIndex) : null;
+      };
+      return { subscription: z('[data-testid="appSubscriptionDialog"]'), whatsNew: z('[data-testid="whatsNewDialog"]') };
+    });
+    check('the subscription dialog is above it', onTop.subscription > onTop.whatsNew, JSON.stringify(onTop));
+    fs.mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: path.join(SHOTS, 'pro-subscription-over-whats-new.png') });
+    await page.keyboard.press('Escape');
+    await subscription.waitFor({ state: 'hidden', timeout: 5000 });
+    check('Esc closes the subscription dialog only', await page.locator(DIALOG).last().isVisible());
+    await page.keyboard.press('Escape');
+    await closed(page);
+    check('a second Esc closes the dialog of new features', true);
+
+    page = await withTier('user1', 'user1pass1', null);
+    check('user, no license: contact text, no Upgrade',
+      (await count(page, 'whatsNew-contactAdmin-hosts')) === 1 && (await count(page, 'whatsNew-upgrade-hosts')) === 0);
+
+    page = await withTier('admin', 'admin123', 'pro');
+    check('admin, Pro plan (simulated): badges stay, no Upgrade next to Pro features',
+      (await count(page, 'whatsNew-badge-hosts')) === 1 && (await count(page, 'whatsNew-upgrade-hosts')) === 0
+      && (await count(page, 'whatsNew-upgrade-workflow-schedules')) === 0);
+    await page.screenshot({ path: path.join(SHOTS, 'pro-plan-pro.png') });
+
+    page = await withTier('admin', 'admin123', 'enterprise');
+    check('admin, Enterprise plan (simulated): no Upgrade anywhere',
+      (await page.locator('[data-testid^="whatsNew-upgrade-"], [data-testid^="whatsNew-contactAdmin-"]').count()) === 0
+      && (await count(page, 'whatsNew-badge-hosts')) === 1);
+  },
+
+  async shots(browser) {
+    fs.mkdirSync(SHOTS, { recursive: true });
+    const shoot = async (name, login, password, options, prepare) => {
+      const ctx = await session(browser, login, password, options);
+      if (prepare) await prepare(ctx);
+      await setSeen(ctx, '"2.20"');
+      const page = await open(ctx);
+      const ok = await shown(page);
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
+      const overflow = await page.evaluate(() => {
+        const card = [...document.querySelectorAll('[data-testid="whatsNewDialog"]')].pop();
+        const box = card.getBoundingClientRect();
+        return { left: box.left, right: box.right, viewport: window.innerWidth, scrollX: card.scrollWidth > card.clientWidth + 1 };
+      });
+      check(`${name}: the dialog fits the window`, ok && overflow.left >= 0 && overflow.right <= overflow.viewport && !overflow.scrollX,
+        JSON.stringify(overflow));
+      await page.locator('[data-testid="whatsNew-close"]').last().click();
+      await ctx.close();
+    };
+    await shoot('admin-desktop', 'admin', 'admin123', {});
+    await shoot('user-desktop', 'user1', 'user1pass1', {});
+    await shoot('admin-320', 'admin', 'admin123', { viewport: { width: 320, height: 640 } });
+    await shoot('admin-dark', 'admin', 'admin123', {}, (ctx) => ctx.addInitScript(() => localStorage.setItem('darkMode', '1')));
+    await shoot('user-ru', 'user1', 'user1pass1', {}, (ctx) => ctx.addInitScript(() => localStorage.setItem('lang', 'ru')));
+    await shoot('admin-de-320', 'admin', 'admin123', { viewport: { width: 320, height: 640 } },
+      (ctx) => ctx.addInitScript(() => localStorage.setItem('lang', 'de')));
+  },
+};
+
+(async () => {
+  const phase = phases[process.argv[2]];
+  if (!phase) {
+    console.error(`usage: check.cjs {${Object.keys(phases).join('|')}}`);
+    process.exit(2);
+  }
+  const browser = await chromium.launch({ channel: 'chrome' });
+  try {
+    await phase(browser);
+  } catch (err) {
+    check(`phase ${process.argv[2]} ran to the end`, false, err.message.split("\n").slice(0, 6).join(" // "));
+  } finally {
+    await browser.close();
+  }
+  const failed = results.filter((ok) => !ok).length;
+  console.log(`${results.length - failed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+})();

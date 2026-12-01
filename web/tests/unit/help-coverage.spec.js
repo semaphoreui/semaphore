@@ -22,6 +22,7 @@ const PLAIN_DIALOGS_WITHOUT_HELP = {
   'components/ObjectRefsDialog.vue': 'lists what uses an object',
   'components/SystemInfoDialog.vue': 'shows information about the server',
   'components/SystemSettingsDialog.vue': 'shows the settings of the server',
+  'components/WhatsNewDialog.vue': 'shows what is new in a release, nothing to type',
   'components/RichEditor.vue': 'a code editor opened over a field that has help of its own',
   'components/ArgsPicker.vue': 'edits one argument of a list that has help of its own',
   'views/Auth.vue': 'help on how to fix a sign-in, itself',

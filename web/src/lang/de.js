@@ -431,4 +431,13 @@ export default {
   mcp_server_name_duplicate: 'Ein anderer Server hat diesen Namen',
   mcp_server_url_required: 'URL ist erforderlich',
   mcp_server_url_invalid: 'Eine http- oder https-URL ohne Benutzername und Passwort',
+
+  // The "What's new" dialog shown after an upgrade.
+  whatsNew: 'Neuigkeiten',
+  whatsNewTitle: 'Neu in Semaphore {version}',
+  whatsNewLearnMore: 'Mehr erfahren',
+  whatsNewUpgrade: 'Upgrade auf {edition}',
+  whatsNewRelease: 'Release',
+  whatsNewLoadError: 'Die Liste der neuen Funktionen konnte nicht geladen werden.',
+  whatsNewOpensInNewTab: 'wird in einem neuen Tab geöffnet',
 };

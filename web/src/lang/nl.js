@@ -388,4 +388,13 @@ export default {
   mcp_server_name_duplicate: 'Een andere server heeft deze naam',
   mcp_server_url_required: 'URL is vereist',
   mcp_server_url_invalid: 'Een http- of https-URL zonder gebruikersnaam of wachtwoord',
+
+  // The "What's new" dialog shown after an upgrade.
+  whatsNew: 'Wat is er nieuw',
+  whatsNewTitle: 'Nieuw in Semaphore {version}',
+  whatsNewLearnMore: 'Meer informatie',
+  whatsNewUpgrade: 'Upgraden naar {edition}',
+  whatsNewRelease: 'Release',
+  whatsNewLoadError: 'De lijst met nieuwe functies kon niet worden geladen.',
+  whatsNewOpensInNewTab: 'opent in een nieuw tabblad',
 };

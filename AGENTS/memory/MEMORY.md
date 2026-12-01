@@ -44,6 +44,8 @@ only when the task touches that topic. Keep this file under 150 lines.
 - The docs clone's `main` may be generated from code ahead of `develop` (2026-10-25: it had the
   `ha.redis_sentinel.*` rows develop lacks) — after `task docs:gen`, diff `docs/reference/configuration.md`
   and keep only the rows your change produced, or you un-document another branch's feature.
+  2026-12-01: docs `main` has the two-column layout of `docs/config_reference_two_columns`, so
+  `docs:gen` from develop rewrites all 250 rows — restore the page and add your rows by hand.
 - Anything the Vue build emits to `api/public` is `go:embed`-ed into the binary and served by
   `serveFile()`; ship static content that way, not through a new Go handler. Use relative paths
   (`publicPath: './'`) — `serveFile()` rewrites `<base href>` from `util.WebHostURL`.

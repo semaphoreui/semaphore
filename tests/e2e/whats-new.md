@@ -1,0 +1,150 @@
+# What's new dialog
+
+The dialog lists the new features of a minor release. It opens once for a user who has not seen that release, and the server remembers that the user closed it.
+
+Run cases 1–3 in order: they share the database and replace the binary twice. Every other case stands alone and starts from the state its first step sets. The letters **A** and **B** stand for the IDs of the users `admin` and `user1`, **P** for the project ID and **T** for the task ID, all recorded in the fixture.
+
+The value the server keeps for a user is the row `user<ID>.whatsNew.seenVersion` of the `option` table. Read it with a database client:
+
+```sql
+select value from option where key = 'user<ID>.whatsNew.seenVersion';
+```
+
+"No row" below means the query returns nothing. "Mark user X as not having seen 2.21" means: signed in as X, send `POST /api/user/options` with the body `{"key":"whatsNew.seenVersion","value":"\"2.20\""}` and expect status `200`.
+
+## Fixture
+
+Use the English UI and a desktop browser window at least 1024 px wide. The stand keeps one database for the whole suite. Do not set `whats_new.mode` or `SEMAPHORE_WHATS_NEW_MODE` unless a case says so.
+
+Prepare four binaries:
+
+| Name | What it is |
+| --- | --- |
+| **old** | The released `v2.20.24` community binary. It has no What's new dialog. |
+| **new** | The community build of the PR branch, built with `-ldflags "-X github.com/semaphoreui/semaphore/util.Ver=2.21.0"`. |
+| **patch** | The same sources, built with `util.Ver=2.21.1`. |
+| **pro** | The Pro build of the PR branch (`VUE_APP_BUILD_TYPE=pro_selfhosted`, the Pro module), built with `util.Ver=2.21.0`. Needed for case 9 only. |
+
+1. Start **old** on an empty database. Create the administrator `admin` with the CLI (`semaphore user add --admin --login admin …`).
+2. Signed in as `admin`, create the user `user1` (not an administrator), the project **Whats New QA** and add `user1` to it with the role **Manager**. Record the IDs as **A**, **B** and **P**.
+3. In the project, register a local repository with the Bash script `ok.sh` (`echo ok`), create a Bash template **ok** that runs it, and run it once. Wait for the status `success`. Record the task ID as **T**.
+4. Check the baseline: neither **A** nor **B** has a row in `option`.
+5. Stop **old**.
+
+Wait for a state, not for a time. After a page is loaded, the dialog is the element with `data-testid="whatsNewDialog"`. Where a step says the dialog opens, it must be visible within 10 seconds of the page load; if it is not, record the URL, the `release` and `whats_new_mode` fields of `GET /api/info`, and the user's row, and count the step as failed. Where a step says the dialog does not open, wait until the page shows its content, then 2 more seconds.
+
+## 1. A user who existed before the upgrade sees the dialog once
+
+1. Start **new** on the same database. `GET /api/info` as `admin` returns `"release": "2.21"`, `"plan_tier": ""` and `"whats_new_mode": "all"`.
+2. Sign in as `admin` and open `/project/<P>/history`. The dialog opens. Its title is **What's new in Semaphore 2.21** and it lists five features. The keyboard focus is on the title.
+3. With the dialog still open, **A** has no row.
+4. Click **Got it**. The dialog closes. The row of **A** holds `"2.21"`.
+5. Reload the page. The dialog does not open.
+6. Sign in as `admin` in a second browser profile and open the same page. The dialog does not open.
+
+## 2. Every way of closing the dialog is remembered
+
+Repeat steps 1–3 for each row of the table, signed in as `user1`.
+
+1. Mark `user1` as not having seen 2.21. The row of **B** holds `"2.20"`.
+2. Open `/project/<P>/history`. The dialog opens.
+3. Close it the way the row says. The dialog closes and the row of **B** holds `"2.21"`.
+
+| Way of closing |
+| --- |
+| Press Esc |
+| Click the cross in the upper right corner of the dialog |
+| Click the dimmed page outside the dialog |
+
+## 3. A patch of the same release does not open the dialog
+
+1. Stop **new** and start **patch** on the same database. `GET /api/info` returns a `version` that starts with `2.21.1` and `"release": "2.21"`.
+2. Sign in as `admin` and open `/project/<P>/history`. The dialog does not open.
+3. The row of **A** still holds `"2.21"`.
+
+## 4. A user created after the upgrade does not get the dialog
+
+1. On **new** or **patch**, signed in as `admin`, create a user with a name not used before (**Users → New User**), not an administrator. Record its ID as **C**.
+2. Before that user signs in, the row of **C** holds `"2.21"`.
+3. Add the user to the project **Whats New QA**. Sign in as that user and open `/project/<P>/history`. The dialog does not open.
+
+## 5. The first administrator of a new installation does not get the dialog
+
+1. Start **new** on a second, empty database. Create the administrator with `semaphore user add --admin --login admin …`.
+2. Before the first sign-in, the row of that administrator holds `"2.21"`.
+3. Sign in and open any page. The dialog does not open. The row is unchanged.
+
+## 6. The dialog can be opened again, and that changes nothing
+
+1. Signed in as `admin`, with the row of **A** holding `"2.21"`, open `/project/<P>/history`. The dialog does not open.
+2. Click the account name in the lower left corner, then **System Information**. Next to the version there is a **What's new** button. Click it. System Information closes and the dialog opens.
+3. Click **Got it**. The row of **A** still holds `"2.21"`.
+4. Signed in as `user1`, with the row of **B** holding `"2.21"`, click the account name in the lower left corner. The menu has no **System Information** item. The item with the version shows **What's new** under the version.
+5. Click that item. The dialog opens. Press Esc. The row of **B** still holds `"2.21"`.
+
+## 7. The dialog does not open over a task opened by a link
+
+1. Mark `user1` as not having seen 2.21.
+2. Signed in as `user1`, open `/project/<P>/history?t=<T>` in a new tab. The task log opens. The dialog does not open, and the row of **B** still holds `"2.20"`.
+3. Close the task log with the cross in its header. The address no longer contains `t=`. The dialog opens.
+4. Click **Got it**. The row of **B** holds `"2.21"`.
+
+## 8. A community build marks paid features and sends the administrator to the site
+
+Run on **new** with both rows holding `"2.21"`. Open the dialog as in case 6.
+
+1. As `admin`: the features **Run AI coding agents as tasks**, **Edit inventory hosts in the interface** and **Help next to every form** have no badge and no **Upgrade**.
+2. As `admin`: **See every host your tasks reach** and **Start workflows on a schedule** have the badge **Pro** and an **Upgrade** link. The link of the first one leads to `https://semaphoreui.com/pro?utm_source=app&utm_content=whats_new_hosts`, has `target="_blank"` and `rel="noopener noreferrer"`. The address has no other parameter.
+3. As `admin`: **Learn more** of **See every host your tasks reach** leads to `https://semaphoreui.com/docs/user-guide/hosts` in a new tab. **Help next to every form** has no **Learn more**.
+4. As `user1`: the same two features have the badge **Pro**, no **Upgrade**, and the text **Contact your admin to activate PRO features.**
+
+## 9. A Pro build offers the upgrade only above the current plan
+
+⚠️ Draft for the rows with a license. The stand the suite was written on has no license key, so the rows **Pro** and **Enterprise** were checked with the `plan_tier` field of `GET /api/info` replaced in the browser, not with an activated license. Run them with real keys before relying on them.
+
+Run on **pro**. For each row, activate the license the row names (**Upgrade to PRO or EE** in the account menu), reload, and open the dialog as in case 6. A Pro feature here is **See every host your tasks reach**; the release has no Enterprise feature, so the last column is checked by the unit test `whats-new-dialog.spec.js` only.
+
+| License | User | Next to a Pro feature | Next to an Enterprise feature |
+| --- | --- | --- | --- |
+| none | `admin` | badge **Pro**, button **Upgrade** | badge **Enterprise**, button **Upgrade** |
+| none | `user1` | badge **Pro**, text **Contact your admin to activate PRO features.** | badge **Enterprise**, text **Contact your admin to activate Enterprise features.** |
+| Pro | `admin` | badge **Pro**, nothing else | badge **Enterprise**, button **Upgrade** |
+| Pro | `user1` | badge **Pro**, nothing else | badge **Enterprise**, text **Contact your admin to activate Enterprise features.** |
+| Enterprise | any | badge **Pro**, nothing else | badge **Enterprise**, nothing else |
+
+Then, without a license, as `admin`:
+
+1. Click **Upgrade** next to **See every host your tasks reach**. The dialog **Upgrade to Semaphore PRO** opens over the What's new dialog, which stays visible underneath.
+2. Press Esc. Only **Upgrade to Semaphore PRO** closes.
+3. Press Esc again. The What's new dialog closes.
+
+## 10. The API refuses a value that is not a release, and never touches another user
+
+Signed in as `user1`, with the row of **B** holding `"2.21"` and the row of **A** holding `"2.21"`, send each request below to `POST /api/user/options` with content type `application/json`.
+
+| Body | Expected status | Expected JSON `error` |
+| --- | --- | --- |
+| `{"key":"whatsNew.seenVersion","value":"\"abc\""}` | `400` | `whatsNew.seenVersion must be a release as a JSON string, for example "2.21"` |
+| `{"key":"whatsNew.seenVersion","value":"2.22"}` | `400` | the same |
+| `{"key":"whatsNew.seenVersion","value":"\"2.22.1\""}` | `400` | the same |
+| `{"key":"whatsNew.seenVersion","value":"\"\""}` | `400` | the same |
+| `{"key":"whatsNew.seenVersion","value":"2.22.1"}` | `400` | `user option value must be valid JSON` |
+| `{"key":"user<A>.whatsNew.seenVersion","value":"\"2.19\""}` | `400` | `unknown user option key` |
+
+After all six requests the rows of **A** and **B** still hold `"2.21"`. The same request without a session cookie returns `401`.
+
+## 11. Deleting a user removes the value
+
+1. Create a user as in case 4 and record its ID as **D**. The row of **D** holds `"2.21"`.
+2. As `admin`, delete that user (**Users**, the delete button of its row, confirm). The request returns `204`.
+3. **D** has no row.
+
+## 12. The administrator can stop the dialog opening, or hide what the license lacks
+
+1. Stop the server and start **new** with the environment variable `SEMAPHORE_WHATS_NEW_MODE=off`. `GET /api/info` returns `"whats_new_mode": "off"`.
+2. Mark `user1` as not having seen 2.21 and open `/project/<P>/history` as `user1`. The dialog does not open. The row of **B** still holds `"2.20"`.
+3. Open the dialog from the version item of the account menu. It opens and lists five features. Click **Got it**. The row of **B** holds `"2.21"`.
+4. Stop the server and start **new** with `SEMAPHORE_WHATS_NEW_MODE=current_plan`. `GET /api/info` returns `"whats_new_mode": "current_plan"`.
+5. Mark `user1` as not having seen 2.21 and open `/project/<P>/history` as `user1`. The dialog opens and lists three features: **Run AI coding agents as tasks**, **Edit inventory hosts in the interface** and **Help next to every form**. It has no badge, no **Upgrade** and no **Contact your admin** text.
+6. Click **Got it**. The row of **B** holds `"2.21"`.
+7. Stop the server and start it with `SEMAPHORE_WHATS_NEW_MODE=sometimes`. The server does not start and prints `whats_new.mode must be all, current_plan or off`.

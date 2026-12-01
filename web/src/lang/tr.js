@@ -1232,4 +1232,13 @@ export default {
   agentLogFailed: 'Ajan başarısız oldu',
   agentLogTurns: 'tur: {n}',
   agentLogTokens: 'token: {input} girdi / {output} çıktı',
+
+  // The "What's new" dialog shown after an upgrade.
+  whatsNew: 'Yenilikler',
+  whatsNewTitle: 'Semaphore {version} yenilikleri',
+  whatsNewLearnMore: 'Daha fazla bilgi',
+  whatsNewUpgrade: '{edition} sürümüne yükselt',
+  whatsNewRelease: 'Sürüm',
+  whatsNewLoadError: 'Yeni özelliklerin listesi yüklenemedi.',
+  whatsNewOpensInNewTab: 'yeni sekmede açılır',
 };
