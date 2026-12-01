@@ -605,7 +605,7 @@
                   key="cluster"
                   to="/cluster"
                   :active="isRouteActive('/cluster')"
-                  v-if="canManageSystem"
+                  v-if="isPro && canManageSystem"
                   data-testid="sidebar-userMenu-cluster"
                 >
                   <template v-slot:prepend>
@@ -647,7 +647,7 @@
                   key="audit-log"
                   to="/audit-log"
                   :active="isRouteActive('/audit-log')"
-                  v-if="user.can_read_audit_log"
+                  v-if="isPro && user.can_read_audit_log"
                   data-testid="sidebar-userMenu-auditLog"
                 >
                   <template v-slot:prepend>
@@ -1309,7 +1309,10 @@ import YesNoDialog from '@/components/YesNoDialog.vue';
 import TaskLogDialog from '@/components/TaskLogDialog.vue';
 import WorkflowRunPanel from '@/components/WorkflowRunPanel.vue';
 import SystemInfoDialog from '@/components/SystemInfoDialog.vue';
-import WhatsNewDialog from '@/components/WhatsNewDialog.vue';
+// The dialog has two makes while the owner chooses between them: this one, on the scrolling of
+// the browser, and the one on Swiper, components/WhatsNewDialog.vue. Name the other one here to
+// see it; the one not chosen is to be deleted.
+import WhatsNewDialog from '@/components/WhatsNewDialogNative.vue';
 import { releases as whatsNewReleasesOfBuild } from '@/whats-new';
 import {
   SEEN_OPTION_KEY,

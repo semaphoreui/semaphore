@@ -7,7 +7,8 @@
 //   reopen         System Information and the version in the user menu open it; nothing is written
 //   task-link      a task opened by a link keeps the dialog away until the next page
 //   upsell         the badges and the Upgrade button of a community build
-//   gestures       Swiper: the slides are dragged by the mouse, swiped by a finger and on a trackpad
+//   gestures       the slides are dragged by the mouse, swiped by a finger and on a trackpad,
+//                  one slide per swipe
 //   api            what POST /api/user/options refuses
 //   delete-user    deleting a user removes their value
 //   fresh          a new installation: the first administrator does not get the dialog
@@ -85,21 +86,30 @@ const featureIds = (page) => page.locator(`${DIALOG} [data-testid^="whatsNew-dot
 
 // The slide the dialog shows. The others are on the page too, beside it and out of sight, so a
 // control of a slide is looked for in this one.
-const ACTIVE = `${DIALOG} .swiper-slide-active`;
+const ACTIVE = `${DIALOG} .WhatsNewSlide:not([inert])`;
+// The box the slides are seen through: one slide wide. The dialog has two makes (on Swiper and
+// on the scrolling of the browser); what is asked of the page here is true of both.
+const FRAME = `${DIALOG} [data-testid="whatsNew-content"]`;
 
-// Waits until a turn has ended: the slide shown is in its place and Swiper is not moving it.
+// Waits until a turn has ended: the slide shown is in its place and has stood there since the
+// last look, and neither make of the dialog is still moving the slides.
 const settled = (page) => page.waitForFunction(() => {
   const dialog = [...document.querySelectorAll('[data-testid="whatsNewDialog"]')].pop();
-  const slides = dialog && dialog.querySelector('.swiper');
-  const active = slides && slides.querySelector('.swiper-slide-active');
-  return !!active && slides.swiper && !slides.swiper.animating
-    && Math.abs(active.getBoundingClientRect().left - slides.getBoundingClientRect().left) < 1;
-}, null, { timeout: 5000 });
+  const frame = dialog && dialog.querySelector('[data-testid="whatsNew-content"]');
+  const active = frame && frame.querySelector('.WhatsNewSlide:not([inert])');
+  if (!active) return false;
+  const left = active.getBoundingClientRect().left - frame.getBoundingClientRect().left;
+  const before = frame.whatsNewLeft;
+  frame.whatsNewLeft = left;
+  const swiper = (frame.querySelector('.swiper') || {}).swiper;
+  return Math.abs(left) < 1 && before === left && !(swiper && swiper.animating)
+    && !frame.querySelector('.WhatsNewTrack--free');
+}, null, { timeout: 5000, polling: 100 });
 
 // Turns to the slide of a feature and waits until it is there.
 async function slide(page, id) {
   await page.locator(`[data-testid="whatsNew-dot-${id}"]`).last().click();
-  await page.locator(`${ACTIVE} [data-testid="whatsNew-item-${id}"]`).waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator(`${DIALOG} [data-testid="whatsNew-item-${id}"]:not([inert])`).waitFor({ state: 'visible', timeout: 5000 });
   await settled(page);
 }
 
@@ -149,7 +159,7 @@ const phases = {
       && (await page.locator(DIALOG).last().getAttribute('data-count')) === '5', ids.join(' '));
     await settled(page);
     // The slides stand in a row; the one within the frame of the slider is the one seen.
-    const seen = await page.locator(`${DIALOG} .swiper`).last().evaluate((frame) => {
+    const seen = await page.locator(FRAME).last().evaluate((frame) => {
       const box = frame.getBoundingClientRect();
       return [...frame.querySelectorAll('.WhatsNewSlide')]
         .filter((el) => el.getBoundingClientRect().left < box.right - 1 && el.getBoundingClientRect().right > box.left + 1)
@@ -416,12 +426,14 @@ const phases = {
       return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     };
     // How far the slide shown is moved from its place, in px.
-    const shift = () => page.locator(`${DIALOG} .swiper`).last().evaluate((frame) => Math.round(
-      frame.querySelector('.swiper-slide-active').getBoundingClientRect().left - frame.getBoundingClientRect().left,
+    const shift = () => page.locator(FRAME).last().evaluate((frame) => Math.round(
+      frame.querySelector('.WhatsNewSlide:not([inert])').getBoundingClientRect().left - frame.getBoundingClientRect().left,
     ));
     // How far the row of slides is moved from the first slide, in px: past half of a slide the
     // next one counts as shown, and `shift` is then measured from it.
-    const moved = () => page.locator(`${DIALOG} .swiper`).last().evaluate((frame) => Math.round(frame.swiper.translate));
+    const moved = () => page.locator(FRAME).last().evaluate((frame) => Math.round(
+      frame.querySelector('.WhatsNewSlide').getBoundingClientRect().left - frame.getBoundingClientRect().left,
+    ));
     // The mouse pressed at `from` px right of the centre of an element and let go at `to` px,
     // after `hold` ms: let go while it moves, the slide goes on the way it went; let go after
     // a rest, the nearest slide comes into place. `ms` is how long the move takes; 0 is as
@@ -454,54 +466,88 @@ const phases = {
     await mouse('.WhatsNewSlide__shot', -250, 250, { hold: 500 });
     check('dragged to the right, it is the slide before', (await index()) === '0');
     const held = await mouse('.WhatsNewSlide__shot', -100, 100, { during: shift, hold: 500 });
-    check('the first slide gives way a little and stays', (await index()) === '0' && held > 0 && held < 200, `${held} px`);
+    check('the first slide stays, and gives way a little at most', (await index()) === '0' && held >= 0 && held < 200, `${held} px`);
     await mouse('.WhatsNewSlide__shot', 30, -30, { hold: 500 });
     check('dragged 60 px, held and let go, the slide returns', (await index()) === '0' && (await shift()) === 0);
     await mouse('.WhatsNewSlide__text', 250, -250, { hold: 500 });
     check('the mouse drags the slide by its text too, and selects nothing',
       (await index()) === '1' && (await page.evaluate(() => String(getSelection()))) === '', `slide ${await index()}`);
+    // One swipe, one slide at most, however hard.
     await mouse('.WhatsNewSlide__shot', 75, -75, { ms: 100 });
-    const flicked = Number(await index()) - 1;
-    check('a flick of 150 px in 100 ms turns forward', flicked >= 1);
-    console.log(`INFO a flick of 150 px in 100 ms carried ${flicked} slide(s)`);
+    check('a flick of 150 px in 100 ms turns one slide', (await index()) === '2', `slide ${await index()}`);
+    await mouse('.WhatsNewSlide__shot', 150, -150);
+    check('the hardest flick, 300 px at once, turns one slide too', (await index()) === '3', `slide ${await index()}`);
+    await mouse('.WhatsNewSlide__shot', -150, 150);
+    check('and one slide back', (await index()) === '2', `slide ${await index()}`);
+    await slide(page, (await featureIds(page))[0]);
+    await mouse('.WhatsNewSlide__shot', 340, -630, { hold: 500 });
+    check('the mouse dragged 970 px, past the next slide, turns one slide', (await index()) === '1', `slide ${await index()}`);
     await slide(page, (await featureIds(page))[0]);
 
-    // Two fingers on a trackpad: wheel events 16 ms apart, 459 px in all, the last ones while
-    // the scrolling slows down on its own.
-    const SWIPE = [2, 6, 14, 26, 38, 46, 48, 44, 38, 32, 27, 23, 19, 16, 13, 11, 9, 8, 7, 6, 5, 4, 4, 3, 3, 2, 2, 1, 1, 1];
-    // Returns how far the slide was moved after a third of the swipe, in px.
-    const trackpad = async (selector, sign, { deltaY = 0, part = 1 } = {}) => {
+    // A scroll gesture as the browser itself takes it from a device: `mouse` is two fingers on
+    // a trackpad (wheel events with exact distances and a beginning and an end, not the
+    // notches of a mouse wheel, which the browser smooths and stops after each), `touch` a
+    // finger on a touch screen. `speed` is in px per second; with `fling` the fingers are
+    // lifted while they move and the scrolling goes on by itself. Returns the furthest slide
+    // seen on the way and how far the row was moved at a third of the way, in px.
+    const cdp = await admin.newCDPSession(page);
+    const gesture = async (selector, source, distance, { speed = 600, fling = false, down = 0 } = {}) => {
       const { x, y } = await centre(selector);
-      await page.mouse.move(x, y);
+      const seen = [];
       let early = null;
-      for (const [i, step] of SWIPE.entries()) {
-        await page.mouse.wheel(Math.round(sign * step * part), deltaY);
-        await page.waitForTimeout(16);
-        if (i === 9) early = await shift();
-      }
-      // Swiper takes the swipe for ended when the events have slowed down, or 500 ms after the
-      // last one; then the nearest slide comes into place.
-      await page.waitForTimeout(700);
+      const started = Date.now();
+      const third = (Math.abs(distance) / speed / 3) * 1000;
+      const timer = setInterval(async () => {
+        try {
+          seen.push(Number(await index()));
+          if (early === null && Date.now() - started >= third) early = await shift();
+        } catch { /* the page is busy with the gesture */ }
+      }, 40);
+      await cdp.send('Input.synthesizeScrollGesture', {
+        x: Math.round(x), y: Math.round(y), xDistance: -distance, yDistance: -down, speed, gestureSourceType: source, preventFling: !fling,
+      });
+      await page.waitForTimeout(800);
+      clearInterval(timer);
       await settled(page);
-      return early;
+      seen.push(Number(await index()));
+      return { early, far: Math.max(...seen), near: Math.min(...seen) };
     };
     const address = page.url();
-    const early = await trackpad('.WhatsNewSlide__shot', 1);
-    check('a swipe of the trackpad moves the slide with the fingers, not at once', early < -200 && early > -400, `${early} px after a third of it`);
+    let swipe = await gesture('.WhatsNewSlide__shot', 'mouse', 459);
+    check('a swipe of the trackpad moves the slide with the fingers, not at once', swipe.early < -80 && swipe.early > -400, `${swipe.early} px at a third of it`);
     check('at its end the next slide is in place, and one only', (await index()) === '1' && (await shift()) === 0);
-    await trackpad('.WhatsNewSlide__text', 1);
+    await gesture('.WhatsNewSlide__text', 'mouse', 459);
     check('over the text too', (await index()) === '2');
-    await trackpad('.WhatsNewSlide__shot', -1);
+    await gesture('.WhatsNewSlide__shot', 'mouse', -459);
     check('swiped the other way, it is the slide before', (await index()) === '1');
-    await trackpad('.WhatsNewSlide__shot', 1, { part: 0.25 });
+    await gesture('.WhatsNewSlide__shot', 'mouse', 115);
     check('a swipe of 115 px returns the slide', (await index()) === '1' && (await shift()) === 0);
-    await trackpad('.WhatsNewSlide__shot', 1, { deltaY: 60 });
+    await gesture('.WhatsNewSlide__shot', 'mouse', 0, { down: 200 });
     check('scrolled down, it turns nothing', (await index()) === '1');
+    swipe = await gesture('.WhatsNewSlide__shot', 'mouse', 1377, { speed: 1500 });
+    check('a swipe as long as two slides turns one, and no further slide is seen on the way',
+      (await index()) === '2' && swipe.far === 2, `slide ${await index()}, furthest ${swipe.far}`);
+    swipe = await gesture('.WhatsNewSlide__shot', 'mouse', -1377, { speed: 1500 });
+    check('and one back', (await index()) === '1' && swipe.near === 1, `slide ${await index()}, furthest ${swipe.near}`);
+    swipe = await gesture('.WhatsNewSlide__shot', 'mouse', 600, { speed: 8000, fling: true });
+    check('thrown as hard as it goes, 600 px at 8000 px/s, it turns one slide',
+      (await index()) === '2' && swipe.far === 2, `slide ${await index()}, furthest ${swipe.far}`);
+    await gesture('.WhatsNewSlide__shot', 'mouse', 459);
+    await gesture('.WhatsNewSlide__shot', 'mouse', 459);
+    check('two swipes, one after the other, turn two slides', (await index()) === '4', `slide ${await index()}`);
     check('the browser has not left the page by a swipe', page.url() === address && (await page.locator(DIALOG).last().isVisible()));
     await slide(page, (await featureIds(page))[0]);
 
+    // The same on a touch screen.
+    swipe = await gesture('.WhatsNewSlide__shot', 'touch', 300, { speed: 3000, fling: true });
+    check('a flick of a finger, 300 px at 3000 px/s, turns one slide',
+      (await index()) === '1' && swipe.far === 1, `slide ${await index()}, furthest ${swipe.far}`);
+    swipe = await gesture('.WhatsNewSlide__shot', 'touch', 600, { speed: 8000, fling: true });
+    check('thrown as hard as it goes, 600 px at 8000 px/s, it turns one slide',
+      (await index()) === '2' && swipe.far === 2, `slide ${await index()}, furthest ${swipe.far}`);
+    await slide(page, (await featureIds(page))[0]);
+
     // A finger, as the browser reports a touch screen.
-    const cdp = await admin.newCDPSession(page);
     const finger = async (selector, fromX, fromY, toX, toY, during) => {
       const { x, y } = await centre(selector);
       const touch = (type, dx, dy) => cdp.send('Input.dispatchTouchEvent', {

@@ -79,7 +79,31 @@ flowchart TD
   of the next slide is fetched ahead. Every slide
   has the same height (room for three lines of text and the row of actions is kept), so the
   dialog does not jump.
-- **The slides are a Swiper** (`swiper/vue`, `swiper` 14.5.0 in `web/package.json`, MIT; the
+- **The dialog has two makes while the owner chooses** (2026-12-01). `WhatsNewDialog.vue` moves
+  its slides with Swiper (below); `WhatsNewDialogNative.vue`, written after it at the owner's
+  request with no library and no Vuetify slider, with the browser's own scrolling. They take
+  the same props and look the same; `App.vue` names the one shown in its `import` — change
+  that line to see the other. ⚠️ The one not chosen is to be deleted, with its half of
+  `whats-new-dialog.spec.js` (`describe.each` runs the shared tests for both), and `swiper`
+  from `package.json` if it is the first.
+- **The second make: a row the browser scrolls** (`WhatsNewDialogNative.vue`). The slides stand
+  in a row in a box with `overflow-x: auto` and CSS scroll snap, so a finger and two fingers on
+  a trackpad move them as they scroll any page — under the fingers, with the system's own
+  inertia — and the browser brings a slide into place. Nothing listens to a touch or to the
+  wheel to move the row. **One swipe, one slide at most** is not left to `scroll-snap-stop:
+  always`: Chrome runs past a slide on a hard flick all the same (measured on the stand: a
+  finger thrown 600 px at 8000 px/s ended two slides on). Instead only the slide the row
+  rests on and its two neighbours stand in the row (`range`); the others take no room
+  (`margin-left: -100%`, hidden, still counted for the height), so there is nowhere further
+  to scroll. When the scrolling has ended (`scrollend`; a timer of 150 ms without a scroll or
+  wheel event where the browser has no such event) on a neighbour, the row is laid out around
+  it, and the place of the row is corrected in the same turn of the page (`layOut`). Ours:
+  the mouse dragging the row (pointer events of the mouse only; a third of a slide or a flick
+  turns it), the dots, the keys and the click on the screenshot, which slide the row with
+  `scrollTo` — while it slides, snapping is off (`WhatsNewTrack--free`) and the slides on the
+  way stand in the row. `overscroll-behavior-x: contain` keeps a swipe at an end from being
+  "back" of the browser.
+- **The first make: the slides are a Swiper** (`swiper/vue`, `swiper` 14.5.0 in `web/package.json`, MIT; the
   owner's choice, 2026-12-01, after two hand-made versions: the swipe of `v-window`, which
   knows no mouse, then our own pointer and wheel handlers, which the owner rejected). Swiper
   drags the slides with a finger and with the mouse anywhere on the slide (so the mouse does
@@ -204,7 +228,8 @@ entry opens nothing. Do this before the release is tagged:
   `api/system_info.go` (`planTier`), `pkg/apiclient/info.go`, `api-docs.yml`,
   `config.schema.yaml`, `tools/docsref/groups.json`
 - Interface: `web/src/lib/whatsNew.js` (every rule as a pure function),
-  `web/src/whats-new/index.js`, `web/src/components/WhatsNewDialog.vue`, `web/src/App.vue`
+  `web/src/whats-new/index.js`, `web/src/components/WhatsNewDialog.vue` and
+  `WhatsNewDialogNative.vue` (the two makes), `web/src/App.vue`
   (`offerWhatsNew`, `openWhatsNew`, `markWhatsNewSeen`), `web/src/components/SystemInfoDialog.vue`
 - Tests: `util/version_test.go`, `util/config_whats_new_test.go`, `api/system_info_test.go`,
   `api/user_options_test.go`, `db/sql/user_test.go`, `web/tests/unit/lib/whatsNew.spec.js`,
