@@ -374,6 +374,8 @@ type InventorySourceManager interface {
 	// UpdateInventorySource changes the name, the repository and the path only
 	UpdateInventorySource(source InventorySource) error
 	DeleteInventorySource(projectID, inventoryID, sourceID int) error
+	// GetScheduledInventorySources returns the sources of all projects with the schedule on, without the counts
+	GetScheduledInventorySources() ([]InventorySource, error)
 	// StartInventorySourceSync returns the number of the new run, 0 when the source is syncing and started after staleBefore
 	StartInventorySourceSync(projectID, inventoryID, sourceID int, now, staleBefore time.Time) (int, error)
 	// ApplyInventoryDocument reads the inventory, plans the sync, writes it and the success of the run in one transaction

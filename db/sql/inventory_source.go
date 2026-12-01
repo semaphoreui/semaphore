@@ -92,6 +92,22 @@ func (d *SqlDb) GetInventorySource(projectID, inventoryID, sourceID int) (db.Inv
 	return row.source()
 }
 
+func (d *SqlDb) GetScheduledInventorySources() ([]db.InventorySource, error) {
+	var rows []inventorySourceRow
+	_, err := d.selectAll(&rows, "select * from project__inventory_source where sync_enabled=? and sync_interval>0", true)
+	if err != nil {
+		return nil, err
+	}
+
+	sources := make([]db.InventorySource, len(rows))
+	for i, row := range rows {
+		if sources[i], err = row.source(); err != nil {
+			return nil, err
+		}
+	}
+	return sources, nil
+}
+
 func (d *SqlDb) CreateInventorySource(source db.InventorySource) (db.InventorySource, error) {
 	if err := source.Validate(); err != nil {
 		return db.InventorySource{}, err
@@ -108,6 +124,8 @@ func (d *SqlDb) CreateInventorySource(source db.InventorySource) (db.InventorySo
 			"repository_id":  source.RepositoryID,
 			"key_id":         source.KeyID,
 			"params":         source.Params,
+			"sync_enabled":   source.SyncEnabled,
+			"sync_interval":  source.SyncInterval,
 			"variables":      source.Variables,
 			"variable_count": source.VariableCount,
 			"status":         source.Status,
@@ -154,7 +172,10 @@ func (d *SqlDb) UpdateInventorySource(source db.InventorySource) error {
 		return err
 	}
 
-	set := map[string]any{"name": source.Name, "repository_id": source.RepositoryID, "key_id": source.KeyID, "params": source.Params}
+	set := map[string]any{
+		"name": source.Name, "repository_id": source.RepositoryID, "key_id": source.KeyID, "params": source.Params,
+		"sync_enabled": source.SyncEnabled, "sync_interval": source.SyncInterval,
+	}
 	if current.Status == db.InventorySourceSyncing {
 		if current.SyncStarted != nil && current.SyncStarted.After(tz.Now().Add(-db.InventorySourceStaleAfter)) {
 			return db.ErrInventorySourceSyncing
