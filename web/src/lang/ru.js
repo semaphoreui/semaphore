@@ -432,8 +432,6 @@ export default {
   whatsNewTitle: 'Что нового в Semaphore {version}',
   whatsNewLearnMore: 'Подробнее',
   whatsNewUpgrade: 'Перейти на {edition}',
-  whatsNewPrev: 'Предыдущая функция',
-  whatsNewNext: 'Следующая функция',
   whatsNewSlide: '{n} из {total}',
   whatsNewRelease: 'Релиз',
   whatsNewLoadError: 'Не удалось загрузить список новых функций.',

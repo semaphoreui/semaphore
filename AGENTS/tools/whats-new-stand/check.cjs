@@ -7,6 +7,7 @@
 //   reopen         System Information and the version in the user menu open it; nothing is written
 //   task-link      a task opened by a link keeps the dialog away until the next page
 //   upsell         the badges and the Upgrade button of a community build
+//   gestures       Swiper: the slides are dragged by the mouse, swiped by a finger and on a trackpad
 //   api            what POST /api/user/options refuses
 //   delete-user    deleting a user removes their value
 //   fresh          a new installation: the first administrator does not get the dialog
@@ -82,19 +83,25 @@ async function closed(page) {
 const featureIds = (page) => page.locator(`${DIALOG} [data-testid^="whatsNew-dot-"]`)
   .evaluateAll((els) => els.map((el) => el.dataset.testid.replace('whatsNew-dot-', '')));
 
-// Turns to the slide of a feature. A slide is put on the page when it is first shown.
+// The slide the dialog shows. The others are on the page too, beside it and out of sight, so a
+// control of a slide is looked for in this one.
+const ACTIVE = `${DIALOG} .swiper-slide-active`;
+
+// Waits until a turn has ended: the slide shown is in its place and Swiper is not moving it.
+const settled = (page) => page.waitForFunction(() => {
+  const dialog = [...document.querySelectorAll('[data-testid="whatsNewDialog"]')].pop();
+  const slides = dialog && dialog.querySelector('.swiper');
+  const active = slides && slides.querySelector('.swiper-slide-active');
+  return !!active && slides.swiper && !slides.swiper.animating
+    && Math.abs(active.getBoundingClientRect().left - slides.getBoundingClientRect().left) < 1;
+}, null, { timeout: 5000 });
+
+// Turns to the slide of a feature and waits until it is there.
 async function slide(page, id) {
   await page.locator(`[data-testid="whatsNew-dot-${id}"]`).last().click();
-  await page.locator(`[data-testid="whatsNew-item-${id}"]`).last().waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator(`${ACTIVE} [data-testid="whatsNew-item-${id}"]`).waitFor({ state: 'visible', timeout: 5000 });
+  await settled(page);
 }
-
-// Waits until a turn has ended: one slide on the screen and none on its way. A click sent while
-// two slides are on the screen can be aimed at the one that leaves, and then never lands.
-const settled = (page) => page.waitForFunction(() => {
-  const slides = [...document.querySelectorAll('[data-testid="whatsNewDialog"] .v-window-item')];
-  return slides.filter((el) => el.getClientRects().length > 0).length === 1
-    && !slides.some((el) => /transition-(enter|leave)-active/.test(el.className));
-}, null, { timeout: 5000 });
 
 // Turns through every slide, so that all of them are on the page, and back to the first one.
 async function walk(page) {
@@ -140,9 +147,21 @@ const phases = {
     const ids = await featureIds(page);
     check('it has five features, one slide each', ids.length === 5
       && (await page.locator(DIALOG).last().getAttribute('data-count')) === '5', ids.join(' '));
+    await settled(page);
+    // The slides stand in a row; the one within the frame of the slider is the one seen.
+    const seen = await page.locator(`${DIALOG} .swiper`).last().evaluate((frame) => {
+      const box = frame.getBoundingClientRect();
+      return [...frame.querySelectorAll('.WhatsNewSlide')]
+        .filter((el) => el.getBoundingClientRect().left < box.right - 1 && el.getBoundingClientRect().right > box.left + 1)
+        .map((el) => el.getAttribute('data-testid'));
+    });
     check('it shows one feature at a time, the first one',
-      (await page.locator(`${DIALOG} .WhatsNewSlide:visible`).count()) === 1
-      && (await page.locator(`[data-testid="whatsNew-item-${ids[0]}"]`).last().isVisible()));
+      JSON.stringify(seen) === JSON.stringify([`whatsNew-item-${ids[0]}`]), seen.join(' '));
+    // Not on a touch screen, where Swiper shows no cursor of its own.
+    const grab = await page.locator(`${ACTIVE} .WhatsNewSlide__text`).evaluate((el) => getComputedStyle(el).cursor);
+    check('the slides show the hand that grabs', grab === 'grab', grab);
+    const reachable = await page.locator(`${DIALOG} .WhatsNewSlide:not([inert])`).count();
+    check('the slides out of sight cannot be reached by the keyboard', reachable === 1, String(reachable));
     const pictures = [];
     for (const id of ids) {
       await slide(page, id);
@@ -155,17 +174,22 @@ const phases = {
     const origins = await page.locator(`${DIALOG} .WhatsNewSlide img`).evaluateAll((els) => [...new Set(els.map((el) => new URL(el.src).origin))]);
     check('no screenshot comes from another host', origins.length === 1 && origins[0] === BASE, origins.join(' '));
     const index = () => page.locator(DIALOG).last().getAttribute('data-index');
-    check('the last slide has no way forward',
-      (await index()) === '4' && (await page.locator('[data-testid="whatsNew-next"]').last().isDisabled()));
-    await page.locator('[data-testid="whatsNew-prev"]').last().click();
-    check('the arrow turns back', (await index()) === '3');
-    await page.keyboard.press('ArrowLeft');
-    await page.keyboard.press('ArrowLeft');
+    const controls = await page.locator(`${DIALOG} [data-testid="whatsNew-nav"] button`)
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')));
+    check('under the slides there are dots only, no arrows',
+      JSON.stringify(controls) === JSON.stringify(ids.map((id) => `whatsNew-dot-${id}`)), controls.join(' '));
+    await settled(page);
+    await page.keyboard.press('ArrowRight');
+    check('the last slide is the end for the → key', (await index()) === '4');
+    for (let i = 0; i < 3; i += 1) {
+      await page.keyboard.press('ArrowLeft');
+      await settled(page);
+    }
     check('the arrow keys turn the slides', (await index()) === '1');
     // A click on the picture turns to the next slide. It also takes the keyboard focus out of
     // the card: the keys turn after it too.
     const inCard = () => page.evaluate(() => !!document.activeElement.closest('[data-testid="whatsNewDialog"]'));
-    const shot = page.locator(`${DIALOG} .WhatsNewSlide__shot:visible`);
+    const shot = page.locator(`${ACTIVE} .WhatsNewSlide__shot`);
     await settled(page);
     const pointer = await shot.last().evaluate((el) => getComputedStyle(el).cursor);
     await shot.last().click();
@@ -177,7 +201,7 @@ const phases = {
     check('the arrow keys turn after a click on the picture too', outside && (await index()) === '1', `focus outside the card: ${outside}`);
     await page.keyboard.press('ArrowRight');
     await settled(page);
-    await page.locator(`${DIALOG} .WhatsNewSlide__text:visible`).last().click();
+    await page.locator(`${ACTIVE} .WhatsNewSlide__text`).last().click();
     await page.keyboard.press('ArrowLeft');
     check('and after a click on the text', (await index()) === '1');
     await settled(page);
@@ -191,7 +215,9 @@ const phases = {
     await shot.last().click();
     check('a click on the picture of the last slide changes nothing', (await index()) === '4' && arrow !== 'pointer', `cursor: ${arrow}`);
     await slide(page, ids[0]);
-    check('the first slide has no way back', await page.locator('[data-testid="whatsNew-prev"]').last().isDisabled());
+    await settled(page);
+    await page.keyboard.press('ArrowLeft');
+    check('the first slide is the end for the ← key', (await index()) === '0');
 
     await page.locator('[data-testid="whatsNew-close"]').last().click();
     await closed(page);
@@ -373,6 +399,138 @@ const phases = {
       (await page.locator('[data-testid^="whatsNew-upgrade-"]').count()) === 0);
     const contact = await page.locator('[data-testid="whatsNew-contactAdmin-hosts"]').last().innerText();
     check('user1: told to contact the administrator', contact === 'Contact your admin to activate PRO features.', contact);
+  },
+
+  async gestures(browser) {
+    const admin = await session(browser, 'admin', 'admin123', { hasTouch: true });
+    await setSeen(admin, '"2.20"');
+    const page = await open(admin);
+    check('the dialog opens', await shown(page));
+    // The dialog has grown to its size: the focus is put on the title when it has. A press sent
+    // while it grows lands beside the slide.
+    await page.waitForFunction(() => document.activeElement
+      && document.activeElement.getAttribute('data-testid') === 'whatsNew-title', null, { timeout: 5000 });
+    const index = () => page.locator(DIALOG).last().getAttribute('data-index');
+    const centre = async (selector) => {
+      const box = await page.locator(`${ACTIVE} ${selector}`).boundingBox();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    // How far the slide shown is moved from its place, in px.
+    const shift = () => page.locator(`${DIALOG} .swiper`).last().evaluate((frame) => Math.round(
+      frame.querySelector('.swiper-slide-active').getBoundingClientRect().left - frame.getBoundingClientRect().left,
+    ));
+    // How far the row of slides is moved from the first slide, in px: past half of a slide the
+    // next one counts as shown, and `shift` is then measured from it.
+    const moved = () => page.locator(`${DIALOG} .swiper`).last().evaluate((frame) => Math.round(frame.swiper.translate));
+    // The mouse pressed at `from` px right of the centre of an element and let go at `to` px,
+    // after `hold` ms: let go while it moves, the slide goes on the way it went; let go after
+    // a rest, the nearest slide comes into place. `ms` is how long the move takes; 0 is as
+    // fast as the browser takes it.
+    const mouse = async (selector, from, to, { during, hold = 0, ms = 0 } = {}) => {
+      const { x, y } = await centre(selector);
+      await page.mouse.move(x + from, y);
+      await page.mouse.down();
+      if (ms) {
+        for (let i = 1; i <= 10; i += 1) {
+          await page.mouse.move(x + from + ((to - from) * i) / 10, y);
+          await page.waitForTimeout(ms / 10);
+        }
+      } else {
+        await page.mouse.move(x + to, y, { steps: 8 });
+      }
+      const seen = during ? await during() : null;
+      if (hold) await page.waitForTimeout(hold);
+      await page.mouse.up();
+      await settled(page);
+      return seen;
+    };
+
+    // Every drag below is held for half a second before it is let go: then the nearest slide
+    // comes into place, whatever `momentumRatio` is. How far a flick carries is tuned by hand
+    // and is reported, not checked.
+    const followed = await mouse('.WhatsNewSlide__shot', 250, -250, { during: moved, hold: 500 });
+    check('the mouse drags the screenshot: the slide follows it', followed < -400, `${followed} px`);
+    check('let go 500 px to the left, it is the next slide, and one only', (await index()) === '1', `slide ${await index()}`);
+    await mouse('.WhatsNewSlide__shot', -250, 250, { hold: 500 });
+    check('dragged to the right, it is the slide before', (await index()) === '0');
+    const held = await mouse('.WhatsNewSlide__shot', -100, 100, { during: shift, hold: 500 });
+    check('the first slide gives way a little and stays', (await index()) === '0' && held > 0 && held < 200, `${held} px`);
+    await mouse('.WhatsNewSlide__shot', 30, -30, { hold: 500 });
+    check('dragged 60 px, held and let go, the slide returns', (await index()) === '0' && (await shift()) === 0);
+    await mouse('.WhatsNewSlide__text', 250, -250, { hold: 500 });
+    check('the mouse drags the slide by its text too, and selects nothing',
+      (await index()) === '1' && (await page.evaluate(() => String(getSelection()))) === '', `slide ${await index()}`);
+    await mouse('.WhatsNewSlide__shot', 75, -75, { ms: 100 });
+    const flicked = Number(await index()) - 1;
+    check('a flick of 150 px in 100 ms turns forward', flicked >= 1);
+    console.log(`INFO a flick of 150 px in 100 ms carried ${flicked} slide(s)`);
+    await slide(page, (await featureIds(page))[0]);
+
+    // Two fingers on a trackpad: wheel events 16 ms apart, 459 px in all, the last ones while
+    // the scrolling slows down on its own.
+    const SWIPE = [2, 6, 14, 26, 38, 46, 48, 44, 38, 32, 27, 23, 19, 16, 13, 11, 9, 8, 7, 6, 5, 4, 4, 3, 3, 2, 2, 1, 1, 1];
+    // Returns how far the slide was moved after a third of the swipe, in px.
+    const trackpad = async (selector, sign, { deltaY = 0, part = 1 } = {}) => {
+      const { x, y } = await centre(selector);
+      await page.mouse.move(x, y);
+      let early = null;
+      for (const [i, step] of SWIPE.entries()) {
+        await page.mouse.wheel(Math.round(sign * step * part), deltaY);
+        await page.waitForTimeout(16);
+        if (i === 9) early = await shift();
+      }
+      // Swiper takes the swipe for ended when the events have slowed down, or 500 ms after the
+      // last one; then the nearest slide comes into place.
+      await page.waitForTimeout(700);
+      await settled(page);
+      return early;
+    };
+    const address = page.url();
+    const early = await trackpad('.WhatsNewSlide__shot', 1);
+    check('a swipe of the trackpad moves the slide with the fingers, not at once', early < -200 && early > -400, `${early} px after a third of it`);
+    check('at its end the next slide is in place, and one only', (await index()) === '1' && (await shift()) === 0);
+    await trackpad('.WhatsNewSlide__text', 1);
+    check('over the text too', (await index()) === '2');
+    await trackpad('.WhatsNewSlide__shot', -1);
+    check('swiped the other way, it is the slide before', (await index()) === '1');
+    await trackpad('.WhatsNewSlide__shot', 1, { part: 0.25 });
+    check('a swipe of 115 px returns the slide', (await index()) === '1' && (await shift()) === 0);
+    await trackpad('.WhatsNewSlide__shot', 1, { deltaY: 60 });
+    check('scrolled down, it turns nothing', (await index()) === '1');
+    check('the browser has not left the page by a swipe', page.url() === address && (await page.locator(DIALOG).last().isVisible()));
+    await slide(page, (await featureIds(page))[0]);
+
+    // A finger, as the browser reports a touch screen.
+    const cdp = await admin.newCDPSession(page);
+    const finger = async (selector, fromX, fromY, toX, toY, during) => {
+      const { x, y } = await centre(selector);
+      const touch = (type, dx, dy) => cdp.send('Input.dispatchTouchEvent', {
+        type, touchPoints: type === 'touchEnd' ? [] : [{ x: Math.round(x + dx), y: Math.round(y + dy) }],
+      });
+      await touch('touchStart', fromX, fromY);
+      for (let i = 1; i <= 8; i += 1) {
+        await touch('touchMove', fromX + ((toX - fromX) * i) / 8, fromY + ((toY - fromY) * i) / 8);
+      }
+      const seen = during ? await during() : null;
+      // Held before it is lifted, as the mouse above: the nearest slide comes into place.
+      await page.waitForTimeout(500);
+      await touch('touchEnd');
+      await settled(page);
+      return seen;
+    };
+    const under = await finger('.WhatsNewSlide__text', 250, 0, -250, 0, moved);
+    check('a finger drags the slide by its text: the slide follows it', under < -400, `${under} px`);
+    check('let go 500 px to the left, it is the next slide', (await index()) === '1', `slide ${await index()}`);
+    await finger('.WhatsNewSlide__shot', -250, 0, 250, 0);
+    check('dragged to the right, it is the slide before', (await index()) === '0');
+    await finger('.WhatsNewSlide__shot', 0, -60, 20, 60);
+    check('a finger moved down turns nothing', (await index()) === '0' && (await shift()) === 0);
+    await page.locator(`${ACTIVE} .WhatsNewSlide__shot`).tap();
+    await settled(page);
+    check('a tap on the screenshot is the next slide', (await index()) === '1');
+
+    await page.locator('[data-testid="whatsNew-close"]').last().click();
+    await closed(page);
   },
 
   async api(browser) {

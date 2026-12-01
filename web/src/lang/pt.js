@@ -394,8 +394,6 @@ export default {
   whatsNewTitle: 'Novidades do Semaphore {version}',
   whatsNewLearnMore: 'Saber mais',
   whatsNewUpgrade: 'Atualizar para {edition}',
-  whatsNewPrev: 'Funcionalidade anterior',
-  whatsNewNext: 'Funcionalidade seguinte',
   whatsNewSlide: '{n} de {total}',
   whatsNewRelease: 'Versão',
   whatsNewLoadError: 'Não foi possível carregar a lista de novidades.',

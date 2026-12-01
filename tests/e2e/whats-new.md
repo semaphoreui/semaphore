@@ -12,7 +12,7 @@ The features of release 2.21, in the order of their slides:
 | 4 | **See every host your tasks reach** | **Pro** |
 | 5 | **Start workflows on a schedule** | **Pro** |
 
-Under the slides there is a left arrow, one dot per feature and a right arrow. A click on the screenshot of a slide also turns to the next one. "Turn to slide N" below means: click dot N. The number of dots is the number of features.
+Under the slides there is one dot per feature, and nothing else: no arrows. A click on the screenshot of a slide also turns to the next one, and the slides can be dragged (case 14). "Turn to slide N" below means: click dot N. The number of dots is the number of features.
 
 Run cases 1–3 in order: they share the database and replace the binary twice. Every other case stands alone and starts from the state its first step sets. The letters **A** and **B** stand for the IDs of the users `admin` and `user1`, **P** for the project ID and **T** for the task ID, all recorded in the fixture.
 
@@ -167,13 +167,32 @@ After all six requests the rows of **A** and **B** still hold `"2.21"`. The same
 
 Run on **new**, signed in as `admin`, with the row of **A** holding `"2.21"`. Open the dialog as in case 6.
 
-1. The dialog shows slide 1: a screenshot, the title **Run AI coding agents as tasks** and its text. No other feature is visible. The left arrow is disabled, dot 1 is highlighted.
+1. The dialog shows slide 1: a screenshot, the title **Run AI coding agents as tasks** and its text. No other feature is visible. Dot 1 is highlighted. Press the ← key: slide 1 is still shown.
 2. Wait 10 seconds without touching anything. Slide 1 is still shown. (The duration is the thing under test: the slides must not turn on their own.)
-3. Click the right arrow. Slide 2 is shown: **Edit inventory hosts in the interface**, with its own screenshot; dot 2 is highlighted.
+3. Click dot 2. Slide 2 is shown: **Edit inventory hosts in the interface**, with its own screenshot; dot 2 is highlighted.
 4. Press the → key twice. Slide 4 is shown: **See every host your tasks reach**. Press the ← key. Slide 3 is shown.
 5. Click the screenshot of the slide. Slide 4 is shown. Press the ← key. Slide 3 is shown. (A click on a slide takes the keyboard focus out of the dialog; the keys must turn the slides after it too.)
 6. Click the text under the screenshot. Slide 3 is still shown. Press the → key. Slide 4 is shown.
-7. Click dot 5. Slide 5 is shown: **Start workflows on a schedule**. The right arrow is disabled. Click it: nothing changes. Click the screenshot: nothing changes.
+7. Click dot 5. Slide 5 is shown: **Start workflows on a schedule**. Press the → key: nothing changes. Click the screenshot: nothing changes.
 8. For each of the five slides, the screenshot is loaded (not a broken image) and its address starts with the address of the stand: in the network panel of the browser no request of the dialog goes to another host.
 9. Close the dialog with the cross and open it again as in case 6. Slide 1 is shown.
-10. Narrow the browser window to 320 px and open the dialog. The slide, the arrows and the five dots fit the width of the window without a horizontal scroll bar.
+10. Narrow the browser window to 320 px and open the dialog. The slide and the five dots fit the width of the window without a horizontal scroll bar.
+
+## 14. The slides are dragged with the mouse and swiped with a finger or on a trackpad
+
+The slides are a Swiper. Run on **new**, signed in as `admin`, with the row of **A** holding `"2.21"`. Open the dialog as in case 6. Steps 1–5 use the mouse; steps 6–9 a touch screen, or the touch emulation of the browser's developer tools (turn it on, reload the page, open the dialog again); steps 10–12 a trackpad.
+
+1. Move the pointer over the text of slide 1. The cursor is an open hand. Press the mouse button on the screenshot and move the pointer about 200 px to the left without letting go. The slide moves with the pointer, and slide 2 comes in beside it. Let go. Slide 2 is shown, not slide 3: letting go over the screenshot is not counted as a click on it.
+2. Drag the screenshot about 200 px to the right. Slide 1 is shown.
+3. Drag the screenshot of slide 1 about 200 px to the right. The slide gives way by less than the pointer moved, and returns. Slide 1 is still shown.
+4. Press the mouse button on the screenshot, move the pointer about 60 px to the left, hold it still for a second, then let go. The slide returns to its place. Slide 1 is still shown. (Let go while the pointer still moves, the slide goes on the way it went and slide 2 is shown; the second of holding still is what brings the nearest slide back.)
+5. Press the mouse button on the text of the slide and move the pointer 200 px to the left. Slide 2 is shown. No text is selected. Click dot 1.
+6. With a finger, swipe the text of slide 1 to the left. The slide moves with the finger; slide 2 is shown.
+7. Swipe the screenshot to the right. Slide 1 is shown.
+8. Move the finger down over the slide. No slide is turned.
+9. Tap the screenshot. Slide 2 is shown.
+10. On a computer with a trackpad, without touch emulation: put the pointer over the screenshot of slide 1 and move two fingers slowly to the left on the trackpad, about a third of its width. The slide moves with the fingers while they move: it is not turned at once. Lift the fingers. Slide 2 comes into place. The browser does not go back or forward in its history.
+11. Put the pointer over the text of the slide and move two fingers to the right. Slide 1 is shown. Move two fingers a little to the left, less than a fifth of the trackpad, and lift them. The slide moves and returns; slide 1 is still shown.
+12. Move two fingers up and down. No slide is turned.
+
+⚠️ Steps 10–12 are a draft: they were run with wheel events sent by the test browser, not with a real trackpad.

@@ -26,7 +26,7 @@ echo "== before the upgrade ($OLD)"
 "$S/stand.sh" stop
 
 "$S/stand.sh" start 2.21.0 || exit 1
-for p in upgrade reopen upsell task-link api new-user delete-user shots; do phase "$p"; done
+for p in upgrade reopen upsell task-link api new-user delete-user gestures shots; do phase "$p"; done
 "$S/stand.sh" stop
 
 "$S/stand.sh" start 2.21.1 || exit 1

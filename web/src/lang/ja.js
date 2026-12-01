@@ -394,8 +394,6 @@ export default {
   whatsNewTitle: 'Semaphore {version} の新機能',
   whatsNewLearnMore: '詳細を見る',
   whatsNewUpgrade: '{edition} にアップグレード',
-  whatsNewPrev: '前の機能',
-  whatsNewNext: '次の機能',
   whatsNewSlide: '{total} 件中 {n} 件目',
   whatsNewRelease: 'リリース',
   whatsNewLoadError: '新機能の一覧を読み込めませんでした。',

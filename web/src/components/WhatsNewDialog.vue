@@ -51,11 +51,31 @@
 
       <!-- One feature at a time. Titles and texts are plain text put on the page by
            interpolation: never v-html. -->
-      <v-card-text v-else class="pa-0" data-testid="whatsNew-content">
-        <v-window v-model="index" class="WhatsNewDialog__slides">
-          <v-window-item v-for="(item, i) in items" :key="item.id" :value="i">
+      <v-card-text v-else class="pa-0" data-testid="whatsNew-content" style="overflow: hidden;">
+        <!-- The slides are a Swiper: it drags them with a finger, with the mouse and with a
+             sideways swipe of a trackpad over them (the Mousewheel module; `forceToAxis` leaves
+             up and down to the scrolling of the dialog). In the free mode the slides move with
+             the fingers on the trackpad, and `sticky` brings the nearest slide into place when
+             they are let go. The dots, the keys and the click on the screenshot are ours and
+             only tell it which slide to show. -->
+        <swiper
+          class="WhatsNewDialog__slides"
+          :modules="SWIPER_MODULES"
+          :initial-slide="index"
+          :speed="speed"
+          :grab-cursor="items.length > 1"
+          :free-mode="FREE_MODE"
+          :mousewheel="{ forceToAxis: true }"
+          @swiper="onSwiper"
+          @slide-change="onSlideChange"
+          @before-destroy="onSwiperDestroy"
+        >
+          <swiper-slide v-for="(item, i) in items" :key="item.id">
+            <!-- A slide beside the one shown is on the page but out of sight: `inert` keeps the
+                 keyboard and a screen reader out of it. -->
             <section
               class="WhatsNewSlide"
+              :inert="i !== index || null"
               role="group"
               aria-roledescription="slide"
               :aria-label="position(i)"
@@ -65,7 +85,7 @@
             >
               <!-- The text beside it says what the picture shows: it has no text of its own.
                    A click on it turns to the next slide: a shortcut for the mouse, beside the
-                   arrows and the keys, so it is not a control of its own for the keyboard. -->
+                   dots and the keys, so it is not a control of its own for the keyboard. -->
               <div
                 class="WhatsNewSlide__shot"
                 :class="{ 'WhatsNewSlide__shot--next': i < items.length - 1 }"
@@ -140,8 +160,8 @@
                 </div>
               </div>
             </section>
-          </v-window-item>
-        </v-window>
+          </swiper-slide>
+        </swiper>
       </v-card-text>
 
       <!-- No button to confirm: the cross, Esc and a click outside close the dialog. -->
@@ -162,19 +182,8 @@
           data-testid="whatsNew-releaseSelect"
         />
 
+        <!-- Dots only, one per feature: the owner took the arrows away (2026-12-01). -->
         <nav v-if="items.length > 1" class="WhatsNewDialog__nav" data-testid="whatsNew-nav">
-          <v-btn
-            icon
-            variant="text"
-            size="small"
-            :disabled="index === 0"
-            :aria-label="$t('whatsNewPrev')"
-            @click="go(index - 1)"
-            data-testid="whatsNew-prev"
-          >
-            <v-icon>mdi-chevron-left</v-icon>
-          </v-btn>
-
           <button
             v-for="(item, i) in items"
             :key="item.id"
@@ -186,18 +195,6 @@
             @click="go(i)"
             :data-testid="`whatsNew-dot-${item.id}`"
           ></button>
-
-          <v-btn
-            icon
-            variant="text"
-            size="small"
-            :disabled="index === items.length - 1"
-            :aria-label="$t('whatsNewNext')"
-            @click="go(index + 1)"
-            data-testid="whatsNew-next"
-          >
-            <v-icon>mdi-chevron-right</v-icon>
-          </v-btn>
         </nav>
       </v-card-actions>
     </v-card>
@@ -218,7 +215,6 @@
 .WhatsNewDialog__title {
   flex: 1 1 auto;
   min-width: 0;
-  padding-top: 4px;
   outline: none;
   overflow-wrap: anywhere;
   // "Semaphore" is not split in two.
@@ -232,6 +228,7 @@
 
 .WhatsNewDialog__close {
   flex: none;
+  margin-right: -10px;
 }
 
 .WhatsNewDialog__release {
@@ -360,6 +357,7 @@
   gap: 4px 16px;
   margin-top: 8px;
   min-height: 32px;
+  justify-content: center;
 }
 
 .WhatsNewSlide__link {
@@ -372,13 +370,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .WhatsNewDialog__slides .v-window-item {
-    transition: none !important;
+  .WhatsNewDialog__slides .swiper-wrapper {
+    transition-duration: 0s !important;
   }
 }
 </style>
 
 <script>
+import { Swiper, SwiperSlide } from 'swiper/vue';
+import { FreeMode, Mousewheel } from 'swiper/modules';
+import 'swiper/swiper.css';
 import EventBus from '@/event-bus';
 import { loadRelease } from '@/whats-new';
 import {
@@ -388,17 +389,33 @@ import {
 // The colour every Pro and Enterprise marker of the interface uses.
 const ACCENT = 'hsl(348deg, 86%, 61%)';
 
+// What Swiper is built with. A trackpad swiped sideways is wheel events (Mousewheel), and only
+// in the free mode does Swiper move the slides with them, under the fingers, instead of
+// turning a slide at the first event.
+const SWIPER_MODULES = Object.freeze([FreeMode, Mousewheel]);
+// `sticky`: let go, the slides do not stop between two of them, the nearest one comes into
+// place. `momentumRatio`: how far a flick of a finger or the mouse carries; Swiper's own is 1.
+// Measured on the stand at a slide of 720 px: at 1 a flick of 300 px in 120 ms runs through two
+// slides; at 0.5 it turns one, and only a harder one (500 px in 150 ms) turns two; at 0.2 every
+// flick turns one.
+const FREE_MODE = Object.freeze({ enabled: true, sticky: true, momentumRatio: 0.4 });
+// How long a turn takes, in ms.
+const SPEED = 300;
+
 /**
  * The "What's new" dialog: the features of a release as slides, one feature at a time with its
  * screenshot, the edition of a paid feature and a way to upgrade when the license does not
- * include it. The slides are turned by the arrows and the dots under them, by the arrow keys,
- * by a click on the screenshot (to the next one) and by a swipe; they never turn on their own.
+ * include it. The slides are a Swiper (swiper/vue): they are dragged with a finger or the mouse
+ * and swiped on a trackpad. The dots under them, the ← and → keys and a click on the screenshot
+ * (to the next one) turn them too. They never turn on their own.
  *
  * The dialog only shows. Whether it opens on its own, and remembering that the user has closed
  * it, is the job of App.vue; every way of closing it (the cross, Esc, a click outside) ends in
  * `update:modelValue` with false.
  */
 export default {
+  components: { Swiper, SwiperSlide },
+
   props: {
     modelValue: Boolean,
     // The releases the user can look through, newest first (shownReleases of lib/whatsNew).
@@ -423,10 +440,15 @@ export default {
       shownVersion: '',
       // The slide shown: the position of a feature in `items`.
       index: 0,
+      // No sliding for who asked the system for less motion.
+      speed: typeof window !== 'undefined' && window.matchMedia
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : SPEED,
       loaded: null,
       loading: false,
       error: false,
       ACCENT,
+      SWIPER_MODULES,
+      FREE_MODE,
       EDITION_TITLES,
       ACTIONS: UPGRADE_ACTIONS,
     };
@@ -479,8 +501,14 @@ export default {
       }
     },
 
-    // The picture of the next slide is fetched while this one is read.
-    index: 'preloadNext',
+    // Whatever changed the slide (a dot, a key, a click, another release), Swiper shows it; the
+    // picture of the next slide is fetched while this one is read.
+    index(index) {
+      if (this.swiper && this.swiper.activeIndex !== index) {
+        this.swiper.slideTo(index);
+      }
+      this.preloadNext();
+    },
 
     '$i18n.locale': function onLocale() {
       if (this.dialog) {
@@ -490,6 +518,8 @@ export default {
   },
 
   created() {
+    // The Swiper of the slides while they are on the page. Not in `data`: Vue must not wrap it.
+    this.swiper = null;
     if (this.modelValue) {
       this.open();
     }
@@ -509,6 +539,10 @@ export default {
     showRelease(version) {
       this.shownVersion = version || '';
       this.index = 0;
+      // At once, not by sliding: the dialog opens, or shows another release, on its first slide.
+      if (this.swiper) {
+        this.swiper.slideTo(0, 0);
+      }
       this.loadTexts();
     },
 
@@ -516,6 +550,20 @@ export default {
       if (index >= 0 && index < this.items.length) {
         this.index = index;
       }
+    },
+
+    onSwiper(swiper) {
+      this.swiper = swiper;
+    },
+
+    // The slides leave the page while the texts of another language are loaded.
+    onSwiperDestroy() {
+      this.swiper = null;
+    },
+
+    // A slide dragged or swiped to.
+    onSlideChange(swiper) {
+      this.index = swiper.activeIndex;
     },
 
     // The arrow keys are heard on the whole page while the dialog is open, not on the dialog:

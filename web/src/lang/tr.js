@@ -1238,8 +1238,6 @@ export default {
   whatsNewTitle: 'Semaphore {version} yenilikleri',
   whatsNewLearnMore: 'Daha fazla bilgi',
   whatsNewUpgrade: '{edition} sürümüne yükselt',
-  whatsNewPrev: 'Önceki özellik',
-  whatsNewNext: 'Sonraki özellik',
   whatsNewSlide: '{n} / {total}',
   whatsNewRelease: 'Sürüm',
   whatsNewLoadError: 'Yeni özelliklerin listesi yüklenemedi.',

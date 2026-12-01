@@ -75,11 +75,15 @@ $ cwebp -q 82 -resize 1440 810 hosts.png -o web/src/whats-new/2_21/images/hosts.
 - `shoot-features.cjs` has no license either: for the Pro features it gives the browser the
   feature flags of `GET /api/info`, and for the Hosts page the list of hosts (`HOST_ROWS`). The
   pictures show the real pages with that data, not a licensed server.
-- A slide of the dialog is on the page only after it was shown: a check that counts a control
-  of another slide turns to it first (`slide`, `walk` in `check.cjs`).
-- While a slide turns, two slides are on the screen. A click on `.WhatsNewSlide… :visible` sent
-  then can be aimed at the one that leaves, and Playwright waits for it until the timeout:
-  `await settled(page)` first (`check.cjs`).
+- Every slide of the dialog is on the page at once, side by side (Swiper), and Playwright
+  takes them all for visible: look for a control of the slide shown under `ACTIVE`
+  (`.swiper-slide-active`), and turn to a slide before clicking in it (`slide` in `check.cjs`).
+- The dialog grows to its size when it opens. A mouse press sent at once lands beside the
+  slide: wait until the focus is on the title (`gestures` in `check.cjs`).
+- While a slide turns, two slides are on the screen: `await settled(page)` before a click or
+  a measurement (`check.cjs`).
+- Swiper shows no grab cursor in a context with `hasTouch`, and takes a mouse move shorter
+  than 300 ms for a flick, which turns the slide whatever its length.
 - Each check sets the value it starts from, but a script of your own that leaves a user "not
   seen" makes the dialog open over the menu the next check clicks.
 - The versions in the checks (`2.21`, `"2.20"`) are those of the newest release in

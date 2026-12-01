@@ -66,7 +66,7 @@ describe('whats-new dialog labels', () => {
   it('has the labels of the dialog in English', () => {
     expect(keys).to.include.members([
       'whatsNew', 'whatsNewTitle', 'whatsNewLearnMore', 'whatsNewUpgrade',
-      'whatsNewPrev', 'whatsNewNext', 'whatsNewSlide',
+      'whatsNewSlide',
       'whatsNewRelease', 'whatsNewLoadError', 'whatsNewOpensInNewTab',
     ]);
   });
@@ -84,6 +84,8 @@ describe('whats-new dialog labels', () => {
         .to.include('{n}').and.include('{total}');
       expect(messages[locale].whatsNewGotIt, 'the dialog has no button to confirm')
         .to.equal(undefined);
+      expect(messages[locale].whatsNewPrev, 'the slider has no arrows').to.equal(undefined);
+      expect(messages[locale].whatsNewNext, 'the slider has no arrows').to.equal(undefined);
     });
   });
 });

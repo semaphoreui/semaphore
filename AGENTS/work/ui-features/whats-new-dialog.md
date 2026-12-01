@@ -53,7 +53,7 @@ flowchart TD
 
 - **State on the server, per user, in `option`.** The owner's requirement, and the only choice
   that holds in HA and on a second device. `localStorage` is not used at all.
-- **No new route, table or dependency.** The value goes through the existing
+- **No new route or table; one dependency, Swiper** (below). The value goes through the existing
   `GET/POST /api/user/options` with one more allow-listed suffix; `GET /api/info` got three
   additive fields: `release`, `plan_tier` (`""`, `pro`, `enterprise`, from the same `plan` the
   feature flags are computed from) and `whats_new_mode`. `pro_impl` and `pro_interfaces` are
@@ -65,19 +65,44 @@ flowchart TD
   decide whether the dialog opens; the texts are a chunk per release and language (1–2 KB),
   loaded when the dialog opens. Nothing is fetched from outside, so it works air-gapped.
 - **A slider, one feature per slide** (the owner's review, 2026-12-01; the first version was a
-  list). `v-window` with our own arrows and dots: the dots show how many features there are and
-  take the user to any of them. The slides turn by the arrows, the dots, the ← → keys, a
-  click on the screenshot (to the next slide; the owner's review, 2026-12-01) and a swipe, and
-  never on their own — a timer takes the text away from a slow reader. The ends do
-  not wrap. The ← → keys are heard on the document while the dialog is open, not on the
+  list). A Swiper with our own dots and no arrows (the owner took the arrows away,
+  2026-12-01): the dots show how many features there are and take the user to any of them.
+  The slides turn by the dots, the ← → keys, a click on the screenshot (to the next slide; the
+  owner's review, 2026-12-01) and by dragging, and never on their own — a timer takes the text
+  away from a slow reader. The ends do not wrap. The ← → keys are heard on the document while the dialog is open, not on the
   card: a click on the picture or the text of a slide moves the focus to the wrapper of the
   overlay, outside the card, and a handler on the card stopped answering (the owner's review,
   2026-12-01). They are ignored with a modifier (Alt+← is "back"), in a field, and while
   something is open over the dialog (`globalTop` of the overlay: the subscription dialog, the
   menu of the release selector). The screenshot is not a button for the keyboard or a screen
-  reader: the arrows and the keys already do the same, and the picture has no text. A slide is rendered when it is first shown; the picture of
-  the next one is fetched ahead. Every slide has the same height (room for three lines of text
-  and the row of actions is kept), so the dialog does not jump.
+  reader: the dots and the keys already do the same, and the picture has no text. The picture
+  of the next slide is fetched ahead. Every slide
+  has the same height (room for three lines of text and the row of actions is kept), so the
+  dialog does not jump.
+- **The slides are a Swiper** (`swiper/vue`, `swiper` 14.5.0 in `web/package.json`, MIT; the
+  owner's choice, 2026-12-01, after two hand-made versions: the swipe of `v-window`, which
+  knows no mouse, then our own pointer and wheel handlers, which the owner rejected). Swiper
+  drags the slides with a finger and with the mouse anywhere on the slide (so the mouse does
+  not select the text of a slide), and its Mousewheel module moves them by a sideways swipe of
+  a trackpad; `forceToAxis` leaves up and down to the scrolling of the dialog. The free mode
+  (`FreeMode`, `sticky`) is on for the trackpad: without it Mousewheel turns a slide at the
+  first wheel event, and the owner wanted the slide to move with the fingers (2026-12-01); with
+  it the slides follow the wheel events and the nearest slide comes into place when they slow
+  down or stop for 500 ms. A swipe longer than a slide and a half goes two slides. The free
+  mode also changes what a finger or the mouse let go does: while moving, the slide goes on
+  the way it went; after a rest, the nearest one comes into place. `momentumRatio` (`FREE_MODE` in
+  the component) is how far a flick carries; the owner tunes it by hand, so no test or stand
+  check depends on its value. Measured at a slide of 720 px: at Swiper's 1 a flick of 300 px
+  in 120 ms runs through two slides, at 0.5 only a harder one (500 px in 150 ms) does, at 0.2
+  none. The click that
+  ends a drag is swallowed by Swiper. Ours stay: the dots, the ← → keys, the click on the
+  screenshot — they change `index`, and a watcher tells Swiper (`slideTo`); a drag comes back
+  as `slideChange`. Every slide is on the page at once, so the ones out of sight are `inert`.
+  Not used: the Keyboard module (it knows nothing of a dialog open over this one), Pagination
+  (our dots carry the title of the feature for a screen reader), `eventsTarget` of Mousewheel
+  (it looks the element up with `document.querySelector` again when Swiper is destroyed, and
+  throws when the card has left the page first). Swiper adds about 28 KB gzip to the main
+  bundle.
 - **A screenshot per feature, one for all languages.** 1440x810 WebP (16:9, twice the width it
   is shown at), 30–70 KB each, in the bundle and so in the binary; the registry finds it by the
   id of the feature and gives its address as `image`. The pictures are of the English interface
@@ -163,6 +188,10 @@ entry opens nothing. Do this before the release is tagged:
   `GET /api/info` as a license sets them, and for `hosts.webp` also the list of hosts
   (`HOST_ROWS` in `shoot-features.cjs`); the pages themselves are the real ones. Retake both on
   a licensed stand when one is at hand.
+- ⚠️ 2026-12-01: the swipe of a trackpad was checked with wheel events sent by Playwright
+  (`gestures` in `check.cjs`), not with a real trackpad. Dragging was checked in Chrome only,
+  a touch by its emulation. A sideways swipe of a trackpad over the title or the dots is not
+  Swiper's: there the browser may take it for "back".
 - The screenshots show the English interface in the light theme, in every language and in the
   dark theme too.
 - The item texts name the Hosts page in English in every language but Turkish, because that is

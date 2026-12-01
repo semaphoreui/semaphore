@@ -501,8 +501,6 @@ export default {
   whatsNewTitle: 'Co je nového v Semaphore {version}',
   whatsNewLearnMore: 'Zjistit více',
   whatsNewUpgrade: 'Přejít na {edition}',
-  whatsNewPrev: 'Předchozí funkce',
-  whatsNewNext: 'Další funkce',
   whatsNewSlide: '{n} z {total}',
   whatsNewRelease: 'Vydání',
   whatsNewLoadError: 'Seznam novinek se nepodařilo načíst.',

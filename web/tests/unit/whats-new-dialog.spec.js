@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import i18n from '@/plugins/i18';
 import EventBus from '@/event-bus';
+import { Swiper } from 'swiper/vue';
 import WhatsNewDialog from '@/components/WhatsNewDialog.vue';
 
 const RELEASES = [
@@ -90,7 +91,7 @@ async function press(key, target = document.body, modifiers = {}) {
   await flushPromises();
 }
 
-// Turns to the slide of a feature: a slide is put on the page when it is first shown.
+// Turns to the slide of a feature.
 async function show(wrapper, id) {
   await find(wrapper, `whatsNew-dot-${id}`).trigger('click');
   await flushPromises();
@@ -188,8 +189,7 @@ describe('WhatsNewDialog.vue', () => {
       expect(find(wrapper, 'whatsNew-gotIt').exists()).to.equal(false);
       expect(wrapper.findAll('button').map((button) => button.attributes('data-testid')))
         .to.deep.equal([
-          'whatsNew-close', 'whatsNew-prev', 'whatsNew-dot-free', 'whatsNew-dot-paid',
-          'whatsNew-dot-top', 'whatsNew-next',
+          'whatsNew-close', 'whatsNew-dot-free', 'whatsNew-dot-paid', 'whatsNew-dot-top',
         ]);
     });
 
@@ -361,9 +361,13 @@ describe('WhatsNewDialog.vue', () => {
       const wrapper = await mountDialog();
 
       expect(shown(wrapper)).to.equal(0);
-      expect(find(wrapper, 'whatsNew-item-free').exists()).to.equal(true);
-      expect(find(wrapper, 'whatsNew-item-paid').exists()).to.equal(false);
-      expect(find(wrapper, 'whatsNew-item-top').exists()).to.equal(false);
+      expect(wrapper.findAll('.swiper-slide').length, 'a slide per feature').to.equal(3);
+      // The slides beside it are on the page, out of sight: nothing in them can be reached.
+      const inert = (id) => find(wrapper, `whatsNew-item-${id}`).attributes('inert') !== undefined;
+      expect([inert('free'), inert('paid'), inert('top')]).to.deep.equal([false, true, true]);
+
+      await show(wrapper, 'top');
+      expect([inert('free'), inert('paid'), inert('top')]).to.deep.equal([true, true, false]);
     });
 
     it('shows the screenshot of a feature, with no text of its own', async () => {
@@ -378,23 +382,13 @@ describe('WhatsNewDialog.vue', () => {
       expect(find(wrapper, 'whatsNew-image-paid').attributes('src')).to.equal('/img/paid.webp');
     });
 
-    it('turns forward and back by the arrows, and stops at both ends', async () => {
+    it('has no arrows: the dots are the only controls under the slides', async () => {
       const wrapper = await mountDialog();
-      const prev = find(wrapper, 'whatsNew-prev');
-      const next = find(wrapper, 'whatsNew-next');
 
-      expect(prev.attributes('disabled')).to.not.equal(undefined);
-      await next.trigger('click');
-      expect(shown(wrapper)).to.equal(1);
-      expect(find(wrapper, 'whatsNew-item-paid').exists()).to.equal(true);
-      await next.trigger('click');
-      expect(shown(wrapper)).to.equal(2);
-      expect(next.attributes('disabled')).to.not.equal(undefined);
-      await next.trigger('click');
-      expect(shown(wrapper)).to.equal(2);
-
-      await prev.trigger('click');
-      expect(shown(wrapper)).to.equal(1);
+      expect(find(wrapper, 'whatsNew-prev').exists()).to.equal(false);
+      expect(find(wrapper, 'whatsNew-next').exists()).to.equal(false);
+      expect(find(wrapper, 'whatsNew-nav').findAll('button').map((b) => b.attributes('data-testid')))
+        .to.deep.equal(['whatsNew-dot-free', 'whatsNew-dot-paid', 'whatsNew-dot-top']);
     });
 
     it('turns to a feature by its dot, and marks the dot of the shown one', async () => {
@@ -415,7 +409,7 @@ describe('WhatsNewDialog.vue', () => {
 
       await press('ArrowRight');
       expect(shown(wrapper)).to.equal(1);
-      await press('ArrowRight', find(wrapper, 'whatsNew-next').element);
+      await press('ArrowRight', find(wrapper, 'whatsNew-dot-free').element);
       expect(shown(wrapper)).to.equal(2);
       await press('ArrowRight');
       expect(shown(wrapper), 'the last slide is the end').to.equal(2);
@@ -453,6 +447,71 @@ describe('WhatsNewDialog.vue', () => {
       await find(wrapper, 'whatsNew-itemText-free').trigger('click');
 
       expect(shown(wrapper)).to.equal(0);
+    });
+
+    // Dragging with a finger or the mouse and the swipe of a trackpad are Swiper's own; how
+    // they feel is checked in a browser (the `gestures` phase of the stand). Here: that the
+    // dialog and Swiper tell each other which slide is shown.
+    describe('Swiper', () => {
+      it('is told the slide a dot, a key or a click on the screenshot turns to', async () => {
+        const wrapper = await mountDialog();
+        const slideTo = vi.spyOn(wrapper.vm.swiper, 'slideTo');
+
+        await show(wrapper, 'top');
+        expect(slideTo.mock.calls.at(-1)[0]).to.equal(2);
+
+        await press('ArrowLeft');
+        expect(slideTo.mock.calls.at(-1)[0]).to.equal(1);
+
+        await find(wrapper, 'whatsNew-image-paid').trigger('click');
+        expect(slideTo.mock.calls.at(-1)[0]).to.equal(2);
+      });
+
+      it('tells the slide the user dragged or swiped to', async () => {
+        const wrapper = await mountDialog();
+
+        wrapper.findComponent(Swiper).vm.$emit('slideChange', { activeIndex: 2 });
+        await flushPromises();
+
+        expect(shown(wrapper)).to.equal(2);
+        expect(find(wrapper, 'whatsNew-dot-top').attributes('aria-current')).to.equal('true');
+        expect(find(wrapper, 'whatsNew-item-top').attributes('inert')).to.equal(undefined);
+      });
+
+      it('turns only by a sideways swipe of a trackpad: up and down scrolls the dialog', async () => {
+        const wrapper = await mountDialog();
+
+        expect(wrapper.vm.swiper.params.mousewheel.enabled).to.equal(true);
+        expect(wrapper.vm.swiper.params.mousewheel.forceToAxis).to.equal(true);
+      });
+
+      // Without the free mode Swiper turns a slide at the first wheel event of a swipe.
+      it('moves the slides with the fingers on a trackpad, and stops on a slide', async () => {
+        const wrapper = await mountDialog();
+        const { freeMode } = wrapper.vm.swiper.params;
+
+        expect(freeMode.enabled).to.equal(true);
+        expect(freeMode.sticky).to.equal(true);
+        // How far a flick carries is tuned by hand; it is never more than Swiper's own.
+        expect(freeMode.momentumRatio).to.be.within(0.05, 1);
+        expect(find(wrapper, 'whatsNew-content').find('.swiper').classes()).to.include('swiper-free-mode');
+      });
+
+      it('never turns on its own, and does not wrap at the ends', async () => {
+        const wrapper = await mountDialog();
+
+        expect(wrapper.vm.swiper.params.autoplay).to.equal(undefined);
+        expect(wrapper.vm.swiper.params.loop).to.equal(false);
+      });
+
+      it('is taken off the page with the dialog', async () => {
+        const wrapper = await mountDialog();
+        const { swiper } = wrapper.vm;
+
+        wrapper.unmount();
+
+        expect(swiper.destroyed).to.equal(true);
+      });
     });
 
     it('leaves the other keys and the arrows with a modifier alone', async () => {
@@ -541,12 +600,10 @@ describe('WhatsNewDialog.vue', () => {
       expect(shown(wrapper)).to.equal(0);
     });
 
-    it('names the arrows in the language of the interface', async () => {
+    it('names the dots in the language of the interface', async () => {
       i18n.global.locale.value = 'ru';
       const wrapper = await mountDialog();
 
-      expect(find(wrapper, 'whatsNew-prev').attributes('aria-label')).to.equal('Предыдущая функция');
-      expect(find(wrapper, 'whatsNew-next').attributes('aria-label')).to.equal('Следующая функция');
       expect(find(wrapper, 'whatsNew-dot-paid').attributes('aria-label'))
         .to.equal('2 из 3: Pro feature');
     });

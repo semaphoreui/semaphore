@@ -394,8 +394,6 @@ export default {
   whatsNewTitle: 'Semaphore {version}의 새로운 기능',
   whatsNewLearnMore: '자세히 보기',
   whatsNewUpgrade: '{edition}로 업그레이드',
-  whatsNewPrev: '이전 기능',
-  whatsNewNext: '다음 기능',
   whatsNewSlide: '{total}개 중 {n}번째',
   whatsNewRelease: '릴리스',
   whatsNewLoadError: '새로운 기능 목록을 불러오지 못했습니다.',

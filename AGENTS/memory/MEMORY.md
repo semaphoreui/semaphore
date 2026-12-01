@@ -24,6 +24,9 @@ only when the task touches that topic. Keep this file under 150 lines.
 - A new API endpoint or route is the owner's call, even when a frontend task seems to need one —
   ask first, and look for a way to carry the ids in the URL instead (2026-11-17: `workflow_runs/{id}`
   added for the `?w=` run panel was called a mistake and reverted; `w=<workflow>/<run>` replaced it).
+- A slider or carousel in the web UI is a Swiper (`swiper/vue`, in `web/package.json`), not
+  hand-written pointer and wheel handlers — the owner threw out a hand-made swipe of the What's
+  new dialog on 2026-12-01 and named the library.
 
 ## Gotchas
 
