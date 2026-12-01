@@ -371,7 +371,7 @@ type InventorySourceManager interface {
 	GetInventorySources(projectID, inventoryID int) ([]InventorySource, error)
 	GetInventorySource(projectID, inventoryID, sourceID int) (InventorySource, error)
 	CreateInventorySource(source InventorySource) (InventorySource, error)
-	// UpdateInventorySource changes the name, the repository and the path only
+	// UpdateInventorySource changes the name, the repository, the path and the schedule only
 	UpdateInventorySource(source InventorySource) error
 	DeleteInventorySource(projectID, inventoryID, sourceID int) error
 	// GetScheduledInventorySources returns the sources of all projects with the schedule on, without the counts
