@@ -495,4 +495,9 @@ export default {
   mcp_server_name_duplicate: 'Jiný server už má tento název',
   mcp_server_url_required: 'URL je povinná',
   mcp_server_url_invalid: 'Adresa URL http nebo https bez uživatelského jména a hesla',
+  inventory_sources_sync_enabled: 'Synchronizace podle plánu',
+  inventory_sources_sync_interval: 'Interval',
+  inventory_sources_minutes: 'min',
+  inventory_sources_sync_interval_invalid: 'Od 1 do 525600 minut',
+  inventory_sources_schedule: 'synchronizace jednou za {count} min | synchronizace jednou za {count} min',
 };

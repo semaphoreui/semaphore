@@ -423,4 +423,9 @@ export default {
   mcp_server_name_duplicate: '已有同名的伺服器',
   mcp_server_url_required: 'URL 是必填的',
   mcp_server_url_invalid: '不含使用者名稱和密碼的 http 或 https URL',
+  inventory_sources_sync_enabled: '依排程同步',
+  inventory_sources_sync_interval: '間隔',
+  inventory_sources_minutes: '分鐘',
+  inventory_sources_sync_interval_invalid: '1 到 525600 分鐘',
+  inventory_sources_schedule: '每 {count} 分鐘同步一次 | 每 {count} 分鐘同步一次',
 };

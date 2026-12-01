@@ -125,11 +125,12 @@
         </div>
 
         <div
-          v-if="source.status"
+          v-if="source.status || source.sync_enabled"
           class="mt-2"
           :data-testid="`inventorySources-status-${source.id}`"
         >
           <v-chip
+            v-if="source.status"
             size="small"
             class="font-weight-bold"
             :color="statusColor(source.status)"
@@ -146,6 +147,13 @@
           > · {{ $t('inventory_sources_last_success', {
             time: $filters.formatDate(source.last_success),
           }) }}</span>
+          <span
+            v-if="source.sync_enabled"
+            class="text-medium-emphasis"
+            :data-testid="`inventorySources-schedule-${source.id}`"
+          >{{ source.status ? ' · ' : '' }}{{
+            $t('inventory_sources_schedule', { count: source.sync_interval }, source.sync_interval)
+          }}</span>
         </div>
 
         <div
@@ -215,6 +223,9 @@ import InventorySourceForm from '@/components/InventorySourceForm.vue';
 
 const POLL_MS = 2000;
 
+// A scheduled sync starts without this page, so the list is read from time to time
+const SCHEDULE_POLL_MS = 30000;
+
 export default {
   mixins: [PermissionsCheck, ProjectMixin],
 
@@ -254,6 +265,12 @@ export default {
     hasSyncing() {
       return (this.sources || []).some((source) => source.status === 'syncing');
     },
+
+    // 0 when nothing can change without an action on this page
+    pollDelay() {
+      if (this.hasSyncing) return POLL_MS;
+      return (this.sources || []).some((source) => source.sync_enabled) ? SCHEDULE_POLL_MS : 0;
+    },
   },
 
   watch: {
@@ -265,13 +282,10 @@ export default {
       this.reload();
     },
 
-    hasSyncing(syncing) {
-      if (syncing && this.timer == null) {
-        this.poll();
-      } else if (!syncing && this.timer != null) {
-        clearTimeout(this.timer);
-        this.timer = null;
-      }
+    pollDelay(delay) {
+      clearTimeout(this.timer);
+      this.timer = null;
+      if (delay) this.poll();
     },
   },
 
@@ -399,8 +413,8 @@ export default {
         await this.load(true);
         if (toRaw(this.timer) !== timer) return;
         this.timer = null;
-        if (this.hasSyncing) this.poll();
-      }, POLL_MS);
+        if (this.pollDelay) this.poll();
+      }, this.pollDelay);
       this.timer = timer;
     },
 
