@@ -17,6 +17,7 @@ type BackupDB struct {
 	inventoryHosts   map[int][]db.InventoryHost
 	inventoryGroups  map[int][]db.InventoryGroup
 	inventorySources map[int][]db.InventorySource
+	proxies          []db.Proxy
 	environments     []db.Environment
 	schedules        []db.Schedule
 
@@ -109,6 +110,7 @@ type BackupFormat struct {
 	Keys               []BackupAccessKey     `backup:"keys"`
 	Views              []BackupView          `backup:"views"`
 	Inventories        []BackupInventory     `backup:"inventories"`
+	Proxies            []BackupProxy         `backup:"proxies"`
 	Environments       []BackupEnvironment   `backup:"environments"`
 	Integration        []BackupIntegration   `backup:"integrations"`
 	IntegrationAliases []string              `backup:"integration_aliases"`
@@ -151,9 +153,16 @@ type BackupInventory struct {
 	db.Inventory
 	SSHKey    *string                 `backup:"ssh_key"`
 	BecomeKey *string                 `backup:"become_key"`
+	Proxy     *string                 `backup:"proxy"`
 	Sources   []BackupInventorySource `backup:"sources"`
 	Hosts     []BackupInventoryHost   `backup:"hosts"`
 	Groups    []BackupInventoryGroup  `backup:"groups"`
+}
+
+type BackupProxy struct {
+	db.Proxy
+	SSHKey        *string `backup:"ssh_key"`
+	RequiresProxy *string `backup:"requires_proxy"`
 }
 
 // BackupInventorySource leaves the sync state behind, the next sync fills it
@@ -188,6 +197,7 @@ type BackupInventoryGroup struct {
 type BackupRepository struct {
 	db.Repository
 	SSHKey *string `backup:"ssh_key"`
+	Proxy  *string `backup:"proxy"`
 }
 
 type BackupHostConfig struct {

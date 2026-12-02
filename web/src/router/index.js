@@ -25,6 +25,7 @@ import InventoryHosts from '../views/project/InventoryHosts.vue';
 import InventoryGroups from '../views/project/InventoryGroups.vue';
 import InventorySources from '../views/project/InventorySources.vue';
 import InventoryVariables from '../views/project/InventoryVariables.vue';
+import Proxies from '../views/project/Proxies.vue';
 import Keys from '../views/project/Keys.vue';
 import Repositories from '../views/project/Repositories.vue';
 import HostConfig from '../views/project/HostConfig.vue';
@@ -222,6 +223,10 @@ const routes = [
       path: 'sources',
       component: InventorySources,
     }],
+  },
+  {
+    path: '/project/:projectId/proxies',
+    component: Proxies,
   },
   {
     path: '/project/:projectId/integrations',

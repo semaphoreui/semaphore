@@ -68,3 +68,12 @@ anahtar sunar; hangisini seçeceğiniz URL'ye bağlıdır:
 
 URL'ye uymayan bir anahtar Git'e hiçbir kimlik bilgisi vermez ve bu durumda özel bir depo
 klonlanamaz.
+
+## Proxy {#repository-proxyId}
+
+İsteğe bağlı. Git'in deponun sunucusuna ulaşırken geçtiği proje proxy'si. **SSH (jump host)**
+proxy'si bir `ssh` URL'siyle çalışır; **SOCKS5**, **HTTP** veya **HTTPS** proxy'si bir `ssh` ya da
+`https` URL'siyle çalışır. Git, bir `https` URL'si için jump host kullanmaz.
+
+Proxy, sunucunun varsayılan Git istemcisi `cmd_git` ile çalışır: `go_git` ile deponun her
+klonlanması ve güncellenmesi başarısız olur.
