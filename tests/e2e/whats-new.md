@@ -106,7 +106,7 @@ Run on **new** with both rows holding `"2.21"`. Open the dialog as in case 6.
 
 1. As `admin`: slides 1, 2 and 3 have no badge and no button.
 2. As `admin`: slides 4 and 5 have the badge **Pro** and a filled button **UPGRADE TO PRO** (the label is `Upgrade to Pro`, shown in capitals). The button is a `<button>` without an address: the dialog has no link that leads to a page where a license is sold.
-3. As `admin`: **Learn more** on slide 4 leads to `https://semaphoreui.com/docs/user-guide/hosts` in a new tab. Slide 3 has no **Learn more**.
+3. As `admin`: on slide 4, **Learn more** ends the text of the slide, after its last sentence; the **UPGRADE TO PRO** button is alone under the text. **Learn more** leads to `https://semaphoreui.com/docs/user-guide/hosts` in a new tab. Slide 3 has no **Learn more**.
 4. As `admin`: on slide 4, click **UPGRADE TO PRO**. The dialog **Upgrade to Semaphore PRO** opens over the What's new dialog, which stays visible underneath. Press the ← key: the What's new dialog underneath still shows slide 4. Press Esc: only **Upgrade to Semaphore PRO** closes. Press the ← key: slide 3 is shown.
 5. As `user1`: slides 4 and 5 have the badge **Pro**, no button, and the text **Contact your admin to activate PRO features.**
 

@@ -91,6 +91,8 @@ $ cwebp -q 82 -resize 1440 810 hosts.png -o web/src/whats-new/2_21/images/hosts.
   late: read it in a task after the frame (`watch` in `check.cjs`).
 - The mouse takes the row 5 px after it was pressed and the row moves from there, so the row
   stays 5 px behind a mouse that drags it.
+- The text of a slide ends with the **Learn more** link, and the mouse does not drag by a link:
+  press on the words (`WORDS` in `check.cjs`, their first line), not in the middle of the block.
 - Each check sets the value it starts from, but a script of your own that leaves a user "not
   seen" makes the dialog open over the menu the next check clicks.
 - The versions in the checks (`2.21`, `"2.20"`) are those of the newest release in

@@ -130,6 +130,11 @@ flowchart TD
 - **Plain text only.** Titles and texts are interpolated, never `v-html`; a test refuses markup,
   links and line breaks in them. Links are structure (`docs`), restricted by a test to
   `https://semaphoreui.com/docs/…`.
+- **Learn more ends the text of the slide** (the owner's review, 2026-12-02; it stood in the
+  row of the button before): an inline link after the last sentence, a space apart, that does
+  not break from its icon. The row under the text holds only the offer — the button or
+  "Contact your admin…" — and a slide without an offer has no such row; the slides are as high
+  as one another all the same, as they stand in one flex row.
 - **The badge is always shown on a paid feature**, also when the license includes it. GitLab's
   Pajamas shows the badge only below the needed plan; the owner asked for paid features to stand
   out, so only the **Upgrade** control depends on the license.

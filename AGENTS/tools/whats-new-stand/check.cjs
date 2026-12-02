@@ -206,7 +206,7 @@ const phases = {
     await page.keyboard.press('ArrowRight');
     await settled(page);
     check('the arrow keys turn after a click on the picture too', outside && (await index()) === '2', `focus outside the card: ${outside}`);
-    await page.locator(`${ACTIVE} .WhatsNewSlide__text`).last().click();
+    await page.locator(`${ACTIVE} .WhatsNewSlide__text > span`).last().click({ position: { x: 5, y: 5 } });
     await page.keyboard.press('ArrowLeft');
     check('and after a click on the text', (await index()) === '1');
     await settled(page);
@@ -384,6 +384,24 @@ const phases = {
     await slide(page, 'hosts');
     const docs = await text('whatsNew-learnMore-hosts').getAttribute('href');
     check('Learn more leads to the documentation', docs === 'https://semaphoreui.com/docs/user-guide/hosts', docs);
+    // The link ends the text: it stands in the block of the text, after its last word, on the
+    // last line of it, and not beside the button.
+    const placed = await text('whatsNew-learnMore-hosts').evaluate((link) => {
+      const block = link.closest('.WhatsNewSlide__text');
+      const words = block && block.querySelector('[data-testid="whatsNew-itemText-hosts"]');
+      const lines = words ? [...words.getClientRects()] : [];
+      const last = lines[lines.length - 1];
+      const box = link.getBoundingClientRect();
+      return {
+        inText: !!block && block.lastElementChild === link,
+        inActions: !!link.closest('.WhatsNewSlide__actions'),
+        // On the last line of the text after its last word, or on a line of its own under it.
+        after: !!last && ((Math.abs(box.top - last.top) < 6 && box.left >= last.right) || box.top >= last.bottom - 2),
+        gap: last ? Math.round(box.left - last.right) : null,
+      };
+    });
+    check('Learn more ends the text of the slide, not the row of the button',
+      placed.inText && !placed.inActions && placed.after, JSON.stringify(placed));
     check('the release selector is hidden for a single release',
       (await page.locator('[data-testid="whatsNew-releaseSelect"]').count()) === 0);
 
@@ -411,10 +429,13 @@ const phases = {
     await page.waitForFunction(() => document.activeElement
       && document.activeElement.getAttribute('data-testid') === 'whatsNew-title', null, { timeout: 5000 });
     const index = () => page.locator(DIALOG).last().getAttribute('data-index');
-    const centre = async (selector) => {
-      const box = await page.locator(`${ACTIVE} ${selector}`).boundingBox();
-      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    };
+    // The middle of an element; of its first line, when it is text that runs over several.
+    const centre = (selector) => page.locator(`${ACTIVE} ${selector}`).evaluate((el) => {
+      const box = el.getClientRects()[0];
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    });
+    // The words of a slide, without the link that ends them: a link is not a place to drag by.
+    const WORDS = '.WhatsNewSlide__text > span';
     // How far the slide shown is moved from its place, in px.
     const shift = () => page.locator(FRAME).last().evaluate((frame) => Math.round(
       frame.querySelector('.WhatsNewSlide:not([inert])').getBoundingClientRect().left - frame.getBoundingClientRect().left,
@@ -458,7 +479,7 @@ const phases = {
     check('the first slide stays, and gives way a little at most', (await index()) === '0' && held >= 0 && held < 200, `${held} px`);
     await mouse('.WhatsNewSlide__shot', 30, -30, { hold: 500 });
     check('dragged 60 px, held and let go, the slide returns', (await index()) === '0' && (await shift()) === 0);
-    await mouse('.WhatsNewSlide__text', 250, -250, { hold: 500 });
+    await mouse(WORDS, 250, -250, { hold: 500 });
     check('the mouse drags the slide by its text too, and selects nothing',
       (await index()) === '1' && (await page.evaluate(() => String(getSelection()))) === '', `slide ${await index()}`);
     // One swipe, one slide at most, however hard.
@@ -588,7 +609,7 @@ const phases = {
     let swipe = await gesture('.WhatsNewSlide__shot', 'mouse', 459);
     check('a swipe of the trackpad moves the slide with the fingers, not at once', swipe.early < -80 && swipe.early > -400, `${swipe.early} px at a third of it`);
     check('at its end the next slide is in place, and one only', (await index()) === '1' && (await shift()) === 0);
-    await gesture('.WhatsNewSlide__text', 'mouse', 459);
+    await gesture(WORDS, 'mouse', 459);
     check('over the text too', (await index()) === '2');
     await gesture('.WhatsNewSlide__shot', 'mouse', -459);
     check('swiped the other way, it is the slide before', (await index()) === '1');
@@ -636,7 +657,7 @@ const phases = {
       await settled(page);
       return seen;
     };
-    const under = await finger('.WhatsNewSlide__text', 250, 0, -250, 0, moved);
+    const under = await finger(WORDS, 250, 0, -250, 0, moved);
     check('a finger drags the slide by its text: the slide follows it', under < -400, `${under} px`);
     check('let go 500 px to the left, it is the next slide', (await index()) === '1', `slide ${await index()}`);
     await finger('.WhatsNewSlide__shot', -250, 0, 250, 0);

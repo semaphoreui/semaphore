@@ -126,12 +126,11 @@
                 >{{ EDITION_TITLES[item.edition] }}</v-chip>
               </div>
 
-              <div
-                class="WhatsNewSlide__text text-body-medium"
-                :data-testid="`whatsNew-itemText-${item.id}`"
-              >{{ item.text }}</div>
-
-              <div class="WhatsNewSlide__actions">
+              <!-- The link to the documentation ends the text, as its last words: it goes
+                   to the next line with them, and never alone without its icon. -->
+              <div class="WhatsNewSlide__text text-body-medium">
+                <span :data-testid="`whatsNew-itemText-${item.id}`">{{ item.text }}</span>
+                <template v-if="item.docs">{{ ' ' }}</template>
                 <a
                   v-if="item.docs"
                   class="WhatsNewSlide__link"
@@ -140,11 +139,18 @@
                   rel="noopener noreferrer"
                   :aria-label="externalLabel('whatsNewLearnMore', item)"
                   :data-testid="`whatsNew-learnMore-${item.id}`"
-                >
-                  {{ $t('whatsNewLearnMore') }}
-                  <v-icon size="x-small" class="ml-1" aria-hidden="true">mdi-open-in-new</v-icon>
-                </a>
+                >{{ $t('whatsNewLearnMore') }}<v-icon
+                  size="x-small"
+                  class="ml-1"
+                  aria-hidden="true"
+                >mdi-open-in-new</v-icon></a>
+              </div>
 
+              <!-- The offer of a feature the license does not include. -->
+              <div
+                v-if="item.action !== ACTIONS.none"
+                class="WhatsNewSlide__actions"
+              >
                 <v-btn
                   v-if="item.action === ACTIONS.dialog"
                   class="WhatsNewSlide__upgrade text-white"
@@ -343,14 +349,16 @@
   flex: none;
 }
 
-// Room for three lines, the longest text at the full width: every slide is as high as the next.
+// Room for three lines, the longest text with its link at the full width: every slide is as
+// high as the next.
 .WhatsNewSlide__text {
   margin-top: 6px;
   min-height: 4.5em;
   overflow-wrap: anywhere;
 }
 
-// Kept also when a feature has neither a link nor an offer, for the same reason.
+// A slide with no offer has none; it is as high as the others all the same, as the slides
+// stand in one row.
 .WhatsNewSlide__actions {
   display: flex;
   flex-wrap: wrap;
@@ -362,8 +370,7 @@
 }
 
 .WhatsNewSlide__link {
-  display: inline-flex;
-  align-items: center;
+  white-space: nowrap;
 }
 
 .WhatsNewSlide__contact {

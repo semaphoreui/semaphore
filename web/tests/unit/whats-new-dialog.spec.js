@@ -353,6 +353,26 @@ describe('WhatsNewDialog.vue', () => {
         .to.equal('Learn more: Pro feature (opens in a new tab)');
       expect(find(wrapper, 'whatsNew-learnMore-free').exists()).to.equal(false);
     });
+
+    it('ends the text of the feature, a word apart from it, and is not among the offers', async () => {
+      const wrapper = await mountDialog({ canUpgrade: true });
+      await show(wrapper, 'paid');
+      const slide = find(wrapper, 'whatsNew-item-paid');
+
+      const text = slide.find('.WhatsNewSlide__text');
+      expect(text.element.lastElementChild.getAttribute('data-testid'))
+        .to.equal('whatsNew-learnMore-paid');
+      expect(text.text().replace(/\s+/g, ' '))
+        .to.equal(`${find(wrapper, 'whatsNew-itemText-paid').text()} Learn more`);
+      expect(slide.find('.WhatsNewSlide__actions a').exists()).to.equal(false);
+      expect(slide.find('.WhatsNewSlide__actions button').exists()).to.equal(true);
+
+      // A feature of every build has no offer, and no room kept for one.
+      expect(find(wrapper, 'whatsNew-item-free').find('.WhatsNewSlide__actions').exists())
+        .to.equal(false);
+      expect(find(wrapper, 'whatsNew-item-free').find('.WhatsNewSlide__text').text())
+        .to.equal(find(wrapper, 'whatsNew-itemText-free').text());
+    });
   });
 
   describe('the slides', () => {
