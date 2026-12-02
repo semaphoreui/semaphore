@@ -46,6 +46,7 @@
       :label="$t('overrideAuth')"
       persistent-hint
       :disabled="formSaving"
+      hide-details
       class="mt-0 mb-6 IntegrationGroupForm__override"
       data-testid="integrationGroupForm-authOverride"
     ></v-checkbox>
