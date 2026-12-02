@@ -20,6 +20,9 @@ var skipTests = []string{
 	"authentication > /api/auth/login > Performs Login > 204 > application/json",
 	"authentication > /api/auth/logout > Destroys current session > 204 > application/json",
 	"runner > /api/project/{project_id}/runners > Add project runner > 201 > application/json",
+	// A call is only ever recorded by a real webhook request; there is no API to create
+	// one to fetch. Covered by TestGetIntegrationCall in api/projects.
+	"integration > /api/project/{project_id}/integrations/calls/{call_id} > Get one integration call with its request body > 200 > application/json",
 }
 
 // Dredd expects that you have already set up the database and run all migrations before it begins.
@@ -155,6 +158,18 @@ func main() {
 		t.Request.Body = "{\"name\":\"dredd_" + getUUID() + "\"}"
 	})
 	h.Before("inventory > /api/project/{project_id}/inventory/{inventory_id}/groups/{inventory_group_id} > Removes a group of a managed inventory > 204 > application/json", capabilityWrapper("inventory_group"))
+	h.Before("inventory > /api/project/{project_id}/inventory/{inventory_id}/sources > Get sources of a managed inventory > 200 > application/json", capabilityWrapper("inventory_source"))
+	h.Before("inventory > /api/project/{project_id}/inventory/{inventory_id}/sources > Add a source to a managed inventory > 201 > application/json", func(t *trans.Transaction) {
+		addCapabilities([]string{"inventory_source"})
+		t.Request.Body = "{\"name\":\"dredd-" + getUUID() + "\",\"type\":\"git\",\"repository_id\":" + strconv.Itoa(repoID) + ",\"params\":{\"path\":\"hosts.yml\"}}"
+	})
+	h.Before("inventory > /api/project/{project_id}/inventory/{inventory_id}/sources/{inventory_source_id} > Get a source of a managed inventory > 200 > application/json", capabilityWrapper("inventory_source"))
+	h.Before("inventory > /api/project/{project_id}/inventory/{inventory_id}/sources/{inventory_source_id} > Updates a source of a managed inventory > 204 > application/json", func(t *trans.Transaction) {
+		addCapabilities([]string{"inventory_source"})
+		t.Request.Body = "{\"name\":\"dredd-" + getUUID() + "\",\"type\":\"git\",\"repository_id\":" + strconv.Itoa(repoID) + ",\"params\":{\"path\":\"hosts.yml\"}}"
+	})
+	h.Before("inventory > /api/project/{project_id}/inventory/{inventory_id}/sources/{inventory_source_id} > Removes a source of a managed inventory with its hosts and groups > 204 > application/json", capabilityWrapper("inventory_source"))
+	h.Before("inventory > /api/project/{project_id}/inventory/{inventory_id}/sources/{inventory_source_id}/sync > Starts a sync of a source of a managed inventory > 204 > application/json", capabilityWrapper("inventory_source"))
 
 	h.Before("variable-group > /api/project/{project_id}/environment > Add environment > 201 > application/json", capabilityWrapper("environment"))
 	h.Before("variable-group > /api/project/{project_id}/environment/{environment_id} > Get environment > 200 > application/json", capabilityWrapper("environment"))

@@ -20,6 +20,7 @@ const (
 	Inventory               = "Inventory"
 	InventoryHost           = "InventoryHost"
 	InventoryGroup          = "InventoryGroup"
+	InventorySource         = "InventorySource"
 	Repository              = "Repository"
 	HostConfig              = "HostConfig"
 	View                    = "View"
@@ -30,6 +31,7 @@ const (
 	IntegrationAlias        = "IntegrationAlias"
 	IntegrationExtractValue = "IntegrationExtractValue"
 	IntegrationMatcher      = "IntegrationMatcher"
+	IntegrationCall         = "IntegrationCall"
 	Schedule                = "Schedule"
 	Task                    = "Task"
 	TaskStage               = "TaskStage"
@@ -413,6 +415,8 @@ func getUniqueKeys(exporters map[string]TypeExporter) map[string]bool {
 
 func InitProjectExporters(mapper KeyMapper, skipTaskOutput bool, mergeExistingUsers bool) *ExporterChain {
 
+	contents := &inventoryContents{byInventory: map[int]db.InventoryContent{}}
+
 	exporters := map[string]TypeExporter{
 		User:                    &UserExporter{MergeExisting: mergeExistingUsers},
 		Project:                 &ProjectExporter{},
@@ -425,8 +429,9 @@ func InitProjectExporters(mapper KeyMapper, skipTaskOutput bool, mergeExistingUs
 		HostConfig:              &HostConfigExporter{},
 		SecretStorage:           &SecretStorageExporter{},
 		Inventory:               &InventoryExporter{},
-		InventoryHost:           &InventoryHostExporter{},
-		InventoryGroup:          &InventoryGroupExporter{},
+		InventoryHost:           &InventoryHostExporter{contents: contents},
+		InventoryGroup:          &InventoryGroupExporter{contents: contents},
+		InventorySource:         &InventorySourceExporter{contents: contents},
 		View:                    &ViewExporter{},
 		Role:                    &RoleExporter{},
 		RoleMapping:             &RoleMappingExporter{},
@@ -436,6 +441,7 @@ func InitProjectExporters(mapper KeyMapper, skipTaskOutput bool, mergeExistingUs
 		IntegrationExtractValue: &IntegrationExtractValueExporter{},
 		IntegrationMatcher:      &IntegrationMatcherExporter{},
 		IntegrationAlias:        &IntegrationAliasExporter{},
+		IntegrationCall:         &IntegrationCallExporter{},
 		Task:                    &TaskExporter{},
 		//TaskStage:               &TaskStageExporter{},
 		Option: &OptionExporter{},

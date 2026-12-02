@@ -1,12 +1,14 @@
 package db_lib
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"path"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/semaphoreui/semaphore/pkg/ssh"
 
@@ -21,15 +23,22 @@ type CmdGitClient struct {
 }
 
 func (c CmdGitClient) makeCmd(
+	ctx context.Context,
 	r GitRepository,
 	targetDir GitRepositoryDirType,
 	installation ssh.AccessKeyInstallation,
 	proxyInstallation ssh.AccessKeyInstallation,
 	args ...string,
 ) *exec.Cmd {
-	cmd := exec.Command("git") //nolint:gosec
+	cmd := exec.CommandContext(ctx, "git") //nolint:gosec
+	if !r.Deadline.IsZero() {
+		// git leaves the transfer to helper processes, which outlive it when only git is killed
+		cmd.SysProcAttr = appSysProcAttr()
+		cmd.Cancel = func() error { return killCommandTree(cmd) }
+		cmd.WaitDelay = 10 * time.Second
+	}
 
-	cmd.Env = append(getEnvironmentVars(),
+	cmd.Env = append(BaseEnvironmentVars(),
 		installation.GetGitEnvWithHostConfigs(
 			r.HostConfigs, gitProxyOpts(r.Repository, proxyInstallation)...)...)
 	cmd.Env = append(cmd.Env, gitProxyEnv(r.Repository)...)
@@ -113,7 +122,10 @@ func (c CmdGitClient) run(r GitRepository, targetDir GitRepositoryDirType, args 
 
 	defer proxyKeyInstallation.Destroy() //nolint: errcheck
 
-	cmd := c.makeCmd(r, targetDir, keyInstallation, proxyKeyInstallation, args...)
+	ctx, cancel := r.deadlineContext()
+	defer cancel()
+
+	cmd := c.makeCmd(ctx, r, targetDir, keyInstallation, proxyKeyInstallation, args...)
 
 	finishLog := r.Logger.LogCmd(cmd)
 	defer finishLog()
@@ -136,7 +148,10 @@ func (c CmdGitClient) output(r GitRepository, targetDir GitRepositoryDirType, ar
 
 	defer proxyKeyInstallation.Destroy() //nolint: errcheck
 
-	bytes, err := c.makeCmd(r, targetDir, keyInstallation, proxyKeyInstallation, args...).Output()
+	ctx, cancel := r.deadlineContext()
+	defer cancel()
+
+	bytes, err := c.makeCmd(ctx, r, targetDir, keyInstallation, proxyKeyInstallation, args...).Output()
 	if err != nil {
 		return
 	}
