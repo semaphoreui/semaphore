@@ -421,27 +421,12 @@ describe('WhatsNewDialog.vue', () => {
       expect(shown(wrapper), 'the first slide is the end').to.equal(0);
     });
 
-    it('turns to the next slide by a click on the screenshot, up to the last one', async () => {
+    it('does not turn by a click on the screenshot or on the text of a slide', async () => {
       const wrapper = await mountDialog();
-      const shot = (id) => find(wrapper, `whatsNew-item-${id}`).find('.WhatsNewSlide__shot');
 
-      expect(shot('free').classes()).to.include('WhatsNewSlide__shot--next');
       await find(wrapper, 'whatsNew-image-free').trigger('click');
-      expect(shown(wrapper)).to.equal(1);
-
-      // Beside the picture too: the frame around it is the same target.
-      await shot('paid').trigger('click');
-      expect(shown(wrapper)).to.equal(2);
-
-      expect(shot('top').classes(), 'the last one leads nowhere')
-        .to.not.include('WhatsNewSlide__shot--next');
-      await find(wrapper, 'whatsNew-image-top').trigger('click');
-      expect(shown(wrapper)).to.equal(2);
-    });
-
-    it('does not turn by a click on the text of a slide', async () => {
-      const wrapper = await mountDialog();
-
+      // Beside the picture too: the frame around it.
+      await find(wrapper, 'whatsNew-item-free').find('.WhatsNewSlide__shot').trigger('click');
       await find(wrapper, 'whatsNew-itemTitle-free').trigger('click');
       await find(wrapper, 'whatsNew-itemText-free').trigger('click');
 
@@ -603,7 +588,7 @@ describe('WhatsNewDialog.vue', () => {
         });
       });
 
-      it('slides to the slide of a dot, a key and a click on the screenshot', async () => {
+      it('slides to the slide of a dot and a key', async () => {
         const wrapper = await mountDialog();
 
         await show(wrapper, 'top');
@@ -619,12 +604,6 @@ describe('WhatsNewDialog.vue', () => {
         await press('ArrowLeft');
         await slid(wrapper);
         expect(inRow(wrapper)).to.deep.equal(['free', 'paid', 'top']);
-        expect(left(wrapper)).to.equal(WIDTH);
-
-        await find(wrapper, 'whatsNew-image-paid').trigger('click');
-        await flushPromises();
-        await slid(wrapper);
-        expect(inRow(wrapper)).to.deep.equal(['paid', 'top']);
         expect(left(wrapper)).to.equal(WIDTH);
       });
 
@@ -932,26 +911,16 @@ describe('WhatsNewDialog.vue', () => {
           expect(inRow(wrapper)).to.deep.equal(['free', 'paid', 'top']);
         });
 
-        it('does not count the click that ends a drag as a click on the screenshot', async () => {
+        it('a press and a release without a move between them turn nothing', async () => {
           const wrapper = await mountDialog();
-          await swiped(wrapper, WIDTH);
 
-          // Back to the first slide; the mouse is let go over the screenshot it dragged.
-          await mouse(shot(wrapper, 'paid'), 'pointerdown', 300);
-          await mouse(shot(wrapper, 'paid'), 'pointermove', 310);
-          await mouse(shot(wrapper, 'paid'), 'pointermove', 610);
-          await mouse(shot(wrapper, 'paid'), 'pointerup', 610, { at: 1000 });
-          await find(wrapper, 'whatsNew-image-paid').trigger('click');
-          await flushPromises();
-          expect(shown(wrapper)).to.equal(0);
-          await slid(wrapper);
-
-          // The next click is a click again.
           await mouse(shot(wrapper, 'free'), 'pointerdown', 300);
-          await mouse(shot(wrapper, 'free'), 'pointerup', 300, { at: 2000 });
+          await mouse(shot(wrapper, 'free'), 'pointerup', 300, { at: 1000 });
           await find(wrapper, 'whatsNew-image-free').trigger('click');
           await flushPromises();
-          expect(shown(wrapper)).to.equal(1);
+
+          expect(shown(wrapper)).to.equal(0);
+          expect(sliding(wrapper)).to.equal(false);
         });
 
         it('drags by the text of a slide too, but not by a link or a button, nor with the right button', async () => {

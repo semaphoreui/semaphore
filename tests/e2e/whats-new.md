@@ -12,7 +12,7 @@ The features of release 2.21, in the order of their slides:
 | 4 | **See every host your tasks reach** | **Pro** |
 | 5 | **Start workflows on a schedule** | **Pro** |
 
-Under the slides there is one dot per feature, and nothing else: no arrows. A click on the screenshot of a slide also turns to the next one, and the slides can be dragged (case 14). "Turn to slide N" below means: click dot N. The number of dots is the number of features.
+Under the slides there is one dot per feature, and nothing else: no arrows. The slides can also be dragged (case 14); a click on a slide turns nothing. "Turn to slide N" below means: click dot N. The number of dots is the number of features.
 
 Run cases 1–3 in order: they share the database and replace the binary twice. Every other case stands alone and starts from the state its first step sets. The letters **A** and **B** stand for the IDs of the users `admin` and `user1`, **P** for the project ID and **T** for the task ID, all recorded in the fixture.
 
@@ -171,9 +171,9 @@ Run on **new**, signed in as `admin`, with the row of **A** holding `"2.21"`. Op
 2. Wait 10 seconds without touching anything. Slide 1 is still shown. (The duration is the thing under test: the slides must not turn on their own.)
 3. Click dot 2. Slide 2 is shown: **Edit inventory hosts in the interface**, with its own screenshot; dot 2 is highlighted.
 4. Press the → key twice. Slide 4 is shown: **See every host your tasks reach**. Press the ← key. Slide 3 is shown.
-5. Click the screenshot of the slide. Slide 4 is shown. Press the ← key. Slide 3 is shown. (A click on a slide takes the keyboard focus out of the dialog; the keys must turn the slides after it too.)
-6. Click the text under the screenshot. Slide 3 is still shown. Press the → key. Slide 4 is shown.
-7. Click dot 5. Slide 5 is shown: **Start workflows on a schedule**. Press the → key: nothing changes. Click the screenshot: nothing changes.
+5. Click the screenshot of the slide. Slide 3 is still shown: a click on the screenshot turns nothing. Press the → key. Slide 4 is shown. (A click on a slide takes the keyboard focus out of the dialog; the keys must turn the slides after it too.)
+6. Click the text under the screenshot. Slide 4 is still shown. Press the ← key. Slide 3 is shown.
+7. Click dot 5. Slide 5 is shown: **Start workflows on a schedule**. Press the → key: nothing changes.
 8. For each of the five slides, the screenshot is loaded (not a broken image) and its address starts with the address of the stand: in the network panel of the browser no request of the dialog goes to another host.
 9. Close the dialog with the cross and open it again as in case 6. Slide 1 is shown.
 10. Narrow the browser window to 320 px and open the dialog. The slide and the five dots fit the width of the window without a horizontal scroll bar.
@@ -182,7 +182,7 @@ Run on **new**, signed in as `admin`, with the row of **A** holding `"2.21"`. Op
 
 Run on **new**, signed in as `admin`, with the row of **A** holding `"2.21"`. Open the dialog as in case 6. Steps 1–9 use the mouse; steps 10–14 a touch screen, or the touch emulation of the browser's developer tools (turn it on, reload the page, open the dialog again); steps 15–19 a trackpad.
 
-1. Move the pointer over the text of slide 1. The cursor is an open hand. Press the mouse button on the screenshot and move the pointer slowly about 300 px to the left without letting go. The slide sets off with the pointer without a jump, moves with it, and slide 2 comes in beside it. Let go. Slide 2 is shown, not slide 3: letting go over the screenshot is not counted as a click on it.
+1. Move the pointer over the text of slide 1. The cursor is an open hand. Press the mouse button on the screenshot and move the pointer slowly about 300 px to the left without letting go. The slide sets off with the pointer without a jump, moves with it, and slide 2 comes in beside it. Let go. Slide 2 is shown, not slide 3.
 2. Drag the screenshot about 300 px to the right. Slide 1 is shown.
 3. Drag the screenshot of slide 1 about 200 px to the right. The slide does not move. Slide 1 is still shown.
 4. Press the mouse button on the screenshot, move the pointer about 60 px to the left, hold it still for a second, then let go. The slide returns to its place. Slide 1 is still shown.
@@ -194,7 +194,7 @@ Run on **new**, signed in as `admin`, with the row of **A** holding `"2.21"`. Op
 10. With a finger, swipe the text of slide 1 to the left. The slide moves with the finger; slide 2 is shown.
 11. Swipe the screenshot to the right. Slide 1 is shown.
 12. Move the finger down over the slide. No slide is turned.
-13. Tap the screenshot. Slide 2 is shown. Click dot 1.
+13. Tap the screenshot. Slide 1 is still shown: a tap turns nothing.
 14. Flick slide 1 to the left as hard as you can. Slide 2 is shown, not slide 3.
 15. On a computer with a trackpad, without touch emulation: put the pointer over the screenshot of slide 1 and move two fingers slowly to the left on the trackpad, about a third of its width. The slide moves with the fingers while they move: it is not turned at once. Lift the fingers. Slide 2 comes into place. The browser does not go back or forward in its history.
 16. Put the pointer over the text of the slide and move two fingers to the right. Slide 1 is shown. Move two fingers a little to the left and lift them. The slide moves and returns; slide 1 is still shown.

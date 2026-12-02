@@ -59,8 +59,7 @@
              One swipe turns one slide at most: only the slide the row rests on and its two
              neighbours stand in the row (`range`), so there is nowhere further to scroll. When
              the row comes to rest on a neighbour, the row is laid out around that one.
-             Ours are the mouse that drags the row, the dots, the keys and the click on the
-             screenshot. -->
+             Ours are the mouse that drags the row, the dots and the keys. -->
         <div
           ref="track"
           class="WhatsNewTrack"
@@ -80,7 +79,6 @@
           @pointermove="onDragMove"
           @pointerup="onDragEnd"
           @pointercancel="onDragCancel"
-          @click.capture="onDragClick"
           @dragstart.prevent
         >
           <!-- A slide beside the one shown is on the page but out of sight: `inert` keeps the
@@ -98,14 +96,8 @@
             :data-edition="item.edition || 'community'"
             :data-action="item.action"
           >
-            <!-- The text beside it says what the picture shows: it has no text of its own.
-                 A click on it turns to the next slide: a shortcut for the mouse, beside the
-                 dots and the keys, so it is not a control of its own for the keyboard. -->
-            <div
-              class="WhatsNewSlide__shot"
-              :class="{ 'WhatsNewSlide__shot--next': i < items.length - 1 }"
-              @click="go(i + 1)"
-            >
+            <!-- The text beside it says what the picture shows: it has no text of its own. -->
+            <div class="WhatsNewSlide__shot">
               <img
                 v-if="item.image"
                 :src="item.image"
@@ -331,11 +323,6 @@
   }
 }
 
-// The picture of every slide but the last one leads to the next one.
-.WhatsNewSlide__shot--next {
-  cursor: pointer;
-}
-
 .WhatsNewSlide__body {
   padding: 16px 24px 8px;
 }
@@ -434,10 +421,6 @@
 
 .WhatsNewTrack--dragging {
   cursor: grabbing;
-
-  .WhatsNewSlide__shot {
-    cursor: grabbing;
-  }
 }
 </style>
 
@@ -451,7 +434,7 @@ import {
 // The colour every Pro and Enterprise marker of the interface uses.
 const ACCENT = 'hsl(348deg, 86%, 61%)';
 
-// The mouse moved this far with its button down, in px, drags the slides and no longer clicks.
+// The mouse moved this far with its button down, in px, drags the slides: a press is not a drag.
 const DRAG_START = 5;
 // Slides dragged further than this part of a slide are turned when the mouse lets go.
 const DRAG_TURN = 0.3;
@@ -486,9 +469,9 @@ const paced = (from, speed, time) => (speed + SPRING * from) * Math.exp(-SPRING 
  *
  * The slides are a row the browser itself scrolls and stops on a slide (CSS scroll snap), so a
  * finger and a trackpad move them as they move any page; no library moves them. The mouse drags
- * the row; the dots under the slides, the ← and → keys and a click on the screenshot (to the
- * next one) turn them too, and then the row is moved from here, frame by frame (`slide`): let
- * go by the mouse it goes on at the speed it had. They never turn on their own, and one swipe
+ * the row; the dots under the slides and the ← and → keys turn them too, and then the row is
+ * moved from here, frame by frame (`slide`): let go by the mouse it goes on at the speed it
+ * had. They never turn on their own, and one swipe
  * turns one slide at most.
  *
  * The dialog only shows. Whether it opens on its own, and remembering that the user has closed
@@ -523,13 +506,13 @@ export default {
       // The slide the row rests on. It and its neighbours stand in the row; a swipe cannot
       // leave them.
       home: 0,
-      // The slide the row is sliding to by a dot, a key or a click, or null. The slides on the
-      // way to it stand in the row too.
+      // The slide the row is sliding to by a dot or a key, or null. The slides on the way to
+      // it stand in the row too.
       heading: null,
       // The mouse is dragging the row of slides.
       dragging: false,
       // The row is not pulled to a slide by the browser: the mouse holds it, or it is on its
-      // way to the slide of a dot, a key or a click.
+      // way to the slide of a dot or a key.
       free: false,
       loaded: null,
       loading: false,
@@ -620,8 +603,6 @@ export default {
     // Nothing on the page depends on these.
     // The mouse with its button down over the slides, from the press to the release.
     this.drag = null;
-    // A drag has just ended: the click that follows it is not a click.
-    this.dragged = false;
     // The row on its way to a slide: how far from it and how fast it set off, when, and the
     // frame asked for to move it on.
     this.motion = null;
@@ -659,8 +640,8 @@ export default {
       this.loadTexts();
     },
 
-    // Turns to a slide: by a dot, a key, a click on the screenshot, or by the mouse that lets
-    // the row go at `speed` px per ms.
+    // Turns to a slide: by a dot, a key, or by the mouse that lets the row go at `speed` px
+    // per ms.
     go(index, speed = 0) {
       if (index < 0 || index >= this.items.length) {
         return Promise.resolve();
@@ -855,8 +836,6 @@ export default {
     // to. It drags the row by any place of a slide but a link and a button, also while the
     // row slides to a slide: the mouse catches it on its way.
     onDragStart(event) {
-      // A click that did not follow the drag before it must not be swallowed.
-      this.dragged = false;
       if (event.pointerType !== 'mouse' || event.button !== 0 || this.items.length < 2) {
         return;
       }
@@ -928,8 +907,6 @@ export default {
         return;
       }
       this.dragging = false;
-      // The mouse let go over the slide clicks it: that click is not a turn of its own.
-      this.dragged = true;
       const pulled = track.scrollLeft - this.place(drag.from, track);
       // The speed of the row over the last moves, in px per ms; on to the next slide is
       // above zero. A mouse at rest before it let go has made no move in that time and has
@@ -956,14 +933,6 @@ export default {
       if (drag.moved) {
         this.dragging = false;
         this.go(drag.from);
-      }
-    },
-
-    onDragClick(event) {
-      if (this.dragged) {
-        this.dragged = false;
-        event.stopPropagation();
-        event.preventDefault();
       }
     },
 

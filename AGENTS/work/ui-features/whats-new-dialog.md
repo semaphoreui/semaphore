@@ -67,9 +67,11 @@ flowchart TD
 - **A slider, one feature per slide** (the owner's review, 2026-12-01; the first version was a
   list). A row of slides with our own dots and no arrows (the owner took the arrows away,
   2026-12-01): the dots show how many features there are and take the user to any of them.
-  The slides turn by the dots, the ← → keys, a click on the screenshot (to the next slide; the
-  owner's review, 2026-12-01) and by dragging, and never on their own — a timer takes the text
-  away from a slow reader. The ends do not wrap. The ← → keys are heard on the document while
+  The slides turn by the dots, the ← → keys and by dragging, and never on their own — a timer
+  takes the text away from a slow reader. A click on the screenshot turns nothing: it turned to
+  the next slide for a day, and the owner took it away (2026-12-02); with it went the guard
+  that swallowed the click ending a drag, as nothing in a slide but a link and a button, which
+  the mouse does not drag by, answers a click. The ends do not wrap. The ← → keys are heard on the document while
   the dialog is open, not on the card: a click on the picture or the text of a slide moves the focus to the wrapper of the
   overlay, outside the card, and a handler on the card stopped answering (the owner's review,
   2026-12-01). They are ignored with a modifier (Alt+← is "back"), in a field, and while
@@ -97,7 +99,7 @@ flowchart TD
   wheel event where the browser has no such event) on a neighbour, the row is laid out around
   it, and the place of the row is corrected in the same turn of the page (`layOut`). Ours:
   the mouse dragging the row (pointer events of the mouse only; a third of a slide or a flick
-  turns it), the dots, the keys and the click on the screenshot — while the row slides to a
+  turns it), the dots and the keys — while the row slides to a
   slide, snapping is off (`WhatsNewTrack--free`) and the slides on the way stand in the row.
   `overscroll-behavior-x: contain` keeps a swipe at an end from being "back" of the browser.
 - **The row slides to a slide by frames of ours, not by `scrollTo({ behavior: 'smooth' })`**

@@ -192,21 +192,20 @@ const phases = {
       await settled(page);
     }
     check('the arrow keys turn the slides', (await index()) === '1');
-    // A click on the picture turns to the next slide. It also takes the keyboard focus out of
-    // the card: the keys turn after it too.
+    // A click on the picture turns nothing: the picture is dragged like the rest of the slide.
+    // It takes the keyboard focus out of the card: the keys turn after it too.
     const inCard = () => page.evaluate(() => !!document.activeElement.closest('[data-testid="whatsNewDialog"]'));
     const shot = page.locator(`${ACTIVE} .WhatsNewSlide__shot`);
     await settled(page);
-    const pointer = await shot.last().evaluate((el) => getComputedStyle(el).cursor);
+    const hand = await shot.last().evaluate((el) => getComputedStyle(el).cursor);
     await shot.last().click();
+    await page.waitForTimeout(300);
     await settled(page);
-    check('a click on the picture turns to the next slide', (await index()) === '2' && pointer === 'pointer', `cursor: ${pointer}`);
+    check('a click on the picture turns nothing', (await index()) === '1' && hand === 'grab', `slide ${await index()}, cursor: ${hand}`);
     const outside = !(await inCard());
-    await page.keyboard.press('ArrowLeft');
-    await settled(page);
-    check('the arrow keys turn after a click on the picture too', outside && (await index()) === '1', `focus outside the card: ${outside}`);
     await page.keyboard.press('ArrowRight');
     await settled(page);
+    check('the arrow keys turn after a click on the picture too', outside && (await index()) === '2', `focus outside the card: ${outside}`);
     await page.locator(`${ACTIVE} .WhatsNewSlide__text`).last().click();
     await page.keyboard.press('ArrowLeft');
     check('and after a click on the text', (await index()) === '1');
@@ -215,11 +214,6 @@ const phases = {
     check('an arrow with a modifier is left to the browser', (await index()) === '1');
     await page.waitForTimeout(10000);
     check('the slides do not turn on their own', (await index()) === '1');
-    await slide(page, ids[ids.length - 1]);
-    await settled(page);
-    const arrow = await shot.last().evaluate((el) => getComputedStyle(el).cursor);
-    await shot.last().click();
-    check('a click on the picture of the last slide changes nothing', (await index()) === '4' && arrow !== 'pointer', `cursor: ${arrow}`);
     await slide(page, ids[0]);
     await settled(page);
     await page.keyboard.press('ArrowLeft');
@@ -650,8 +644,9 @@ const phases = {
     await finger('.WhatsNewSlide__shot', 0, -60, 20, 60);
     check('a finger moved down turns nothing', (await index()) === '0' && (await shift()) === 0);
     await page.locator(`${ACTIVE} .WhatsNewSlide__shot`).tap();
+    await page.waitForTimeout(300);
     await settled(page);
-    check('a tap on the screenshot is the next slide', (await index()) === '1');
+    check('a tap on the screenshot turns nothing', (await index()) === '0', `slide ${await index()}`);
 
     await page.locator('[data-testid="whatsNew-close"]').last().click();
     await closed(page);
