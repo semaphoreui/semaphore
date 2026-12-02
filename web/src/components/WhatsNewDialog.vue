@@ -459,15 +459,25 @@ const DRAG_TURN = 0.3;
 const FLICK_SPEED = 0.3;
 // The speed is taken over the last moves of the mouse within this time, in ms.
 const FLICK_WINDOW = 100;
-// A slide that slides into place by a dot, a key or a click is taken to be there after this
-// long, in ms, whatever the browser says: no browser slides longer.
-const ARRIVAL = 1000;
+// How hard the row is pulled to the slide it slides to, in 1/ms: it moves as a weight on a
+// spring that does not swing. From rest a whole slide takes about 0.4 s, most of it in 0.2 s.
+const SPRING = 0.025;
+// Closer to its place than this, in px, the row is there.
+const NEAR = 0.5;
 // A browser that does not say when the scrolling has ended (`scrollend`): the row is taken to
 // be at rest when it has not moved, and no wheel event has come, for this long, in ms. While
 // the scrolling of a trackpad slows down the wheel events come every frame.
 const REST = 150;
 
 const clamp = (value, least, most) => Math.min(Math.max(value, least), most);
+
+// How far from its place the row is, in px, `time` ms after it was `from` px from it and moved
+// at `speed` px per ms: the spring above, which goes on at that speed and slows down smoothly.
+const sprung = (from, speed, time) => (from + (speed + SPRING * from) * time)
+  * Math.exp(-SPRING * time);
+// And how fast it moves then, in px per ms.
+const paced = (from, speed, time) => (speed + SPRING * from) * Math.exp(-SPRING * time)
+  - SPRING * sprung(from, speed, time);
 
 /**
  * The "What's new" dialog: the features of a release as slides, one feature at a time with its
@@ -477,7 +487,9 @@ const clamp = (value, least, most) => Math.min(Math.max(value, least), most);
  * The slides are a row the browser itself scrolls and stops on a slide (CSS scroll snap), so a
  * finger and a trackpad move them as they move any page; no library moves them. The mouse drags
  * the row; the dots under the slides, the ← and → keys and a click on the screenshot (to the
- * next one) turn them too. They never turn on their own, and one swipe turns one slide at most.
+ * next one) turn them too, and then the row is moved from here, frame by frame (`slide`): let
+ * go by the mouse it goes on at the speed it had. They never turn on their own, and one swipe
+ * turns one slide at most.
  *
  * The dialog only shows. Whether it opens on its own, and remembering that the user has closed
  * it, is the job of App.vue; every way of closing it (the cross, Esc, a click outside) ends in
@@ -610,8 +622,9 @@ export default {
     this.drag = null;
     // A drag has just ended: the click that follows it is not a click.
     this.dragged = false;
-    // The timer that ends the wait for the slide the row is sliding to.
-    this.arrival = null;
+    // The row on its way to a slide: how far from it and how fast it set off, when, and the
+    // frame asked for to move it on.
+    this.motion = null;
     // A finger is on the row. The timer that takes the row to be at rest.
     this.touching = false;
     this.rest = null;
@@ -624,7 +637,7 @@ export default {
 
   beforeUnmount() {
     this.listen(false);
-    clearTimeout(this.arrival);
+    this.stop();
     clearTimeout(this.rest);
     if (this.frame !== null) {
       cancelAnimationFrame(this.frame);
@@ -646,13 +659,14 @@ export default {
       this.loadTexts();
     },
 
-    // Turns to a slide: by a dot, a key, a click on the screenshot.
-    go(index) {
+    // Turns to a slide: by a dot, a key, a click on the screenshot, or by the mouse that lets
+    // the row go at `speed` px per ms.
+    go(index, speed = 0) {
       if (index < 0 || index >= this.items.length) {
         return Promise.resolve();
       }
       this.index = index;
-      return this.show(index, true);
+      return this.show(index, true, speed);
     },
 
     // Where a slide stands in the row, in px from its start.
@@ -683,12 +697,17 @@ export default {
     },
 
     // Moves the row so that a slide is in place: by sliding, or at once.
-    async show(index, sliding) {
+    async show(index, sliding, speed = 0) {
       const track = this.$refs.track;
-      clearTimeout(this.arrival);
+      // The slide starts now, not a frame later: the row let go by the mouse does not stand.
+      // Nor does a row on its way to another slide: it goes on at the speed it has.
+      const since = performance.now();
+      const { motion } = this;
+      const pace = motion ? paced(motion.from, motion.speed, since - motion.since) : speed;
+      this.stop();
       const still = typeof window !== 'undefined' && window.matchMedia
         && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!track || !sliding || still || typeof track.scrollTo !== 'function') {
+      if (!track || !sliding || still) {
         this.free = false;
         await this.layOut(index, null);
         if (track) {
@@ -698,22 +717,58 @@ export default {
       }
       // The slides between where the row stands and the slide asked for enter the row.
       await this.layOut(this.nearest(track), index);
+      if (this.heading !== index) {
+        return;
+      }
       const left = this.place(index, track);
-      if (Math.abs(track.scrollLeft - left) < 1) {
+      if (Math.abs(track.scrollLeft - left) < NEAR) {
         await this.arrive();
         return;
       }
       // On its way the row passes other slides; the browser must not stop it on one.
       this.free = true;
-      this.arrival = setTimeout(() => this.arrive(), ARRIVAL);
-      track.scrollTo({ left, behavior: 'smooth' });
+      this.slide(left, pace, since);
     },
 
-    // The row has come to the slide it was sliding to, or is not waited for any longer: the
-    // row is laid out around that slide and put on it to the pixel, so that the browser, which
-    // holds the row to a slide again from now on, has nothing to pull.
+    // Moves the row to a place frame by frame, from where it stands and at the speed it has.
+    // Not the smooth scrolling of the browser: that one starts from rest, so a row let go by
+    // the mouse stood for a moment and then set off again, and every browser has a pace of
+    // its own.
+    slide(left, speed, since) {
+      const track = this.$refs.track;
+      const from = track.scrollLeft - left;
+      // Towards its place no faster than the spring alone brings it: the row does not run
+      // past the slide.
+      const most = SPRING * Math.abs(from);
+      const motion = {
+        from, since, speed: from * speed < 0 ? clamp(speed, -most, most) : speed, frame: null,
+      };
+      const step = (now) => {
+        const away = sprung(from, motion.speed, Math.max(now - since, 0));
+        if (Math.abs(away) < NEAR) {
+          this.motion = null;
+          this.arrive();
+          return;
+        }
+        track.scrollLeft = left + away;
+        motion.frame = requestAnimationFrame(step);
+      };
+      motion.frame = requestAnimationFrame(step);
+      this.motion = motion;
+    },
+
+    // Stops the row where it is on its way to a slide.
+    stop() {
+      if (this.motion !== null) {
+        cancelAnimationFrame(this.motion.frame);
+        this.motion = null;
+      }
+    },
+
+    // The row has come to the slide it was sliding to: the row is laid out around that slide
+    // and put on it to the pixel, so that the browser, which holds the row to a slide again
+    // from now on, has nothing to pull.
     async arrive() {
-      clearTimeout(this.arrival);
       const { heading } = this;
       const track = this.$refs.track;
       if (heading === null || !track) {
@@ -724,24 +779,18 @@ export default {
       this.free = false;
     },
 
-    // The row has moved: by a finger, a trackpad, the mouse, or on its way to a slide. The
-    // slide nearest to its place is the one shown; read once per frame.
+    // The row has moved: by a finger, a trackpad or the mouse. The slide nearest to its place
+    // is the one shown; read once per frame. Not on its way to a slide: the dot of the slide
+    // asked for stays lit on the way.
     onScroll() {
       this.rests();
-      if (this.frame !== null) {
+      if (this.heading !== null || this.frame !== null) {
         return;
       }
       this.frame = requestAnimationFrame(() => {
         this.frame = null;
         const track = this.$refs.track;
-        if (!track || track.clientWidth === 0) {
-          return;
-        }
-        if (this.heading !== null) {
-          // Not until it is there: the dot of the slide asked for stays lit on the way.
-          if (Math.abs(track.scrollLeft - this.place(this.heading, track)) < 1) {
-            this.arrive();
-          }
+        if (!track || track.clientWidth === 0 || this.heading !== null) {
           return;
         }
         this.index = this.nearest(track);
@@ -757,20 +806,14 @@ export default {
       this.rest = setTimeout(() => this.onRest(), REST);
     },
 
-    // The scrolling has ended. On its way to a slide, the row is there. Scrolled by a finger
-    // or a trackpad onto a neighbour, the row is laid out around that neighbour: its own
-    // neighbours enter the row, and the next swipe can reach them. Only now, so that what is
-    // left of this swipe has had nowhere further to go.
+    // The scrolling has ended. Scrolled by a finger or a trackpad onto a neighbour, the row is
+    // laid out around that neighbour: its own neighbours enter the row, and the next swipe can
+    // reach them. Only now, so that what is left of this swipe has had nowhere further to go.
+    // Not on its way to a slide: the browser says so after every step of it.
     async onRest() {
       const track = this.$refs.track;
-      if (!track || track.clientWidth === 0) {
-        return;
-      }
-      if (this.heading !== null) {
-        await this.arrive();
-        return;
-      }
-      if (this.touching || (this.drag && this.drag.moved)) {
+      if (!track || track.clientWidth === 0 || this.heading !== null
+        || this.touching || (this.drag && this.drag.moved)) {
         return;
       }
       const here = this.nearest(track);
@@ -780,85 +823,100 @@ export default {
       }
     },
 
-    // A finger or a trackpad takes the row while it slides to a slide: it is theirs. The row is
-    // laid out around the slide it stands nearest to.
-    taken() {
+    // A finger, a trackpad or the mouse takes the row while it slides to a slide: it is
+    // theirs. The row stops and is laid out around the slide it stands nearest to. In the
+    // hand of the mouse (`held`) the browser still does not pull it to a slide.
+    async taken(held) {
       const track = this.$refs.track;
       if (this.heading === null || !track) {
         return;
       }
-      clearTimeout(this.arrival);
-      this.free = false;
+      this.stop();
+      this.free = held;
       this.index = this.nearest(track);
-      this.layOut(this.index, null);
+      await this.layOut(this.index, null);
     },
 
     onWheel() {
-      this.taken();
+      this.taken(false);
       this.rests();
     },
 
     onTouch(down) {
       this.touching = down;
       if (down) {
-        this.taken();
+        this.taken(false);
       } else {
         this.rests();
       }
     },
 
     // The mouse. A finger and a trackpad scroll the row themselves; the mouse has to be told
-    // to. It drags the row by any place of a slide but a link and a button.
+    // to. It drags the row by any place of a slide but a link and a button, also while the
+    // row slides to a slide: the mouse catches it on its way.
     onDragStart(event) {
       // A click that did not follow the drag before it must not be swallowed.
       this.dragged = false;
       if (event.pointerType !== 'mouse' || event.button !== 0 || this.items.length < 2) {
         return;
       }
-      const track = this.$refs.track;
-      // Not while the row slides to a slide: it is there in a moment.
-      if (!track || this.heading !== null
-        || (event.target.closest && event.target.closest('a, button'))) {
+      if (!this.$refs.track || (event.target.closest && event.target.closest('a, button'))) {
         return;
       }
       this.drag = {
         id: event.pointerId,
         x: event.clientX,
-        left: track.scrollLeft,
-        from: this.nearest(track),
         moved: false,
+        // Set when the mouse takes the row: where the row stood, the slide nearest to it, and
+        // how far the row can go.
+        left: 0,
+        from: 0,
+        most: 0,
         // Where the mouse was and when, for its speed when it lets go.
         trail: [],
       };
     },
 
-    onDragMove(event) {
+    async onDragMove(event) {
       const { drag } = this;
       const track = this.$refs.track;
       if (!drag || !track || event.pointerId !== drag.id) {
         return;
       }
-      const dx = event.clientX - drag.x;
       if (!drag.moved) {
-        if (Math.abs(dx) < DRAG_START) {
+        if (Math.abs(event.clientX - drag.x) < DRAG_START) {
           return;
         }
         drag.moved = true;
         this.dragging = true;
-        this.free = true;
         // The drag goes on, and ends, outside the slides too.
         if (track.setPointerCapture) {
           track.setPointerCapture(drag.id);
         }
+        if (this.heading !== null) {
+          await this.taken(true);
+        }
+        this.free = true;
+        // The row moves from here on, by what the mouse moves from here on: it does not jump
+        // by the way the mouse made before it took the row.
+        drag.x = event.clientX;
+        drag.left = track.scrollLeft;
+        drag.from = this.nearest(track);
+        // Not past the ends of the row, which are the neighbours: one drag, one slide.
+        drag.most = (this.range.hi - this.range.lo) * track.clientWidth;
+      } else {
+        track.scrollLeft = clamp(drag.left - (event.clientX - drag.x), 0, drag.most);
       }
-      // Not past the ends of the row, which are the neighbours: one drag, one slide.
-      const most = (this.range.hi - this.range.lo) * track.clientWidth;
-      track.scrollLeft = clamp(drag.left - dx, 0, most);
+      // Only the last moves count for the speed.
+      while (drag.trail.length > 0 && event.timeStamp - drag.trail[0].at > FLICK_WINDOW) {
+        drag.trail.shift();
+      }
       drag.trail.push({ x: event.clientX, at: event.timeStamp });
     },
 
-    // The mouse lets go: the neighbour is shown when the row was dragged far enough towards
-    // it, or thrown towards it; otherwise the slide the drag started from comes back.
+    // The mouse lets go. Thrown, the row goes the way it was thrown: on to the neighbour, or
+    // back to the slide the drag started from. Let go at rest, the neighbour is shown when the
+    // row was dragged far enough towards it. The row goes on from the speed it has.
     onDragEnd(event) {
       const { drag } = this;
       const track = this.$refs.track;
@@ -873,18 +931,19 @@ export default {
       // The mouse let go over the slide clicks it: that click is not a turn of its own.
       this.dragged = true;
       const pulled = track.scrollLeft - this.place(drag.from, track);
-      // The speed over the last moves; to the left is on, to the next slide. A mouse at rest
-      // before it let go has made no move in that time and has no speed.
+      // The speed of the row over the last moves, in px per ms; on to the next slide is
+      // above zero. A mouse at rest before it let go has made no move in that time and has
+      // no speed.
       const recent = drag.trail.filter((move) => event.timeStamp - move.at <= FLICK_WINDOW);
       const time = recent.length > 0 ? event.timeStamp - recent[0].at : 0;
       const speed = time > 0 ? (recent[0].x - event.clientX) / time : 0;
       let step = 0;
-      if (Math.abs(pulled) > track.clientWidth * DRAG_TURN) {
+      if (Math.abs(speed) > FLICK_SPEED) {
+        step = Math.sign(speed) === Math.sign(pulled) ? Math.sign(speed) : 0;
+      } else if (Math.abs(pulled) > track.clientWidth * DRAG_TURN) {
         step = Math.sign(pulled);
-      } else if (Math.abs(speed) > FLICK_SPEED && Math.sign(speed) === Math.sign(pulled)) {
-        step = Math.sign(speed);
       }
-      this.go(clamp(drag.from + step, this.range.lo, this.range.hi));
+      this.go(clamp(drag.from + step, this.range.lo, this.range.hi), speed);
     },
 
     // The browser takes the mouse away: the slide the drag started from comes back.

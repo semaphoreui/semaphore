@@ -180,23 +180,26 @@ Run on **new**, signed in as `admin`, with the row of **A** holding `"2.21"`. Op
 
 ## 14. The slides are dragged with the mouse and swiped with a finger or on a trackpad, one slide per swipe
 
-Run on **new**, signed in as `admin`, with the row of **A** holding `"2.21"`. Open the dialog as in case 6. Steps 1–6 use the mouse; steps 7–11 a touch screen, or the touch emulation of the browser's developer tools (turn it on, reload the page, open the dialog again); steps 12–16 a trackpad.
+Run on **new**, signed in as `admin`, with the row of **A** holding `"2.21"`. Open the dialog as in case 6. Steps 1–9 use the mouse; steps 10–14 a touch screen, or the touch emulation of the browser's developer tools (turn it on, reload the page, open the dialog again); steps 15–19 a trackpad.
 
-1. Move the pointer over the text of slide 1. The cursor is an open hand. Press the mouse button on the screenshot and move the pointer about 300 px to the left without letting go. The slide moves with the pointer, and slide 2 comes in beside it. Let go. Slide 2 is shown, not slide 3: letting go over the screenshot is not counted as a click on it.
+1. Move the pointer over the text of slide 1. The cursor is an open hand. Press the mouse button on the screenshot and move the pointer slowly about 300 px to the left without letting go. The slide sets off with the pointer without a jump, moves with it, and slide 2 comes in beside it. Let go. Slide 2 is shown, not slide 3: letting go over the screenshot is not counted as a click on it.
 2. Drag the screenshot about 300 px to the right. Slide 1 is shown.
 3. Drag the screenshot of slide 1 about 200 px to the right. The slide does not move. Slide 1 is still shown.
-4. Press the mouse button on the screenshot, move the pointer about 60 px to the left, hold it still for a second, then let go. The slide returns to its place. Slide 1 is still shown. (Let go while the pointer still moves fast, it is a flick and slide 2 is shown; the second of holding still is what makes it a drag too short to turn.)
-5. Press the mouse button on the text of the slide and move the pointer 300 px to the left. Slide 2 is shown. No text is selected. Click dot 1.
-6. Press the mouse button on the screenshot of slide 1 and move the pointer to the left edge of the window and beyond, further than the dialog is wide. The slides stop when slide 2 is in place: slide 3 never comes into view. Let go. Slide 2 is shown. Click dot 1.
-7. With a finger, swipe the text of slide 1 to the left. The slide moves with the finger; slide 2 is shown.
-8. Swipe the screenshot to the right. Slide 1 is shown.
-9. Move the finger down over the slide. No slide is turned.
-10. Tap the screenshot. Slide 2 is shown. Click dot 1.
-11. Flick slide 1 to the left as hard as you can. Slide 2 is shown, not slide 3.
-12. On a computer with a trackpad, without touch emulation: put the pointer over the screenshot of slide 1 and move two fingers slowly to the left on the trackpad, about a third of its width. The slide moves with the fingers while they move: it is not turned at once. Lift the fingers. Slide 2 comes into place. The browser does not go back or forward in its history.
-13. Put the pointer over the text of the slide and move two fingers to the right. Slide 1 is shown. Move two fingers a little to the left and lift them. The slide moves and returns; slide 1 is still shown.
-14. Move two fingers up and down. No slide is turned.
-15. Move two fingers to the left as far and as fast as the trackpad allows, in one move. The slides stop when slide 2 is in place: slide 3 never comes into view.
-16. Swipe to the left again, twice, lifting the fingers between the swipes. Slide 3 is shown after the first swipe and slide 4 after the second.
+4. Press the mouse button on the screenshot, move the pointer about 60 px to the left, hold it still for a second, then let go. The slide returns to its place. Slide 1 is still shown.
+5. Press the mouse button on the screenshot, move the pointer about 60 px to the left fast and let go while it still moves: a flick. The slide goes on to the left at the speed it had, without standing first, and slide 2 comes into place. Click dot 1.
+6. Press the mouse button on the screenshot, move the pointer slowly about 400 px to the left, more than half of the slide, then move it fast to the right and let go while it still moves. Slide 1 returns: a flick goes the way it was thrown, however far the slide was dragged.
+7. Put the pointer over the screenshot of slide 1, press the → key and at once, before slide 2 is in place, press the mouse button and move the pointer to the right. The slides stop going to slide 2 and follow the pointer from where they were. Let go when slide 1 is back in place. Slide 1 is shown. (Too late, slide 2 is in place already and the drag is that of step 2: it also ends on slide 1.)
+8. Press the mouse button on the text of the slide and move the pointer 300 px to the left. Slide 2 is shown. No text is selected. Click dot 1.
+9. Press the mouse button on the screenshot of slide 1 and move the pointer to the left edge of the window and beyond, further than the dialog is wide. The slides stop when slide 2 is in place: slide 3 never comes into view. Let go. Slide 2 is shown. Click dot 1.
+10. With a finger, swipe the text of slide 1 to the left. The slide moves with the finger; slide 2 is shown.
+11. Swipe the screenshot to the right. Slide 1 is shown.
+12. Move the finger down over the slide. No slide is turned.
+13. Tap the screenshot. Slide 2 is shown. Click dot 1.
+14. Flick slide 1 to the left as hard as you can. Slide 2 is shown, not slide 3.
+15. On a computer with a trackpad, without touch emulation: put the pointer over the screenshot of slide 1 and move two fingers slowly to the left on the trackpad, about a third of its width. The slide moves with the fingers while they move: it is not turned at once. Lift the fingers. Slide 2 comes into place. The browser does not go back or forward in its history.
+16. Put the pointer over the text of the slide and move two fingers to the right. Slide 1 is shown. Move two fingers a little to the left and lift them. The slide moves and returns; slide 1 is still shown.
+17. Move two fingers up and down. No slide is turned.
+18. Move two fingers to the left as far and as fast as the trackpad allows, in one move. The slides stop when slide 2 is in place: slide 3 never comes into view.
+19. Swipe to the left again, twice, lifting the fingers between the swipes. Slide 3 is shown after the first swipe and slide 4 after the second.
 
-⚠️ Steps 12–16 are a draft: they were run with scroll gestures the test browser made (as it takes them from a trackpad), not with a real trackpad. Step 16 in particular depends on when the system stops the inertia of a swipe.
+⚠️ Steps 15–19 are a draft: they were run with scroll gestures the test browser made (as it takes them from a trackpad), not with a real trackpad. Step 19 in particular depends on when the system stops the inertia of a swipe. Steps 1 and 5–7 were run with a mouse the test browser moved, where the position of the slide was read frame by frame; by hand they are judged by eye.

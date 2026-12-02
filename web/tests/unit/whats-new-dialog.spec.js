@@ -454,13 +454,13 @@ describe('WhatsNewDialog.vue', () => {
       const WIDTH = 720;
       const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
 
-      // jsdom lays nothing out and scrolls nothing: every box is given a width, and the row
-      // notes where it is told to slide to.
+      // jsdom lays nothing out: every box is given a width. The frames of the page come when
+      // a test asks for one, 16 ms after the one before.
       beforeEach(() => {
         Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
           configurable: true, get: () => WIDTH,
         });
-        HTMLElement.prototype.scrollTo = vi.fn();
+        vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
         // The browser says when the scrolling has ended; one test takes this away.
         window.onscrollend = null;
       });
@@ -471,22 +471,36 @@ describe('WhatsNewDialog.vue', () => {
         } else {
           delete HTMLElement.prototype.clientWidth;
         }
-        delete HTMLElement.prototype.scrollTo;
+        vi.useRealTimers();
         delete window.matchMedia;
         delete window.onscrollend;
       });
 
       const row = (wrapper) => find(wrapper, 'whatsNew-track');
-      const frame = () => new Promise((done) => { requestAnimationFrame(() => done()); });
-      // The row scrolled to a place, by whatever scrolls it.
-      async function scrolled(wrapper, left) {
-        row(wrapper).element.scrollLeft = left;
-        await row(wrapper).trigger('scroll');
-        await frame();
+      const left = (wrapper) => row(wrapper).element.scrollLeft;
+      const sliding = (wrapper) => row(wrapper).classes().includes('WhatsNewTrack--free');
+      async function frame() {
+        vi.advanceTimersToNextFrame();
         await flushPromises();
       }
-      // Where the row was last told to slide to.
-      const slidTo = (wrapper) => row(wrapper).element.scrollTo.mock.calls.at(-1)[0];
+      // The row on its way to a slide, until it is there: where it stood frame by frame.
+      async function slid(wrapper) {
+        const way = [left(wrapper)];
+        for (let i = 0; i < 100 && sliding(wrapper); i += 1) {
+          // eslint-disable-next-line no-await-in-loop
+          await frame();
+          way.push(left(wrapper));
+        }
+        return way;
+      }
+      // How far the row went from one frame to the next.
+      const steps = (way) => way.slice(1).map((at, i) => at - way[i]);
+      // The row scrolled to a place, by whatever scrolls it.
+      async function scrolled(wrapper, to) {
+        row(wrapper).element.scrollLeft = to;
+        await row(wrapper).trigger('scroll');
+        await frame();
+      }
       // The mouse over a slide: pressed, moved, let go. `at` is when, in ms.
       async function mouse(target, type, clientX, { at = 0, button = 0, pointerType = 'mouse' } = {}) {
         const event = new MouseEvent(type, {
@@ -507,8 +521,8 @@ describe('WhatsNewDialog.vue', () => {
         await flushPromises();
       }
       // The row scrolled to a place by a finger or a trackpad, and left there.
-      async function swiped(wrapper, left) {
-        await scrolled(wrapper, left);
+      async function swiped(wrapper, to) {
+        await scrolled(wrapper, to);
         await rested(wrapper);
       }
       // The features whose slides stand in the row.
@@ -594,17 +608,54 @@ describe('WhatsNewDialog.vue', () => {
 
         await show(wrapper, 'top');
         expect(inRow(wrapper), 'the slides on the way stand in the row').to.deep.equal(['free', 'paid', 'top']);
-        expect(slidTo(wrapper)).to.deep.equal({ left: 2 * WIDTH, behavior: 'smooth' });
-        await swiped(wrapper, 2 * WIDTH);
+        expect(left(wrapper), 'not at once').to.equal(0);
+        const way = await slid(wrapper);
+        expect(way.length, 'frame by frame').to.be.above(10);
+        // The last step is not one: there, the first slide leaves the row.
+        expect(steps(way).slice(0, -1).every((step) => step > 0), 'never back').to.equal(true);
         expect(inRow(wrapper)).to.deep.equal(['paid', 'top']);
+        expect(left(wrapper), 'on the slide to the pixel').to.equal(WIDTH);
 
         await press('ArrowLeft');
-        expect(slidTo(wrapper)).to.deep.equal({ left: WIDTH, behavior: 'smooth' });
-        await swiped(wrapper, WIDTH);
+        await slid(wrapper);
+        expect(inRow(wrapper)).to.deep.equal(['free', 'paid', 'top']);
+        expect(left(wrapper)).to.equal(WIDTH);
 
         await find(wrapper, 'whatsNew-image-paid').trigger('click');
         await flushPromises();
-        expect(slidTo(wrapper)).to.deep.equal({ left: 2 * WIDTH, behavior: 'smooth' });
+        await slid(wrapper);
+        expect(inRow(wrapper)).to.deep.equal(['paid', 'top']);
+        expect(left(wrapper)).to.equal(WIDTH);
+      });
+
+      it('goes on at the speed it has when it is sent on to the next slide on its way', async () => {
+        const wrapper = await mountDialog();
+
+        await show(wrapper, 'paid');
+        const before = [left(wrapper)];
+        for (let i = 0; i < 4; i += 1) {
+          // eslint-disable-next-line no-await-in-loop
+          await frame();
+          before.push(left(wrapper));
+        }
+        await press('ArrowRight');
+        const after = steps(await slid(wrapper));
+
+        expect(after[0], 'no slower than a frame ago').to.be.at.least(steps(before).at(-1));
+        expect(shown(wrapper)).to.equal(2);
+        expect(left(wrapper)).to.equal(WIDTH);
+      });
+
+      it('sets off slowly from rest and slows down before the slide', async () => {
+        const wrapper = await mountDialog();
+
+        await show(wrapper, 'paid');
+        const moved = steps(await slid(wrapper));
+
+        const fastest = moved.indexOf(Math.max(...moved));
+        expect(moved[0]).to.be.below(moved[fastest]);
+        expect(moved.at(-2)).to.be.below(2);
+        expect(fastest, 'most of the way is made at the start').to.be.below(moved.length / 3);
       });
 
       it('shows the slide a finger or a trackpad has scrolled the row to', async () => {
@@ -625,56 +676,71 @@ describe('WhatsNewDialog.vue', () => {
         const wrapper = await mountDialog();
 
         await show(wrapper, 'top');
-        expect(row(wrapper).classes()).to.include('WhatsNewTrack--free');
+        expect(sliding(wrapper)).to.equal(true);
 
-        await scrolled(wrapper, 500);
-        await scrolled(wrapper, 1000);
+        await frame();
+        await frame();
+        expect(left(wrapper), 'on the way, before the slide between').to.be.within(1, WIDTH / 2);
+        // The row moves, and the browser says so.
+        await row(wrapper).trigger('scroll');
+        await frame();
         expect(shown(wrapper)).to.equal(2);
-        expect(row(wrapper).classes()).to.include('WhatsNewTrack--free');
+        expect(sliding(wrapper)).to.equal(true);
 
-        await scrolled(wrapper, 2 * WIDTH);
+        await slid(wrapper);
         expect(shown(wrapper)).to.equal(2);
-        expect(row(wrapper).classes(), 'there: the browser holds the row to a slide again')
-          .to.not.include('WhatsNewTrack--free');
+        expect(sliding(wrapper), 'there: the browser holds the row to a slide again').to.equal(false);
       });
 
-      it('takes the row to be there when the browser says the scrolling has ended, or after a second', async () => {
+      it('is not there when the browser says a step of the way has ended', async () => {
         const wrapper = await mountDialog();
 
         await show(wrapper, 'paid');
-        row(wrapper).element.scrollLeft = WIDTH - 3;
+        await frame();
         await rested(wrapper);
-        expect(row(wrapper).classes()).to.not.include('WhatsNewTrack--free');
-        expect(row(wrapper).element.scrollLeft, 'on the slide to the pixel').to.equal(WIDTH);
 
-        vi.useFakeTimers();
-        try {
-          await find(wrapper, 'whatsNew-dot-top').trigger('click');
-          await vi.advanceTimersByTimeAsync(0);
-          expect(row(wrapper).classes()).to.include('WhatsNewTrack--free');
-          await vi.advanceTimersByTimeAsync(1000);
-          expect(row(wrapper).classes()).to.not.include('WhatsNewTrack--free');
-          expect(inRow(wrapper)).to.deep.equal(['paid', 'top']);
-          expect(row(wrapper).element.scrollLeft).to.equal(WIDTH);
-        } finally {
-          vi.useRealTimers();
-        }
+        expect(sliding(wrapper)).to.equal(true);
+        expect(left(wrapper)).to.be.below(WIDTH / 2);
+        await slid(wrapper);
+        expect(left(wrapper), 'on the slide to the pixel').to.equal(WIDTH);
       });
 
       it('gives the row to a finger or a trackpad that takes it on its way', async () => {
         const wrapper = await mountDialog();
 
         await show(wrapper, 'top');
+        await frame();
+        await frame();
+        const taken = left(wrapper);
         await row(wrapper).trigger('wheel');
         await flushPromises();
-        expect(row(wrapper).classes()).to.not.include('WhatsNewTrack--free');
+        expect(sliding(wrapper)).to.equal(false);
         expect(shown(wrapper), 'the slide the row stands nearest to').to.equal(0);
         expect(inRow(wrapper)).to.deep.equal(['free', 'paid']);
+        await frame();
+        expect(left(wrapper), 'the row is moved no further from here').to.equal(taken);
 
         await show(wrapper, 'top');
+        await frame();
         await row(wrapper).trigger('touchstart');
         await flushPromises();
-        expect(row(wrapper).classes()).to.not.include('WhatsNewTrack--free');
+        expect(sliding(wrapper)).to.equal(false);
+      });
+
+      it('slides to the slide asked for last, and turns round on its way without standing', async () => {
+        const wrapper = await mountDialog();
+
+        await show(wrapper, 'top');
+        await frame();
+        await frame();
+        await show(wrapper, 'free');
+        const way = await slid(wrapper);
+
+        expect(steps(way)[0], 'still on, at the speed it had').to.be.above(0);
+        expect(steps(way)[4], 'and back').to.be.below(0);
+        expect(shown(wrapper)).to.equal(0);
+        expect(left(wrapper)).to.equal(0);
+        expect(inRow(wrapper)).to.deep.equal(['free', 'paid']);
       });
 
       it('moves at once for who asked the system for less motion', async () => {
@@ -683,8 +749,7 @@ describe('WhatsNewDialog.vue', () => {
 
         await show(wrapper, 'top');
 
-        expect(row(wrapper).element.scrollTo.mock.calls.length).to.equal(0);
-        expect(inRow(wrapper)).to.deep.equal(['paid', 'top']);
+        expect(inRow(wrapper), 'no frame has passed').to.deep.equal(['paid', 'top']);
         expect(row(wrapper).element.scrollLeft).to.equal(WIDTH);
         expect(row(wrapper).classes()).to.not.include('WhatsNewTrack--free');
       });
@@ -692,7 +757,7 @@ describe('WhatsNewDialog.vue', () => {
       it('keeps the slide shown in place when the window changes its size', async () => {
         const wrapper = await mountDialog();
         await show(wrapper, 'top');
-        await swiped(wrapper, 2 * WIDTH);
+        await slid(wrapper);
 
         Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
           configurable: true, get: () => 300,
@@ -706,7 +771,7 @@ describe('WhatsNewDialog.vue', () => {
       it('puts the row on the slide shown when the texts of another language arrive', async () => {
         const wrapper = await mountDialog();
         await show(wrapper, 'top');
-        await swiped(wrapper, 2 * WIDTH);
+        await slid(wrapper);
 
         i18n.global.locale.value = 'ru';
         await flushPromises();
@@ -722,15 +787,22 @@ describe('WhatsNewDialog.vue', () => {
 
           await mouse(shot(wrapper, 'free'), 'pointerdown', 600);
           await mouse(shot(wrapper, 'free'), 'pointermove', 598);
-          expect(row(wrapper).element.scrollLeft, 'not yet a drag').to.equal(0);
-          await mouse(shot(wrapper, 'free'), 'pointermove', 350);
-          expect(row(wrapper).element.scrollLeft).to.equal(250);
+          expect(row(wrapper).classes(), 'not yet a drag').to.deep.equal(['WhatsNewTrack']);
+          await mouse(shot(wrapper, 'free'), 'pointermove', 590);
           expect(row(wrapper).classes()).to.include.members(['WhatsNewTrack--dragging', 'WhatsNewTrack--free']);
+          expect(left(wrapper), 'the row does not jump by the way the mouse has made').to.equal(0);
+          await mouse(shot(wrapper, 'free'), 'pointermove', 589);
+          expect(left(wrapper), 'it moves by what the mouse moves from here on').to.equal(1);
+          await mouse(shot(wrapper, 'free'), 'pointermove', 340);
+          expect(left(wrapper)).to.equal(250);
 
-          await mouse(shot(wrapper, 'free'), 'pointerup', 350, { at: 1000 });
+          await mouse(shot(wrapper, 'free'), 'pointerup', 340, { at: 1000 });
           expect(shown(wrapper)).to.equal(1);
-          expect(slidTo(wrapper)).to.deep.equal({ left: WIDTH, behavior: 'smooth' });
           expect(row(wrapper).classes()).to.not.include('WhatsNewTrack--dragging');
+          const way = await slid(wrapper);
+          expect(steps(way).every((step) => step > 0), 'on from where it was let go').to.equal(true);
+          expect(left(wrapper)).to.equal(WIDTH);
+          expect(inRow(wrapper)).to.deep.equal(['free', 'paid', 'top']);
         });
 
         it('drags back to the slide before', async () => {
@@ -738,11 +810,14 @@ describe('WhatsNewDialog.vue', () => {
           await swiped(wrapper, WIDTH);
 
           await mouse(shot(wrapper, 'paid'), 'pointerdown', 300);
-          await mouse(shot(wrapper, 'paid'), 'pointermove', 600);
-          expect(row(wrapper).element.scrollLeft).to.equal(WIDTH - 300);
-          await mouse(shot(wrapper, 'paid'), 'pointerup', 600, { at: 1000 });
+          await mouse(shot(wrapper, 'paid'), 'pointermove', 310);
+          await mouse(shot(wrapper, 'paid'), 'pointermove', 610);
+          expect(left(wrapper)).to.equal(WIDTH - 300);
+          await mouse(shot(wrapper, 'paid'), 'pointerup', 610, { at: 1000 });
 
           expect(shown(wrapper)).to.equal(0);
+          await slid(wrapper);
+          expect(left(wrapper)).to.equal(0);
         });
 
         it('never drags past the neighbour: one drag, one slide', async () => {
@@ -750,8 +825,9 @@ describe('WhatsNewDialog.vue', () => {
           await swiped(wrapper, WIDTH);
 
           await mouse(shot(wrapper, 'paid'), 'pointerdown', 900);
+          await mouse(shot(wrapper, 'paid'), 'pointermove', 890);
           await mouse(shot(wrapper, 'paid'), 'pointermove', -900);
-          expect(row(wrapper).element.scrollLeft, 'the end of the row').to.equal(2 * WIDTH);
+          expect(left(wrapper), 'the end of the row').to.equal(2 * WIDTH);
           await mouse(shot(wrapper, 'paid'), 'pointerup', -900, { at: 1000 });
           expect(shown(wrapper)).to.equal(2);
         });
@@ -760,22 +836,28 @@ describe('WhatsNewDialog.vue', () => {
           const wrapper = await mountDialog();
 
           await mouse(shot(wrapper, 'free'), 'pointerdown', 100);
+          await mouse(shot(wrapper, 'free'), 'pointermove', 110);
           await mouse(shot(wrapper, 'free'), 'pointermove', 700);
-          expect(row(wrapper).element.scrollLeft).to.equal(0);
+          expect(left(wrapper)).to.equal(0);
           await mouse(shot(wrapper, 'free'), 'pointerup', 700, { at: 1000 });
 
           expect(shown(wrapper)).to.equal(0);
+          expect(sliding(wrapper), 'it is there already').to.equal(false);
         });
 
         it('puts the slide back after a short drag let go at rest', async () => {
           const wrapper = await mountDialog();
 
           await mouse(shot(wrapper, 'free'), 'pointerdown', 600);
-          await mouse(shot(wrapper, 'free'), 'pointermove', 500, { at: 100 });
-          await mouse(shot(wrapper, 'free'), 'pointerup', 500, { at: 900 });
+          await mouse(shot(wrapper, 'free'), 'pointermove', 590, { at: 100 });
+          await mouse(shot(wrapper, 'free'), 'pointermove', 490, { at: 100 });
+          await mouse(shot(wrapper, 'free'), 'pointerup', 490, { at: 900 });
 
           expect(shown(wrapper)).to.equal(0);
-          expect(slidTo(wrapper)).to.deep.equal({ left: 0, behavior: 'smooth' });
+          const way = await slid(wrapper);
+          expect(way[0]).to.equal(100);
+          expect(steps(way).every((step) => step < 0)).to.equal(true);
+          expect(left(wrapper)).to.equal(0);
         });
 
         it('turns a slide by a flick: a short drag let go while it moves fast', async () => {
@@ -789,18 +871,80 @@ describe('WhatsNewDialog.vue', () => {
           expect(shown(wrapper)).to.equal(1);
         });
 
+        it('goes on at the speed the mouse let it go with: it does not stand and set off again', async () => {
+          const wrapper = await mountDialog();
+
+          // 1.5 px per ms: 24 px in a frame.
+          await mouse(shot(wrapper, 'free'), 'pointerdown', 600);
+          await mouse(shot(wrapper, 'free'), 'pointermove', 590, { at: 0 });
+          await mouse(shot(wrapper, 'free'), 'pointermove', 560, { at: 20 });
+          await mouse(shot(wrapper, 'free'), 'pointermove', 530, { at: 40 });
+          await mouse(shot(wrapper, 'free'), 'pointerup', 500, { at: 60 });
+          const moved = steps(await slid(wrapper));
+
+          expect(moved[0], 'the first frame after the mouse let go').to.be.at.least(24);
+          expect(moved.every((step) => step > 0)).to.equal(true);
+          expect(left(wrapper)).to.equal(WIDTH);
+        });
+
+        it('thrown back, returns to the slide it was dragged from, however far it was dragged', async () => {
+          const wrapper = await mountDialog();
+
+          await mouse(shot(wrapper, 'free'), 'pointerdown', 600);
+          await mouse(shot(wrapper, 'free'), 'pointermove', 590, { at: 0 });
+          await mouse(shot(wrapper, 'free'), 'pointermove', 190, { at: 500 });
+          expect(left(wrapper), 'past half of the slide').to.equal(400);
+          await mouse(shot(wrapper, 'free'), 'pointermove', 220, { at: 520 });
+          await mouse(shot(wrapper, 'free'), 'pointermove', 250, { at: 540 });
+          await mouse(shot(wrapper, 'free'), 'pointerup', 250, { at: 560 });
+
+          expect(shown(wrapper)).to.equal(0);
+          const way = await slid(wrapper);
+          expect(steps(way).every((step) => step < 0)).to.equal(true);
+          expect(left(wrapper)).to.equal(0);
+        });
+
+        it('catches the row on its way to a slide, and drags it from where it is', async () => {
+          const wrapper = await mountDialog();
+
+          await show(wrapper, 'top');
+          await frame();
+          const caught = left(wrapper);
+          expect(caught).to.be.within(50, WIDTH / 2);
+
+          await mouse(shot(wrapper, 'free'), 'pointerdown', 600);
+          await frame();
+          expect(left(wrapper), 'a press alone does not stop it').to.be.above(caught);
+          const taken = left(wrapper);
+          await mouse(shot(wrapper, 'free'), 'pointermove', 590);
+          await frame();
+          expect(left(wrapper), 'the mouse has it').to.equal(taken);
+          expect(row(wrapper).classes()).to.include.members(['WhatsNewTrack--dragging', 'WhatsNewTrack--free']);
+          expect(inRow(wrapper), 'one drag, one slide from the nearest one').to.deep.equal(['free', 'paid']);
+
+          await mouse(shot(wrapper, 'free'), 'pointermove', 550);
+          expect(left(wrapper)).to.equal(taken + 40);
+          await mouse(shot(wrapper, 'free'), 'pointermove', -900);
+          expect(left(wrapper)).to.equal(WIDTH);
+          await mouse(shot(wrapper, 'free'), 'pointerup', -900, { at: 1000 });
+          await slid(wrapper);
+          expect(shown(wrapper)).to.equal(1);
+          expect(inRow(wrapper)).to.deep.equal(['free', 'paid', 'top']);
+        });
+
         it('does not count the click that ends a drag as a click on the screenshot', async () => {
           const wrapper = await mountDialog();
           await swiped(wrapper, WIDTH);
 
           // Back to the first slide; the mouse is let go over the screenshot it dragged.
           await mouse(shot(wrapper, 'paid'), 'pointerdown', 300);
-          await mouse(shot(wrapper, 'paid'), 'pointermove', 600);
-          await mouse(shot(wrapper, 'paid'), 'pointerup', 600, { at: 1000 });
+          await mouse(shot(wrapper, 'paid'), 'pointermove', 310);
+          await mouse(shot(wrapper, 'paid'), 'pointermove', 610);
+          await mouse(shot(wrapper, 'paid'), 'pointerup', 610, { at: 1000 });
           await find(wrapper, 'whatsNew-image-paid').trigger('click');
           await flushPromises();
           expect(shown(wrapper)).to.equal(0);
-          await swiped(wrapper, 0);
+          await slid(wrapper);
 
           // The next click is a click again.
           await mouse(shot(wrapper, 'free'), 'pointerdown', 300);
@@ -814,18 +958,22 @@ describe('WhatsNewDialog.vue', () => {
           const wrapper = await mountDialog({ canUpgrade: true });
 
           await mouse(find(wrapper, 'whatsNew-itemText-free'), 'pointerdown', 600);
-          await mouse(find(wrapper, 'whatsNew-itemText-free'), 'pointermove', 300);
-          await mouse(find(wrapper, 'whatsNew-itemText-free'), 'pointerup', 300, { at: 1000 });
+          await mouse(find(wrapper, 'whatsNew-itemText-free'), 'pointermove', 590);
+          await mouse(find(wrapper, 'whatsNew-itemText-free'), 'pointermove', 290);
+          await mouse(find(wrapper, 'whatsNew-itemText-free'), 'pointerup', 290, { at: 1000 });
           expect(shown(wrapper)).to.equal(1);
-          await swiped(wrapper, WIDTH);
+          await slid(wrapper);
 
           await mouse(find(wrapper, 'whatsNew-learnMore-paid'), 'pointerdown', 600);
+          await mouse(find(wrapper, 'whatsNew-learnMore-paid'), 'pointermove', 590);
           await mouse(find(wrapper, 'whatsNew-learnMore-paid'), 'pointermove', 300);
           await mouse(find(wrapper, 'whatsNew-upgrade-paid'), 'pointerdown', 600);
+          await mouse(find(wrapper, 'whatsNew-upgrade-paid'), 'pointermove', 590);
           await mouse(find(wrapper, 'whatsNew-upgrade-paid'), 'pointermove', 300);
           await mouse(shot(wrapper, 'paid'), 'pointerdown', 600, { button: 2 });
+          await mouse(shot(wrapper, 'paid'), 'pointermove', 590);
           await mouse(shot(wrapper, 'paid'), 'pointermove', 300);
-          expect(row(wrapper).element.scrollLeft).to.equal(WIDTH);
+          expect(left(wrapper)).to.equal(WIDTH);
           expect(shown(wrapper)).to.equal(1);
         });
 
@@ -833,6 +981,7 @@ describe('WhatsNewDialog.vue', () => {
           const wrapper = await mountDialog();
 
           await mouse(shot(wrapper, 'free'), 'pointerdown', 600, { pointerType: 'touch' });
+          await mouse(shot(wrapper, 'free'), 'pointermove', 590, { pointerType: 'touch' });
           await mouse(shot(wrapper, 'free'), 'pointermove', 300, { pointerType: 'touch' });
           await mouse(shot(wrapper, 'free'), 'pointerup', 300, { pointerType: 'touch', at: 1000 });
 
@@ -844,11 +993,15 @@ describe('WhatsNewDialog.vue', () => {
           const wrapper = await mountDialog();
 
           await mouse(shot(wrapper, 'free'), 'pointerdown', 600);
+          await mouse(shot(wrapper, 'free'), 'pointermove', 590);
           await mouse(shot(wrapper, 'free'), 'pointermove', 100);
+          expect(shown(wrapper)).to.equal(0);
           await mouse(shot(wrapper, 'free'), 'pointercancel', 100);
 
           expect(shown(wrapper)).to.equal(0);
           expect(row(wrapper).classes()).to.not.include('WhatsNewTrack--dragging');
+          await slid(wrapper);
+          expect(left(wrapper)).to.equal(0);
         });
 
         it('has nothing to drag for a single feature', async () => {
@@ -856,6 +1009,7 @@ describe('WhatsNewDialog.vue', () => {
 
           expect(row(wrapper).classes()).to.include('WhatsNewTrack--single');
           await mouse(find(wrapper, 'whatsNew-item-older'), 'pointerdown', 600);
+          await mouse(find(wrapper, 'whatsNew-item-older'), 'pointermove', 590);
           await mouse(find(wrapper, 'whatsNew-item-older'), 'pointermove', 300);
 
           expect(row(wrapper).element.scrollLeft).to.equal(0);

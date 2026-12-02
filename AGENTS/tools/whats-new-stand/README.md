@@ -86,6 +86,11 @@ $ cwebp -q 82 -resize 1440 810 hosts.png -o web/src/whats-new/2_21/images/hosts.
   slide: wait until the focus is on the title (`gestures` in `check.cjs`).
 - While a slide turns, two slides are on the screen: `await settled(page)` before a click or
   a measurement (`check.cjs`).
+- The dialog moves the row to a slide inside the frames of the page. A script that reads the
+  place of the row in a frame of its own reads it before the dialog has moved it, one frame
+  late: read it in a task after the frame (`watch` in `check.cjs`).
+- The mouse takes the row 5 px after it was pressed and the row moves from there, so the row
+  stays 5 px behind a mouse that drags it.
 - Each check sets the value it starts from, but a script of your own that leaves a user "not
   seen" makes the dialog open over the menu the next check clicks.
 - The versions in the checks (`2.21`, `"2.20"`) are those of the newest release in

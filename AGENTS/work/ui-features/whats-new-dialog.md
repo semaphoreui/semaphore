@@ -97,10 +97,26 @@ flowchart TD
   wheel event where the browser has no such event) on a neighbour, the row is laid out around
   it, and the place of the row is corrected in the same turn of the page (`layOut`). Ours:
   the mouse dragging the row (pointer events of the mouse only; a third of a slide or a flick
-  turns it), the dots, the keys and the click on the screenshot, which slide the row with
-  `scrollTo` — while it slides, snapping is off (`WhatsNewTrack--free`) and the slides on the
-  way stand in the row. `overscroll-behavior-x: contain` keeps a swipe at an end from being
-  "back" of the browser.
+  turns it), the dots, the keys and the click on the screenshot — while the row slides to a
+  slide, snapping is off (`WhatsNewTrack--free`) and the slides on the way stand in the row.
+  `overscroll-behavior-x: contain` keeps a swipe at an end from being "back" of the browser.
+- **The row slides to a slide by frames of ours, not by `scrollTo({ behavior: 'smooth' })`**
+  (`slide`, 2026-12-02; the owner found the drag of the mouse laggy). Measured on the stand,
+  frame by frame, the drag itself lost no frame and kept the row under the mouse in Chrome,
+  Firefox and WebKit; the lag was at its two ends and after it. Let go while it moved, the
+  row was handed to the smooth scrolling of the browser, which starts from rest: in Chrome
+  and Firefox the row stood for two or three frames and set off again, in WebKit it was put
+  on the slide at once, and every browser had a pace of its own. Now the row moves as a
+  weight on a spring that does not swing (`sprung`, a closed formula of the time, so the
+  pace does not depend on the frame rate) and starts at the speed it has — of the mouse that
+  let it go, or its own when a dot or a key sends it on while it moves. At the start the row
+  stood for the 5 px that make a press a drag and then jumped by them, and Chrome and
+  Firefox took the first move back (the row was still held to a slide when it was written):
+  now the row moves from where the mouse takes it. And a press while the row slid to a slide
+  was ignored until it arrived, 0.3–0.6 s: now the mouse catches the row on its way. A
+  flick decides the turn before the distance does: thrown back, the row returns however far
+  it was dragged, so it is never thrown one way and sent the other. `scrollend` no longer
+  means "arrived": the browser sends it after every frame of ours.
 - **A screenshot per feature, one for all languages.** 1440x810 WebP (16:9, twice the width it
   is shown at), 30–70 KB each, in the bundle and so in the binary; the registry finds it by the
   id of the feature and gives its address as `image`. The pictures are of the English interface
@@ -186,6 +202,10 @@ entry opens nothing. Do this before the release is tagged:
   `GET /api/info` as a license sets them, and for `hosts.webp` also the list of hosts
   (`HOST_ROWS` in `shoot-features.cjs`); the pages themselves are the real ones. Retake both on
   a licensed stand when one is at hand.
+- ⚠️ 2026-12-02: the drag of the mouse was measured with a mouse the test browser moved
+  (Chrome, Firefox and WebKit of Playwright, 60 frames a second), not with a hand on a real
+  mouse or a screen of 120 Hz. `AGENTS/tools/whats-new-stand/check.cjs gestures` holds the
+  three checks that failed before the change.
 - ⚠️ 2026-12-02: the swipe of a trackpad and of a finger was checked in Chrome only, with
   scroll gestures the browser made itself (`gestures` in `check.cjs`), not with a real
   trackpad or phone. Not checked: Safari and Firefox; a browser without `scrollend`, where

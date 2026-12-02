@@ -453,9 +453,8 @@ const phases = {
       return seen;
     };
 
-    // Every drag below is held for half a second before it is let go: then the nearest slide
-    // comes into place, whatever `momentumRatio` is. How far a flick carries is tuned by hand
-    // and is reported, not checked.
+    // A drag held for half a second before it is let go has no speed: the slide it was dragged
+    // nearest to, past a third of a slide, comes into place.
     const followed = await mouse('.WhatsNewSlide__shot', 250, -250, { during: moved, hold: 500 });
     check('the mouse drags the screenshot: the slide follows it', followed < -400, `${followed} px`);
     check('let go 500 px to the left, it is the next slide, and one only', (await index()) === '1', `slide ${await index()}`);
@@ -478,6 +477,89 @@ const phases = {
     await slide(page, (await featureIds(page))[0]);
     await mouse('.WhatsNewSlide__shot', 340, -630, { hold: 500 });
     check('the mouse dragged 970 px, past the next slide, turns one slide', (await index()) === '1', `slide ${await index()}`);
+    await slide(page, (await featureIds(page))[0]);
+
+    // How smoothly the mouse moves the row. The mouse takes the row 5 px after it was pressed,
+    // and the row moves from there: it does not jump by those 5 px.
+    const at = await centre('.WhatsNewSlide__shot');
+    await page.mouse.move(at.x + 200, at.y);
+    await page.mouse.down();
+    const start = [];
+    for (let dx = 1; dx <= 12; dx += 1) {
+      await page.mouse.move(at.x + 200 - dx, at.y);
+      start.push(await moved());
+    }
+    await page.waitForTimeout(500);
+    await page.mouse.up();
+    await settled(page);
+    const jump = Math.max(...start.map((left, i) => Math.abs(left - (i ? start[i - 1] : 0))));
+    check('the row sets off with the mouse, without a jump', start.at(-1) === -7 && jump <= 1, start.join(' '));
+
+    // Where the row stood in every frame of the page, and when; `watched` ends it and gives
+    // them with the time the mouse let go. The row is looked at in a task after the frame:
+    // inside the frame this would come before the dialog has moved the row for it.
+    const watch = () => page.evaluate(() => {
+      const dialog = [...document.querySelectorAll('[data-testid="whatsNewDialog"]')].pop();
+      const first = dialog.querySelector('.WhatsNewSlide');
+      const seen = { frames: [], up: null };
+      window.whatsNewSeen = seen;
+      window.addEventListener('pointerup', () => { seen.up = performance.now(); }, { capture: true, once: true });
+      const channel = new MessageChannel();
+      let time = 0;
+      channel.port1.onmessage = () => seen.frames.push({ t: time, left: first.getBoundingClientRect().left });
+      const look = (t) => {
+        if (window.whatsNewSeen !== seen) return;
+        time = t;
+        channel.port2.postMessage(null);
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    const watched = () => page.evaluate(() => {
+      const seen = window.whatsNewSeen;
+      window.whatsNewSeen = null;
+      return seen;
+    });
+    // Let go while it moves, 12 px a frame, the row goes on at that speed: it does not stand
+    // and set off again. The two frames after the mouse let go are compared with the drag.
+    await watch();
+    await page.mouse.move(at.x + 200, at.y);
+    await page.mouse.down();
+    for (let dx = 12; dx <= 300; dx += 12) {
+      if (dx > 12) await page.waitForTimeout(8);
+      await page.mouse.move(at.x + 200 - dx, at.y);
+    }
+    await page.mouse.up();
+    await settled(page);
+    const thrown = await watched();
+    const gone = thrown.frames.slice(1).map((frame, i) => ({ t: frame.t, by: frame.left - thrown.frames[i].left }));
+    const after = gone.filter((step) => step.t > thrown.up);
+    const before = gone.filter((step) => step.t <= thrown.up && step.by !== 0).slice(-8);
+    const pace = before.reduce((sum, step) => sum + step.by, 0) / before.length;
+    const on = after[0].by + after[1].by;
+    check('let go while it moves, the row goes on at its speed and does not stand',
+      (await index()) === '1' && on <= pace * 1.5 && after.every((step) => step.by <= 0),
+      `${pace.toFixed(0)} px a frame in the drag, then ${after.slice(0, 5).map((step) => step.by.toFixed(0)).join(' ')}`);
+    await slide(page, (await featureIds(page))[0]);
+
+    // The mouse catches the row on its way to a slide and drags it from where it is.
+    await page.mouse.move(at.x + 200, at.y);
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(60);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 190, at.y);
+    const caught = await moved();
+    await page.waitForTimeout(200);
+    const kept = await moved();
+    await page.mouse.move(at.x + 130, at.y);
+    const pulled = await moved();
+    await page.waitForTimeout(500);
+    await page.mouse.up();
+    await settled(page);
+    check('the mouse catches the row on its way to a slide: the row stops under it',
+      caught < 0 && caught > -719 && Math.abs(kept - caught) <= 1, `caught at ${caught} px, ${kept} px after 200 ms`);
+    check('and drags it from there', Math.abs(pulled - (caught - 60)) <= 1, `${pulled} px`);
+    check('let go, a slide comes into place', (await shift()) === 0, `slide ${await index()}`);
     await slide(page, (await featureIds(page))[0]);
 
     // A scroll gesture as the browser itself takes it from a device: `mouse` is two fingers on
