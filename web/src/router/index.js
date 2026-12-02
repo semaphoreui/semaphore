@@ -23,6 +23,7 @@ import Inventory from '../views/project/Inventory.vue';
 import InventoryView from '../views/project/InventoryView.vue';
 import InventoryHosts from '../views/project/InventoryHosts.vue';
 import InventoryGroups from '../views/project/InventoryGroups.vue';
+import InventorySources from '../views/project/InventorySources.vue';
 import InventoryVariables from '../views/project/InventoryVariables.vue';
 import Keys from '../views/project/Keys.vue';
 import Repositories from '../views/project/Repositories.vue';
@@ -32,6 +33,7 @@ import Users from '../views/Users.vue';
 import Auth from '../views/Auth.vue';
 import New from '../views/project/New.vue';
 import Integrations from '../views/project/Integrations.vue';
+import IntegrationCalls from '../views/project/IntegrationCalls.vue';
 import IntegrationExtractor from '../views/project/IntegrationExtractor.vue';
 import Apps from '../views/Apps.vue';
 import Runners from '../views/Runners.vue';
@@ -216,11 +218,19 @@ const routes = [
     }, {
       path: 'variables',
       component: InventoryVariables,
+    }, {
+      path: 'sources',
+      component: InventorySources,
     }],
   },
   {
     path: '/project/:projectId/integrations',
     component: Integrations,
+  },
+  {
+    // Must stay above :integrationId, which would match "history" first.
+    path: '/project/:projectId/integrations/history',
+    component: IntegrationCalls,
   },
   {
     path: '/project/:projectId/integrations/:integrationId',

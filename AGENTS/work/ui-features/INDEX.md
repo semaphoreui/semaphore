@@ -1,7 +1,8 @@
 # ui-features — zone index
 
 Cross-cutting UI features of the Vue frontend and their backend halves: per-user preferences
-stored on the server, server-side paging of task lists, and the built-in help panel.
+stored on the server, server-side paging of task lists, template views, the integration call
+history, and the built-in help panel.
 
 | When you need it | Read |
 | --- | --- |
@@ -11,6 +12,8 @@ stored on the server, server-side paging of task lists, and the built-in help pa
 | Tempted to add `COUNT(*)` or `OFFSET` to a task list query | `history-keyset-pagination.md` |
 | Changing template views, the "all" view's name filter, or how a view is saved | `template-views.md` |
 | Writing a SQL `LIKE` search, or wondering why `escapeLike` uses `!` | `template-views.md` |
+| Changing the Integrations History tab, or what a webhook call records | `integration-call-history.md` |
+| Tempted to log integration calls into `audit_event`, or to store webhook payloads | `integration-call-history.md` |
 | Adding built-in help to a dialog or a page, or any help text / docs link to a form | `contextual-help-panel.md` |
 | Changing the help panel, its host logic (`HelpDocsHost`), `EditDialog` or `HelpPage` around it | `contextual-help-panel.md` |
 | Changing the format of help documents or the build that compiles and checks them (`web/vite/help`) | `contextual-help-panel.md` |

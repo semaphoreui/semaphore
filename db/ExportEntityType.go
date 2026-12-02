@@ -58,6 +58,10 @@ func (e InventoryGroup) GetDbKey() string {
 	return NewKeyFromInt(e.ID)
 }
 
+func (e InventorySource) GetDbKey() string {
+	return NewKeyFromInt(e.ID)
+}
+
 func (e HostConfig) GetDbKey() string {
 	return NewKeyFromInt(e.ID)
 }
@@ -71,6 +75,10 @@ func (e View) GetDbKey() string {
 }
 
 func (e IntegrationAlias) GetDbKey() string {
+	return NewKeyFromInt(e.ID)
+}
+
+func (e IntegrationCall) GetDbKey() string {
 	return NewKeyFromInt(e.ID)
 }
 

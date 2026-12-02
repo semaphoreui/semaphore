@@ -63,6 +63,13 @@
       </v-btn>
     </v-toolbar>
 
+    <v-tabs>
+      <v-tab :to="`/project/${projectId}/integrations`" exact>{{ $t('integrations') }}</v-tab>
+      <v-tab :to="`/project/${projectId}/integrations/history`">{{ $t('history') }}</v-tab>
+    </v-tabs>
+
+    <v-divider style="margin-top: -1px;" />
+
     <div
       class="px-4 py-3"
       data-testid="integrations-aliases"
@@ -73,7 +80,6 @@
         v-if="(aliases || []).length === 0"
         data-testid="integrations-aliasesEmpty"
       >There are no aliases.</div>
-
       <div
         v-else
         v-for="alias of aliases || []"
