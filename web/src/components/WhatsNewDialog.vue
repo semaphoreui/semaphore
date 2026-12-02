@@ -119,8 +119,8 @@
                   v-if="item.edition"
                   class="WhatsNewSlide__badge text-white"
                   :color="ACCENT"
-                  variant="flat"
-                  size="x-small"
+                  variant="tonal"
+                  size="small"
                   label
                   :data-testid="`whatsNew-badge-${item.id}`"
                 >{{ EDITION_TITLES[item.edition] }}</v-chip>
@@ -338,6 +338,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
+  justify-content: space-between;
 }
 
 .WhatsNewSlide__title {
