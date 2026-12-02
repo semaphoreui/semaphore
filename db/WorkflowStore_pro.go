@@ -51,4 +51,10 @@ type WorkflowManager interface {
 	UpdateWorkflowDelay(delay WorkflowDelay) error
 	ResolveWorkflowDelayIfWaiting(delay WorkflowDelay) (bool, error)
 	GetExpiredWorkflowDelays() ([]WorkflowDelay, error)
+
+	GetWorkflowSyncs(projectID int, runID int) ([]WorkflowSync, error)
+	GetWorkflowSync(projectID int, runID int, nodeID int) (WorkflowSync, error)
+	CreateWorkflowSync(sync WorkflowSync) (WorkflowSync, error)
+	ResolveWorkflowSyncIfWaiting(sync WorkflowSync) (bool, error)
+	GetWaitingWorkflowSyncs() ([]WorkflowSync, error)
 }
