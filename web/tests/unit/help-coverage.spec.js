@@ -23,6 +23,7 @@ const PLAIN_DIALOGS_WITHOUT_HELP = {
   'components/SystemInfoDialog.vue': 'shows information about the server',
   'components/SystemSettingsDialog.vue': 'shows the settings of the server',
   'components/RichEditor.vue': 'a code editor opened over a field that has help of its own',
+  'components/WorkflowRunView.vue': 'shows the error of a failed sync node, nothing to type',
   'components/ArgsPicker.vue': 'edits one argument of a list that has help of its own',
   'views/Auth.vue': 'help on how to fix a sign-in, itself',
   'views/project/InventoryHosts.vue': 'picks groups for the selected hosts, nothing to type',

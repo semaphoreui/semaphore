@@ -56,6 +56,11 @@
         data-testid="workflowCanvas-nodeSub"
         :title="carriedHint || subtitle"
       >{{ subtitle }}</div>
+      <div
+        v-if="run && run.error"
+        class="WorkflowNodeCard__error"
+        data-testid="workflowCanvas-nodeError"
+      >{{ run.error }}</div>
 
       <div
         v-if="showApprovalActions"
@@ -165,6 +170,10 @@ export default {
       if (!this.node.template_id) return null;
       return (this.store.templates || []).find((t) => t.id === this.node.template_id) || null;
     },
+    inventory() {
+      if (!this.node.inventory_id) return null;
+      return (this.store.inventories || []).find((i) => i.id === this.node.inventory_id) || null;
+    },
     run() {
       return (this.store.runs || {})[this.nodeId] || null;
     },
@@ -183,6 +192,7 @@ export default {
     icon() {
       if (this.kind === 'approval') return 'mdi-account-check';
       if (this.kind === 'delay') return 'mdi-timer-outline';
+      if (this.kind === 'inventory_sync') return 'mdi-sync';
       const apps = this.store.apps || {};
       if (this.app && apps[this.app] && apps[this.app].icon) {
         return `mdi-${apps[this.app].icon}`;
@@ -193,6 +203,7 @@ export default {
     tileColor() {
       if (this.kind === 'approval') return '#ab47bc';
       if (this.kind === 'delay') return '#ff9800';
+      if (this.kind === 'inventory_sync') return '#26a69a';
       const apps = this.store.apps || {};
       if (this.app && apps[this.app] && apps[this.app].color) return apps[this.app].color;
       if (this.app && APP_ICONS[this.app]) {
@@ -213,6 +224,9 @@ export default {
     title() {
       if (this.kind === 'approval') return this.$t('workflowNodeKindApproval');
       if (this.kind === 'delay') return this.$t('workflowNodeKindDelay');
+      if (this.kind === 'inventory_sync') {
+        return this.inventory ? this.inventory.name : this.$t('workflowNodeKindInventorySync');
+      }
       if (this.template) return this.template.name;
       return this.node.template_id
         ? `#${this.node.template_id}`
@@ -248,6 +262,10 @@ export default {
         parts.push(this.$t('workflowDelayWait', {
           time: formatDurationLong((this.node.delay_seconds || 0) * 1000),
         }));
+      } else if (this.kind === 'inventory_sync') {
+        parts.push(this.inventory
+          ? this.$t('workflowNodeKindInventorySync')
+          : this.$t('workflowInventorySyncNoInventory'));
       }
       if (this.node.convergence_mode === 'any') parts.push(this.$t('workflowConvergenceAny'));
       return parts.join(' · ');
@@ -262,7 +280,8 @@ export default {
       if (this.kind === 'approval' && this.status === 'pending') {
         return this.run.message || this.$t('workflowApprovalPending');
       }
-      const parts = [this.status];
+      const syncing = this.kind === 'inventory_sync' && this.status === 'waiting';
+      const parts = [syncing ? this.$t('workflowInventorySyncSyncing') : this.status];
       if (this.carriedFromRunId) {
         // Carried over by a failed-only re-run: where the result comes from
         // says more than how long the node took back then.
@@ -473,6 +492,10 @@ export default {
     &--delay {
       background: rgba(255, 152, 0, 0.16);
     }
+
+    &--inventory_sync {
+      background: rgba(38, 166, 154, 0.16);
+    }
   }
 
   &__body {
@@ -501,6 +524,20 @@ export default {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  &__error {
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 15px;
+    color: var(--wf-error);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    // A long error must not cover the node below, a click on the node opens it whole
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
   }
 
   &__actions {
