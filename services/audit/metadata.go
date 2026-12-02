@@ -379,6 +379,9 @@ type InventorySourceSyncMetadata struct {
 	Skipped       int    `json:"skipped"`
 	// VariablesChanged is true when the variables of the source changed
 	VariablesChanged bool `json:"variables_changed"`
+	// WorkflowID and WorkflowRunID name the workflow run whose node started the sync
+	WorkflowID    int `json:"workflow_id,omitempty"`
+	WorkflowRunID int `json:"workflow_run_id,omitempty"`
 }
 
 // NewInventorySourceSyncEvent describes what one sync of a source changed.
