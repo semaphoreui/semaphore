@@ -136,7 +136,7 @@
         @click="goPrev()"
         data-testid="history-prevPage"
       >
-        <v-icon class="PaginationIcon">mdi-chevron-left</v-icon>
+        <v-icon class="NavigationIcon">mdi-chevron-left</v-icon>
       </v-btn>
 
       <span
@@ -151,7 +151,7 @@
         @click="goNext()"
         data-testid="history-nextPage"
       >
-        <v-icon class="PaginationIcon">mdi-chevron-right</v-icon>
+        <v-icon class="NavigationIcon">mdi-chevron-right</v-icon>
       </v-btn>
     </div>
   </div>

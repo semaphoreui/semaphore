@@ -35,7 +35,7 @@
         >
           {{ $t('workflows') }}
         </router-link>
-        <v-icon>mdi-chevron-right</v-icon>
+        <v-icon class="NavigationIcon">mdi-chevron-right</v-icon>
         <span class="breadcrumbs__item" data-testid="workflow-name">{{ item.name }}</span>
       </v-toolbar-title>
 

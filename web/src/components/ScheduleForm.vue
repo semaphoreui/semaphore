@@ -114,7 +114,7 @@
         size="small"
         label
         class="text-white ScheduleForm__upgrade"
-        style="position: absolute; top: 8px; right: 8px"
+        style="position: absolute; top: 8px; inset-inline-end: 8px"
         @click="upgradeToPro('workflow_schedules_management')"
         data-testid="scheduleForm-upgrade"
       >

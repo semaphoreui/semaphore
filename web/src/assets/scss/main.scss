@@ -107,12 +107,12 @@ html:lang(fa) {
   -webkit-text-security: disc;
 }
 
-// Keep commands, code editors and raw task output readable in a right-to-left interface.
 html[dir="rtl"] {
-  .PaginationIcon {
+  .NavigationIcon {
     transform: scaleX(-1);
   }
 
+  // Keep commands, code editors and raw task output readable in a right-to-left interface.
   pre, code, kbd, .cm-editor, .task-log-records {
     direction: ltr;
     unicode-bidi: isolate;

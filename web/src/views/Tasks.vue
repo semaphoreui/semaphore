@@ -12,7 +12,7 @@
         @click="returnToProjects()"
         data-testid="activeTasks-back"
       >
-        <v-icon>mdi-arrow-left</v-icon>
+        <v-icon class="NavigationIcon">mdi-arrow-left</v-icon>
       </v-btn>
       <v-toolbar-title data-testid="activeTasks-title">{{ $t('activeTasks') }}</v-toolbar-title>
     </v-toolbar>

@@ -54,7 +54,7 @@
         variant="flat"
         size="small"
         label
-        style="position: absolute; top: -10px; right: 15px"
+        style="position: absolute; top: -10px; inset-inline-end: 15px"
         @click="upgradeToPro('runners')"
         data-testid="runner-tagsUpgrade"
       >

@@ -433,7 +433,7 @@ semaphore runner start --config ./config.runner.json</pre
         @click="returnToProjects()"
         data-testid="runners-back"
       >
-        <v-icon>mdi-arrow-left</v-icon>
+        <v-icon class="NavigationIcon">mdi-arrow-left</v-icon>
       </v-btn>
 
       <v-toolbar-title

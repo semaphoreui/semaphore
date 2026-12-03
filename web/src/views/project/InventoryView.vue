@@ -24,7 +24,7 @@
           :to="listPath"
           data-testid="inventoryView-breadcrumbInventory"
         >{{ $t('inventory') }}</router-link>
-        <v-icon>mdi-chevron-right</v-icon>
+        <v-icon class="NavigationIcon">mdi-chevron-right</v-icon>
         <span class="breadcrumbs__item" data-testid="inventoryView-name">{{ inventory.name }}</span>
       </v-toolbar-title>
     </v-toolbar>

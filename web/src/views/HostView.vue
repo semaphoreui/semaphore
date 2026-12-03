@@ -31,7 +31,7 @@
         data-testid="host-backToProjects"
         @click="returnToProjects()"
       >
-        <v-icon>mdi-arrow-left</v-icon>
+        <v-icon class="NavigationIcon">mdi-arrow-left</v-icon>
       </v-btn>
       <v-app-bar-nav-icon v-else @click="showDrawer()" data-testid="host-drawerToggle"/>
       <v-toolbar-title class="breadcrumbs flex-0-1" data-testid="host-title">
@@ -40,7 +40,7 @@
           :to="listPath"
           data-testid="host-breadcrumbHosts"
         >{{ $t('hosts') }}</router-link>
-        <v-icon>mdi-chevron-right</v-icon>
+        <v-icon class="NavigationIcon">mdi-chevron-right</v-icon>
         <span class="breadcrumbs__item" data-testid="host-name">{{ host.display_name }}</span>
       </v-toolbar-title>
       <HostStatus :status="host.last_status" class="ml-2" data-testid="host-status"/>

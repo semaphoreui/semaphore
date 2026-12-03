@@ -98,7 +98,7 @@
         size="small"
         label
         class="IntegrationForm__upgrade"
-        style="position: absolute; top: 8px; right: 8px"
+        style="position: absolute; top: 8px; inset-inline-end: 8px"
         @click="upgradeToPro('workflow_integrations_management')"
         data-testid="integrationForm-upgrade"
       >
