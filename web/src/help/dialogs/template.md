@@ -359,8 +359,7 @@ Under **Ansible prompts**. Lets the user turn on verbose output when a task star
 ## Dry Run {#templateForm-showDryRun}
 
 Under **Ansible prompts**. Ticked by default. Offers the **Dry Run** option when a task starts,
-which runs the playbook with `--check` to report expected changes. Tasks with `check_mode: false`
-still run normally and can change hosts.
+which runs the playbook with `--check`: Ansible reports what it would change and changes nothing.
 Clear the box to take the option away.
 
 ## Diff {#templateForm-showDiff}

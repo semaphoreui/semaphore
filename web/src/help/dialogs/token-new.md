@@ -6,8 +6,7 @@ form: src/views/Tokens.vue
 
 An API token lets a script or another service call the Semaphore API as you, with the same
 rights as your account. Send it in the `Authorization` header of a request: `Bearer` and the
-token. The new token is masked in the list. Use the eye button to reveal it or the copy button
-to copy it. Save it before leaving the page or reloading the list.
+token. The token is shown once, right after it is created: copy it then.
 
 ## Token Name {#token-name}
 

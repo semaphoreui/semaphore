@@ -75,8 +75,8 @@ overrides it; a leading `refs/heads/` is removed from that value.
 
 Shown when the template allows to override the inventory in a task.
 
-Only Ansible templates that allow inventory overrides use the selected inventory. Terraform,
-OpenTofu and Terragrunt tasks run in the workspace configured on the template.
+The inventory, or for Terraform the workspace, the tasks run against instead of the one of the
+template.
 
 ## Ansible options {#taskParams-ansible}
 

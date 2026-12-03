@@ -104,15 +104,15 @@ shows the details of the connections to the hosts.
 
 Shown for an Ansible template, unless the template hides it.
 
-Runs the playbook with `--check` to report expected changes. Tasks with `check_mode: false`
-still run normally and can change hosts.
+Runs the playbook with `--check`: Ansible reports what it would change on the hosts and changes
+nothing.
 
 ## Diff {#taskParams-diff}
 
 Shown for an Ansible template, unless the template hides it.
 
 Runs the playbook with `--diff`: the log shows the changes made to files and templates on the
-hosts. Select **Dry Run** to preview changes. Tasks with `check_mode: false` can still apply them.
+hosts. Tick **Dry Run** too to see the changes without making them.
 
 ## Skip Galaxy install {#taskParams-skipGalaxyInstall}
 
