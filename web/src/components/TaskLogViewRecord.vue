@@ -1,7 +1,7 @@
 <template>
   <div
     class="task-log-records__record"
-    :dir="source.agent ? undefined : 'ltr'"
+    dir="ltr"
     data-testid="taskLog-record"
   >
     <div class="task-log-records__time" data-testid="taskLog-recordTime">
@@ -10,6 +10,7 @@
     <!-- A row made of an AI agent's events (lib/agentLog.js). -->
     <TaskLogAgentRecord
       v-if="source.agent"
+      :dir="$vuetify.locale.isRtl ? 'rtl' : 'ltr'"
       :agent="source.agent"
       :running="running"
       @toggle="$emit('toggle')"

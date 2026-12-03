@@ -233,11 +233,27 @@ describe('TaskLogViewRecord.vue', () => {
     expect(find(wrapper, 'taskLog-agentRecord').exists()).to.equal(false);
   });
 
+  it('keeps the timestamp on the left when the agent text switches to RTL', async () => {
+    const [row] = rowsOf({ '@agent': 'text', text: 'آزمون اجرا شد.' });
+    const wrapper = mount(TaskLogViewRecord, { props: { source: row }, global });
+    const { locale } = wrapper.vm.$vuetify;
+    const previous = locale.current;
+    try {
+      locale.current = 'fa';
+      await wrapper.vm.$nextTick();
+      expect(wrapper.attributes('dir')).to.equal('ltr');
+      expect(find(wrapper, 'taskLog-agentRecord').attributes('dir')).to.equal('rtl');
+    } finally {
+      locale.current = previous;
+      wrapper.unmount();
+    }
+  });
+
   it('shows a row of an agent with the time, and passes the toggle on', async () => {
     const [row] = rowsOf({ '@agent': 'tool', id: 't1', name: 'Bash' });
     const wrapper = mount(TaskLogViewRecord, { props: { source: row, running: false }, global });
 
-    expect(wrapper.attributes('dir')).to.equal(undefined);
+    expect(wrapper.attributes('dir')).to.equal('ltr');
     expect(find(wrapper, 'taskLog-recordTime').exists()).to.equal(true);
     expect(find(wrapper, 'taskLog-recordOutput').exists()).to.equal(false);
     expect(find(wrapper, 'taskLog-agentToolState').attributes('data-state')).to.equal('interrupted');

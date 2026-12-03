@@ -4,18 +4,31 @@
 
 Use a Community stand built from the branch, with password login, TOTP and TOTP recovery enabled
 (`mfa.totp.enabled` and `mfa.totp.allow_recovery`). Use Chromium at 1440 × 960 unless a step
-specifies another size. No runner or remote Git repository is needed.
+specifies another size. Case 5 uses the stand's local Bash runner.
 
-1. On a fresh stand create a password account named **locale-admin** with permission to create
-   projects. As that user, create **Persian UI QA** with demo content off. Record the new project ID
-   as **P**. It has no repositories, and this user is its owner. Leave the user's language at **System**.
-2. Create a separate password account named **locale-mfa**. As that user, enable TOTP for the
-   account and sign out. Leave its language at **System**. Use passwords chosen for this fixture.
+1. On a fresh stand create a password account named **locale-admin** (display name **Locale Admin**,
+   password `FaOwner-Test-2741`) with permission to create projects. As that user, create
+   **Persian UI QA** with demo content off. Record its ID as **P**. The project has no repositories.
+   Leave the owner's language at **System**.
+2. Create a separate password account named **locale-mfa** with the test password `FaMfa-Test-6182`.
+   As that user, enable TOTP and sign out. Leave the language at **System**.
+   Use `Wrong-For-Either-9357` as the incorrect password for either account.
 3. Use a fresh browser profile for each indicated browser language, with no cookies or saved
    language. Set the preferred browser language before opening Semaphore. Keep developer tools
    available to inspect document attributes, rendered fonts and network responses.
+4. For case 5, as **locale-admin**, create a second empty project named **Task log QA**. In a
+   directory readable by the local runner, create an executable file named `locale-log.sh`:
 
-Run cases 1–3 in order. Case 4 uses a separate account and can run independently. At each step,
+   ```sh
+   #!/bin/sh
+   printf '%s\n' 'Checking /srv/git/qa' '{"@agent":"text","text":"آزمون اجرا شد."}'
+   ```
+
+   Add a local repository named **Locale log scripts** using that directory's absolute path and
+   the **None** access key. Create the Bash task template **Read localization log** with this
+   repository and script. Leave inventory, variable groups and runner tag empty.
+
+Run cases 1–3 in order. Cases 4 and 5 use separate fixtures and can run independently. At each step,
 wait for the named heading, panel or response, allowing up to 12 seconds on a local stand.
 If it does not appear, record the route, the document's `lang` and `dir`, and the missing result.
 
@@ -23,7 +36,7 @@ If it does not appear, record the route, the document's `lang` and `dir`, and th
 
 1. In a **fa-IR** profile open `/project/<P>/repositories` while signed out. The login heading
    reads **ورود به حساب کاربری**. Inspect the document element for `lang="fa"` and `dir="rtl"`.
-2. Submit **locale-admin** with an incorrect password. The login POST returns 401, the form shows
+2. Submit **locale-admin** with `Wrong-For-Either-9357`. The login POST returns 401, the form shows
    **نام کاربری یا گذرواژه اشتباه است**, and a GET of `/api/user` in the same session still returns 401.
 3. Sign in with the fixture password. The original repositories page opens with the heading
    **مخازن**, the sidebar at the right edge, and `GET /api/user` returns 200. Inspect the heading:
@@ -56,8 +69,9 @@ If it does not appear, record the route, the document's `lang` and `dir`, and th
 
 ## 4. Read the two-step verification and recovery screens
 
-1. In a fresh **fa-IR** profile open the repositories URL. Submit the correct password for
-   **locale-mfa**. The next heading is **تأیید دومرحله‌ای**. The page shows six code positions
+1. In a fresh **fa-IR** profile open the repositories URL. Submit **locale-mfa** with `Wrong-For-Either-9357`: the login POST returns 401
+   and the password form shows **نام کاربری یا گذرواژه اشتباه است**. Retry with `FaMfa-Test-6182`.
+   The next heading is **تأیید دومرحله‌ای**. The page shows six code positions
    and the instruction **برای دریافت کد تأیید، برنامهٔ احراز هویت را روی تلفن همراه خود باز کنید.**
 2. Select **استفاده از کد بازیابی**. The new heading is **بازیابی حساب کاربری**, the code field
    is labeled **کد بازیابی** and accepts left-to-right text, and the submit button reads **ارسال**.
@@ -65,4 +79,18 @@ If it does not appear, record the route, the document's `lang` and `dir`, and th
    returns. In that session `GET /api/user` still returns 401 with `error` set to `TOTP_REQUIRED`.
 4. Select **بازگشت به صفحهٔ ورود**. The Persian password login heading returns.
 
-All four cases passed in Chromium against the branch frontend and a local Community server with SQLite.
+## 5. Read a task log with ordinary output and a structured event
+
+1. As **locale-admin**, run **Read localization log** with the message **Localization check**.
+   Record the task ID as **T**. Wait up to 60 seconds for success and for both script lines to be
+   available in the raw log. If either is missing, record T, its status and the last output line.
+2. With the interface set to Persian, open T. The **لاگ اجرا** tab displays `Checking /srv/git/qa`
+   left to right and **آزمون اجرا شد.** right to left. The timestamps for both lines start at the
+   same horizontal position. The status bar names **Locale Admin** and shows the start time.
+3. Open **جزئیات**. In **اطلاعات الگو** the template link reads **Read localization log**.
+   In **اطلاعات اجرا** the message still reads **Localization check**.
+4. Switch to English and reopen T. The tabs read **Log** and **Details**. The status bar reads
+   **Started by Locale Admin at** followed by the time. Both timestamps remain in the same column.
+   The structured event's Persian text, template name and task message are unchanged.
+
+All five cases passed in Chromium against the branch frontend and a local Community server with SQLite.
