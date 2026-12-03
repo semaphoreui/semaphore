@@ -2,7 +2,7 @@
 form: src/components/AppForm.vue
 ---
 
-# Edit App
+# ویرایش برنامه
 
 در Semaphore، «برنامه» ابزار اجرای وظیفه است. می‌توانید از Ansible، Terraform، OpenTofu،
 Terragrunt، Bash، Python، PowerShell یا دستور دلخواه خود استفاده کنید. هر الگوی وظیفه یک برنامه

@@ -64,7 +64,7 @@ Pro 版本：沒有 Pro 版本時，此欄位會停用，伺服器也會拒絕�
 
 在範本允許於任務中覆寫清單時顯示。
 
-任務執行時所針對的清單（對 Terraform 而言是工作區），用來取代範本的清單。
+只有允許覆寫清單的 Ansible 範本會使用所選清單。Terraform、OpenTofu 和 Terragrunt 任務會在範本指定的工作區中執行。
 
 ## Ansible 選項 {#taskParams-ansible}
 

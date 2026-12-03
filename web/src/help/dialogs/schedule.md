@@ -91,7 +91,8 @@ How verbose the output is, from `1` (`-v`) to `6` (`-vvvvvv`). The default is `4
 
 Shown for an Ansible template unless the template hides it.
 
-Runs the playbook with `--check`: Ansible reports what it would change and changes nothing.
+Runs the playbook with `--check` to report expected changes. Tasks with `check_mode: false`
+still run normally and can change hosts.
 
 ## Diff {#taskParams-diff}
 

@@ -230,7 +230,7 @@ export default {
     },
     helpButton: Boolean,
     // Key of the help document of the dialog (src/help/dialogs/<key>.md). The dialog gets a
-    // button that opens the document in a panel at the right edge of the window.
+    // button that opens the document in a panel at the inline end of the window.
     helpDoc: String,
     noBodyPaddings: Boolean,
     noEscape: Boolean,

@@ -28,6 +28,7 @@
 
     <v-text-field
         v-model.trim="item.git_url"
+        dir="ltr"
         :label="$t('urlOrPath')"
         :rules="[
           v => !!v || $t('repository_required'),

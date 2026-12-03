@@ -9,7 +9,7 @@
       test-id="repositoriesDialog"
       help-doc="repository"
       :save-button-text="itemId === 'new' ? $t('create') : $t('save')"
-      :title="itemId === 'new' ? $t('newRepository') : `${$t('edit')} ${$t('repository')}`"
+      :title="$t(itemId === 'new' ? 'newRepository' : 'editRepository')"
       @save="loadItems()"
       :max-width="450"
     >

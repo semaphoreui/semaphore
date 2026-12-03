@@ -113,6 +113,7 @@ export default {
   maxNumberOfParallelTasksOptional: 'Número máximo de tareas paralelas (Opcional)',
   deleteRepository: 'Eliminar repositorio',
   newRepository: 'Nuevo Repositorio',
+  editRepository: 'Editar repositorio',
   urlOrPath: 'URL o ruta',
   absPath: 'ruta abs.',
   branch: 'Rama',

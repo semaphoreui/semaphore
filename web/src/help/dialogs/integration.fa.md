@@ -74,8 +74,8 @@ form: src/components/IntegrationForm.vue, src/components/TaskParamsForm.vue
 
 وقتی الگو تغییر فهرست میزبان‌ها در زمان اجرا را مجاز کند نمایش داده می‌شود.
 
-فهرست میزبان‌ها، یا برای Terraform فضای کاری، که وظیفه به‌جای مقصد پیش‌فرض الگو روی آن اجرا
-می‌شود.
+فقط الگوهای Ansible که تغییر فهرست میزبان‌ها را مجاز می‌کنند از فهرست انتخاب‌شده استفاده می‌کنند.
+وظیفه‌های Terraform، OpenTofu و Terragrunt در فضای کاری تعیین‌شده در الگو اجرا می‌شوند.
 
 ## گزینه‌های Ansible {#taskParams-ansible}
 
