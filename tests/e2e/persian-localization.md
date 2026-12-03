@@ -24,7 +24,10 @@ server and the PR frontend. Case 11 names the required Secret Storage feature fo
    #!/bin/sh
    printf '%s\n' 'Checking /srv/git/qa' \
      '{"@agent":"text","text":"آزمون اجرا شد."}' \
-     '{"@agent":"text","text":"Checked 12 files."}'
+     '{"@agent":"text","text":"Checked 12 files."}' \
+     '{"@agent":"tool","id":"qa","name":"Read","input":{"path":"/srv/git/qa"}}' \
+     '{"@agent":"result","id":"qa","text":"پرونده بررسی شد."}' \
+     '{"@agent":"result","id":"other","text":"نتیجه ثبت شد."}'
    ```
 
    Add a local repository named **Locale log scripts** using that directory's absolute path and
@@ -139,18 +142,20 @@ If it does not appear, record the route, the document's `lang` and `dir`, and th
 ## 5. Read a task log with ordinary output and a structured event
 
 1. As **locale-admin**, run **Read localization log** with the message **Localization check**.
-   Record the task ID as **T**. Wait up to 60 seconds for success and for all three script lines to be
+   Record the task ID as **T**. Wait up to 60 seconds for success and for all six script lines to be
    available in the raw log. If a line is missing, record T, its status and the last output line.
 2. With the interface set to Persian, open T. The **لاگ اجرا** tab displays `Checking /srv/git/qa`
-   and **Checked 12 files.** left to right, and **آزمون اجرا شد.** right to left. All three
+   and **Checked 12 files.** left to right, and **آزمون اجرا شد.** right to left. Their
    timestamps start at the same horizontal position. For a run just completed, the status bar
    names **Locale Admin**, gives the start time with **پیش**, and gives the duration in Persian.
+   Expand **Read**. Its argument `path: /srv/git/qa` is left to right. The tool result
+   **پرونده بررسی شد.** and the separate result **نتیجه ثبت شد.** both start at the right edge.
 3. Open **جزئیات**. In **اطلاعات الگو** the template link reads **Read localization log**.
    In **اطلاعات اجرا** the message still reads **Localization check**.
 4. Switch to English and reopen T. The tabs read **Log** and **Details**. The status bar reads
    **Started by Locale Admin at** followed by the time. The relative time and duration now use English.
-   All three timestamps remain in the same column, and the two structured messages retain their
-   own text directions.
+   The timestamps remain in the same column. Expand **Read** again. The English message starts on
+   the left, and the Persian message and both Persian results start on the right.
 
 ## 6. Inspect schedules and integration authentication
 
@@ -201,9 +206,11 @@ If it does not appear, record the route, the document's `lang` and `dir`, and th
    is at the viewport midpoint. At 1600 × 960 the desktop centering transform is removed.
 2. Open task history and choose **10** rows per page. The newest recorded task is visible,
    Previous is disabled and Next is enabled. In Persian the Next arrow is on the left and points
-   left. Click it. Only the oldest recorded task is on page two and Next is disabled.
+   left. The arrow between the template name and the task number points right, toward the task.
+   Click Next. Only the oldest recorded task is on page two and Next is disabled.
 3. Click Previous. The newest task is back. Repeat in English: Next is on the right and points
-   right, and navigation reaches the same two task IDs.
+   right, and navigation reaches the same two task IDs. The arrow from the template to the task
+   now points left.
 
 ## 10. Mirror the workflow editor and run panel
 

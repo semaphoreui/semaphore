@@ -60,7 +60,9 @@
             data-testid="history-rowTask"
           />
 
-          <v-icon size="small" class="HistoryTable__icon ml-1 mr-1">mdi-arrow-left</v-icon>
+          <v-icon size="small" class="HistoryTable__icon NavigationIcon mx-1">
+            mdi-arrow-left
+          </v-icon>
 
           <router-link
             :to="'/project/' + item.project_id + '/templates/' + item.template_id"
