@@ -42,24 +42,31 @@
 .WorkflowRunPanel.v-sheet {
   position: fixed;
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
   bottom: 0;
   z-index: 1900;
   min-width: min(400px, 100vw);
   max-width: 100vw;
   display: flex;
   flex-direction: column;
-  border-left: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.2);
+  border-inline-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  --slide-offset: 100%;
+  --shadow-offset: -8px;
+  box-shadow: var(--shadow-offset) 0 24px rgba(0, 0, 0, 0.2);
+
+  &:dir(rtl) {
+    --slide-offset: -100%;
+    --shadow-offset: 8px;
+  }
 }
 
-// The left edge the panel is dragged by. It lies outside the panel but for 2 px, as the edges of
+// The inner edge the panel is dragged by. It lies outside the panel but for 2 px, as the edges of
 // a resizable dialog do.
 .WorkflowRunPanel__resizer {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -10px;
+  inset-inline-start: -10px;
   width: 12px;
   cursor: ew-resize;
   touch-action: none;
@@ -78,7 +85,7 @@
 
 .WorkflowRunPanel-slide-enter-from,
 .WorkflowRunPanel-slide-leave-to {
-  transform: translateX(100%);
+  transform: translateX(var(--slide-offset));
 }
 </style>
 
@@ -90,9 +97,9 @@ const MIN_WIDTH = 400;
 
 const WIDTH_KEY = 'WorkflowRunPanel__width';
 
-// A workflow run in a panel that slides in from the right, over the page the link to the run was
-// on. The page stays in use: there is no scrim, and a click on another run swaps the run of the
-// panel. Half of the window wide until the user drags its left edge; a double click on the edge
+// The run panel slides in from the inline end over the page that linked to the run.
+// The page stays in use: there is no scrim, and a click on another run swaps the run of the
+// panel. Half of the window wide until the user drags its inner edge; a double click on the edge
 // brings the half back. The owner opens it (`modelValue`, `workflowId`, `runId`) and closes it on
 // `close`.
 export default {
@@ -195,8 +202,9 @@ export default {
 
       const { x, width, maxWidth } = this.resizeOrigin;
 
-      // The right edge is fixed to the window: the panel grows by what the pointer went left.
-      const dragged = width + (x - ev.clientX);
+      // Dragging the inner edge towards the navigation drawer widens the panel.
+      const delta = this.$vuetify.locale.isRtl ? ev.clientX - x : x - ev.clientX;
+      const dragged = width + delta;
       this.width = Math.round(Math.max(Math.min(dragged, maxWidth), MIN_WIDTH));
     },
 
