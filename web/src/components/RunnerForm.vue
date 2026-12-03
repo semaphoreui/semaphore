@@ -123,7 +123,7 @@
     ></v-text-field>
 
     <v-checkbox
-      style="position: absolute; left: 24px; bottom: 15px"
+      style="position: absolute; inset-inline-start: 24px; bottom: 15px"
       class="mt-0"
       v-model="item.active"
       :label="$t('enabled')"

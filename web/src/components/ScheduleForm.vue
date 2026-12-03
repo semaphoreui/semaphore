@@ -371,10 +371,10 @@
       </template>
     </v-table>
 
-    <!-- bottom left of the card, level with the dialog buttons, as in Vuetify 2: 15 px above
+    <!-- At the inline start of the card, level with the dialog buttons: 15 px above
          the card bottom = 45 px below the form (8 px margin of the table, 52 px button row) -->
     <v-checkbox
-      style="position: absolute; bottom: -45px; left: -2px;"
+      style="position: absolute; bottom: -45px; inset-inline-start: -2px;"
       v-model="item.active"
       hide-details
       data-testid="scheduleForm-active"

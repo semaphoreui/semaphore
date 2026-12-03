@@ -306,7 +306,7 @@
       :label="$t('Read only')"
       :disabled="formSaving"
       hide-details
-      style="position: absolute; bottom: 15px; margin: 0; left: 25px"
+      style="position: absolute; bottom: 15px; margin: 0; inset-inline-start: 25px"
       data-testid="secretStorage-readonly"
     />
 

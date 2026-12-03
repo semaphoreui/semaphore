@@ -65,7 +65,7 @@
       variant="text"
       color="primary"
       @click="addPath"
-      style="position: absolute; left: 12px; bottom: 12px"
+      style="position: absolute; inset-inline-start: 12px; bottom: 12px"
       data-testid="secretStorageSync-addPath"
     >
       <v-icon start>mdi-plus</v-icon>
