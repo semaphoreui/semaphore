@@ -1,9 +1,10 @@
 import { expect } from 'chai';
 import { shallowMount } from '@vue/test-utils';
+import i18n from '@/plugins/i18';
 import TaskStatus from '@/components/TaskStatus.vue';
 
 function vm(status) {
-  return shallowMount(TaskStatus, { props: { status } }).vm;
+  return shallowMount(TaskStatus, { props: { status }, global: { plugins: [i18n] } }).vm;
 }
 
 describe('TaskStatus.vue', () => {
@@ -28,6 +29,9 @@ describe('TaskStatus.vue', () => {
     },
     {
       status: 'stopped', icon: 'mdi-stop-circle', title: 'Stopped', color: '',
+    },
+    {
+      status: 'rejected', icon: 'mdi-close-circle', title: 'Rejected', color: 'warning',
     },
     {
       status: 'confirmed', icon: 'mdi-check-circle', title: 'Confirmed', color: 'warning',

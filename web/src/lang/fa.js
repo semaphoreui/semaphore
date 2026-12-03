@@ -599,6 +599,11 @@ export default {
   deletedOrigin: 'شمارهٔ {id} (حذف‌شده)',
   unnamedSchedule: 'زمان‌بندی',
 
+  status_waiting: 'در انتظار اجرا',
+  status_starting: 'در حال شروع…',
+  status_stopping: 'در حال توقف…',
+  status_confirmed: 'تأییدشده',
+  status_rejected: 'ردشده',
   status_success: 'موفق',
   status_failed: 'ناموفق',
   status_stopped: 'متوقف‌شده',

@@ -594,6 +594,11 @@ export default {
   deletedOrigin: '#{id} (deleted)',
   unnamedSchedule: 'Schedule',
 
+  status_waiting: 'Waiting',
+  status_starting: 'Starting...',
+  status_stopping: 'Stopping...',
+  status_confirmed: 'Confirmed',
+  status_rejected: 'Rejected',
   status_success: 'Success',
   status_failed: 'Failed',
   status_stopped: 'Stopped',

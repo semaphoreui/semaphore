@@ -511,7 +511,7 @@ export default {
   &__status {
     position: absolute;
     top: 5px;
-    right: 7px;
+    inset-inline-end: 7px;
     line-height: 1;
     display: flex;
   }
@@ -519,7 +519,7 @@ export default {
   &__badge {
     position: absolute;
     top: -8px;
-    right: -8px;
+    inset-inline-end: -8px;
     width: 20px;
     height: 20px;
     border-radius: 50%;
