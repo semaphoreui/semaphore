@@ -1,5 +1,6 @@
 import { defineComponent, h } from 'vue';
 import { createVuetify } from 'vuetify';
+import { fa } from 'vuetify/locale';
 import { aliases, mdi } from 'vuetify/iconsets/mdi';
 import OpenTofuIcon from '@/components/OpenTofuIcon.vue';
 import PulumiIcon from '@/components/PulumiIcon.vue';
@@ -72,6 +73,7 @@ const colors = {
 };
 
 export default createVuetify({
+  locale: { messages: { fa } },
   icons: {
     defaultSet: 'mdi',
     aliases: {

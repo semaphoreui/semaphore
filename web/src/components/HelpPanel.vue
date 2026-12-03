@@ -236,7 +236,7 @@ The section of a field the form does not show now is disabled: dimmed, never the
     }
 
     ul {
-      padding-left: 20px;
+      padding-inline-start: 20px;
     }
 
     a {

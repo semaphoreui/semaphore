@@ -30,6 +30,7 @@
             density="compact"
             variant="tonal"
             color="info"
+            dir="ltr"
             style="font-family: monospace"
             data-testid="authHelpDialog-userListCmd"
           >
@@ -42,6 +43,7 @@
             density="compact"
             variant="tonal"
             color="info"
+            dir="ltr"
             style="font-family: monospace"
             data-testid="authHelpDialog-changePasswordCmd"
           >
@@ -58,6 +60,7 @@
             density="compact"
             variant="tonal"
             color="info"
+            dir="ltr"
             style="font-family: monospace"
             data-testid="authHelpDialog-addAdminCmd"
           >

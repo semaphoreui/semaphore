@@ -143,7 +143,7 @@ Can use used in tandem with ItemFormBase.js. See KeyForm.vue for example.
 
   .item-dialog__title-actions {
     position: absolute;
-    right: 12px;
+    inset-inline-end: 12px;
   }
 
   // The edges a resizable dialog is dragged by. They lie outside the card but for 2 px, so that
@@ -172,7 +172,7 @@ Can use used in tandem with ItemFormBase.js. See KeyForm.vue for example.
       align-items: center;
       white-space: nowrap;
       overflow: hidden;
-      margin-right: 12px;
+      margin-inline-end: 12px;
       padding-bottom: 20px !important;
     }
   }
