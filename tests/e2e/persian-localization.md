@@ -241,8 +241,11 @@ Repeat in clean **fa-IR** and **en-US** profiles at 1440 × 960. Leave the accou
 1. On Community, open Secret Storages in Persian. The page shows **مخازن اسرار فقط در نسخهٔ PRO
    در دسترس‌اند.** Open the new-storage menu. AWS Secrets Manager is disabled and the form stays closed.
 2. **Draft for a licensed Enterprise stand.** With Enterprise secret storage management enabled, open
-   a new **AWS Secrets Manager** storage. Check **ناحیهٔ AWS** and **شناسهٔ کلید دسترسی**. Select **استفاده از نقش IAM یا پروفایل
-   نمونه**. The access key ID field becomes disabled. Cancel without entering credentials or saving.
+   a new **AWS Secrets Manager** storage. Check **ناحیهٔ AWS** and **شناسهٔ کلید دسترسی**.
+   The source choices read **ذخیره در پایگاه داده**, **از متغیر محیطی** and **از فایل**. Select the
+   environment and file choices in turn. The field below reads **نام متغیر محیطی** and **مسیر فایل**
+   respectively. Select **استفاده از نقش IAM یا پروفایل نمونه**. The access key ID field becomes disabled.
+   Cancel without entering credentials or saving.
 
 ## 12. Read the account security controls and enroll an authenticator
 
@@ -266,5 +269,6 @@ password as **locale-admin**. Use **System** for the account language.
 
 Cases 1–9, case 12 and the Community edition check in case 11 passed in Chromium against the PR
 frontend with SQLite. Case 10 passed with the PR frontend and the local Workflows server pinned
-in fixture step 6. The AWS form labels and IAM-role toggle passed in Chromium with fixture API
-responses. The Enterprise stand step is pending because no licensed test instance was available.
+in fixture step 6. The AWS form labels, credential source choices and IAM-role toggle passed in Chromium
+with fixture API responses. The Enterprise stand step is pending because no licensed test instance
+was available.
