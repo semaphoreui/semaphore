@@ -719,6 +719,7 @@ export default {
   workflowPermission: 'Workflow permissions',
   deleteTemplatePermission: 'Remove permission',
   askDeleteTemplatePermission: 'Remove the role from this object?',
+  addRole: 'Add Role',
   newRole: 'New Role',
   editRole: 'Edit Role',
   deleteRole: 'Delete Role',

@@ -92,7 +92,7 @@
         :to="`/project/${projectId}/workflows/${itemId}/perms`"
         data-testid="workflow-tab-perms"
       >
-        {{ $t('Permissions') }}
+        {{ $t('permissions') }}
       </v-tab>
     </v-tabs>
 

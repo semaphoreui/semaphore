@@ -212,7 +212,7 @@
         data-testid="template-tab-perms"
         :to="`/project/${item.project_id}${
           $route.params.viewId ? `/views/${$route.params.viewId}` : ''
-        }/templates/${item.id}/perms`">{{ $t('Permissions') }}
+        }/templates/${item.id}/perms`">{{ $t('permissions') }}
       </v-tab>
       <v-tab
         v-if="hasStateTab"

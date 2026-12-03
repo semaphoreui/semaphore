@@ -178,6 +178,11 @@ Repeat in clean **fa-IR** and **en-US** profiles at 1440 × 960. Leave the accou
 4. At 600 × 850 the panel fills the width and its resize handle disappears. Return to desktop
    width. The success indicator is to the left of the node tile in Persian and to its right in
    English. The tile and indicator do not overlap.
+5. Open **Permissions** on the workflow, then on its **Read localization log** template. On each
+   page the action sits above the table, at the end opposite the project drawer. In Persian the
+   tab reads **مجوزها** and the action **افزودن نقش** is on the left. In English **Add Role** is
+   on the right. At 390 px the action still fits above the table. On a stand without custom role
+   management the action is disabled.
 
 ## 11. Check secret storage availability and AWS labels
 

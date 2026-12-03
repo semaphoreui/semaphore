@@ -722,6 +722,7 @@ export default {
   workflowPermission: 'مجوزهای گردش‌کار',
   deleteTemplatePermission: 'حذف مجوز',
   askDeleteTemplatePermission: 'این نقش از فهرست مجوزهای این مورد حذف شود؟',
+  addRole: 'افزودن نقش',
   newRole: 'نقش جدید',
   editRole: 'ویرایش نقش',
   deleteRole: 'حذف نقش',
