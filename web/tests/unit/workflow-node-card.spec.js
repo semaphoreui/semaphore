@@ -77,6 +77,12 @@ describe('WorkflowNodeCard.vue', () => {
       expect(w.find('.WorkflowNodeCard__sub').text()).to.equal('workflowInventorySyncNoInventory');
     });
 
+    it('does not say "no inventory" when the chosen inventory is not in the list', () => {
+      const w = mountCard({ id: 6, kind: 'inventory_sync', inventory_id: 99 });
+      expect(w.find('.WorkflowNodeCard__title').text()).to.equal('workflowNodeKindInventorySync');
+      expect(w.text()).to.not.contain('workflowInventorySyncNoInventory');
+    });
+
     it('renders a note as a sticky without ports or plus handle', () => {
       const w = mountCard({ id: 4, kind: 'note', note: 'Ask ops first' });
       expect(w.classes()).to.include('WorkflowNodeCard--note');

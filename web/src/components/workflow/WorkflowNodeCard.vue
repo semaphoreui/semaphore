@@ -263,9 +263,9 @@ export default {
           time: formatDurationLong((this.node.delay_seconds || 0) * 1000),
         }));
       } else if (this.kind === 'inventory_sync') {
-        parts.push(this.inventory
-          ? this.$t('workflowNodeKindInventorySync')
-          : this.$t('workflowInventorySyncNoInventory'));
+        // A member who cannot read inventories still has a node with an inventory
+        if (this.inventory) parts.push(this.$t('workflowNodeKindInventorySync'));
+        else if (!this.node.inventory_id) parts.push(this.$t('workflowInventorySyncNoInventory'));
       }
       if (this.node.convergence_mode === 'any') parts.push(this.$t('workflowConvergenceAny'));
       return parts.join(' · ');
