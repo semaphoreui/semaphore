@@ -20,7 +20,7 @@
       v-model="userDialog"
       test-id="appEditAccountDialog"
       help-doc="user"
-      save-button-text="Save"
+      :save-button-text="$t('save')"
       :title="$t('editUser')"
       v-if="user"
       event-name="i-user"

@@ -41,6 +41,11 @@ server and the PR frontend. Case 11 names the required Secret Storage feature fo
    Save and run it once. Record the project, workflow and run IDs. Wait up to 60 seconds for the
    run to succeed. If it does not, record the run ID, status and last task output.
 
+7. For case 12, use the same test accounts on a local stand with password login and TOTP recovery.
+   Configure an LDAP provider with ID `qa-ldap` and display name **QA Directory**, and an OIDC
+   provider with ID `qa-oidc` and display name **QA SSO**. The case only displays the provider
+   choices. Local test endpoints suffice. Leave the owner's two-factor authentication off.
+
 Run cases 1–3 in order. Case 4 is independent. Cases 5–9 share **Task log QA**. Cases 10 and 11
 specify their own edition requirements. At each step,
 wait for the named heading, panel or response, allowing up to 12 seconds on a local stand.
@@ -192,9 +197,27 @@ Repeat in clean **fa-IR** and **en-US** profiles at 1440 × 960. Leave the accou
    a new **AWS Secrets Manager** storage. Check **ناحیهٔ AWS** and **شناسهٔ کلید دسترسی**. Select **استفاده از نقش IAM یا پروفایل
    نمونه**. The access key ID field becomes disabled. Cancel without entering credentials or saving.
 
+## 12. Read the account security controls and enroll an authenticator
+
+Repeat in clean **fa-IR** and **en-US** profiles on the local stand. Sign in with the fixture
+password as **locale-admin**. Use **System** for the account language.
+
+1. In the account menu open **Edit account**. In Persian, the tabs read **تنظیمات** and **امنیت**,
+   the email badge reads **خصوصی**, and the save action reads **ذخیره**.
+2. Select **امنیت** and **تغییر گذرواژه**. The password dialog also offers **ذخیره**. Cancel
+   without entering a password. The security tab stays open.
+3. Under **پیوند حساب**, the LDAP fields read **نام کاربری LDAP** and **گذرواژهٔ LDAP**.
+   **پیوند** is disabled while both fields are empty. The choices retain the configured provider
+   names **QA Directory** and **QA SSO**. The OIDC button reads **پیوند با QA SSO**.
+4. Under **احراز هویت دومرحله‌ای**, enable **رمز یک‌بارمصرف مبتنی بر زمان**. A QR image loads
+   and **کد بازیابی** appears above a nonempty left-to-right code. Turn the switch off again:
+   the QR image and recovery code disappear, and the account remains signed in.
+5. In English the corresponding tabs read **Settings** and **Security**. Check **Change password**,
+   **Link QA SSO**, **Time-based one-time password**, and **Recovery code** in the same flow.
+
 ## Execution
 
-Cases 1–9 and the Community edition check in case 11 passed in Chromium against the PR build with
+Cases 1–9, case 12 and the Community edition check in case 11 passed in Chromium against the PR frontend with
 SQLite. Case 10 passed with the PR frontend and Semaphore's published Workflows-enabled server
 from the same base revision. The AWS form labels and IAM-role toggle passed in Chromium with
 fixture API responses. The Enterprise stand step is pending: no licensed test instance was available.
