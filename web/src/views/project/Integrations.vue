@@ -214,77 +214,102 @@
 
         <v-divider />
 
-        <v-data-table
-          :headers="headers"
-          :items="groupIntegrations(group.id)"
-          :items-per-page="-1"
-          hide-default-footer
-          :no-data-text="$t('noIntegrationsInGroup')"
-          class="Integrations__table py-1"
-          data-testid="integrations-table"
-          :data-state="groupIntegrations(group.id).length === 0 ? 'empty' : 'ready'"
-        >
-          <template v-slot:item.name="{ item }">
-            <router-link
-              :to="`/project/${projectId}/integrations/${item.id}`"
-              data-testid="integrations-rowName"
+        <div class="Integrations__body">
+          <v-data-table
+              :headers="headers"
+              :items="groupIntegrations(group.id)"
+              :items-per-page="-1"
+              hide-default-footer
+              :no-data-text="$t('noIntegrationsInGroup')"
+              class="Integrations__table py-1"
+              data-testid="integrations-table"
+              :data-state="groupIntegrations(group.id).length === 0 ? 'empty' : 'ready'"
+          >
+            <template v-slot:item.name="{ item }">
+              <router-link
+                  :to="`/project/${projectId}/integrations/${item.id}`"
+                  data-testid="integrations-rowName"
               >{{ item.name }}
-            </router-link>
-          </template>
-          <template v-slot:item.target="{ item }">
-            <router-link
-              v-if="item.workflow_id"
-              :to="`/project/${projectId}/workflows/${item.workflow_id}`"
-              class="IntegrationsTarget IntegrationsTarget--workflow"
-              data-testid="integrations-rowTarget-workflow"
-            >
-              <v-icon size="small" class="mr-1">mdi-graph-outline</v-icon>
-              {{ (workflows.find((w) => w.id === item.workflow_id) || { name: '—' }).name }}
-            </router-link>
-            <router-link
-              v-else
-              :to="`/project/${projectId}/templates/${item.template_id}`"
-              class="IntegrationsTarget IntegrationsTarget--template"
-              data-testid="integrations-rowTarget-template"
-            >
-              <v-icon size="small" class="mr-1">mdi-check-all</v-icon>
-              {{ (templates.find((t) => t.id === item.template_id) || { name: '—' }).name }}
-            </router-link>
-          </template>
-          <template v-slot:item.actions="{ item }">
-            <v-btn-group
-              density="compact"
-              data-testid="integrations-rowActions"
-            >
-              <v-btn
-                @click="askDeleteItem(item.id)"
-                data-testid="integrations-rowDelete"
+              </router-link>
+            </template>
+            <template v-slot:item.target="{ item }">
+              <router-link
+                  v-if="item.workflow_id"
+                  :to="`/project/${projectId}/workflows/${item.workflow_id}`"
+                  class="IntegrationsTarget IntegrationsTarget--workflow"
+                  data-testid="integrations-rowTarget-workflow"
               >
-                <v-icon>mdi-delete</v-icon>
-              </v-btn>
-              <v-btn
-                @click="editItem(item.id)"
-                data-testid="integrations-rowEdit"
+                <v-icon size="small" class="mr-1">mdi-graph-outline</v-icon>
+                {{ (workflows.find((w) => w.id === item.workflow_id) || { name: '—' }).name }}
+              </router-link>
+              <router-link
+                  v-else
+                  :to="`/project/${projectId}/templates/${item.template_id}`"
+                  class="IntegrationsTarget IntegrationsTarget--template"
+                  data-testid="integrations-rowTarget-template"
               >
-                <v-icon>mdi-pencil</v-icon>
-              </v-btn>
-            </v-btn-group>
-          </template>
-        </v-data-table>
+                <v-icon size="small" class="mr-1">mdi-check-all</v-icon>
+                {{ (templates.find((t) => t.id === item.template_id) || { name: '—' }).name }}
+              </router-link>
+            </template>
+            <template v-slot:item.actions="{ item }">
+              <v-btn-group
+                  density="compact"
+                  data-testid="integrations-rowActions"
+              >
+                <v-btn
+                    @click="askDeleteItem(item.id)"
+                    data-testid="integrations-rowDelete"
+                >
+                  <v-icon>mdi-delete</v-icon>
+                </v-btn>
+                <v-btn
+                    @click="editItem(item.id)"
+                    data-testid="integrations-rowEdit"
+                >
+                  <v-icon>mdi-pencil</v-icon>
+                </v-btn>
+              </v-btn-group>
+            </template>
+          </v-data-table>
+        </div>
       </v-card>
     </div>
   </div>
 </template>
 <style lang="scss">
+
+.Integrations__body {
+  background: #f2f2f2;
+  padding: 16px 16px;
+}
+
 .Integrations__groupEndpoint {
   text-decoration: none;
   &:hover {
     text-decoration: underline;
   }
 }
+
+.Integrations__table {
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 6px;
+}
+
+.Integrations__table.v-table > .v-table__wrapper > table > thead > tr > th {
+  font-size: 12px !important;
+}
+
 .Integrations__groups {
-  max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
-  margin: auto;
+
+  .Integrations__group {
+    max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  height: calc(100vh - 112px);
+  background: #f9f9f9;
 
   // The icon in front of the run target: an icon of the theme (`.theme--light.v-icon`: .54, white
   // in the dark one), not the link colour.
@@ -296,6 +321,17 @@
     color: #fff;
   }
 }
+
+.v-theme--dark {
+  .Integrations__groups {
+    background: black;
+  }
+
+  .Integrations__body {
+    background: #131313;
+  }
+}
+
 </style>
 <script>
 import axios from 'axios';
@@ -395,7 +431,7 @@ export default {
           sortable: true,
         },
         {
-          title: this.$t('template'),
+          title: this.$t('target'),
           key: 'target',
           width: '60%',
           sortable: false,

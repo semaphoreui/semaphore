@@ -66,11 +66,7 @@
     <v-divider v-if="!embedded" />
 
     <!-- One card per endpoint, laid out like the integrations: header, meta line, its items. -->
-    <div class="px-4 py-4 Endpoints__list" data-testid="endpoints-list">
-      <div class="pb-4 text-medium-emphasis" style="font-size: 14px">
-        {{ $t('endpointDescription') }}
-      </div>
-
+    <div class="px-4 py-4 Endpoints__list Integrations__groups" data-testid="endpoints-list">
       <div
         v-if="items.length === 0"
         class="text-medium-emphasis py-6 text-center"
@@ -84,7 +80,7 @@
         :key="item.id"
         flat
         border
-        class="mb-4 Endpoints__card"
+        class="mb-4 Endpoints__card Integrations__group"
         :data-testid="`endpoint-${item.id}`"
       >
         <v-card-title class="d-flex align-center pb-2 Endpoints__cardHeader">
