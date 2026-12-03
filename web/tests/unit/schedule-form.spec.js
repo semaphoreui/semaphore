@@ -3,6 +3,7 @@ import { expect } from 'chai';
 import { mount } from '@vue/test-utils';
 import ScheduleForm from '@/components/ScheduleForm.vue';
 import EventBus from '@/event-bus';
+import { messages } from '@/lang';
 import mockAxios from './helpers/axiosMock';
 
 async function flush() {
@@ -29,8 +30,8 @@ function mountForm(props) {
       projectId: 7, timezone: 'UTC', type: '', ...props,
     },
     global: {
-      mocks: { $t: (k) => k },
-      stubs: { TaskParamsForm: true },
+      mocks: { $t: (key) => messages.en[key] || key },
+      stubs: { TaskParamsForm: true, 'i18n-t': true },
     },
   });
 }

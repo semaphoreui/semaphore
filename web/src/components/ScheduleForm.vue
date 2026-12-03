@@ -19,8 +19,10 @@
       class="mb-6"
       data-testid="scheduleForm-timezoneInfo"
     >
-      Use environment variable <code>SEMAPHORE_SCHEDULE_TIMEZONE</code> or config param
-      <code>schedule.timezone</code> to set timezone for Schedule.
+      <i18n-t keypath="scheduleTimezoneHint">
+        <template #variable><code>SEMAPHORE_SCHEDULE_TIMEZONE</code></template>
+        <template #parameter><code>schedule.timezone</code></template>
+      </i18n-t>
     </v-alert>
 
     <v-alert
@@ -33,7 +35,7 @@
 
     <v-text-field
       v-model="item.name"
-      :label="$t('Name')"
+      :label="$t('scheduleName')"
       :rules="[v => !!v || $t('name_required')]"
       required
       :disabled="formSaving"
@@ -46,7 +48,7 @@
       class="d-flex justify-space-between align-center mb-2 ScheduleForm__target"
       data-testid="scheduleForm-target"
     >
-      <b style="font-size: 13px; margin-left: 5px">{{ $t('scheduleRunTarget') }}</b>
+      <b style="font-size: 13px; margin-inline-start: 5px">{{ $t('scheduleRunTarget') }}</b>
       <v-btn-toggle
         :model-value="target"
         @update:model-value="setTarget($event)"
@@ -118,14 +120,14 @@
         @click="upgradeToPro('workflow_schedules_management')"
         data-testid="scheduleForm-upgrade"
       >
-        Upgrade to PRO
+        {{ $t('scheduleUpgradeToPro') }}
       </v-chip>
     </div>
 
     <v-autocomplete
       v-else
       v-model="item.template_id"
-      :label="$t('Template')"
+      :label="$t('scheduleTaskTemplate')"
       :items="templates"
       item-value="id"
       :item-title="(itm) => itm.name"
@@ -170,10 +172,10 @@
 
         v-model="runAtInput"
         type="datetime-local"
-        label="Run at"
+        :label="$t('scheduleRunAt')"
         :rules="runAtRules"
         :disabled="formSaving"
-        :suffix="timezone + ' time'"
+        :suffix="$t('scheduleTimezoneTime', { timezone })"
         variant="outlined"
         density="compact"
         data-testid="scheduleForm-runAt"
@@ -188,7 +190,7 @@
           class="mt-0 pt-0"
         >
           <template v-slot:label>
-            {{ $t('Delete after run') }}
+            {{ $t('scheduleDeleteAfterRun') }}
           </template>
         </v-checkbox>
       </div>
@@ -197,7 +199,7 @@
     <div v-else>
       <v-switch
         v-model="rawCron"
-        label="Show cron format"
+        :label="$t('scheduleShowCron')"
         :disabled="disableRawCron"
         data-testid="scheduleForm-rawCron"
       />
@@ -205,12 +207,13 @@
       <v-text-field
         v-if="rawCron"
         v-model="item.cron_format"
+        dir="ltr"
         :label="$t('Cron')"
-        :rules="[v => !!v || $t('Cron required')]"
+        :rules="[v => !!v || $t('scheduleCronRequired')]"
         required
         :disabled="formSaving"
         @update:model-value="refreshCheckboxes()"
-        :suffix="timezone + ' time'"
+        :suffix="$t('scheduleTimezoneTime', { timezone })"
         variant="outlined"
         :error="cronFormatError != null"
         :error-messages="cronFormatError"
@@ -239,7 +242,7 @@
           <div class="mt-4">{{ $t('scheduleMonths') }}</div>
           <div class="d-flex flex-wrap">
             <v-checkbox
-              class="mr-2 mt-0 ScheduleCheckbox"
+              class="me-2 mt-0 ScheduleCheckbox"
               v-for="m in MONTHS"
               :key="m.id"
               :value="m.id"
@@ -257,7 +260,7 @@
           <div class="mt-4">{{ $t('scheduleWeekdays') }}</div>
           <div class="d-flex flex-wrap">
             <v-checkbox
-              class="mr-2 mt-0 ScheduleCheckbox"
+              class="me-2 mt-0 ScheduleCheckbox"
               v-for="d in WEEKDAYS" :key="d.id"
               :value="d.id"
               :label="$t(d.labelKey)"
@@ -274,7 +277,7 @@
           <div class="mt-4">{{ $t('scheduleDays') }}</div>
           <div class="d-flex flex-wrap">
             <v-checkbox
-              class="mr-2 mt-0 ScheduleCheckbox"
+              class="me-2 mt-0 ScheduleCheckbox"
               v-for="d in 31"
               :key="d"
               :value="d"
@@ -301,7 +304,7 @@
           </div>
           <div class="d-flex flex-wrap">
             <v-checkbox
-              class="mr-2 mt-0 ScheduleCheckbox"
+              class="me-2 mt-0 ScheduleCheckbox"
               v-for="h in 24"
               :key="h - 1"
               :value="h - 1"
@@ -319,7 +322,7 @@
           <div class="mt-4">{{ $t('scheduleMinutes') }}</div>
           <div class="d-flex flex-wrap">
             <v-checkbox
-              class="mr-2 mt-0 ScheduleCheckbox"
+              class="me-2 mt-0 ScheduleCheckbox"
               v-for="m in MINUTES"
               :key="m.id"
               :value="m.id"
@@ -341,7 +344,7 @@
       style="color: limegreen; font-weight: bold;"
       data-testid="scheduleForm-nextRunTitle"
     >
-      Next run time
+      {{ $t('scheduleNextRunTime') }}
     </div>
 
     <v-table
@@ -351,9 +354,9 @@
       <template v-slot:default>
         <thead>
         <tr>
-          <th>Time Zone</th>
-          <th>Date</th>
-          <th>Time</th>
+          <th>{{ $t('schedulePreviewTimezone') }}</th>
+          <th>{{ $t('schedulePreviewDate') }}</th>
+          <th>{{ $t('time') }}</th>
         </tr>
         </thead>
         <tbody>
@@ -734,7 +737,7 @@ export default {
 
   computed: {
     localTimezone() {
-      return 'Local';
+      return this.$t('scheduleLocalZone');
     },
 
     workflowsEnabled() {
@@ -756,7 +759,7 @@ export default {
       }
 
       return [
-        (v) => !!v || 'Run time is required',
+        (v) => !!v || this.$t('scheduleRunAtRequired'),
       ];
     },
 
@@ -996,7 +999,7 @@ export default {
           : null;
 
         if (!parsed || !parsed.isValid()) {
-          this.formError = 'Please provide a valid run time for the run_at schedule.';
+          this.formError = this.$t('scheduleRunAtInvalid');
           throw new Error(this.formError);
         }
 

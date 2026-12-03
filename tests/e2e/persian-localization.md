@@ -113,7 +113,15 @@ If it does not appear, record the route, the document's `lang` and `dir`, and th
    **هفتگی**. The weekdays include **یکشنبه** and **شنبه**. Select **شنبه**.
 2. Change the frequency to **سالانه**. The month selector includes **ژانویه**. Cancel. The
    project's schedule list is still empty.
-3. Start a new integration. The target field reads **الگوی وظیفه برای اجرا**. Select **توکن**
+3. Reopen cron scheduling and turn on **نمایش عبارت cron**. Enter `15 3 * * *`. The value
+   reads left to right. Under **زمان اجرای بعدی** the columns read **منطقهٔ زمانی**, **تاریخ**
+   and **زمان**. The first row shows the configured server zone and the second is labeled **محلی**.
+   Cancel without saving.
+4. Choose **اجرای یک‌باره** in the new-schedule menu. The field reads **زمان اجرا**, with the
+   suffix **به وقت** followed by the server zone, and the checkbox reads **حذف پس از اجرا**.
+   The timezone hint preserves `SEMAPHORE_SCHEDULE_TIMEZONE` and `schedule.timezone` as code.
+   Cancel. The schedule list is still empty.
+5. Start a new integration. The target field reads **الگوی وظیفه برای اجرا**. Select **توکن**
    for authentication. The header field reads **سرآیند احراز هویت**. Cancel. **Localization
    webhook** is still the only integration and keeps its original authentication method.
 
@@ -175,8 +183,8 @@ Repeat in clean **fa-IR** and **en-US** profiles at 1440 × 960. Leave the accou
 
 1. On Community, open Secret Storages in Persian. The page shows **مخازن اسرار فقط در نسخهٔ PRO
    در دسترس‌اند.** Open the new-storage menu. AWS Secrets Manager is disabled and the form stays closed.
-2. On a stand with Enterprise secret storage management, open a new **AWS Secrets Manager**
-   storage. Check **ناحیهٔ AWS** and **شناسهٔ کلید دسترسی**. Select **استفاده از نقش IAM یا پروفایل
+2. **Draft for a licensed Enterprise stand.** With Enterprise secret storage management enabled, open
+   a new **AWS Secrets Manager** storage. Check **ناحیهٔ AWS** and **شناسهٔ کلید دسترسی**. Select **استفاده از نقش IAM یا پروفایل
    نمونه**. The access key ID field becomes disabled. Cancel without entering credentials or saving.
 
 ## Execution
