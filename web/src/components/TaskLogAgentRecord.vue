@@ -18,16 +18,26 @@
       data-testid="taskLog-agentSub"
     >{{ agent.sub }}</span>
 
-    <div v-if="agent.kind === 'text'" class="task-log-agent__text" data-testid="taskLog-agentText">
+    <div
+      v-if="agent.kind === 'text'"
+      dir="auto"
+      class="task-log-agent__text"
+      data-testid="taskLog-agentText"
+    >
       <template v-for="(segment, i) in segments" :key="i">
         <b v-if="segment.bold">{{ segment.text }}</b>
-        <code v-else-if="segment.code" class="task-log-agent__code">{{ segment.text }}</code>
+        <code
+          v-else-if="segment.code"
+          class="task-log-agent__code"
+          dir="ltr"
+        >{{ segment.text }}</code>
         <template v-else>{{ segment.text }}</template>
       </template>
     </div>
 
     <div
       v-else-if="agent.kind === 'thinking'"
+      dir="auto"
       class="task-log-agent__thinking"
       data-testid="taskLog-agentThinking"
     >{{ thinking }}</div>
@@ -66,13 +76,17 @@
           <span class="task-log-agent__toolName">{{ `${agent.tool} ` }}</span>
         </template>
 
-        <span class="task-log-agent__toolSummary">{{ agent.summary }}</span>
+        <span class="task-log-agent__toolSummary" dir="auto">{{ agent.summary }}</span>
       </button>
 
       <div v-if="agent.open" class="task-log-agent__details" data-testid="taskLog-agentToolDetails">
         <template v-if="hasInput">
           <div class="task-log-agent__label">{{ $t('agentLogArguments') }}</div>
-          <pre class="task-log-agent__value" data-testid="taskLog-agentToolInput">{{ input }}</pre>
+          <pre
+            dir="ltr"
+            class="task-log-agent__value"
+            data-testid="taskLog-agentToolInput"
+          >{{ input }}</pre>
           <div v-if="agent.truncated > 0" class="task-log-agent__note">
             {{ $t('agentLogTruncated', { n: agent.truncated }) }}
           </div>
@@ -81,6 +95,7 @@
         <div class="task-log-agent__label">{{ $t('agentLogResult') }}</div>
         <pre
           v-if="agent.result !== ''"
+          dir="auto"
           class="task-log-agent__value"
           :class="{ 'task-log-agent__value--failed': agent.state === 'failed' }"
           data-testid="taskLog-agentToolResult"
@@ -100,6 +115,7 @@
       data-testid="taskLog-agentResult"
     >
       <pre
+        dir="auto"
         class="task-log-agent__value"
         :class="{ 'task-log-agent__value--failed': agent.failed }"
       >{{ orphanResult }}</pre>
@@ -134,7 +150,7 @@
     >
       <v-icon size="small">mdi-refresh</v-icon>
       {{ $t('agentLogRetry', { attempt: agent.attempt, max: agent.maxRetries }) }}<template
-        v-if="agent.text !== ''">: {{ agent.text }}</template>
+        v-if="agent.text !== ''">: <bdi>{{ agent.text }}</bdi></template>
     </div>
 
     <div
@@ -143,7 +159,7 @@
       :class="{ 'task-log-agent__done--failed': agent.failed }"
       data-testid="taskLog-agentDone"
     >
-      <div v-for="(error, i) in agent.errors" :key="i">{{ error }}</div>
+      <div v-for="(error, i) in agent.errors" :key="i" dir="auto">{{ error }}</div>
       <v-icon size="small">{{ doneIcon }}</v-icon>
       {{ agent.failed ? $t('agentLogFailed') : $t('agentLogFinished') }}<template
         v-if="agent.subtype !== ''"> ({{ agent.subtype }})</template><template

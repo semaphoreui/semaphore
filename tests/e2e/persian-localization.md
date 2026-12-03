@@ -22,7 +22,9 @@ server and the PR frontend. Case 11 names the required Secret Storage feature fo
 
    ```sh
    #!/bin/sh
-   printf '%s\n' 'Checking /srv/git/qa' '{"@agent":"text","text":"آزمون اجرا شد."}'
+   printf '%s\n' 'Checking /srv/git/qa' \
+     '{"@agent":"text","text":"آزمون اجرا شد."}' \
+     '{"@agent":"text","text":"Checked 12 files."}'
    ```
 
    Add a local repository named **Locale log scripts** using that directory's absolute path and
@@ -35,11 +37,47 @@ server and the PR frontend. Case 11 names the required Secret Storage feature fo
    `{"fixture":"locale-check"}` once as JSON to its displayed loopback URL. Expect 204 and one
    integration history entry. Run the same template nine more times to give the project exactly
    11 tasks. Wait up to 60 seconds for the tasks to finish. Record the newest and oldest IDs.
-6. For case 10, use the project's publicly distributed Workflows-enabled server with the branch
-   frontend. Create **Task log QA**, **Locale log scripts** and **Read localization log** as in
-   step 4 on that stand. Create **Localization workflow** with one task node using that template.
-   Save and run it once. Record the project, workflow and run IDs. Wait up to 60 seconds for the
-   run to succeed. If it does not, record the run ID, status and last task output.
+6. For case 10, start a separate local Workflows stand with an empty SQLite database. On Linux
+   amd64, these commands copy the server binary from the exact published image used for the test
+   (source revision `91702c71f07344fcb055d8f6c02da83a09957abd`). All test traffic stays on
+   loopback. Run the following in a terminal with Docker and OpenSSL:
+
+   ```sh
+   stand=$(mktemp -d)
+   image=docker.io/semaphoreui/semaphore@sha256:de3cccc50145d1529ee6df72a1fe3b6b482973d18dca4499c8bee13942a65515
+   container=$(docker create --platform linux/amd64 "$image")
+   docker cp "$container:/usr/local/bin/semaphore" "$stand/semaphore"
+   docker rm "$container"
+   cat > "$stand/config.json" <<EOF
+   {
+     "interface": "127.0.0.1", "port": ":19352", "dialect": "sqlite",
+     "sqlite": {"host": "$stand/test.sqlite"}, "tmp_path": "$stand/work",
+     "cookie_hash": "$(openssl rand -base64 32)",
+     "cookie_encryption": "$(openssl rand -base64 32)",
+     "access_key_encryption": "$(openssl rand -base64 32)"
+   }
+   EOF
+   "$stand/semaphore" migrate --config "$stand/config.json"
+   "$stand/semaphore" user add --admin --login locale-admin --name "Locale Admin" \
+     --email locale-admin@example.test --password FaOwner-Test-2741 --config "$stand/config.json"
+   "$stand/semaphore" server --config "$stand/config.json"
+   ```
+
+   From the PR checkout in a second terminal, serve its frontend against this local backend:
+
+   ```sh
+   cd web
+   npm ci
+   VUE_APP_BUILD_TYPE=pro_selfhosted SEMAPHORE_DEV_API_URL=http://127.0.0.1:19352 \
+     ./node_modules/.bin/vite --host 127.0.0.1 --port 19353 --strictPort
+   ```
+
+   Open `http://127.0.0.1:19353` and sign in as **locale-admin**. Create **Task log QA**,
+   **Locale log scripts** and **Read localization log** as in step 4, using a local absolute path
+   readable by this server process. Create **Localization workflow** with one task node using
+   that template. Save and run it once. Record the project, workflow and run IDs. Wait up to
+   60 seconds for success. If it times out, record the run ID, status and last task output.
+   Stop both local processes after case 10.
 
 7. For case 12, use the same test accounts on a local stand with password login and TOTP recovery.
    Configure an LDAP provider with ID `qa-ldap` and display name **QA Directory**, and an OIDC
@@ -101,16 +139,18 @@ If it does not appear, record the route, the document's `lang` and `dir`, and th
 ## 5. Read a task log with ordinary output and a structured event
 
 1. As **locale-admin**, run **Read localization log** with the message **Localization check**.
-   Record the task ID as **T**. Wait up to 60 seconds for success and for both script lines to be
-   available in the raw log. If either is missing, record T, its status and the last output line.
+   Record the task ID as **T**. Wait up to 60 seconds for success and for all three script lines to be
+   available in the raw log. If a line is missing, record T, its status and the last output line.
 2. With the interface set to Persian, open T. The **لاگ اجرا** tab displays `Checking /srv/git/qa`
-   left to right and **آزمون اجرا شد.** right to left. The timestamps for both lines start at the
-   same horizontal position. The status bar names **Locale Admin** and shows the start time.
+   and **Checked 12 files.** left to right, and **آزمون اجرا شد.** right to left. All three
+   timestamps start at the same horizontal position. For a run just completed, the status bar
+   names **Locale Admin**, gives the start time with **پیش**, and gives the duration in Persian.
 3. Open **جزئیات**. In **اطلاعات الگو** the template link reads **Read localization log**.
    In **اطلاعات اجرا** the message still reads **Localization check**.
 4. Switch to English and reopen T. The tabs read **Log** and **Details**. The status bar reads
-   **Started by Locale Admin at** followed by the time. Both timestamps remain in the same column.
-   The structured event's Persian text, template name and task message are unchanged.
+   **Started by Locale Admin at** followed by the time. The relative time and duration now use English.
+   All three timestamps remain in the same column, and the two structured messages retain their
+   own text directions.
 
 ## 6. Inspect schedules and integration authentication
 
@@ -217,7 +257,7 @@ password as **locale-admin**. Use **System** for the account language.
 
 ## Execution
 
-Cases 1–9, case 12 and the Community edition check in case 11 passed in Chromium against the PR frontend with
-SQLite. Case 10 passed with the PR frontend and Semaphore's published Workflows-enabled server
-from the same base revision. The AWS form labels and IAM-role toggle passed in Chromium with
-fixture API responses. The Enterprise stand step is pending: no licensed test instance was available.
+Cases 1–9, case 12 and the Community edition check in case 11 passed in Chromium against the PR
+frontend with SQLite. Case 10 passed with the PR frontend and the local Workflows server pinned
+in fixture step 6. The AWS form labels and IAM-role toggle passed in Chromium with fixture API
+responses. The Enterprise stand step is pending because no licensed test instance was available.

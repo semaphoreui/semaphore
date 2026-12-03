@@ -1257,6 +1257,8 @@ html.WorkflowEditor-html body {
 
 <script>
 import axios from 'axios';
+import dayjs from 'dayjs';
+import 'dayjs/locale/fa';
 import { parseQuery } from 'vue-router';
 import { getErrorMessage } from '@/lib/error';
 import { GLOBAL_PERMISSIONS, USER_PERMISSIONS } from '@/lib/constants';
@@ -1483,7 +1485,9 @@ export default {
         const persian = shown === 'fa';
         document.documentElement.lang = String(shown).replace('_', '-');
         document.documentElement.dir = persian ? 'rtl' : 'ltr';
-        this.$vuetify.locale.current = persian ? 'fa' : 'en';
+        const widgetLocale = persian ? 'fa' : 'en';
+        this.$vuetify.locale.current = widgetLocale;
+        dayjs.locale(widgetLocale);
       },
       immediate: true,
     },

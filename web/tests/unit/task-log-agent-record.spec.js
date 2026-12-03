@@ -34,6 +34,7 @@ describe('TaskLogAgentRecord.vue', () => {
     const wrapper = mountAgent(row.agent);
     const text = find(wrapper, 'taskLog-agentText');
 
+    expect(text.attributes('dir')).to.equal('auto');
     expect(text.text()).to.equal('Use React and useChat <img src=x onerror=alert(1)>');
     expect(text.find('b').text()).to.equal('React');
     expect(text.find('code').text()).to.equal('useChat');
@@ -196,6 +197,7 @@ describe('TaskLogAgentRecord.vue', () => {
     const [row] = rowsOf({ '@agent': 'thinking', text: '**Checking** the `tests` <b>x</b>' });
     const thinking = find(mountAgent(row.agent), 'taskLog-agentThinking');
 
+    expect(thinking.attributes('dir')).to.equal('auto');
     expect(thinking.text()).to.equal('Checking the tests <b>x</b>');
     expect(thinking.find('b').exists()).to.equal(false);
   });
