@@ -245,7 +245,7 @@
           data-testid="hosts-prevPage"
           @click="setList({ offset: Math.max(0, offset - count) })"
         >
-          <v-icon>mdi-chevron-left</v-icon>
+          <v-icon class="PaginationIcon">mdi-chevron-left</v-icon>
         </v-btn>
 
         <span class="mx-2 text-medium-emphasis" data-testid="hosts-range">
@@ -260,7 +260,7 @@
           data-testid="hosts-nextPage"
           @click="setList({ offset: offset + count })"
         >
-          <v-icon>mdi-chevron-right</v-icon>
+          <v-icon class="PaginationIcon">mdi-chevron-right</v-icon>
         </v-btn>
       </div>
 

@@ -75,7 +75,7 @@
         data-testid="audit-newer-top"
         @click="load({ after: newer }, 'newer')"
       >
-        <v-icon start>mdi-chevron-left</v-icon>
+        <v-icon start class="PaginationIcon">mdi-chevron-left</v-icon>
         {{ $t('audit_newer') }}
       </v-btn>
       <v-btn
@@ -85,7 +85,7 @@
         @click="load({ before: older }, 'older')"
       >
         {{ $t('audit_older') }}
-        <v-icon end>mdi-chevron-right</v-icon>
+        <v-icon end class="PaginationIcon">mdi-chevron-right</v-icon>
       </v-btn>
     </div>
 
@@ -269,7 +269,7 @@
         data-testid="audit-newer"
         @click="load({ after: newer }, 'newer')"
       >
-        <v-icon start>mdi-chevron-left</v-icon>
+        <v-icon start class="PaginationIcon">mdi-chevron-left</v-icon>
         {{ $t('audit_newer') }}
       </v-btn>
       <v-btn
@@ -279,7 +279,7 @@
         @click="load({ before: older }, 'older')"
       >
         {{ $t('audit_older') }}
-        <v-icon end>mdi-chevron-right</v-icon>
+        <v-icon end class="PaginationIcon">mdi-chevron-right</v-icon>
       </v-btn>
     </div>
 

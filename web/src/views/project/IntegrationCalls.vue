@@ -116,13 +116,13 @@
       ></v-select>
 
       <v-btn :disabled="loading || pageIndex === 0" icon variant="text" @click="goPrev()">
-        <v-icon>mdi-chevron-left</v-icon>
+        <v-icon class="PaginationIcon">mdi-chevron-left</v-icon>
       </v-btn>
 
       <span class="mx-2 text-medium-emphasis">{{ rangeStart }} - {{ rangeEnd }}</span>
 
       <v-btn :disabled="loading || !hasNext" icon variant="text" @click="goNext()">
-        <v-icon>mdi-chevron-right</v-icon>
+        <v-icon class="PaginationIcon">mdi-chevron-right</v-icon>
       </v-btn>
     </div>
 

@@ -109,6 +109,10 @@ html:lang(fa) {
 
 // Keep commands, code editors and raw task output readable in a right-to-left interface.
 html[dir="rtl"] {
+  .PaginationIcon {
+    transform: scaleX(-1);
+  }
+
   pre, code, kbd, .cm-editor, .task-log-records {
     direction: ltr;
     unicode-bidi: isolate;

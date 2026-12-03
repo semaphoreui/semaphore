@@ -1250,7 +1250,7 @@ html.WorkflowEditor-html body {
 // xl of Vuetify 2 and up.
 @media (min-width: 1904px) {
   .CenterToScreen {
-    transform: translateX(-130px);
+    transform: translateX(calc((var(--v-layout-right) - var(--v-layout-left)) / 2));
   }
 }
 </style>
