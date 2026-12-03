@@ -1,5 +1,9 @@
 <template>
-  <div class="task-log-records__record" data-testid="taskLog-record">
+  <div
+    class="task-log-records__record"
+    :dir="source.agent ? undefined : 'ltr'"
+    data-testid="taskLog-record"
+  >
     <div class="task-log-records__time" data-testid="taskLog-recordTime">
       {{ $filters.formatTime(source.time) }}
     </div>

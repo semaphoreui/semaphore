@@ -269,7 +269,7 @@ $task-log-status-tab-height:
 .task-log-records__record {
   display: flex;
   flex-direction: row;
-  justify-content: left;
+  justify-content: flex-start;
 }
 
 .task-log-records__time {

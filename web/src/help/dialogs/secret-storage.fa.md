@@ -99,20 +99,20 @@ OpenBao، Devolutions Server، AWS Secrets Manager و Azure Key Vault پشتیب
 
 نام متغیر محیطی یا مسیر فایل حاوی رمز برنامه. برای مخزن جدید الزامی است.
 
-## Region {#secretStorage-awsRegion}
+## ناحیهٔ AWS {#secretStorage-awsRegion}
 
 برای AWS Secrets Manager نمایش داده می‌شود.
 
 منطقهٔ AWS که اسرار در آن قرار دارند، مانند `us-east-1`. این فیلد الزامی است.
 
-## Endpoint URL {#secretStorage-awsEndpointURL}
+## نشانی نقطهٔ پایانی {#secretStorage-awsEndpointURL}
 
 برای AWS Secrets Manager نمایش داده می‌شود و اختیاری است.
 
 نشانی جایگزین API سرویس Secrets Manager، مانند نقطهٔ پایانی VPC. برای استفاده از نشانی پیش‌فرض
 AWS در همان منطقه، فیلد را خالی بگذارید.
 
-## Use IAM Role / Instance Profile {#secretStorage-awsUseIamRole}
+## استفاده از نقش IAM یا پروفایل نمونه {#secretStorage-awsUseIamRole}
 
 برای AWS Secrets Manager نمایش داده می‌شود.
 
@@ -120,18 +120,18 @@ AWS در همان منطقه، فیلد را خالی بگذارید.
 نقش IAM ماشین، دریافت می‌کند. در این حالت فیلدهای کلید دسترسی غیرفعال می‌شوند.
 
 با فعال کردن گزینه و ذخیرهٔ تنظیمات، کلید دسترسی قبلی حذف می‌شود. اگر گزینه را دوباره خاموش کنید،
-باید **Secret Access Key** جدید وارد کنید.
+باید **کلید دسترسی محرمانه** جدید وارد کنید.
 
-## Access Key ID {#secretStorage-awsAccessKeyId}
+## شناسهٔ کلید دسترسی {#secretStorage-awsAccessKeyId}
 
-برای AWS Secrets Manager نمایش داده می‌شود. با فعال بودن **Use IAM Role / Instance Profile** غیرفعال است.
+برای AWS Secrets Manager نمایش داده می‌شود. با فعال بودن **استفاده از نقش IAM یا پروفایل نمونه** غیرفعال است.
 
 شناسهٔ کلید دسترسی Semaphore، مانند `AKIAIOSFODNN7EXAMPLE`. وقتی نقش IAM غیرفعال است وارد کردن آن الزامی است. شناسه
 محرمانه نیست و عیناً ذخیره و نمایش داده می‌شود.
 
-## Secret Access Key {#secretStorage-awsSecretKey}
+## کلید دسترسی محرمانه {#secretStorage-awsSecretKey}
 
-برای AWS Secrets Manager با منبع **Store in DB** نمایش داده می‌شود. با فعال بودن **Use IAM Role / Instance Profile** غیرفعال است.
+برای AWS Secrets Manager با منبع **Store in DB** نمایش داده می‌شود. با فعال بودن **استفاده از نقش IAM یا پروفایل نمونه** غیرفعال است.
 
 بخش محرمانهٔ کلید دسترسی. برای مخزن جدید یا پس از غیرفعال کردن نقش IAM الزامی است. در سایر موارد،
 هنگام ویرایش می‌توانید فیلد را برای حفظ کلید قبلی خالی بگذارید یا برای تعویض، مقدار جدید را وارد
@@ -139,10 +139,10 @@ AWS در همان منطقه، فیلد را خالی بگذارید.
 
 ## Env var name / Path to the file {#secretStorage-awsSecretKeySource}
 
-برای AWS Secrets Manager با منبع **From ENV** یا **From File** نمایش داده می‌شود. با فعال بودن **Use IAM Role / Instance Profile** غیرفعال است.
+برای AWS Secrets Manager با منبع **From ENV** یا **From File** نمایش داده می‌شود. با فعال بودن **استفاده از نقش IAM یا پروفایل نمونه** غیرفعال است.
 
 نام متغیر محیطی یا مسیر فایلی که بخش محرمانهٔ کلید دسترسی را نگه می‌دارد. شرایط الزامی بودن آن
-مانند **Secret Access Key** است.
+مانند **کلید دسترسی محرمانه** است.
 
 ## Vault URL {#secretStorage-azureVaultURL}
 

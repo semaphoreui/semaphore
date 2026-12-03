@@ -113,7 +113,7 @@ html[dir="rtl"] {
   }
 
   // Keep commands, code editors and raw task output readable in a right-to-left interface.
-  pre, code, kbd, .cm-editor, .task-log-records {
+  pre, code, kbd, .cm-editor, .task-log-records__output {
     direction: ltr;
     unicode-bidi: isolate;
     text-align: left;

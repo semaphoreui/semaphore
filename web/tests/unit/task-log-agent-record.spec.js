@@ -227,6 +227,7 @@ describe('TaskLogViewRecord.vue', () => {
     });
 
     const output = find(wrapper, 'taskLog-recordOutput');
+    expect(wrapper.attributes('dir')).to.equal('ltr');
     expect(output.text()).to.equal('ok: [web1]');
     expect(output.find('span').exists()).to.equal(true);
     expect(find(wrapper, 'taskLog-agentRecord').exists()).to.equal(false);
@@ -236,6 +237,7 @@ describe('TaskLogViewRecord.vue', () => {
     const [row] = rowsOf({ '@agent': 'tool', id: 't1', name: 'Bash' });
     const wrapper = mount(TaskLogViewRecord, { props: { source: row, running: false }, global });
 
+    expect(wrapper.attributes('dir')).to.equal(undefined);
     expect(find(wrapper, 'taskLog-recordTime').exists()).to.equal(true);
     expect(find(wrapper, 'taskLog-recordOutput').exists()).to.equal(false);
     expect(find(wrapper, 'taskLog-agentToolState').attributes('data-state')).to.equal('interrupted');

@@ -18,6 +18,7 @@
         <v-text-field
           class="mb-2"
           v-model="p.path"
+          dir="ltr"
           :label="$t('path')"
           variant="outlined"
           density="compact"

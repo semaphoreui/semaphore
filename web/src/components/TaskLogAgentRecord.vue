@@ -40,7 +40,7 @@
         data-testid="taskLog-agentTool"
         @click="$emit('toggle')"
       >
-        <v-icon size="small" class="task-log-agent__chevron">
+        <v-icon size="small" class="task-log-agent__chevron NavigationIcon">
           {{ agent.open ? 'mdi-chevron-down' : 'mdi-chevron-right' }}
         </v-icon>
 
@@ -161,14 +161,14 @@
 
 // The rows of a subagent stand apart from the agent's own.
 .task-log-agent--sub {
-  padding-left: 10px;
-  border-left: 2px solid #5c6bc0;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid #5c6bc0;
 }
 
 .task-log-agent__sub {
-  float: right;
+  float: inline-end;
   max-width: 40%;
-  margin-left: 10px;
+  margin-inline-start: 10px;
   padding: 0 6px;
   overflow: hidden;
   border-radius: 4px;
@@ -204,7 +204,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   white-space: nowrap;
   cursor: pointer;
 
@@ -261,9 +261,10 @@
 }
 
 .task-log-agent__details {
-  margin: 2px 0 6px 9px;
+  margin: 2px 0 6px;
+  margin-inline-start: 9px;
   padding: 4px 10px;
-  border-left: 2px solid #333;
+  border-inline-start: 2px solid #333;
 }
 
 .task-log-agent__label {
@@ -303,7 +304,7 @@
 }
 
 .task-log-agent__server {
-  margin-left: 12px;
+  margin-inline-start: 12px;
   color: #81c784;
 }
 

@@ -50,8 +50,12 @@
     </v-row>
 
     <v-tabs grow v-model="tab" data-testid="varGroup-tabs">
-      <v-tab value="variables" data-testid="varGroup-tab-variables">Variables</v-tab>
-      <v-tab value="secrets" data-testid="varGroup-tab-secrets">Secrets</v-tab>
+      <v-tab value="variables" data-testid="varGroup-tab-variables">
+        {{ $t('inventory_tab_variables') }}
+      </v-tab>
+      <v-tab value="secrets" data-testid="varGroup-tab-secrets">
+        {{ $t('variableGroupSecrets') }}
+      </v-tab>
     </v-tabs>
 
     <v-divider style="margin-top: -1px" class="mb-7" />
@@ -133,7 +137,7 @@
             v-model="json"
             type="json"
             v-if="extraVarsEditMode === 'json'"
-            style="position: absolute; inset-inline-end: 10px; top: 0; margin: 10px"
+            style="position: absolute; right: 10px; top: 0; margin: 10px"
             test-id="varGroup-extraVarsJsonEditor"
           />
         </div>
@@ -155,7 +159,7 @@
             v-model="yaml"
             type="yaml"
             v-if="extraVarsEditMode === 'yaml'"
-            style="position: absolute; inset-inline-end: 10px; top: 0; margin: 10px"
+            style="position: absolute; right: 10px; top: 0; margin: 10px"
             test-id="varGroup-extraVarsYamlEditor"
           />
         </div>
@@ -448,7 +452,7 @@
             v-if="secrets.filter((s) => !s.remove && s.type === 'var').length > 0"
             data-testid="varGroup-secretVarsWarning"
           >
-            Secrets passed this way may appear in plain text in Ansible logs.
+            {{ $t('ansibleSecretLogWarning') }}
           </v-alert>
 
           <v-data-table

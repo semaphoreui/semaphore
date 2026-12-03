@@ -221,10 +221,10 @@
       <div v-else>
         <v-select
           v-model="timing"
-          :label="$t('Timing')"
+          :label="$t('scheduleTiming')"
           :items="TIMINGS"
           item-value="id"
-          item-title="title"
+          :item-title="option => $t(option.labelKey)"
           :rules="[v => !!v || $t('template_required')]"
           required
           :disabled="formSaving"
@@ -236,14 +236,14 @@
         />
 
         <div v-if="['yearly'].includes(timing)" data-testid="scheduleForm-months">
-          <div class="mt-4">Months</div>
+          <div class="mt-4">{{ $t('scheduleMonths') }}</div>
           <div class="d-flex flex-wrap">
             <v-checkbox
               class="mr-2 mt-0 ScheduleCheckbox"
               v-for="m in MONTHS"
               :key="m.id"
               :value="m.id"
-              :label="m.title"
+              :label="$t(m.labelKey)"
               v-model="months"
               :data-testid="`scheduleForm-month-${m.id}`"
               color="white"
@@ -254,13 +254,13 @@
         </div>
 
         <div v-if="['weekly'].includes(timing)" data-testid="scheduleForm-weekdays">
-          <div class="mt-4">Weekdays</div>
+          <div class="mt-4">{{ $t('scheduleWeekdays') }}</div>
           <div class="d-flex flex-wrap">
             <v-checkbox
               class="mr-2 mt-0 ScheduleCheckbox"
               v-for="d in WEEKDAYS" :key="d.id"
               :value="d.id"
-              :label="d.title"
+              :label="$t(d.labelKey)"
               v-model="weekdays"
               :data-testid="`scheduleForm-weekday-${d.id}`"
               color="white"
@@ -271,7 +271,7 @@
         </div>
 
         <div v-if="['yearly', 'monthly'].includes(timing)" data-testid="scheduleForm-days">
-          <div class="mt-4">Days</div>
+          <div class="mt-4">{{ $t('scheduleDays') }}</div>
           <div class="d-flex flex-wrap">
             <v-checkbox
               class="mr-2 mt-0 ScheduleCheckbox"
@@ -293,11 +293,11 @@
           data-testid="scheduleForm-hours"
         >
           <div class="mt-4 d-flex justify-space-between">
-            <span>Hours</span>
+            <span>{{ $t('scheduleHours') }}</span>
             <b
               style="color: red;"
               data-testid="scheduleForm-hoursTimezone"
-            >{{ timezone + ' time' }}</b>
+            >{{ $t('scheduleTimezoneTime', { timezone }) }}</b>
           </div>
           <div class="d-flex flex-wrap">
             <v-checkbox
@@ -316,7 +316,7 @@
         </div>
 
         <div data-testid="scheduleForm-minutes">
-          <div class="mt-4">Minutes</div>
+          <div class="mt-4">{{ $t('scheduleMinutes') }}</div>
           <div class="d-flex flex-wrap">
             <v-checkbox
               class="mr-2 mt-0 ScheduleCheckbox"
@@ -520,80 +520,80 @@ dayjs.extend(customParseFormat);
 
 const MONTHS = [{
   id: 1,
-  title: 'Jan',
+  labelKey: 'scheduleJan',
 }, {
   id: 2,
-  title: 'Feb',
+  labelKey: 'scheduleFeb',
 }, {
   id: 3,
-  title: 'March',
+  labelKey: 'scheduleMarch',
 }, {
   id: 4,
-  title: 'April',
+  labelKey: 'scheduleApril',
 }, {
   id: 5,
-  title: 'May',
+  labelKey: 'scheduleMay',
 }, {
   id: 6,
-  title: 'June',
+  labelKey: 'scheduleJune',
 }, {
   id: 7,
-  title: 'July',
+  labelKey: 'scheduleJuly',
 }, {
   id: 8,
-  title: 'August',
+  labelKey: 'scheduleAugust',
 }, {
   id: 9,
-  title: 'September',
+  labelKey: 'scheduleSeptember',
 }, {
   id: 10,
-  title: 'October',
+  labelKey: 'scheduleOctober',
 }, {
   id: 11,
-  title: 'November',
+  labelKey: 'scheduleNovember',
 }, {
   id: 12,
-  title: 'December',
+  labelKey: 'scheduleDecember',
 }];
 
 const TIMINGS = [{
   id: 'yearly',
-  title: 'Yearly',
+  labelKey: 'scheduleYearly',
 }, {
   id: 'monthly',
-  title: 'Monthly',
+  labelKey: 'scheduleMonthly',
 }, {
   id: 'weekly',
-  title: 'Weekly',
+  labelKey: 'scheduleWeekly',
 }, {
   id: 'daily',
-  title: 'Daily',
+  labelKey: 'scheduleDaily',
 }, {
   id: 'hourly',
-  title: 'Hourly',
+  labelKey: 'scheduleHourly',
 }];
 
 const WEEKDAYS = [{
   id: 0,
-  title: 'Sunday',
+  labelKey: 'scheduleSunday',
 }, {
   id: 1,
-  title: 'Monday',
+  labelKey: 'scheduleMonday',
 }, {
   id: 2,
-  title: 'Tuesday',
+  labelKey: 'scheduleTuesday',
 }, {
   id: 3,
-  title: 'Wednesday',
+  labelKey: 'scheduleWednesday',
 }, {
   id: 4,
-  title: 'Thursday',
+  labelKey: 'scheduleThursday',
 }, {
   id: 5,
-  title: 'Friday',
+  labelKey: 'scheduleFriday',
 }, {
   id: 6,
-  title: 'Saturday',
+  labelKey: 'scheduleSaturday',
 }];
 
 const MINUTES = [

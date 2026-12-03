@@ -103,6 +103,7 @@
 
     <v-text-field
       v-model="item.webhook"
+      dir="ltr"
       :label="$t('Webhook')"
       required
       data-testid="runner-webhook"
