@@ -4,7 +4,8 @@
 
 Use a Community stand built from the branch, with password login, TOTP and TOTP recovery enabled
 (`mfa.totp.enabled` and `mfa.totp.allow_recovery`). Use Chromium at 1440 × 960 unless a step
-specifies another size. Case 5 uses the stand's local Bash runner.
+specifies another size. Cases 5–9 use a local Bash runner. Case 10 needs a Workflows-enabled
+server and the PR frontend. Case 11 names the required Secret Storage feature for each step.
 
 1. On a fresh stand create a password account named **locale-admin** (display name **Locale Admin**,
    password `FaOwner-Test-2741`) with permission to create projects. As that user, create
@@ -16,7 +17,7 @@ specifies another size. Case 5 uses the stand's local Bash runner.
 3. Use a fresh browser profile for each indicated browser language, with no cookies or saved
    language. Set the preferred browser language before opening Semaphore. Keep developer tools
    available to inspect document attributes, rendered fonts and network responses.
-4. For case 5, as **locale-admin**, create a second empty project named **Task log QA**. In a
+4. As **locale-admin**, create a second empty project named **Task log QA**. In a
    directory readable by the local runner, create an executable file named `locale-log.sh`:
 
    ```sh
@@ -28,7 +29,20 @@ specifies another size. Case 5 uses the stand's local Bash runner.
    the **None** access key. Create the Bash task template **Read localization log** with this
    repository and script. Leave inventory, variable groups and runner tag empty.
 
-Run cases 1–3 in order. Cases 4 and 5 use separate fixtures and can run independently. At each step,
+5. For cases 6–9, start with the one successful task from case 5. In **Task log QA** create an
+   integration named **Localization webhook** targeting **Read localization log**. On the local
+   test stand choose **None** for authentication and create a single-integration alias. POST
+   `{"fixture":"locale-check"}` once as JSON to its displayed loopback URL. Expect 204 and one
+   integration history entry. Run the same template nine more times to give the project exactly
+   11 tasks. Wait up to 60 seconds for the tasks to finish. Record the newest and oldest IDs.
+6. For case 10, use the project's publicly distributed Workflows-enabled server with the branch
+   frontend. Create **Task log QA**, **Locale log scripts** and **Read localization log** as in
+   step 4 on that stand. Create **Localization workflow** with one task node using that template.
+   Save and run it once. Record the project, workflow and run IDs. Wait up to 60 seconds for the
+   run to succeed. If it does not, record the run ID, status and last task output.
+
+Run cases 1–3 in order. Case 4 is independent. Cases 5–9 share **Task log QA**. Cases 10 and 11
+specify their own edition requirements. At each step,
 wait for the named heading, panel or response, allowing up to 12 seconds on a local stand.
 If it does not appear, record the route, the document's `lang` and `dir`, and the missing result.
 
@@ -93,4 +107,81 @@ If it does not appear, record the route, the document's `lang` and `dir`, and th
    **Started by Locale Admin at** followed by the time. Both timestamps remain in the same column.
    The structured event's Persian text, template name and task message are unchanged.
 
-All five cases passed in Chromium against the branch frontend and a local Community server with SQLite.
+## 6. Inspect schedules and integration authentication
+
+1. In Persian open **Task log QA** and start a new cron schedule. Open **دورهٔ تکرار** and select
+   **هفتگی**. The weekdays include **یکشنبه** and **شنبه**. Select **شنبه**.
+2. Change the frequency to **سالانه**. The month selector includes **ژانویه**. Cancel. The
+   project's schedule list is still empty.
+3. Start a new integration. The target field reads **الگوی وظیفه برای اجرا**. Select **توکن**
+   for authentication. The header field reads **سرآیند احراز هویت**. Cancel. **Localization
+   webhook** is still the only integration and keeps its original authentication method.
+
+## 7. Check variable editors, secret warnings and dialog actions
+
+1. In Persian open a new variable group. In **متغیرها**, switch between JSON and YAML. In
+   each editor the expand button is on the physical right and the start of the first code
+   line remains reachable on the left.
+2. Open **اسرار** and add a secret variable. The warning mentions **متن آشکار در لاگ‌های Ansible**.
+   Cancel without adding a value.
+3. Open these dialogs from the project or administrator menu. In Persian each listed control is
+   to the right of both footer buttons. In English it is to their left. Verify the centers of the
+   cancel and save buttons are unobstructed. Close each dialog without saving.
+
+   | Dialog | Control |
+   | --- | --- |
+   | New project | Demo data checkbox, also at 390 × 900 |
+   | New global runner | Active checkbox |
+   | New cron schedule | Active checkbox |
+
+## 8. Open an integration call's detail drawer
+
+1. From **Task log QA**, open the integration history and click the timestamp of the call for
+   **Localization webhook**. In Persian the drawer opens against the left edge, opposite the
+   project navigation. It identifies **Localization webhook**.
+2. In English open the same call. The drawer now meets the right edge, opposite the navigation.
+   The integration name is unchanged.
+
+## 9. Navigate two pages of task history
+
+1. In Persian open project settings at 2100 × 1000. The horizontal center of the settings form
+   is at the viewport midpoint. At 1600 × 960 the desktop centering transform is removed.
+2. Open task history and choose **10** rows per page. The newest recorded task is visible,
+   Previous is disabled and Next is enabled. In Persian the Next arrow is on the left and points
+   left. Click it. Only the oldest recorded task is on page two and Next is disabled.
+3. Click Previous. The newest task is back. Repeat in English: Next is on the right and points
+   right, and navigation reaches the same two task IDs.
+
+## 10. Mirror the workflow editor and run panel
+
+Repeat in clean **fa-IR** and **en-US** profiles at 1440 × 960. Leave the account language at
+**System**. Use **Localization workflow** and its successful run from the fixture.
+
+1. Open a new workflow. The palette starts at 280 px. Its toggle lies on the canvas-facing
+   edge. Click it: the palette shrinks to 60 px. Click it again: the palette returns to 280 px.
+   The chevron points towards the palette when expanded and towards the canvas when collapsed.
+   Leave the draft without saving.
+2. Open the recorded run from the workflow list, or open
+   `/project/<project ID>/repositories?w=<workflow ID>/<run ID>`. The panel is 720 px wide.
+   In Persian it meets the left edge of the viewport, with its drag handle on the right. In
+   English it meets the right edge, with the handle on the left.
+3. Drag the handle 125 px towards the center of the underlying page. The panel grows to 845 px.
+   Drag it back until the panel is 640 px wide. The resize changes the panel width in both languages.
+4. At 600 × 850 the panel fills the width and its resize handle disappears. Return to desktop
+   width. The success indicator is to the left of the node tile in Persian and to its right in
+   English. The tile and indicator do not overlap.
+
+## 11. Check secret storage availability and AWS labels
+
+1. On Community, open Secret Storages in Persian. The page shows **مخازن اسرار فقط در نسخهٔ PRO
+   در دسترس‌اند.** Open the new-storage menu. AWS Secrets Manager is disabled and the form stays closed.
+2. On a stand with Enterprise secret storage management, open a new **AWS Secrets Manager**
+   storage. Check **ناحیهٔ AWS** and **شناسهٔ کلید دسترسی**. Select **استفاده از نقش IAM یا پروفایل
+   نمونه**. The access key ID field becomes disabled. Cancel without entering credentials or saving.
+
+## Execution
+
+Cases 1–9 and the Community edition check in case 11 passed in Chromium against the PR build with
+SQLite. Case 10 passed with the PR frontend and Semaphore's published Workflows-enabled server
+from the same base revision. The AWS form labels and IAM-role toggle passed in Chromium with
+fixture API responses. The Enterprise stand step is pending: no licensed test instance was available.
