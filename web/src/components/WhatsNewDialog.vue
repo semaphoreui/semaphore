@@ -59,7 +59,9 @@
              One swipe turns one slide at most: only the slide the row rests on and its two
              neighbours stand in the row (`range`), so there is nowhere further to scroll. When
              the row comes to rest on a neighbour, the row is laid out around that one.
-             Ours are the mouse that drags the row, the dots and the keys. -->
+             Ours are the mouse that drags the row, the dots and the keys.
+             The row starts where a line of text does: in a right-to-left interface the first
+             slide is the rightmost one, and the next one comes from the left. -->
         <div
           ref="track"
           class="WhatsNewTrack"
@@ -141,7 +143,7 @@
                   :data-testid="`whatsNew-learnMore-${item.id}`"
                 >{{ $t('whatsNewLearnMore') }}<v-icon
                   size="x-small"
-                  class="ml-1"
+                  class="ms-1"
                   aria-hidden="true"
                 >mdi-open-in-new</v-icon></a>
               </div>
@@ -240,7 +242,7 @@
 
 .WhatsNewDialog__close {
   flex: none;
-  margin-right: -10px;
+  margin-inline-end: -10px;
 }
 
 .WhatsNewDialog__release {
@@ -409,7 +411,7 @@
   // it cannot be scrolled to: it lies unseen over the slide before it. It still counts for
   // the height, so that the dialog is as high for every slide.
   > .WhatsNewSlide--away {
-    margin-left: -100%;
+    margin-inline-start: -100%;
     visibility: hidden;
     scroll-snap-align: none;
   }
@@ -462,6 +464,11 @@ const REST = 150;
 
 const clamp = (value, least, most) => Math.min(Math.max(value, least), most);
 
+// The side the row goes on to: 1 when the next slide is to the right, -1 in a right-to-left
+// interface, where the row starts at its right edge and the next slide is to the left. There
+// the browser counts the scrolling from the right edge and below zero.
+const onward = (track) => (track && getComputedStyle(track).direction === 'rtl' ? -1 : 1);
+
 // How far from its place the row is, in px, `time` ms after it was `from` px from it and moved
 // at `speed` px per ms: the spring above, which goes on at that speed and slows down smoothly.
 const sprung = (from, speed, time) => (from + (speed + SPRING * from) * time)
@@ -481,6 +488,9 @@ const paced = (from, speed, time) => (speed + SPRING * from) * Math.exp(-SPRING 
  * moved from here, frame by frame (`slide`): let go by the mouse it goes on at the speed it
  * had. They never turn on their own, and one swipe
  * turns one slide at most.
+ *
+ * In a right-to-left interface the row is mirrored: it starts at its right edge, the mouse
+ * drags it the other way and ← turns to the next slide (`onward`).
  *
  * The dialog only shows. Whether it opens on its own, and remembering that the user has closed
  * it, is the job of App.vue; every way of closing it (the cross, Esc, a click outside) ends in
@@ -663,9 +673,15 @@ export default {
       return (index - this.range.lo) * track.clientWidth;
     },
 
+    // Where the row stands: how far it is scrolled from its start, in px. The row is put
+    // somewhere the same way: `scrollLeft` is that distance on the side the row goes on to.
+    stands(track) {
+      return track.scrollLeft * onward(track);
+    },
+
     // The slide nearest to where the row stands.
     nearest(track) {
-      const across = track.clientWidth > 0 ? Math.round(track.scrollLeft / track.clientWidth) : 0;
+      const across = track.clientWidth > 0 ? Math.round(this.stands(track) / track.clientWidth) : 0;
       return clamp(this.range.lo + across, 0, Math.max(this.items.length - 1, 0));
     },
 
@@ -675,13 +691,13 @@ export default {
     async layOut(home, heading) {
       const track = this.$refs.track;
       const before = this.range.lo;
-      const left = track ? track.scrollLeft : 0;
+      const left = track ? this.stands(track) : 0;
       this.home = home;
       this.heading = heading;
       const entered = before - this.range.lo;
       await this.$nextTick();
       if (track && entered !== 0) {
-        track.scrollLeft = left + entered * track.clientWidth;
+        track.scrollLeft = (left + entered * track.clientWidth) * onward(track);
       }
     },
 
@@ -700,7 +716,7 @@ export default {
         this.free = false;
         await this.layOut(index, null);
         if (track) {
-          track.scrollLeft = this.place(index, track);
+          track.scrollLeft = this.place(index, track) * onward(track);
         }
         return;
       }
@@ -710,7 +726,7 @@ export default {
         return;
       }
       const left = this.place(index, track);
-      if (Math.abs(track.scrollLeft - left) < NEAR) {
+      if (Math.abs(this.stands(track) - left) < NEAR) {
         await this.arrive();
         return;
       }
@@ -725,7 +741,8 @@ export default {
     // its own.
     slide(left, speed, since) {
       const track = this.$refs.track;
-      const from = track.scrollLeft - left;
+      const side = onward(track);
+      const from = this.stands(track) - left;
       // Towards its place no faster than the spring alone brings it: the row does not run
       // past the slide.
       const most = SPRING * Math.abs(from);
@@ -739,7 +756,7 @@ export default {
           this.arrive();
           return;
         }
-        track.scrollLeft = left + away;
+        track.scrollLeft = (left + away) * side;
         motion.frame = requestAnimationFrame(step);
       };
       motion.frame = requestAnimationFrame(step);
@@ -764,7 +781,7 @@ export default {
         return;
       }
       await this.layOut(heading, null);
-      track.scrollLeft = this.place(heading, track);
+      track.scrollLeft = this.place(heading, track) * onward(track);
       this.free = false;
     },
 
@@ -806,7 +823,7 @@ export default {
         return;
       }
       const here = this.nearest(track);
-      if (here !== this.home && Math.abs(track.scrollLeft - this.place(here, track)) < 1) {
+      if (here !== this.home && Math.abs(this.stands(track) - this.place(here, track)) < 1) {
         this.index = here;
         await this.layOut(here, null);
       }
@@ -887,12 +904,15 @@ export default {
         // The row moves from here on, by what the mouse moves from here on: it does not jump
         // by the way the mouse made before it took the row.
         drag.x = event.clientX;
-        drag.left = track.scrollLeft;
+        drag.left = this.stands(track);
         drag.from = this.nearest(track);
         // Not past the ends of the row, which are the neighbours: one drag, one slide.
         drag.most = (this.range.hi - this.range.lo) * track.clientWidth;
       } else {
-        track.scrollLeft = clamp(drag.left - (event.clientX - drag.x), 0, drag.most);
+        // The row follows the mouse: on to the next slide is the way the row goes on.
+        const side = onward(track);
+        const pulled = (drag.x - event.clientX) * side;
+        track.scrollLeft = clamp(drag.left + pulled, 0, drag.most) * side;
       }
       // Only the last moves count for the speed.
       while (drag.trail.length > 0 && event.timeStamp - drag.trail[0].at > FLICK_WINDOW) {
@@ -915,13 +935,13 @@ export default {
         return;
       }
       this.dragging = false;
-      const pulled = track.scrollLeft - this.place(drag.from, track);
+      const pulled = this.stands(track) - this.place(drag.from, track);
       // The speed of the row over the last moves, in px per ms; on to the next slide is
       // above zero. A mouse at rest before it let go has made no move in that time and has
       // no speed.
       const recent = drag.trail.filter((move) => event.timeStamp - move.at <= FLICK_WINDOW);
       const time = recent.length > 0 ? event.timeStamp - recent[0].at : 0;
-      const speed = time > 0 ? (recent[0].x - event.clientX) / time : 0;
+      const speed = time > 0 ? ((recent[0].x - event.clientX) / time) * onward(track) : 0;
       let step = 0;
       if (Math.abs(speed) > FLICK_SPEED) {
         step = Math.sign(speed) === Math.sign(pulled) ? Math.sign(speed) : 0;
@@ -966,12 +986,14 @@ export default {
       }
     },
 
-    // ← and → turn the slides. Not with a modifier (Alt+← is "back" of the browser), not in a
-    // field, where they move the caret or pick a value, and not while something is open over
-    // the dialog: the menu of the release selector, the subscription dialog.
+    // ← and → turn the slides, each to the slide on its side: → to the next one, and ← to the
+    // next one in a right-to-left interface. Not with a modifier (Alt+← is "back" of the
+    // browser), not in a field, where they move the caret or pick a value, and not while
+    // something is open over the dialog: the menu of the release selector, the subscription
+    // dialog.
     onKey(event) {
-      const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-      if (!step || event.defaultPrevented
+      const side = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      if (!side || event.defaultPrevented
         || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
         return;
       }
@@ -987,7 +1009,7 @@ export default {
       }
       // Handled here: the browser does not scroll the row by the key as well.
       event.preventDefault();
-      this.go(this.index + step);
+      this.go(this.index + side * onward(this.$refs.track));
     },
 
     // "2 of 5": what a screen reader says for a slide and for its dot.
