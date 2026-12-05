@@ -28,7 +28,9 @@ const (
 	RoleMapping             = "RoleMapping"
 	TaskParams              = "TaskParams"
 	Integration             = "Integration"
-	IntegrationAlias        = "IntegrationAlias"
+	Endpoint                = "Endpoint"
+	EndpointAlias           = "EndpointAlias"
+	IntegrationGroup        = "IntegrationGroup"
 	IntegrationExtractValue = "IntegrationExtractValue"
 	IntegrationMatcher      = "IntegrationMatcher"
 	IntegrationCall         = "IntegrationCall"
@@ -437,10 +439,12 @@ func InitProjectExporters(mapper KeyMapper, skipTaskOutput bool, mergeExistingUs
 		RoleMapping:             &RoleMappingExporter{},
 		Schedule:                &ScheduleExporter{},
 		ProjectUser:             &ProjectUserExporter{},
+		Endpoint:                &EndpointExporter{},
+		EndpointAlias:           &EndpointAliasExporter{},
+		IntegrationGroup:        &IntegrationGroupExporter{},
 		Integration:             &IntegrationExporter{},
 		IntegrationExtractValue: &IntegrationExtractValueExporter{},
 		IntegrationMatcher:      &IntegrationMatcherExporter{},
-		IntegrationAlias:        &IntegrationAliasExporter{},
 		IntegrationCall:         &IntegrationCallExporter{},
 		Task:                    &TaskExporter{},
 		//TaskStage:               &TaskStageExporter{},

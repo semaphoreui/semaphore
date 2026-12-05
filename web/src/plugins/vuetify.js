@@ -125,8 +125,11 @@ export default createVuetify({
   // Defaults of Vuetify 2 that Vuetify 4 changed (the rest of the Vuetify 2 look is in
   // scss/variables.scss and assets/scss/vuetify2.scss).
   defaults: {
-    // The selected tab and its slider in the primary colour.
-    VTabs: { color: 'primary' },
+    // The selected tab and its slider in the primary colour. The slider has a colour of its own:
+    // without one it is drawn in the text colour of its tab, and Vuetify runs the move of the
+    // slider in the colour of the tab it leaves. A link tab loses the primary colour as soon as
+    // its link is no longer the open page, so the slider moved in black and then turned blue.
+    VTabs: { color: 'primary', sliderColor: 'primary' },
     // A chip without a colour is grey, a coloured one is filled (Vuetify 4: tonal).
     VChip: { variant: 'flat' },
     VChipGroup: { variant: 'flat' },

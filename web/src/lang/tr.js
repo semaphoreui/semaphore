@@ -372,7 +372,6 @@ export default {
   scheduleWorkflowTargetUnavailable: 'Bu zamanlama #{id} numaralı iş akışını çalıştırır. İş akışları bu sürümde kullanılamadığından hedef burada değiştirilemez.',
   AddAlias: 'Takma ad ekle',
   LoadAlias: 'Takma adlar yükleniyor...',
-  globalAlias: 'Proje takma adını kullan',
   matcher: 'Eşleştirici',
   matchType: 'Eşleşme türü',
   newMatcher: 'Yeni eşleştirici',

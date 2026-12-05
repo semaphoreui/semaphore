@@ -724,39 +724,43 @@ func TestIsValidHmacPayload_SHA512(t *testing.T) {
 	assert.False(t, isValidHmacPayload(secret, "deadbeef", payload, "", sha512.New))
 }
 
-// stubIntegrationService hands the integration a decrypted credential: the
-// given key, or a login/password key holding password when no key is set.
+// stubIntegrationService hands the endpoint or group a decrypted credential:
+// the given key, or a login/password key holding password when no key is set.
+// It counts the calls, so a test can see how often an auth was checked.
 type stubIntegrationService struct {
 	password string
+	key      *db.AccessKey
+	calls    int
 
-	// failFor is the integration whose secret cannot be loaded, zero for none.
-	failFor int
-
-	key *db.AccessKey
+	// failMethod is the auth method whose secret cannot be loaded, empty for none.
+	failMethod db.IntegrationAuthMethod
 }
 
-func (s *stubIntegrationService) FillIntegration(integration *db.Integration) error {
-	if s.failFor != 0 && integration.ID == s.failFor {
+func (s *stubIntegrationService) FillAuthSecret(projectID int, auth *db.IntegrationAuth) error {
+	s.calls++
+	if s.failMethod != "" && auth.AuthMethod == s.failMethod {
 		return errors.New("secret unavailable")
 	}
 	if s.key != nil {
-		integration.AuthSecret = *s.key
+		auth.AuthSecret = *s.key
 		return nil
 	}
-	integration.AuthSecret = db.AccessKey{
+	auth.AuthSecret = db.AccessKey{
 		Type:          db.AccessKeyLoginPassword,
 		LoginPassword: db.LoginPassword{Password: s.password},
 	}
 	return nil
 }
 
-// templateProbeStore wraps a Store and records GetTemplate calls so
-// ReceiveIntegration tests can tell whether auth succeeded (RunIntegration
-// reaches GetTemplate) without needing a live task pool.
+// templateProbeStore wraps a Store and records which integrations ran:
+// RunIntegration reads the extract values of an integration first, for a
+// template and for a workflow alike, and GetTemplate is made to fail so a
+// template run stops before it needs a live task pool.
 type templateProbeStore struct {
 	db.Store
 	getTemplateCalls int
 	failTemplate     bool
+	ran              []int
 }
 
 func (s *templateProbeStore) GetTemplate(projectID int, templateID int) (db.Template, error) {
@@ -767,6 +771,11 @@ func (s *templateProbeStore) GetTemplate(projectID int, templateID int) (db.Temp
 	return s.Store.GetTemplate(projectID, templateID)
 }
 
+func (s *templateProbeStore) GetIntegrationExtractValues(projectID int, params db.RetrieveQueryParams, integrationID int) ([]db.IntegrationExtractValue, error) {
+	s.ran = append(s.ran, integrationID)
+	return s.Store.GetIntegrationExtractValues(projectID, params, integrationID)
+}
+
 func setupHmacSha512ReceiveIntegration(t *testing.T) (*IntegrationController, *templateProbeStore, string, string) {
 	t.Helper()
 	const secret = "webhook-secret"
@@ -775,10 +784,19 @@ func setupHmacSha512ReceiveIntegration(t *testing.T) (*IntegrationController, *t
 	return ctrl, store, alias, authHeader
 }
 
-// setupReceiveIntegration stores a project with one integration of the given
-// auth method behind its own alias, and a controller whose integration
-// service answers with the credential of svc.
-func setupReceiveIntegration(t *testing.T, method db.IntegrationAuthMethod, authHeader string, svc *stubIntegrationService) (*IntegrationController, *templateProbeStore, string) {
+// receiveFixture is a project with one template and one endpoint behind one
+// alias; tests add groups and integrations to it.
+type receiveFixture struct {
+	store    *templateProbeStore
+	project  db.Project
+	template db.Template
+	endpoint db.Endpoint
+	alias    string
+}
+
+// newReceiveFixture stores a project with a template and an endpoint of the
+// given auth method behind the alias.
+func newReceiveFixture(t *testing.T, method db.IntegrationAuthMethod, authHeader string, alias string) receiveFixture {
 	t.Helper()
 
 	base := sql.InitConfigCreateTestStore()
@@ -812,25 +830,63 @@ func setupReceiveIntegration(t *testing.T, method db.IntegrationAuthMethod, auth
 	})
 	require.NoError(t, err)
 
-	integration, err := store.CreateIntegration(db.Integration{
-		Name:       string(method) + " integration",
-		ProjectID:  project.ID,
-		TemplateID: &template.ID,
-		AuthMethod: method,
-		AuthHeader: authHeader,
+	endpoint, err := store.CreateEndpoint(db.Endpoint{
+		Name:            string(method) + " endpoint",
+		ProjectID:       project.ID,
+		IntegrationAuth: db.IntegrationAuth{AuthMethod: method, AuthHeader: authHeader},
 	})
 	require.NoError(t, err)
 
-	alias := string(method) + "-alias"
-	_, err = store.CreateIntegrationAlias(db.IntegrationAlias{
-		Alias:         alias,
-		ProjectID:     project.ID,
-		IntegrationID: &integration.ID,
-	})
+	_, err = store.CreateEndpointAlias(db.EndpointAlias{Alias: alias, ProjectID: project.ID, EndpointID: endpoint.ID})
 	require.NoError(t, err)
 
-	ctrl := NewIntegrationController(store, svc, nil, nil)
-	return ctrl, store, alias
+	return receiveFixture{store: store, project: project, template: template, endpoint: endpoint, alias: alias}
+}
+
+// addGroup adds a group on the fixture's endpoint; with a method it overrides
+// the endpoint's auth.
+func (f receiveFixture) addGroup(t *testing.T, name string, override *db.IntegrationAuth) db.IntegrationGroup {
+	t.Helper()
+	group := db.IntegrationGroup{Name: name, ProjectID: f.project.ID, EndpointID: f.endpoint.ID}
+	if override != nil {
+		group.AuthOverride = true
+		group.IntegrationAuth = *override
+	}
+	created, err := f.store.CreateIntegrationGroup(group)
+	require.NoError(t, err)
+	return created
+}
+
+// addIntegration adds a template integration to the group with the given
+// header matchers (header name → expected value).
+func (f receiveFixture) addIntegration(t *testing.T, group db.IntegrationGroup, name string, matchers map[string]string) db.Integration {
+	t.Helper()
+	integration, err := f.store.CreateIntegration(db.Integration{
+		Name: name, ProjectID: f.project.ID, GroupID: group.ID, TemplateID: &f.template.ID,
+	})
+	require.NoError(t, err)
+	for header, value := range matchers {
+		_, err = f.store.CreateIntegrationMatcher(f.project.ID, db.IntegrationMatcher{
+			Name: header, IntegrationID: integration.ID, MatchType: db.IntegrationMatchHeader,
+			Method: db.IntegrationMatchMethodEquals, Key: header, Value: value,
+		})
+		require.NoError(t, err)
+	}
+	return integration
+}
+
+// setupReceiveIntegration stores a project with one integration in a group
+// that inherits the endpoint's auth of the given method, and a controller
+// whose integration service answers with the credential of svc.
+func setupReceiveIntegration(t *testing.T, method db.IntegrationAuthMethod, authHeader string, svc *stubIntegrationService) (*IntegrationController, *templateProbeStore, string) {
+	t.Helper()
+
+	f := newReceiveFixture(t, method, authHeader, string(method)+"-alias")
+	group := f.addGroup(t, "group", nil)
+	f.addIntegration(t, group, string(method)+" integration", nil)
+
+	ctrl := NewIntegrationController(f.store, svc, nil, nil)
+	return ctrl, f.store, f.alias
 }
 
 func TestReceiveIntegration_HmacSha512_AcceptsValidSignature(t *testing.T) {
@@ -948,23 +1004,30 @@ func TestGetTaskDefinitionGitBranchParam(t *testing.T) {
 // receivedCalls returns the call history recorded for the alias's project.
 func receivedCalls(t *testing.T, store db.Store, alias string) []db.IntegrationCall {
 	t.Helper()
-	integrations, _, _, err := store.GetIntegrationsByAlias(alias)
+	endpoint, err := store.GetEndpointByAlias(alias)
 	require.NoError(t, err)
-	require.Len(t, integrations, 1)
 
-	calls, err := store.GetIntegrationCalls(integrations[0].ProjectID, db.RetrieveQueryParams{}, "", nil, false)
+	calls, err := store.GetIntegrationCalls(endpoint.ProjectID, db.RetrieveQueryParams{}, "", nil, false)
 	require.NoError(t, err)
 	return calls
+}
+
+// send posts payload to the alias and returns the response.
+func send(ctrl *IntegrationController, alias string, payload string, headers map[string]string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodPost, "/api/integrations/"+alias, bytes.NewReader([]byte(payload)))
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	req = mux.SetURLVars(req, map[string]string{"integration_alias": alias})
+	w := httptest.NewRecorder()
+	ctrl.ReceiveIntegration(w, req)
+	return w
 }
 
 func TestReceiveIntegration_RecordsRejectedCall(t *testing.T) {
 	ctrl, store, alias, authHeader := setupHmacSha512ReceiveIntegration(t)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/integrations/"+alias, bytes.NewReader([]byte(`{}`)))
-	req.Header.Set(authHeader, "deadbeef")
-	req = mux.SetURLVars(req, map[string]string{"integration_alias": alias})
-
-	ctrl.ReceiveIntegration(httptest.NewRecorder(), req)
+	send(ctrl, alias, `{}`, map[string]string{authHeader: "deadbeef"})
 
 	calls := receivedCalls(t, store, alias)
 	require.Len(t, calls, 1)
@@ -975,10 +1038,40 @@ func TestReceiveIntegration_RecordsRejectedCall(t *testing.T) {
 	assert.Equal(t, "192.0.2.1", calls[0].SourceIP)
 	assert.Nil(t, calls[0].TaskID)
 	assert.Equal(t, 2, calls[0].RequestSize)
+	require.NotNil(t, calls[0].IntegrationID, "the call is filed under the integration it was meant for")
+	assert.Equal(t, "hmac-sha512 integration", calls[0].IntegrationName)
 
 	call, err := store.GetIntegrationCall(calls[0].ProjectID, calls[0].ID)
 	require.NoError(t, err)
 	assert.Nil(t, call.RequestBody, "a caller that failed auth does not get its body stored")
+}
+
+// A group that refuses the request records the refusal for each of its
+// integrations, so the history can be filtered by any of them.
+func TestReceiveIntegration_RecordsRejectedCallForEveryIntegrationOfTheGroup(t *testing.T) {
+	f := newReceiveFixture(t, db.IntegrationAuthToken, "X-Token", "token-alias")
+	group := f.addGroup(t, "group", nil)
+	first := f.addIntegration(t, group, "first", nil)
+	second := f.addIntegration(t, group, "second", nil)
+
+	svc := &stubIntegrationService{key: &db.AccessKey{Type: db.AccessKeyString, String: "s3cret"}}
+	ctrl := NewIntegrationController(f.store, svc, nil, nil)
+
+	send(ctrl, f.alias, `{}`, map[string]string{"X-Token": "wrong"})
+
+	calls := receivedCalls(t, f.store, f.alias)
+	require.Len(t, calls, 2)
+
+	var ids []int
+	for _, call := range calls {
+		assert.Equal(t, db.IntegrationCallUnauthorized, call.Outcome)
+		assert.Equal(t, "Invalid verification token", call.Reason)
+		require.NotNil(t, call.IntegrationID)
+		ids = append(ids, *call.IntegrationID)
+	}
+	assert.ElementsMatch(t, []int{first.ID, second.ID}, ids)
+	assert.Equal(t, 1, svc.calls, "the endpoint's auth is still checked once")
+	assert.Empty(t, f.store.ran)
 }
 
 // The template lookup is stubbed to fail, which is the last step before the
@@ -986,12 +1079,8 @@ func TestReceiveIntegration_RecordsRejectedCall(t *testing.T) {
 func TestReceiveIntegration_RecordsFailedStart(t *testing.T) {
 	ctrl, store, alias, authHeader := setupHmacSha512ReceiveIntegration(t)
 
-	payload := []byte(`{"event":"deploy"}`)
-	req := httptest.NewRequest(http.MethodPost, "/api/integrations/"+alias, bytes.NewReader(payload))
-	req.Header.Set(authHeader, hmacHashPayload("webhook-secret", payload, sha512.New))
-	req = mux.SetURLVars(req, map[string]string{"integration_alias": alias})
-
-	ctrl.ReceiveIntegration(httptest.NewRecorder(), req)
+	payload := `{"event":"deploy"}`
+	send(ctrl, alias, payload, map[string]string{authHeader: hmacHashPayload("webhook-secret", []byte(payload), sha512.New)})
 
 	calls := receivedCalls(t, store, alias)
 	require.Len(t, calls, 1)
@@ -1000,96 +1089,88 @@ func TestReceiveIntegration_RecordsFailedStart(t *testing.T) {
 	assert.Nil(t, calls[0].TaskID)
 }
 
+// An integration whose matchers refuse the request is recorded as skipped.
+func TestReceiveIntegration_RecordsSkippedCall(t *testing.T) {
+	f := newReceiveFixture(t, db.IntegrationAuthNone, "", "skip-alias")
+	group := f.addGroup(t, "group", nil)
+	integration := f.addIntegration(t, group, "push only", map[string]string{"X-Event": "push"})
+
+	ctrl := NewIntegrationController(f.store, &stubIntegrationService{}, nil, nil)
+
+	send(ctrl, f.alias, `{}`, map[string]string{"X-Event": "ping"})
+
+	calls := receivedCalls(t, f.store, f.alias)
+	require.Len(t, calls, 1)
+	assert.Equal(t, db.IntegrationCallSkipped, calls[0].Outcome)
+	assert.Equal(t, "No matcher matched the request", calls[0].Reason)
+	require.NotNil(t, calls[0].IntegrationID)
+	assert.Equal(t, integration.ID, *calls[0].IntegrationID)
+	assert.Empty(t, f.store.ran)
+}
+
 // A real alias that starts nothing must still show up in the history — that is
 // the case a webhook author debugs. An unknown alias stays unrecorded.
 func TestReceiveIntegration_RecordsAliasThatMatchedNothing(t *testing.T) {
-	base := sql.InitConfigCreateTestStore()
-	store := &templateProbeStore{Store: base}
+	f := newReceiveFixture(t, db.IntegrationAuthNone, "", "empty-endpoint-alias")
+	// A group without integrations starts nothing either.
+	f.addGroup(t, "empty group", nil)
 
-	project, err := store.CreateProject(db.Project{Name: "empty project"})
-	require.NoError(t, err)
+	ctrl := NewIntegrationController(f.store, &stubIntegrationService{}, nil, nil)
 
-	alias := "project-wide-alias"
-	_, err = store.CreateIntegrationAlias(db.IntegrationAlias{Alias: alias, ProjectID: project.ID})
-	require.NoError(t, err)
-
-	ctrl := NewIntegrationController(store, &stubIntegrationService{}, nil, nil)
-
-	send := func(a string) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodPost, "/api/integrations/"+a, bytes.NewReader([]byte(`{}`)))
-		req = mux.SetURLVars(req, map[string]string{"integration_alias": a})
-		w := httptest.NewRecorder()
-		ctrl.ReceiveIntegration(w, req)
-		return w
-	}
-
-	w := send(alias)
+	w := send(ctrl, f.alias, `{}`, nil)
 	assert.Equal(t, http.StatusNoContent, w.Code)
 
-	send("alias-that-does-not-exist")
+	w = send(ctrl, "alias-that-does-not-exist", `{}`, nil)
+	assert.Equal(t, http.StatusNoContent, w.Code)
 
-	calls, err := store.GetIntegrationCalls(project.ID, db.RetrieveQueryParams{}, "", nil, false)
+	calls, err := f.store.GetIntegrationCalls(f.project.ID, db.RetrieveQueryParams{}, "", nil, false)
 	require.NoError(t, err)
 	require.Len(t, calls, 1, "only the real alias is recorded")
 	assert.Equal(t, db.IntegrationCallSkipped, calls[0].Outcome)
-	assert.Equal(t, "No integration matched the alias", calls[0].Reason)
-	assert.Equal(t, alias, calls[0].Alias)
+	assert.Equal(t, "The endpoint has no integrations", calls[0].Reason)
+	assert.Equal(t, f.alias, calls[0].Alias)
 	assert.Nil(t, calls[0].IntegrationID)
+}
+
+// An endpoint that starts nothing still checks its auth: a caller who fails
+// it is recorded as refused, and its body is not kept.
+func TestReceiveIntegration_RecordsRejectedCallOfAnEmptyEndpoint(t *testing.T) {
+	f := newReceiveFixture(t, db.IntegrationAuthToken, "X-Token", "empty-token-alias")
+
+	svc := &stubIntegrationService{key: &db.AccessKey{Type: db.AccessKeyString, String: "s3cret"}}
+	ctrl := NewIntegrationController(f.store, svc, nil, nil)
+
+	send(ctrl, f.alias, `{"secret":"payload"}`, map[string]string{"X-Token": "wrong"})
+
+	calls := receivedCalls(t, f.store, f.alias)
+	require.Len(t, calls, 1)
+	assert.Equal(t, db.IntegrationCallUnauthorized, calls[0].Outcome)
+	assert.Equal(t, "Invalid verification token", calls[0].Reason)
+	assert.Nil(t, calls[0].IntegrationID)
+
+	call, err := f.store.GetIntegrationCall(f.project.ID, calls[0].ID)
+	require.NoError(t, err)
+	assert.Nil(t, call.RequestBody)
 }
 
 // One alias can fan out to several integrations. A failure on one must not hide
 // the rest from the history, nor stop them from running.
 func TestReceiveIntegration_FailureOnOneIntegrationDoesNotHideTheOthers(t *testing.T) {
-	base := sql.InitConfigCreateTestStore()
-	store := &templateProbeStore{Store: base}
+	f := newReceiveFixture(t, db.IntegrationAuthNone, "", "fan-out-alias")
 
-	project, err := store.CreateProject(db.Project{Name: "fan-out project"})
-	require.NoError(t, err)
+	// The first group checks the request with its own secret, which cannot be
+	// loaded; the second inherits the endpoint's auth.
+	brokenGroup := f.addGroup(t, "broken", &db.IntegrationAuth{AuthMethod: db.IntegrationAuthToken, AuthHeader: "X-Token"})
+	broken := f.addIntegration(t, brokenGroup, "broken", nil)
+	healthy := f.addIntegration(t, f.addGroup(t, "healthy", nil), "healthy", nil)
 
-	key, err := store.CreateAccessKey(db.AccessKey{
-		Name: "repo key", Type: db.AccessKeyNone, ProjectID: &project.ID,
-	})
-	require.NoError(t, err)
+	ctrl := NewIntegrationController(f.store, &stubIntegrationService{failMethod: db.IntegrationAuthToken}, nil, nil)
 
-	repo, err := store.CreateRepository(db.Repository{
-		Name: "repo", ProjectID: project.ID,
-		GitURL: "git@example.com:test/test.git", GitBranch: "main", SSHKeyID: key.ID,
-	})
-	require.NoError(t, err)
-
-	template, err := store.CreateTemplate(db.Template{
-		Name: "tpl", ProjectID: project.ID, RepositoryID: repo.ID,
-		Playbook: "run.sh", App: db.AppBash,
-	})
-	require.NoError(t, err)
-
-	var ids []int
-	for _, name := range []string{"broken", "healthy"} {
-		integration, err := store.CreateIntegration(db.Integration{
-			Name:       name,
-			ProjectID:  project.ID,
-			TemplateID: &template.ID,
-			Searchable: true,
-		})
-		require.NoError(t, err)
-		ids = append(ids, integration.ID)
-	}
-
-	alias := "project-alias"
-	_, err = store.CreateIntegrationAlias(db.IntegrationAlias{Alias: alias, ProjectID: project.ID})
-	require.NoError(t, err)
-
-	ctrl := NewIntegrationController(store, &stubIntegrationService{failFor: ids[0]}, nil, nil)
-
-	req := httptest.NewRequest(http.MethodPost, "/api/integrations/"+alias, bytes.NewReader([]byte(`{}`)))
-	req = mux.SetURLVars(req, map[string]string{"integration_alias": alias})
-	w := httptest.NewRecorder()
-
-	ctrl.ReceiveIntegration(w, req)
+	w := send(ctrl, f.alias, `{}`, nil)
 
 	assert.Equal(t, http.StatusNoContent, w.Code)
 
-	calls, err := store.GetIntegrationCalls(project.ID, db.RetrieveQueryParams{}, "", nil, false)
+	calls, err := f.store.GetIntegrationCalls(f.project.ID, db.RetrieveQueryParams{}, "", nil, false)
 	require.NoError(t, err)
 	require.Len(t, calls, 2, "both integrations are recorded, not just the one that failed")
 
@@ -1099,39 +1180,30 @@ func TestReceiveIntegration_FailureOnOneIntegrationDoesNotHideTheOthers(t *testi
 		byIntegration[*call.IntegrationID] = call
 	}
 
-	assert.Equal(t, db.IntegrationCallError, byIntegration[ids[0]].Outcome)
-	assert.Equal(t, "Could not load the integration secret", byIntegration[ids[0]].Reason)
-	assert.Equal(t, db.IntegrationCallSkipped, byIntegration[ids[1]].Outcome)
+	assert.Equal(t, db.IntegrationCallError, byIntegration[broken.ID].Outcome)
+	assert.Equal(t, "Could not load the auth secret", byIntegration[broken.ID].Reason)
+
+	// The healthy one got as far as its template, which the fixture makes fail.
+	assert.Equal(t, []int{healthy.ID}, f.store.ran)
+	assert.Equal(t, "Failed to retrieve the template", byIntegration[healthy.ID].Reason)
 }
 
 // The body is the part of a call someone debugging a webhook needs most — and
 // it must reach the row of an alias that started nothing, too.
 func TestReceiveIntegration_RecordsRequestBody(t *testing.T) {
-	base := sql.InitConfigCreateTestStore()
-	store := &templateProbeStore{Store: base}
+	f := newReceiveFixture(t, db.IntegrationAuthNone, "", "body-alias")
 
-	project, err := store.CreateProject(db.Project{Name: "body project"})
-	require.NoError(t, err)
-
-	alias := "body-alias"
-	_, err = store.CreateIntegrationAlias(db.IntegrationAlias{Alias: alias, ProjectID: project.ID})
-	require.NoError(t, err)
-
-	ctrl := NewIntegrationController(store, &stubIntegrationService{}, nil, nil)
+	ctrl := NewIntegrationController(f.store, &stubIntegrationService{}, nil, nil)
 
 	payload := `{"ref":"refs/heads/main","after":"abc123"}`
-	req := httptest.NewRequest(http.MethodPost, "/api/integrations/"+alias, bytes.NewReader([]byte(payload)))
-	req.Header.Set("X-Hub-Signature-256", "sha256=must-not-be-stored")
-	req = mux.SetURLVars(req, map[string]string{"integration_alias": alias})
+	send(ctrl, f.alias, payload, map[string]string{"X-Hub-Signature-256": "sha256=must-not-be-stored"})
 
-	ctrl.ReceiveIntegration(httptest.NewRecorder(), req)
-
-	calls, err := store.GetIntegrationCalls(project.ID, db.RetrieveQueryParams{}, "", nil, false)
+	calls, err := f.store.GetIntegrationCalls(f.project.ID, db.RetrieveQueryParams{}, "", nil, false)
 	require.NoError(t, err)
 	require.Len(t, calls, 1)
 	assert.Equal(t, len(payload), calls[0].RequestSize)
 
-	call, err := store.GetIntegrationCall(project.ID, calls[0].ID)
+	call, err := f.store.GetIntegrationCall(f.project.ID, calls[0].ID)
 	require.NoError(t, err)
 	require.NotNil(t, call.RequestBody)
 	assert.Equal(t, payload, *call.RequestBody)

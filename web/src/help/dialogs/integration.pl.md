@@ -2,20 +2,24 @@
 form: src/components/IntegrationForm.vue, src/components/TaskParamsForm.vue
 ---
 
-# Edytuj integrację
+# Edytuj uruchomienie
 
-Integracja uruchamia szablon zadania lub przepływ pracy, gdy inna usługa wywoła adres URL webhooka
-Semaphore, na przykład przy zdarzeniu push z GitHub. Adres URL to alias: `/api/integrations/` i
-losowy kod. Aliasy projektu znajdują się na stronie Integracje, aliasy pojedynczej integracji na
-jej własnej stronie. Ta strona zawiera również dopasowacze i wartości, które integracja pobiera z
-żądania.
+Uruchomienie to to, co integracja uruchamia, gdy inna usługa wywołuje adres URL webhooka Semaphore,
+na przykład przy zdarzeniu push w GitHub: zadanie szablonu zadania albo workflow. Adres URL i
+sprawdzanie żądania należą do endpointu integracji, a nie do uruchomienia. Strona uruchomienia
+zawiera jego matchery i wartości, które pobiera z żądania.
 
-## Name {#integrationForm-name}
+## Nazwa {#integrationForm-name}
 
 Nazwa, pod którą integracja widnieje na stronie Integracje. Zadania uruchomione przez integrację
 są jej przypisywane w dzienniku audytu. Pole jest wymagane.
 
-## Runs {#integrationForm-targetToggle}
+## Integracja {#integrationForm-groupId}
+
+Integracja, do której należy uruchomienie. Uruchomienie startuje przy żądaniach, które trafiają do
+endpointu tej integracji i przechodzą jej autoryzację. Pole jest wymagane.
+
+## Cel {#integrationForm-targetToggle}
 
 Wyświetlane, gdy serwer obsługuje przepływy pracy.
 
@@ -24,16 +28,16 @@ przebieg przepływu pracy. Przełączenie na **Workflow** usuwa poniższe parame
 
 ## Workflow to run {#integrationForm-workflowId}
 
-Wyświetlane, gdy **Runs** to **Workflow**.
+Wyświetlane, gdy **Cel** to **Workflow**.
 
 Przepływ pracy uruchamiany przez żądanie. Każda wartość, którą integracja pobiera z żądania, jest
 przekazywana do przepływu pracy jako odpowiedź na jego zmienną ankiety o tej samej nazwie.
 Integracje przepływów pracy wymagają wersji Pro: bez niej pole jest wyłączone, a serwer odrzuca
 zmianę.
 
-## Task Template to run {#integrationForm-templateId}
+## Szablon zadania do uruchomienia {#integrationForm-templateId}
 
-Wyświetlane, gdy **Runs** to **Template**.
+Wyświetlane, gdy **Cel** to **Template**.
 
 Szablon zadania, którego zadanie uruchamia żądanie. Pole jest wymagane. Po wybraniu szablonu pod
 nim pojawiają się parametry jego zadań.
@@ -96,38 +100,3 @@ Wyświetlane, gdy szablon uruchamia Terraform, OpenTofu lub Terragrunt.
 - **Auto Approve**: plan jest stosowany bez potwierdzenia, gdy szablon zezwala na automatyczne
   zatwierdzanie. Bez tego zadanie czeka, aż ktoś je potwierdzi w Semaphore.
 - **Upgrade** i **Reconfigure**: `init` jest uruchamiane z `-upgrade` i `-reconfigure`.
-
-## Auth method {#integrationForm-authMethod}
-
-Jak Semaphore sprawdza, czy żądanie pochodzi od oczekiwanej usługi. Żądanie, które nie przejdzie
-sprawdzenia, niczego nie uruchamia, a webhook odpowiada na nie tak samo jak na każde inne żądanie.
-
-- **None**: brak sprawdzania. Każdy, kto zna adres URL, może uruchomić zadanie.
-- **GitHub Webhooks**: nagłówek `X-Hub-Signature-256` musi zawierać podpis HMAC-SHA256 treści
-  utworzony za pomocą sekretu, tak jak wysyła go GitHub.
-- **Bitbucket Webhooks**: to samo sprawdzenie nagłówka `X-Hub-Signature`, tak jak wysyła go
-  Bitbucket.
-- **Token**: nagłówek podany w **Auth header** musi zawierać sam sekret.
-- **HMAC** i **HMAC (SHA-512)**: nagłówek podany w **Auth header** musi zawierać HMAC-SHA256 lub
-  HMAC-SHA512 treści utworzony za pomocą sekretu, zapisany małymi literami szesnastkowo, bez
-  przedrostka takiego jak `sha256=`.
-- **BasicAuth**: żądanie musi zawierać w nagłówku `Authorization` login i hasło klucza wybranego w
-  **Sekret uwierzytelniania**.
-
-## Auth header {#integrationForm-authHeader}
-
-Wyświetlane, gdy **Auth method** to **Token**, **HMAC** lub **HMAC (SHA-512)**.
-
-Nazwa nagłówka żądania, który zawiera token lub podpis, na przykład `X-Webhook-Token`. Wielkość
-liter w nazwie nie ma znaczenia. Żądanie bez tego nagłówka jest odrzucane.
-
-## Sekret uwierzytelniania {#integrationForm-authSecretId}
-
-Wyświetlane, gdy **Auth method** jest inne niż **None**.
-
-Klucz z Magazynu kluczy, względem którego sprawdzane jest żądanie. Dla **BasicAuth** pasuje tylko
-klucz typu **Logowanie z hasłem**. Dla pozostałych metod pasuje także klucz typu **Ciąg znaków**:
-sprawdzenie używa jego wartości lub hasła klucza **Logowanie z hasłem**.
-
-Pole jest potrzebne przy każdej metodzie oprócz **None**: bez klucza lub z pustym sekretem każde
-żądanie jest odrzucane.

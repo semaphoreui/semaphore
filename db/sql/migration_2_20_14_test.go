@@ -30,18 +30,19 @@ func TestMigration_2_20_14(t *testing.T) {
 	require.NoError(t, err)
 	integration := db.Integration{ID: int(integrationID), ProjectID: project.ID}
 
-	_, err = store.CreateIntegrationAlias(db.IntegrationAlias{
-		Alias: "alias-2-20-12", ProjectID: project.ID, IntegrationID: &integration.ID,
-	})
+	// The store of this version no longer writes the old tables and columns,
+	// so the children are seeded by hand as well.
+	_, err = store.Sql().Exec(store.PrepareQuery(
+		"insert into project__integration_alias (project_id, integration_id, alias) values (?, ?, ?)"),
+		project.ID, integration.ID, "alias-2-20-12")
 	require.NoError(t, err)
-	_, err = store.CreateIntegrationMatcher(project.ID, db.IntegrationMatcher{
-		Name: "m", IntegrationID: integration.ID, MatchType: db.IntegrationMatchHeader,
-		Method: db.IntegrationMatchMethodEquals, Key: "X-Event", Value: "push",
-	})
+	_, err = store.Sql().Exec(store.PrepareQuery(
+		"insert into project__integration_matcher (name, integration_id, match_type, `method`, body_data_type, `key`, `value`) values (?, ?, 'header', 'equals', '', 'X-Event', 'push')"),
+		"m", integration.ID)
 	require.NoError(t, err)
-	_, err = store.CreateIntegrationExtractValue(project.ID, db.IntegrationExtractValue{
-		Name: "v", IntegrationID: integration.ID, ValueSource: db.IntegrationExtractHeaderValue, Key: "X-Ref", Variable: "ref",
-	})
+	_, err = store.Sql().Exec(store.PrepareQuery(
+		"insert into project__integration_extract_value (name, integration_id, value_source, body_data_type, `key`, `variable`, variable_type) values (?, ?, 'header', '', 'X-Ref', 'ref', 'environment')"),
+		"v", integration.ID)
 	require.NoError(t, err)
 	// SqlDb.CreateTask writes effective_inventory_id, which appears only in 2.21.8.
 	taskID, err := store.insert("id",
@@ -49,18 +50,24 @@ func TestMigration_2_20_14(t *testing.T) {
 		templateID, project.ID, integration.ID, time.Now())
 	require.NoError(t, err)
 
-	require.NoError(t, db.Migrate(store, nil))
-
-	// Child rows survived the rebuild and still point at the same integration.
-	for table, want := range map[string]int64{
-		"project__integration_alias":         1,
-		"project__integration_matcher":       1,
-		"project__integration_extract_value": 1,
-	} {
+	childRows := func(table string) int64 {
 		count, err := store.Sql().SelectInt("select count(*) from "+table+" where integration_id = ?", integration.ID)
 		require.NoError(t, err)
-		assert.Equal(t, want, count, table)
+		return count
 	}
+
+	// Child rows survived the rebuild and still point at the same integration.
+	rebuilt := "2.21.10"
+	require.NoError(t, db.Migrate(store, &rebuilt))
+	assert.Equal(t, int64(1), childRows("project__integration_matcher"))
+	assert.Equal(t, int64(1), childRows("project__integration_extract_value"))
+
+	// 2.21.14 moves the alias to the integration's endpoint and removes the
+	// matcher: the integration is reached by its own alias, where matchers
+	// were never checked.
+	require.NoError(t, db.Migrate(store, nil))
+	assert.Equal(t, int64(0), childRows("project__integration_matcher"))
+	assert.Equal(t, int64(1), childRows("project__integration_extract_value"))
 	migratedTask, err := store.GetTask(project.ID, taskID)
 	require.NoError(t, err)
 	require.NotNil(t, migratedTask.IntegrationID)
@@ -71,21 +78,29 @@ func TestMigration_2_20_14(t *testing.T) {
 	require.NotNil(t, migrated.TemplateID)
 	assert.Equal(t, templateID, *migrated.TemplateID)
 	assert.Nil(t, migrated.WorkflowID)
+	endpoint, err := store.GetEndpointByAlias("alias-2-20-12")
+	require.NoError(t, err)
+	assert.Equal(t, project.ID, endpoint.ProjectID)
 
 	// The foreign key on integration_id still cascades: deleting the
 	// integration removes its children, as before the rebuild.
 	workflowID := createTestWorkflow(t, store, project.ID, "wf")
 	workflowHook, err := store.CreateIntegration(db.Integration{
-		Name: "workflow hook", ProjectID: project.ID, WorkflowID: &workflowID,
+		Name: "workflow hook", ProjectID: project.ID, GroupID: migrated.GroupID, WorkflowID: &workflowID,
 	})
 	require.NoError(t, err)
 	assert.Nil(t, workflowHook.TemplateID)
 
+	_, err = store.CreateIntegrationMatcher(project.ID, db.IntegrationMatcher{
+		Name: "m", IntegrationID: integration.ID, MatchType: db.IntegrationMatchHeader,
+		Method: db.IntegrationMatchMethodEquals, Key: "X-Event", Value: "push",
+	})
+	require.NoError(t, err)
+	require.Equal(t, int64(1), childRows("project__integration_matcher"))
+
 	require.NoError(t, store.DeleteIntegration(project.ID, integration.ID))
-	for _, table := range []string{"project__integration_alias", "project__integration_matcher", "project__integration_extract_value"} {
-		count, err := store.Sql().SelectInt("select count(*) from "+table+" where integration_id = ?", integration.ID)
-		require.NoError(t, err)
-		assert.Zero(t, count, table)
+	for _, table := range []string{"project__integration_matcher", "project__integration_extract_value"} {
+		assert.Zero(t, childRows(table), table)
 	}
 	orphanedTask, err := store.GetTask(project.ID, taskID)
 	require.NoError(t, err)

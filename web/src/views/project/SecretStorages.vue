@@ -176,19 +176,18 @@
       </v-menu>
     </v-toolbar>
 
-    <v-tabs class="pl-4" data-testid="secretStorages-tabs">
-      <v-tab key="keys" :to="`/project/${projectId}/keys`" data-testid="keystore-keys">
-        Keys
-      </v-tab>
-
-      <v-tab
-        key="storages"
-        :to="`/project/${projectId}/secret_storages`"
-        data-testid="keystore-storages"
-      >
-        Storages
-      </v-tab>
-    </v-tabs>
+    <PageTabs
+      class="pl-4"
+      :tabs="[
+        { to: `/project/${projectId}/keys`, title: 'Keys', testId: 'keystore-keys' },
+        {
+          to: `/project/${projectId}/secret_storages`,
+          title: 'Storages',
+          testId: 'keystore-storages',
+        },
+      ]"
+      data-testid="secretStorages-tabs"
+    />
 
     <v-divider style="margin-top: -1px" />
 
@@ -337,11 +336,12 @@
 import axios from 'axios';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import SecretStorageForm from '@/components/SecretStorageForm.vue';
+import PageTabs from '@/components/PageTabs.vue';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
 
 export default {
-  components: { SecretStorageForm },
+  components: { SecretStorageForm, PageTabs },
   mixins: [ItemListPageBase],
   data() {
     return {
