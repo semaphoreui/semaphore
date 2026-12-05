@@ -5,21 +5,7 @@
       <v-toolbar-title>{{ $t('integrations') }}</v-toolbar-title>
     </v-toolbar>
 
-    <v-tabs>
-      <v-tab
-        :to="`/project/${projectId}/integrations`"
-        exact
-        data-testid="integrations-tab"
-      >{{ $t('integrations') }}</v-tab>
-      <v-tab
-        :to="`/project/${projectId}/integrations/endpoints`"
-        data-testid="integrations-endpointsTab"
-      >{{ $t('endpoints') }}</v-tab>
-      <v-tab
-        :to="`/project/${projectId}/integrations/history`"
-        data-testid="integrations-historyTab"
-      >{{ $t('history') }}</v-tab>
-    </v-tabs>
+    <IntegrationsMenu :project-id="projectId" />
 
     <v-divider style="margin-top: -1px;" />
     <div
@@ -170,6 +156,7 @@ import axios from 'axios';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import TaskLink from '@/components/TaskLink.vue';
 import IntegrationCallCard from '@/components/IntegrationCallCard.vue';
+import IntegrationsMenu from '@/components/IntegrationsMenu.vue';
 
 const OUTCOME_COLORS = {
   ok: 'success',
@@ -181,7 +168,7 @@ const OUTCOME_COLORS = {
 export default {
   mixins: [ItemListPageBase],
 
-  components: { TaskLink, IntegrationCallCard },
+  components: { TaskLink, IntegrationCallCard, IntegrationsMenu },
 
   data() {
     return {

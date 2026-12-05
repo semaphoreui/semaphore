@@ -14,6 +14,9 @@
   /tmp/semaphore-stand-bin ./cli` (the embed picks up `api/public`; a worktree without `go.work` /
   `pro_impl` builds community with `GOWORK=off`), then `migrate --config`, `user add --admin ...
   --config`, `server --config`.
+- Before starting a stand, check the port with `lsof -nP -iTCP:<port> -sTCP:LISTEN`: several stands
+  share `admin`/`admin123`, so a `ping` 200 and a successful login also come from somebody else's
+  stand while the new server has died with "address already in use" (2026-12-05, `:3104`).
 - A stand of the config-only kind needs five keys: `dialect: sqlite`, `sqlite.host` (file path),
   `port`, `tmp_path` and the three secrets (`cookie_hash`, `cookie_encryption`,
   `access_key_encryption`, base64 of 32 random bytes); add `"interface": "127.0.0.1"` — without it

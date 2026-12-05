@@ -102,21 +102,7 @@
       </v-btn>
     </v-toolbar>
 
-    <v-tabs class="pl-4">
-      <v-tab
-        :to="`/project/${projectId}/integrations`"
-        exact
-        data-testid="integrations-tab"
-      >{{ $t('integrations') }}</v-tab>
-      <v-tab
-        :to="`/project/${projectId}/integrations/endpoints`"
-        data-testid="integrations-endpointsTab"
-      >{{ $t('endpoints') }}</v-tab>
-      <v-tab
-        :to="`/project/${projectId}/integrations/history`"
-        data-testid="integrations-historyTab"
-      >{{ $t('history') }}</v-tab>
-    </v-tabs>
+    <IntegrationsMenu :project-id="projectId" />
 
     <v-divider style="margin-top: -1px;" />
 
@@ -344,11 +330,14 @@ import { authMethodTitle } from '@/lib/integrationAuth';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import IntegrationForm from '@/components/IntegrationForm.vue';
 import IntegrationGroupForm from '@/components/IntegrationGroupForm.vue';
+import IntegrationsMenu from '@/components/IntegrationsMenu.vue';
 import Endpoints from '@/views/project/Endpoints.vue';
 
 export default {
   mixins: [ItemListPageBase],
-  components: { IntegrationForm, IntegrationGroupForm, Endpoints },
+  components: {
+    IntegrationForm, IntegrationGroupForm, IntegrationsMenu, Endpoints,
+  },
   props: {
     /** Server feature flags; `workflows` enables the workflow target of an integration. */
     features: Object,

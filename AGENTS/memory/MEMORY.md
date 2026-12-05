@@ -177,6 +177,8 @@ only when the task touches that topic. Keep this file under 150 lines.
 - pro_impl `services/tasks/k8s`: the three `TestStreamPodLogsLive_*` tests hang in the fake clientset's
   `GetLogs` (client-go v0.36.2; same on a clean HEAD, 2026-11-12) — run the package with
   `-skip TestStreamPodLogsLive` and test log handling through `pumpContainerLogs`.
+- Tabs that link to separate pages go through `web/src/components/PageTabs.vue`, never a bare
+  `<v-tabs>`: a `v-tabs` mounted anew on each page force-selects its first tab and slides from it.
 
 ## Topic files
 

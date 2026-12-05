@@ -48,6 +48,7 @@ import WorkflowRuns from '../views/project/workflow/WorkflowRuns.vue';
 import WorkflowStats from '../views/project/workflow/WorkflowStats.vue';
 import WorkflowRun from '../views/project/WorkflowRun.vue';
 import WorkflowEditor from '../views/project/WorkflowEditor.vue';
+import trackPreviousPath from './previousPath';
 
 // Redirect to a path built from the route params, keeping the query and the hash
 // (`?t=<task>` must reach the history page).
@@ -327,5 +328,7 @@ const router = createRouter({
   history: createWebHistory(),
   routes,
 });
+
+trackPreviousPath(router);
 
 export default router;
