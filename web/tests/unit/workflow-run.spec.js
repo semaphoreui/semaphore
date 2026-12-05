@@ -9,7 +9,14 @@ import mockAxios, { httpError } from './helpers/axiosMock';
 // What the run page and the run panel give the view: the run under its workflow.
 function view(extra = {}) {
   return {
-    projectId: 7, workflowId: 3, runId: 9, templates: [], workflow: null, details: null, ...extra,
+    projectId: 7,
+    workflowId: 3,
+    runId: 9,
+    templates: [],
+    inventories: [],
+    workflow: null,
+    details: null,
+    ...extra,
   };
 }
 
@@ -41,6 +48,27 @@ describe('WorkflowRunView.vue', () => {
 
     expect(run.workflow.permissions).to.equal(80);
     expect(WorkflowRunView.computed.item.call(run)).to.equal(run.workflow);
+  });
+
+  it('shows the run to a member who cannot read inventories', async () => {
+    http.respond((config) => {
+      if (config.url === '/api/project/7/inventory') {
+        throw httpError(403, '');
+      }
+      return {
+        [RUN_URL]: {
+          run: { id: 9, status: 'success' }, workflow_name: 'release', nodes: [], edges: [],
+        },
+        '/api/project/7/templates': [],
+        '/api/project/7/workflows/3': { id: 3, name: 'release', permissions: 80 },
+      }[config.url];
+    });
+    const run = view({ $t: (k) => k });
+
+    await WorkflowRunView.methods.loadData.call(run);
+
+    expect(run.details.run.id).to.equal(9);
+    expect(run.inventories).to.deep.equal([]);
   });
 
   it('tells the lists of runs when the status of the run changes', async () => {
@@ -100,6 +128,51 @@ describe('WorkflowRunView.vue', () => {
     await WorkflowRunView.methods.loadData.call(run);
 
     expect(seen).to.deep.equal([]);
+  });
+
+  it('opens the whole error of a failed sync node on a click', () => {
+    const run = view({
+      syncError: null,
+      inventories: [{ id: 5, name: 'prod' }],
+      details: {
+        nodes: [
+          { node: { id: 4, kind: 'inventory_sync', inventory_id: 5 }, sync: { status: 'failed', error: 'aws: expired' } },
+          { node: { id: 6, kind: 'inventory_sync', inventory_id: 5 }, sync: { status: 'success', error: '' } },
+        ],
+      },
+    });
+
+    WorkflowRunView.methods.onNodeClicked.call(run, 6);
+    expect(run.syncError).to.equal(null);
+
+    WorkflowRunView.methods.onNodeClicked.call(run, 4);
+    expect(run.syncError).to.deep.equal({ title: 'prod', text: 'aws: expired' });
+  });
+
+  it('gives the card of a sync node its status, timing and error', () => {
+    const run = view({
+      details: {
+        nodes: [{
+          node: { id: 4, kind: 'inventory_sync', inventory_id: 5 },
+          sync: {
+            status: 'failed',
+            started: '2026-09-26T10:00:00Z',
+            resolved: '2026-09-26T10:00:05Z',
+            error: 'aws: credentials expired\nnetbox: connection refused',
+          },
+        }],
+      },
+    });
+
+    expect(WorkflowRunView.computed.nodeRuns.call(run)).to.deep.equal({
+      4: {
+        status: 'failed',
+        start: '2026-09-26T10:00:00Z',
+        end: '2026-09-26T10:00:05Z',
+        error: 'aws: credentials expired\nnetbox: connection refused',
+        carriedFromRunId: null,
+      },
+    });
   });
 
   describe('mounted in the panel', () => {

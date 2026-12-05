@@ -63,3 +63,15 @@ prompt on stdin, and starts a fake MCP server that shows whether the bearer toke
 come from the tool's git-ignored `.env`. Use it after changing how AgentApp builds the CLI
 config or flags, or to check that a test API key still works. Unit tests use a fake binary and
 cannot catch a CLI that rejects the config.
+
+### `whats-new-stand/` — check the "What's new" dialog across an upgrade
+
+`run.sh` takes an empty stand on `:3105` through the whole life of the dialog: the released
+binary creates the users, this work copy replaces it as a new minor release and then as its
+patch, then the `off` and `current_plan` modes and a new installation; `check.cjs` drives a
+browser through each state and prints PASS/FAIL per check, reading the stored value from the
+`option` table. `stand.sh` builds a binary of any version (community or Pro), `seed.sh` adds the
+user, project and task the checks need, `shoot-docs.cjs` retakes the screenshot of the docs page,
+`shoot-features.cjs` takes the screenshot of each feature the slides of the dialog show.
+Use it after changing when the dialog opens, what closing it stores, the slides, the Upgrade
+button, or after adding a release to `web/src/whats-new` — unit tests have no upgrade and no second user.

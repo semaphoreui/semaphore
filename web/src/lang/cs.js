@@ -525,6 +525,16 @@ export default {
   mcp_server_name_duplicate: 'Jiný server už má tento název',
   mcp_server_url_required: 'URL je povinná',
   mcp_server_url_invalid: 'Adresa URL http nebo https bez uživatelského jména a hesla',
+
+  // The "What's new" dialog shown after an upgrade.
+  whatsNew: 'Co je nového',
+  whatsNewTitle: 'Co je nového v Semaphore {version}',
+  whatsNewLearnMore: 'Zjistit více',
+  whatsNewUpgrade: 'Přejít na {edition}',
+  whatsNewSlide: '{n} z {total}',
+  whatsNewRelease: 'Vydání',
+  whatsNewLoadError: 'Seznam novinek se nepodařilo načíst.',
+  whatsNewOpensInNewTab: 'otevře se na nové kartě',
   inventory_sources_sync_enabled: 'Synchronizace podle plánu',
   inventory_sources_sync_interval: 'Interval',
   inventory_sources_minutes: 'min',

@@ -22,6 +22,8 @@ const (
 	WorkflowNodeApprovalKind WorkflowNodeKind = "approval"
 	WorkflowNodeNoteKind     WorkflowNodeKind = "note"
 	WorkflowNodeDelayKind    WorkflowNodeKind = "delay"
+	// WorkflowNodeInventorySyncKind syncs every source of a managed inventory.
+	WorkflowNodeInventorySyncKind WorkflowNodeKind = "inventory_sync"
 )
 
 // WorkflowEdgeInputMode says how the outputs of the edge's source node feed
@@ -171,6 +173,8 @@ type WorkflowNode struct {
 
 	Note         *string `db:"note" json:"note,omitempty" backup:"note"`
 	DelaySeconds *int    `db:"delay_seconds" json:"delay_seconds,omitempty" backup:"delay_seconds"`
+	// InventoryID is the managed inventory an inventory sync node syncs.
+	InventoryID *int `db:"inventory_id" json:"inventory_id,omitempty" backup:"-"`
 
 	// SurveyInputsJSON used internally for read from database.
 	// It is not used for store survey inputs to database.
@@ -250,6 +254,29 @@ type WorkflowDelay struct {
 	ResumeAt       time.Time           `db:"resume_at" json:"resume_at" backup:"resume_at"`
 	Created        time.Time           `db:"created" json:"created" backup:"created"`
 	Resolved       *time.Time          `db:"resolved" json:"resolved,omitempty" backup:"resolved"`
+}
+
+type WorkflowSyncStatus string
+
+const (
+	WorkflowSyncWaiting WorkflowSyncStatus = "waiting"
+	WorkflowSyncSuccess WorkflowSyncStatus = "success"
+	WorkflowSyncFailed  WorkflowSyncStatus = "failed"
+	WorkflowSyncStopped WorkflowSyncStatus = "stopped"
+)
+
+// WorkflowSync is the state of an inventory sync node in a run. The result of
+// the sync itself is read from the sources of the inventory.
+type WorkflowSync struct {
+	ID int `db:"id" json:"id"`
+
+	ProjectID      int                `db:"project_id" json:"project_id"`
+	WorkflowRunID  int                `db:"workflow_run_id" json:"workflow_run_id"`
+	WorkflowNodeID int                `db:"workflow_node_id" json:"workflow_node_id"`
+	Status         WorkflowSyncStatus `db:"status" json:"status"`
+	Started        time.Time          `db:"started" json:"started"`
+	Error          string             `db:"error" json:"error"`
+	Resolved       *time.Time         `db:"resolved" json:"resolved,omitempty"`
 }
 
 type WorkflowRunStatus string
@@ -385,7 +412,8 @@ func (kind WorkflowNodeKind) Validate() error {
 	case WorkflowNodeTaskKind,
 		WorkflowNodeApprovalKind,
 		WorkflowNodeNoteKind,
-		WorkflowNodeDelayKind:
+		WorkflowNodeDelayKind,
+		WorkflowNodeInventorySyncKind:
 		return nil
 	default:
 		return common_errors.NewValidationError("workflow node kind is invalid")
@@ -472,4 +500,5 @@ func (workflow WorkflowTemplate) SurveyVarByName(name string) (SurveyVar, bool) 
 // validate against a minimal mock instead of a full store.
 type WorkflowTemplateValidationStore interface {
 	GetTemplate(projectID int, templateID int) (Template, error)
+	GetInventory(projectID int, inventoryID int) (Inventory, error)
 }

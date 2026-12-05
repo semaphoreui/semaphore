@@ -825,6 +825,11 @@ export default {
   workflowErrorDelayPositive: 'Delay duration must be greater than zero.',
   workflowDelayRemaining: '{time} left',
   workflowDelayElapsed: 'Resuming…',
+  workflowNodeKindInventorySync: 'Sync inventory',
+  workflowPaletteInventorySyncNode: 'Sync inventory',
+  workflowInventorySyncNoInventory: 'No inventory',
+  workflowInventorySyncSyncing: 'Syncing',
+  workflowErrorInventorySyncNeedsInventory: 'Choose an inventory for the sync node.',
   workflowConvergence: 'Convergence',
   workflowConvergenceAll: 'All parents',
   workflowConvergenceAny: 'Any parent',
@@ -1280,4 +1285,15 @@ export default {
   agentLogFailed: 'Agent failed',
   agentLogTurns: 'turns: {n}',
   agentLogTokens: 'tokens: {input} in / {output} out',
+
+  // The "What's new" dialog shown after an upgrade. The features themselves are in
+  // src/whats-new, a folder per release.
+  whatsNew: "What's new",
+  whatsNewTitle: "What's new in Semaphore {version}",
+  whatsNewLearnMore: 'Learn more',
+  whatsNewUpgrade: 'Upgrade to {edition}',
+  whatsNewSlide: '{n} of {total}',
+  whatsNewRelease: 'Release',
+  whatsNewLoadError: 'Failed to load the list of new features.',
+  whatsNewOpensInNewTab: 'opens in a new tab',
 };

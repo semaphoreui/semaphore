@@ -792,6 +792,11 @@ export default {
   workflowErrorDelayPositive: 'Bekleme süresi sıfırdan büyük olmalıdır.',
   workflowDelayRemaining: '{time} kaldı',
   workflowDelayElapsed: 'Devam ediliyor…',
+  workflowNodeKindInventorySync: 'Envanteri eşitle',
+  workflowPaletteInventorySyncNode: 'Envanteri eşitle',
+  workflowInventorySyncNoInventory: 'Envanter yok',
+  workflowInventorySyncSyncing: 'Eşitleniyor',
+  workflowErrorInventorySyncNeedsInventory: 'Eşitleme düğümü için bir envanter seçin.',
   workflowConvergence: 'Birleşme',
   workflowConvergenceAll: 'Tüm üst düğümler',
   workflowConvergenceAny: 'Herhangi bir üst düğüm',
@@ -1236,4 +1241,14 @@ export default {
   agentLogFailed: 'Ajan başarısız oldu',
   agentLogTurns: 'tur: {n}',
   agentLogTokens: 'token: {input} girdi / {output} çıktı',
+
+  // The "What's new" dialog shown after an upgrade.
+  whatsNew: 'Yenilikler',
+  whatsNewTitle: 'Semaphore {version} yenilikleri',
+  whatsNewLearnMore: 'Daha fazla bilgi',
+  whatsNewUpgrade: '{edition} sürümüne yükselt',
+  whatsNewSlide: '{n} / {total}',
+  whatsNewRelease: 'Sürüm',
+  whatsNewLoadError: 'Yeni özelliklerin listesi yüklenemedi.',
+  whatsNewOpensInNewTab: 'yeni sekmede açılır',
 };

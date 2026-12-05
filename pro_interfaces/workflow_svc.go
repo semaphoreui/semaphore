@@ -38,6 +38,21 @@ type WorkflowService interface {
 	GetWorkflowRunArtifacts(projectID int, runID int, currentTaskID *int) (map[string]any, error)
 }
 
+// WorkflowInventorySyncer is the slice of the inventory source service an
+// inventory sync node needs. It is implemented by
+// *services/server.InventorySourceService. Sync must call done from another
+// goroutine: the engine calls Sync with its lock held, and done takes that lock.
+type WorkflowInventorySyncer interface {
+	Sync(source db.InventorySource, done func(db.InventorySyncResult, error)) (bool, error)
+}
+
+// WorkflowInventoryStore is the slice of Store an inventory sync node reads
+// the inventory and the state of its sources from.
+type WorkflowInventoryStore interface {
+	GetInventory(projectID int, inventoryID int) (db.Inventory, error)
+	GetInventorySources(projectID int, inventoryID int) ([]db.InventorySource, error)
+}
+
 // WorkflowTaskEnqueuer is the slice of the task pool the workflow service needs
 // to launch a node's task. It is implemented by *services/tasks.TaskPool.
 // Declaring it here keeps the pro modules dependent only on pro_interfaces + db,

@@ -922,6 +922,9 @@ func (e BackupWorkflow) Verify(backup *BackupFormat) error {
 		if n.Template != nil && getEntryByName[BackupTemplate](n.Template, backup.Templates) == nil {
 			return fmt.Errorf("template does not exist in templates[].name")
 		}
+		if n.Inventory != nil && getEntryByName[BackupInventory](n.Inventory, backup.Inventories) == nil {
+			return fmt.Errorf("inventory does not exist in inventories[].name")
+		}
 	}
 
 	return nil
@@ -940,6 +943,7 @@ func (e BackupWorkflow) Restore(b *BackupDB) error {
 		node.WorkflowTemplateID = 0
 		node.TemplateID = 0
 		node.TaskParamsID = nil
+		node.InventoryID = nil
 
 		if bn.Template != nil {
 			tpl := findEntityByName[db.Template](bn.Template, b.templates)
@@ -947,6 +951,14 @@ func (e BackupWorkflow) Restore(b *BackupDB) error {
 				return fmt.Errorf("template does not exist in templates[].name")
 			}
 			node.TemplateID = tpl.ID
+		}
+
+		if bn.Inventory != nil {
+			inv := findEntityByName[db.Inventory](bn.Inventory, b.inventories)
+			if inv == nil {
+				return fmt.Errorf("inventory does not exist in inventories[].name")
+			}
+			node.InventoryID = &inv.ID
 		}
 
 		if node.TaskParams != nil {

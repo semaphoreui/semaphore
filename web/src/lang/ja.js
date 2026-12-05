@@ -418,6 +418,16 @@ export default {
   mcp_server_name_duplicate: '同じ名前のサーバーがあります',
   mcp_server_url_required: 'URL は必須です',
   mcp_server_url_invalid: 'ユーザー名とパスワードを含まない http または https の URL',
+
+  // The "What's new" dialog shown after an upgrade.
+  whatsNew: '新機能',
+  whatsNewTitle: 'Semaphore {version} の新機能',
+  whatsNewLearnMore: '詳細を見る',
+  whatsNewUpgrade: '{edition} にアップグレード',
+  whatsNewSlide: '{total} 件中 {n} 件目',
+  whatsNewRelease: 'リリース',
+  whatsNewLoadError: '新機能の一覧を読み込めませんでした。',
+  whatsNewOpensInNewTab: '新しいタブで開きます',
   inventory_sources_sync_enabled: 'スケジュールで同期',
   inventory_sources_sync_interval: '間隔',
   inventory_sources_minutes: '分',

@@ -461,6 +461,16 @@ export default {
   mcp_server_name_duplicate: 'Ein anderer Server hat diesen Namen',
   mcp_server_url_required: 'URL ist erforderlich',
   mcp_server_url_invalid: 'Eine http- oder https-URL ohne Benutzername und Passwort',
+
+  // The "What's new" dialog shown after an upgrade.
+  whatsNew: 'Neuigkeiten',
+  whatsNewTitle: 'Neu in Semaphore {version}',
+  whatsNewLearnMore: 'Mehr erfahren',
+  whatsNewUpgrade: 'Upgrade auf {edition}',
+  whatsNewSlide: '{n} von {total}',
+  whatsNewRelease: 'Release',
+  whatsNewLoadError: 'Die Liste der neuen Funktionen konnte nicht geladen werden.',
+  whatsNewOpensInNewTab: 'wird in einem neuen Tab geöffnet',
   inventory_sources_sync_enabled: 'Nach Zeitplan synchronisieren',
   inventory_sources_sync_interval: 'Intervall',
   inventory_sources_minutes: 'Minuten',

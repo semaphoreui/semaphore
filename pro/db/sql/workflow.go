@@ -126,3 +126,23 @@ func (d *WorkflowStoreImpl) ResolveWorkflowDelayIfWaiting(delay db.WorkflowDelay
 func (d *WorkflowStoreImpl) GetExpiredWorkflowDelays() (res []db.WorkflowDelay, err error) {
 	return
 }
+
+func (d *WorkflowStoreImpl) GetWorkflowSyncs(projectID int, runID int) (res []db.WorkflowSync, err error) {
+	return
+}
+
+func (d *WorkflowStoreImpl) GetWorkflowSync(projectID int, runID int, nodeID int) (res db.WorkflowSync, err error) {
+	return
+}
+
+func (d *WorkflowStoreImpl) CreateWorkflowSync(sync db.WorkflowSync) (res db.WorkflowSync, err error) {
+	return
+}
+
+func (d *WorkflowStoreImpl) ResolveWorkflowSyncIfWaiting(sync db.WorkflowSync) (ok bool, err error) {
+	return
+}
+
+func (d *WorkflowStoreImpl) GetWaitingWorkflowSyncs() (res []db.WorkflowSync, err error) {
+	return
+}

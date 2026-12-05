@@ -126,6 +126,7 @@ const (
 	ComponentReconciler = "reconciler"
 	ComponentServer     = "server"
 	ComponentRetention  = "retention"
+	ComponentWorkflow   = "workflow"
 )
 
 // Equal to db.IdentityTypeLdap and db.IdentityTypeOidc.
