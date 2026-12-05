@@ -164,6 +164,9 @@ type BackupInventorySource struct {
 	Key        *string                `backup:"key"`
 	Params     db.MapStringAnyField   `backup:"params"`
 	Variables  string                 `backup:"variables"`
+
+	SyncEnabled  bool `backup:"sync_enabled"`
+	SyncInterval int  `backup:"sync_interval"`
 }
 
 // BackupInventoryHost names its source, nil for a manual host

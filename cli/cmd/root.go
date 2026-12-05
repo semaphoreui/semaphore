@@ -245,6 +245,10 @@ func runService() {
 	accessKeyService := server.NewAccessKeyService(store, encryptionService, store, store)
 	secretStorageService := server.NewSecretStorageService(store, store, accessKeyService, encryptionService)
 	secretStorageSyncScheduler := server.NewSecretStorageSyncScheduler(store, secretStorageService)
+	// The API and the schedule share the service and so its limit of syncs at once
+	inventorySourceService := server.NewInventorySourceService(store,
+		server.NewGitInventoryFetcher(store, accessKeyInstallationService, encryptionService), encryptionService)
+	inventorySourceScheduler := server.NewInventorySourceScheduler(store, store, inventorySourceService, auditService.Recorder())
 	environmentService := server.NewEnvironmentService(store, encryptionService, store)
 	runnerService := server.NewRunnerService(store)
 	subscriptionService := proServer.NewSubscriptionService(store, store, store, terraformStore)
@@ -373,6 +377,9 @@ func runService() {
 	secretStorageSyncScheduler.Start()
 	defer secretStorageSyncScheduler.Stop()
 
+	inventorySourceScheduler.Start()
+	defer inventorySourceScheduler.Stop()
+
 	route := api.Route(
 		store,
 		globalRoleStore,
@@ -392,6 +399,7 @@ func runService() {
 		subscriptionService,
 		jwtSigner,
 		runnerService,
+		inventorySourceService,
 		workflowService,
 		appMetrics,
 	)

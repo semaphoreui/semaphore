@@ -431,4 +431,9 @@ export default {
   mcp_server_name_duplicate: 'Ein anderer Server hat diesen Namen',
   mcp_server_url_required: 'URL ist erforderlich',
   mcp_server_url_invalid: 'Eine http- oder https-URL ohne Benutzername und Passwort',
+  inventory_sources_sync_enabled: 'Nach Zeitplan synchronisieren',
+  inventory_sources_sync_interval: 'Intervall',
+  inventory_sources_minutes: 'Minuten',
+  inventory_sources_sync_interval_invalid: 'Von 1 bis 525600 Minuten',
+  inventory_sources_schedule: 'Synchronisierung alle {count} Min. | Synchronisierung alle {count} Min.',
 };

@@ -169,7 +169,7 @@ func newGlobalRoutesFixture(t *testing.T) globalRoutesFixture {
 
 	// noLicense stands in for the subscription service: the Pro controllers then refuse their routes by plan,
 	// which the forbidsWithoutPlan flag of the table accounts for.
-	f.router = Route(store, f.roles, nil, nil, fakeRoleMappingStore{}, nil, nil, f.pool, nil, nil, nil, nil, nil, nil, nil, noLicense{}, nil, nil, nil, nil)
+	f.router = Route(store, f.roles, nil, nil, fakeRoleMappingStore{}, nil, nil, f.pool, nil, nil, nil, nil, nil, nil, nil, noLicense{}, nil, nil, nil, nil, nil)
 	return f
 }
 

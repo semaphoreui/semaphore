@@ -60,7 +60,31 @@ func (s *InventorySourceService) Sync(source db.InventorySource, done func(db.In
 		return false, err
 	}
 
-	go s.run(source, run, done)
+	go s.run(source, run, done, false)
+	return true, nil
+}
+
+// SyncScheduled waits for a free slot first, a source taken earlier would spend its time limit in the queue
+// It returns false also when the source was synced or its schedule was changed after it was read
+func (s *InventorySourceService) SyncScheduled(ctx context.Context, source db.InventorySource, done func(db.InventorySyncResult, error)) (bool, error) {
+	// A select with a free slot may take it though the context has ended
+	if ctx.Err() != nil {
+		return false, nil
+	}
+	select {
+	case s.slots <- struct{}{}:
+	case <-ctx.Done():
+		return false, nil
+	}
+
+	now := s.now()
+	run, err := s.store.StartScheduledInventorySourceSync(source, now, now.Add(-db.InventorySourceStaleAfter))
+	if err != nil || run == 0 {
+		<-s.slots
+		return false, err
+	}
+
+	go s.run(source, run, done, true)
 	return true, nil
 }
 
@@ -75,7 +99,7 @@ func (s *InventorySourceService) Present(source db.InventorySource) db.Inventory
 	return source
 }
 
-func (s *InventorySourceService) run(source db.InventorySource, run int, done func(db.InventorySyncResult, error)) {
+func (s *InventorySourceService) run(source db.InventorySource, run int, done func(db.InventorySyncResult, error), hasSlot bool) {
 	var result db.InventorySyncResult
 	var err error
 
@@ -101,13 +125,15 @@ func (s *InventorySourceService) run(source db.InventorySource, run int, done fu
 	ctx, cancel := context.WithTimeout(context.Background(), s.timeout)
 	defer cancel()
 
-	select {
-	case s.slots <- struct{}{}:
-		defer func() { <-s.slots }()
-	case <-ctx.Done():
-		err = errors.New("too many syncs are running, try again later")
-		return
+	if !hasSlot {
+		select {
+		case s.slots <- struct{}{}:
+		case <-ctx.Done():
+			err = errors.New("too many syncs are running, try again later")
+			return
+		}
 	}
+	defer func() { <-s.slots }()
 
 	// An edit between the request and the start changed the path or the repository, later edits wait for the end
 	saved, readErr := s.store.GetInventorySource(source.ProjectID, source.InventoryID, source.ID)

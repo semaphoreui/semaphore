@@ -49,17 +49,19 @@ func TestInventorySources_CreateListUpdateDelete(t *testing.T) {
 	inventory := newManagedInventory(t, f, "prod")
 	repo := newSourceRepository(t, f)
 	c := NewInventorySourceController(server.NewInventorySourceService(f.store, queuedFetcher{}, nil))
-	body := `{"name":"static","type":"git","repository_id":` + strconv.Itoa(repo.ID) + `,"params":{"path":"hosts.yml"}}`
+	body := `{"name":"static","type":"git","repository_id":` + strconv.Itoa(repo.ID) + `,"params":{"path":"hosts.yml"},"sync_enabled":true,"sync_interval":15}`
 
 	w, rec := sourceCall(f, c, inventory, http.MethodPost, body, 0, (*InventorySourceController).AddInventorySource)
 	require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
 	var created db.InventorySource
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &created))
 	assert.Equal(t, "static", created.Name)
+	assert.True(t, created.SyncEnabled)
+	assert.Equal(t, 15, created.SyncInterval)
 	assert.Equal(t, inventory.ID, created.InventoryID)
 	got := only(t, rec, audit.ResourceInventorySourceCreate)
 	assert.Equal(t, audit.ResourceTarget(audit.TargetInventorySource, created.ID, "static"), got.Event.Target)
-	assert.Equal(t, audit.InventorySourceMetadata{InventoryID: inventory.ID, InventoryName: "prod", Type: "git", Repository: "hosts", Params: map[string]any{"path": "hosts.yml"}}, got.Event.Metadata)
+	assert.Equal(t, audit.InventorySourceMetadata{InventoryID: inventory.ID, InventoryName: "prod", Type: "git", Repository: "hosts", Params: map[string]any{"path": "hosts.yml"}, SyncEnabled: true, SyncInterval: 15}, got.Event.Metadata)
 
 	w, _ = sourceCall(f, c, inventory, http.MethodGet, "", 0, (*InventorySourceController).GetInventorySources)
 	require.Equal(t, http.StatusOK, w.Code)
@@ -67,12 +69,13 @@ func TestInventorySources_CreateListUpdateDelete(t *testing.T) {
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &sources))
 	require.Len(t, sources, 1)
 	assert.Equal(t, created.ID, sources[0].ID)
+	assert.True(t, sources[0].SyncEnabled)
 
-	body = `{"name":"static2","type":"other","repository_id":` + strconv.Itoa(repo.ID) + `,"params":{"path":"inv/hosts.yml"}}`
+	body = `{"name":"static2","type":"other","repository_id":` + strconv.Itoa(repo.ID) + `,"params":{"path":"inv/hosts.yml"},"sync_enabled":false,"sync_interval":15}`
 	w, rec = sourceCall(f, c, inventory, http.MethodPut, body, created.ID, (*InventorySourceController).UpdateInventorySource)
 	require.Equal(t, http.StatusNoContent, w.Code, w.Body.String())
 	got = only(t, rec, audit.ResourceInventorySourceUpdate)
-	assert.Equal(t, audit.InventorySourceMetadata{InventoryID: inventory.ID, InventoryName: "prod", Type: "git", Repository: "hosts", Params: map[string]any{"path": "inv/hosts.yml"}}, got.Event.Metadata)
+	assert.Equal(t, audit.InventorySourceMetadata{InventoryID: inventory.ID, InventoryName: "prod", Type: "git", Repository: "hosts", Params: map[string]any{"path": "inv/hosts.yml"}, SyncInterval: 15}, got.Event.Metadata)
 
 	w, _ = sourceCall(f, c, inventory, http.MethodGet, "", created.ID, (*InventorySourceController).GetInventorySource)
 	require.Equal(t, http.StatusOK, w.Code)
@@ -80,6 +83,8 @@ func TestInventorySources_CreateListUpdateDelete(t *testing.T) {
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &source))
 	assert.Equal(t, "static2", source.Name)
 	assert.Equal(t, db.InventorySourceGit, source.Type)
+	assert.False(t, source.SyncEnabled)
+	assert.Equal(t, 15, source.SyncInterval)
 
 	started := time.Now().UTC().Truncate(time.Second)
 	run, err := f.store.StartInventorySourceSync(f.project.ID, inventory.ID, created.ID, started, started)
@@ -94,7 +99,7 @@ func TestInventorySources_CreateListUpdateDelete(t *testing.T) {
 	got = only(t, rec, audit.ResourceInventorySourceDelete)
 	assert.Equal(t, audit.ResourceTarget(audit.TargetInventorySource, created.ID, "static2"), got.Event.Target)
 	assert.Equal(t, audit.InventorySourceMetadata{
-		InventoryID: inventory.ID, InventoryName: "prod", Type: "git", Repository: "hosts", Params: map[string]any{"path": "inv/hosts.yml"}, Hosts: 2, Groups: 1,
+		InventoryID: inventory.ID, InventoryName: "prod", Type: "git", Repository: "hosts", Params: map[string]any{"path": "inv/hosts.yml"}, SyncInterval: 15, Hosts: 2, Groups: 1,
 	}, got.Event.Metadata)
 	_, err = f.store.GetInventorySource(f.project.ID, inventory.ID, created.ID)
 	require.ErrorIs(t, err, db.ErrNotFound)
@@ -116,6 +121,26 @@ func TestInventorySources_CreateListUpdateDelete(t *testing.T) {
 	GetMustCanMiddleware(db.CanManageProjectResources)(http.HandlerFunc(c.AddInventorySource)).ServeHTTP(w, r)
 	assert.Equal(t, http.StatusForbidden, w.Code)
 	only(t, rec, audit.AuthAuthorizationDeny)
+}
+
+func TestInventorySources_ScheduleNeedsInterval(t *testing.T) {
+	f := newResourceFixture(t)
+	inventory := newManagedInventory(t, f, "prod")
+	repo := newSourceRepository(t, f)
+	c := NewInventorySourceController(server.NewInventorySourceService(f.store, queuedFetcher{}, nil))
+
+	for _, interval := range []string{"0", "-5", "525601"} {
+		body := `{"name":"static","type":"git","repository_id":` + strconv.Itoa(repo.ID) + `,"params":{"path":"hosts.yml"},"sync_enabled":true,"sync_interval":` + interval + `}`
+		w, _ := sourceCall(f, c, inventory, http.MethodPost, body, 0, (*InventorySourceController).AddInventorySource)
+		assert.Equal(t, http.StatusBadRequest, w.Code, interval)
+		assert.JSONEq(t, `{"error":"sync interval must be from 1 to 525600 minutes"}`, w.Body.String())
+	}
+
+	source, err := f.store.CreateInventorySource(db.InventorySource{ProjectID: f.project.ID, InventoryID: inventory.ID, Name: "static", Type: db.InventorySourceGit, RepositoryID: &repo.ID, Params: db.MapStringAnyField{"path": "hosts.yml"}})
+	require.NoError(t, err)
+	body := `{"name":"static","type":"git","repository_id":` + strconv.Itoa(repo.ID) + `,"params":{"path":"hosts.yml"},"sync_enabled":true}`
+	w, _ := sourceCall(f, c, inventory, http.MethodPut, body, source.ID, (*InventorySourceController).UpdateInventorySource)
+	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
 
 func TestInventorySources_GitNeedsPath(t *testing.T) {

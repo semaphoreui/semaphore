@@ -388,4 +388,9 @@ export default {
   mcp_server_name_duplicate: '同じ名前のサーバーがあります',
   mcp_server_url_required: 'URL は必須です',
   mcp_server_url_invalid: 'ユーザー名とパスワードを含まない http または https の URL',
+  inventory_sources_sync_enabled: 'スケジュールで同期',
+  inventory_sources_sync_interval: '間隔',
+  inventory_sources_minutes: '分',
+  inventory_sources_sync_interval_invalid: '1 から 525600 分まで',
+  inventory_sources_schedule: '{count} 分ごとに同期 | {count} 分ごとに同期',
 };

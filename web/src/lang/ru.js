@@ -426,4 +426,9 @@ export default {
   agentLogFailed: 'Агент завершился с ошибкой',
   agentLogTurns: 'ходов: {n}',
   agentLogTokens: 'токены: {input} вход / {output} выход',
+  inventory_sources_sync_enabled: 'Синхронизация по расписанию',
+  inventory_sources_sync_interval: 'Интервал',
+  inventory_sources_minutes: 'мин',
+  inventory_sources_sync_interval_invalid: 'От 1 до 525600 минут',
+  inventory_sources_schedule: 'синхронизация раз в {count} мин | синхронизация раз в {count} мин',
 };
