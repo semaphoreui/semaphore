@@ -279,10 +279,10 @@
 </template>
 <style lang="scss">
 
-.Integrations__body {
-  background: #f2f2f2;
-  padding: 16px 16px;
-}
+//.Integrations__body {
+//  background: #f2f2f2;
+//  padding: 16px 16px;
+//}
 
 .Integrations__groupEndpoint {
   text-decoration: none;
@@ -291,10 +291,10 @@
   }
 }
 
-.Integrations__table {
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  border-radius: 6px;
-}
+//.Integrations__table {
+//  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+//  border-radius: 6px;
+//}
 
 .Integrations__table.v-table > .v-table__wrapper > table > thead > tr > th {
   font-size: 12px !important;

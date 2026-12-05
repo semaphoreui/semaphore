@@ -9,12 +9,12 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-// migration_2_21_11 moves webhook aliases and authorization from integrations
-// to endpoints and integration groups. The data moves in v2.21.11.sql and
-// back in v2.21.11.err.sql; the hooks do what SQL cannot: log what the
+// migration_2_21_12 moves webhook aliases and authorization from integrations
+// to endpoints and integration groups. The data moves in v2.21.12.sql and
+// back in v2.21.12.err.sql; the hooks do what SQL cannot: log what the
 // migration removes, drop a foreign key one dialect left unnamed, and refuse
 // a rollback that would not be safe.
-type migration_2_21_11 struct {
+type migration_2_21_12 struct {
 	db *SqlDb
 }
 
@@ -22,7 +22,7 @@ type migration_2_21_11 struct {
 // unnamed MySQL foreign key on project__integration.auth_secret_id, which
 // v2.9.61 created without a name, so the SQL can drop the column. Postgres
 // drops a column's constraints with it, and SQLite rebuilds the table.
-func (m migration_2_21_11) PreApply(tx *gorp.Transaction) error {
+func (m migration_2_21_12) PreApply(tx *gorp.Transaction) error {
 	if err := m.logDormantMatchers(tx); err != nil {
 		return err
 	}
@@ -36,9 +36,9 @@ func (m migration_2_21_11) PreApply(tx *gorp.Transaction) error {
 
 // logDormantMatchers names every integration that is reached by its own
 // aliases and still has matchers. The receiver never checked them, so
-// v2.21.11.sql removes them instead of letting them start to filter; the log
+// v2.21.12.sql removes them instead of letting them start to filter; the log
 // is where an administrator finds out which integrations that was.
-func (m migration_2_21_11) logDormantMatchers(tx *gorp.Transaction) error {
+func (m migration_2_21_12) logDormantMatchers(tx *gorp.Transaction) error {
 	var integrations []struct {
 		ID        int    `db:"id"`
 		ProjectID int    `db:"project_id"`
@@ -60,7 +60,7 @@ func (m migration_2_21_11) logDormantMatchers(tx *gorp.Transaction) error {
 	for _, i := range integrations {
 		log.WithFields(log.Fields{
 			"context":        "migration",
-			"version":        "2.21.11",
+			"version":        "2.21.12",
 			"project_id":     i.ProjectID,
 			"integration_id": i.ID,
 			"integration":    i.Name,
@@ -85,7 +85,7 @@ type rollbackEndpoint struct {
 // needsProjectAlias reports whether the endpoint can only come back as
 // project aliases with searchable integrations: the previous receiver runs
 // several integrations from one URL, and checks matchers, on that path only.
-// v2.21.11.err.sql applies the same rule to the data.
+// v2.21.12.err.sql applies the same rule to the data.
 func (e rollbackEndpoint) needsProjectAlias() bool {
 	return e.AliasCount > 0 && (e.IntegrationCount > 1 || e.MatcherCount > 0)
 }
@@ -111,7 +111,7 @@ func (e rollbackEndpoint) String() string {
 //
 // Nothing is changed before the check, and the error names what to fix. An
 // alias is a bearer secret and is never part of it.
-func (m migration_2_21_11) PreRollback(tx *gorp.Transaction) error {
+func (m migration_2_21_12) PreRollback(tx *gorp.Transaction) error {
 	var endpoints []rollbackEndpoint
 	_, err := tx.Select(&endpoints, m.db.PrepareQuery(`
 		select
@@ -173,7 +173,7 @@ func (m migration_2_21_11) PreRollback(tx *gorp.Transaction) error {
 
 	if len(problems) > 0 {
 		return fmt.Errorf(
-			"the endpoints do not fit the schema before 2.21.11, where every alias of a project reaches all its "+
+			"the endpoints do not fit the schema before 2.21.12, where every alias of a project reaches all its "+
 				"integrations that share a URL or have matchers: %s", strings.Join(problems, "; "))
 	}
 

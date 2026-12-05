@@ -14,7 +14,7 @@
 --
 -- The old schema has one set of project aliases per project, so this is exact only for a project
 -- with at most one endpoint of the first kind, and with no alias of an empty endpoint next to it.
--- migration_2_21_11.PreRollback refuses anything else before this file runs: a URL must never
+-- migration_2_21_12.PreRollback refuses anything else before this file runs: a URL must never
 -- start a job it did not start, and a matcher or an auth must never stop being checked.
 --
 -- One difference is left: an integration without matchers on an endpoint of the first kind stops
@@ -37,7 +37,7 @@ set `integration_count` = (select count(*)
 
 alter table `project__endpoint` add `needs_project_alias` bool not null default false;
 
--- Keep this rule in step with migration_2_21_11.PreRollback, which counts the same endpoints.
+-- Keep this rule in step with migration_2_21_12.PreRollback, which counts the same endpoints.
 update `project__endpoint`
 set `needs_project_alias` = true
 where exists (select 1 from `project__endpoint_alias` a where a.`endpoint_id` = `project__endpoint`.`id`)
@@ -94,7 +94,7 @@ from `project__endpoint_alias` a
 join `project__endpoint` e on e.`id` = a.`endpoint_id`;
 
 {{if .Sqlite}}
-create table project__integration_old_2_21_11 (
+create table project__integration_old_2_21_12 (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     name           VARCHAR(255) NOT NULL,
     project_id     INTEGER NOT NULL REFERENCES project(id) ON DELETE CASCADE,
@@ -107,12 +107,12 @@ create table project__integration_old_2_21_11 (
     task_params_id INTEGER REFERENCES project__task_params(id)
 );
 
-insert into project__integration_old_2_21_11 (id, name, project_id, template_id, workflow_id, auth_method, auth_secret_id, auth_header, searchable, task_params_id)
+insert into project__integration_old_2_21_12 (id, name, project_id, template_id, workflow_id, auth_method, auth_secret_id, auth_header, searchable, task_params_id)
     select id, name, project_id, template_id, workflow_id, auth_method, auth_secret_id, auth_header, searchable, task_params_id from project__integration;
 
 drop table project__integration;
 
-alter table project__integration_old_2_21_11 rename to project__integration;
+alter table project__integration_old_2_21_12 rename to project__integration;
 
 create index project__integration__auth_secret_id on project__integration(auth_secret_id);
 

@@ -62,7 +62,7 @@ func TestMigration_2_20_14(t *testing.T) {
 	assert.Equal(t, int64(1), childRows("project__integration_matcher"))
 	assert.Equal(t, int64(1), childRows("project__integration_extract_value"))
 
-	// 2.21.11 moves the alias to the integration's endpoint and removes the
+	// 2.21.12 moves the alias to the integration's endpoint and removes the
 	// matcher: the integration is reached by its own alias, where matchers
 	// were never checked.
 	require.NoError(t, db.Migrate(store, nil))

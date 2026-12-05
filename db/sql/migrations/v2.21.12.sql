@@ -104,7 +104,7 @@ set `group_id` = (select g.`id` from `project__integration_group` g where g.`leg
 -- The matchers of an integration reached by its own aliases were never checked, and the old UI
 -- did not show them: they are what was left when "Use project alias" was switched off. Every
 -- matcher is checked now, so kept they would start refusing a webhook that has always run.
--- migration_2_21_11.PreApply logs each integration this touches.
+-- migration_2_21_12.PreApply logs each integration this touches.
 delete from `project__integration_matcher`
 where `integration_id` in (select i.`id` from `project__integration` i where i.`searchable` = false);
 
@@ -114,7 +114,7 @@ alter table `project__integration_group` drop column `legacy_integration_id`;
 drop table `project__integration_alias`;
 
 {{if .Sqlite}}
-create table project__integration_new_2_21_11 (
+create table project__integration_new_2_21_12 (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     name           VARCHAR(255) NOT NULL,
     project_id     INTEGER NOT NULL REFERENCES project(id) ON DELETE CASCADE,
@@ -124,12 +124,12 @@ create table project__integration_new_2_21_11 (
     task_params_id INTEGER REFERENCES project__task_params(id)
 );
 
-insert into project__integration_new_2_21_11 (id, name, project_id, group_id, template_id, workflow_id, task_params_id)
+insert into project__integration_new_2_21_12 (id, name, project_id, group_id, template_id, workflow_id, task_params_id)
     select id, name, project_id, group_id, template_id, workflow_id, task_params_id from project__integration;
 
 drop table project__integration;
 
-alter table project__integration_new_2_21_11 rename to project__integration;
+alter table project__integration_new_2_21_12 rename to project__integration;
 
 create index project__integration__project_id on project__integration(project_id);
 

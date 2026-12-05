@@ -247,8 +247,8 @@ func (d *SqlDb) ApplyMigration(migration db.Migration) error {
 		err = migration_2_18_4{db: d}.PreApply(tx)
 	case "2.20.4":
 		err = migration_2_20_4{db: d}.PreApply(tx)
-	case "2.21.11":
-		err = migration_2_21_11{db: d}.PreApply(tx)
+	case "2.21.12":
+		err = migration_2_21_12{db: d}.PreApply(tx)
 	}
 
 	if err != nil {
@@ -312,7 +312,7 @@ func (d *SqlDb) ApplyMigration(migration db.Migration) error {
 // (and rolled back) with FK enforcement disabled on the connection.
 func sqliteNeedsFkOff(dialect string, version string) bool {
 	switch version {
-	case "2.19.14", "2.20.14", "2.21.3", "2.21.11":
+	case "2.19.14", "2.20.14", "2.21.3", "2.21.12":
 		return dialect == util.DbDriverSQLite
 	default:
 		return false
@@ -366,8 +366,8 @@ func (d *SqlDb) TryRollbackMigration(version db.Migration) (err error) {
 		err = migration_2_16_8{db: d}.PreRollback(tx)
 	case "2.20.12":
 		err = migration_2_20_12{db: d}.PreRollback(tx)
-	case "2.21.11":
-		err = migration_2_21_11{db: d}.PreRollback(tx)
+	case "2.21.12":
+		err = migration_2_21_12{db: d}.PreRollback(tx)
 	}
 
 	if err != nil {
