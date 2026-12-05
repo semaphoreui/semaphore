@@ -1,7 +1,6 @@
 package util
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -11,9 +10,6 @@ import (
 // files so a malformed or unexpectedly large file cannot be buffered without
 // limit during startup or key reloads.
 const MaxConfigFileSize int64 = 8 << 20
-
-// ErrFileTooLarge reports that a local file exceeds the configured read limit.
-var ErrFileTooLarge = errors.New("local file exceeds size limit")
 
 // ReadFileWithLimit reads at most maxBytes from path. It reads one additional
 // byte to distinguish an exactly-sized file from an oversized one without
@@ -34,7 +30,7 @@ func ReadFileWithLimit(path string, maxBytes int64) ([]byte, error) {
 		return nil, err
 	}
 	if int64(len(data)) > maxBytes {
-		return nil, fmt.Errorf("%w %q: maximum is %d bytes", ErrFileTooLarge, path, maxBytes)
+		return nil, fmt.Errorf("local file %q exceeds size limit: maximum is %d bytes", path, maxBytes)
 	}
 
 	return data, nil

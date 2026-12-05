@@ -23,7 +23,7 @@ func TestReadFileWithLimit(t *testing.T) {
 		data, err := ReadFileWithLimit(path, 5)
 		require.Error(t, err)
 		assert.Nil(t, data)
-		assert.ErrorIs(t, err, ErrFileTooLarge)
+		assert.Contains(t, err.Error(), "exceeds size limit")
 		assert.Contains(t, err.Error(), "maximum is 5 bytes")
 	})
 
