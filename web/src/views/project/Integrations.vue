@@ -102,7 +102,7 @@
       </v-btn>
     </v-toolbar>
 
-    <v-tabs>
+    <v-tabs class="pl-4">
       <v-tab
         :to="`/project/${projectId}/integrations`"
         exact
@@ -309,7 +309,7 @@
   }
 
   height: calc(100vh - 112px);
-  background: #f9f9f9;
+  //background: #f9f9f9;
 
   // The icon in front of the run target: an icon of the theme (`.theme--light.v-icon`: .54, white
   // in the dark one), not the link colour.
@@ -324,7 +324,7 @@
 
 .v-theme--dark {
   .Integrations__groups {
-    background: black;
+    //background: black;
   }
 
   .Integrations__body {

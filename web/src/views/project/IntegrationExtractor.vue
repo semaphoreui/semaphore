@@ -9,6 +9,7 @@
       :project-id="projectId"
     />
 
+    <!--
     <div class="px-4 pt-3 pb-4 IntegrationExtractor__meta">
       <div v-if="endpoint != null" class="mb-3" data-testid="integration-endpoint">
         <v-icon size="small" class="mr-1">mdi-webhook</v-icon>
@@ -30,6 +31,7 @@
         {{ $t('matchersHint') }}
       </v-alert>
     </div>
+    -->
 
     <v-divider />
 
@@ -39,6 +41,8 @@
       :userPermissions="userPermissions"
       :project-id="projectId"
     />
+
+    <v-divider />
 
     <IntegrationExtractValue
       :is-admin="isAdmin"
