@@ -115,7 +115,42 @@ func (e *InventoryGroupExporter) restore(store db.Store, exporter DataExporter, 
 		}
 	}
 
+	// A scheduled sync must not create hosts and groups before the restore does, their names would then be taken
+	for _, content := range e.contents.byInventory {
+		for _, old := range content.Sources {
+			if !old.SyncEnabled {
+				continue
+			}
+			if err = e.restoreSchedule(old, store, exporter); err != nil {
+				e.onError(fmt.Sprintf("Unable to restore the schedule of source %s: %s", old.Name, err.Error()))
+			}
+		}
+	}
+
 	return nil
+}
+
+func (e *InventoryGroupExporter) restoreSchedule(old db.InventorySource, store db.Store, exporter DataExporter) error {
+	scope := strconv.Itoa(old.ProjectID)
+	projectID, err := exporter.getNewKeyInt(Project, GlobalScope, old.ProjectID)
+	if err != nil {
+		return err
+	}
+	inventoryID, err := exporter.getNewKeyInt(Inventory, scope, old.InventoryID)
+	if err != nil {
+		return err
+	}
+	sourceID, err := exporter.getNewKeyInt(InventorySource, scope, old.ID)
+	if err != nil {
+		return err
+	}
+
+	source, err := store.GetInventorySource(projectID, inventoryID, sourceID)
+	if err != nil {
+		return err
+	}
+	source.SyncEnabled = true
+	return store.UpdateInventorySource(source)
 }
 
 func (e *InventoryGroupExporter) restoreValue(val EntityObject[db.InventoryGroup], store db.Store, exporter DataExporter) (err error) {

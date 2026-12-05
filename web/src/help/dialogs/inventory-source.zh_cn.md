@@ -19,3 +19,11 @@ form: src/components/InventorySourceForm.vue
 清单文件在仓库中的路径，例如 `inventory/prod.yml`，也可以是存放清单文件的目录。此字段必填。
 
 文件按静态 YAML 或 INI 读取，脚本和插件配置文件会被拒绝。在目录中，Ansible 不跳过的每个文件都必须是有效的清单，否则同步失败，什么也不会改变。Ansible 在目录中会跳过一些扩展名，例如 `.cfg`、`.md` 和 `.txt`。如果仓库中有指向仓库外部的链接，则会被拒绝。
+
+## 按计划同步 {#inventorySourceForm-syncEnabled}
+
+无需点击 Sync 即可同步该来源。关闭后计划暂停，间隔会保留。
+
+## 间隔 {#inventorySourceForm-syncInterval}
+
+一次同步结束到下一次同步之间的分钟数，范围为 1 到 525600。手动同步会重新开始计时。失败的同步会在间隔之后重试。

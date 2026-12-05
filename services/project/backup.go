@@ -404,7 +404,7 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 			if src.KeyID != nil {
 				key, _ = findNameByID[db.AccessKey](*src.KeyID, b.keys)
 			}
-			sources = append(sources, BackupInventorySource{Name: src.Name, Type: src.Type, Repository: repository, Key: key, Params: src.Params, Variables: src.Variables})
+			sources = append(sources, BackupInventorySource{Name: src.Name, Type: src.Type, Repository: repository, Key: key, Params: src.Params, Variables: src.Variables, SyncEnabled: src.SyncEnabled, SyncInterval: src.SyncInterval})
 			sourceNames[src.ID] = &src.Name
 		}
 		var hosts []BackupInventoryHost

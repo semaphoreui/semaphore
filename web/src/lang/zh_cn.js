@@ -388,4 +388,9 @@ export default {
   mcp_server_name_duplicate: '已有同名服务器',
   mcp_server_url_required: 'URL 是必需的',
   mcp_server_url_invalid: '不含用户名和密码的 http 或 https URL',
+  inventory_sources_sync_enabled: '按计划同步',
+  inventory_sources_sync_interval: '间隔',
+  inventory_sources_minutes: '分钟',
+  inventory_sources_sync_interval_invalid: '1 到 525600 分钟',
+  inventory_sources_schedule: '每 {count} 分钟同步一次 | 每 {count} 分钟同步一次',
 };
