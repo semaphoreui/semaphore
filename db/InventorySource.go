@@ -19,6 +19,9 @@ const inventorySourcePathMaxLength = 1000
 
 const inventorySourceParamsMaxSize = 16 << 10
 
+// inventorySourceSyncIntervalMax is a year in minutes
+const inventorySourceSyncIntervalMax = 525600
+
 type InventorySourceType string
 
 const InventorySourceGit InventorySourceType = "git"
@@ -56,6 +59,10 @@ type InventorySource struct {
 	KeyID *int `db:"key_id" json:"key_id"`
 	// Params are the settings of the type. They are shown in the API and kept in a backup, so secrets go to KeyID
 	Params MapStringAnyField `db:"params" json:"params"`
+
+	SyncEnabled bool `db:"sync_enabled" json:"sync_enabled"`
+	// SyncInterval is the minutes from the end of a sync to the next scheduled one
+	SyncInterval int `db:"sync_interval" json:"sync_interval"`
 
 	// Variables are written by the sync only
 	Variables     string `db:"variables" json:"variables"`
@@ -106,6 +113,10 @@ func (s InventorySource) Validate() error {
 
 	if s.Type == "" {
 		return common_errors.NewValidationError("source type must not be empty")
+	}
+
+	if s.SyncInterval < 0 || s.SyncInterval > inventorySourceSyncIntervalMax || s.SyncEnabled && s.SyncInterval < 1 {
+		return common_errors.NewValidationError("sync interval must be from 1 to 525600 minutes")
 	}
 
 	params, err := json.Marshal(s.Params)

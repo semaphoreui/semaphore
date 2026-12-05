@@ -19,3 +19,11 @@ El repositorio del proyecto del que se lee el archivo. El campo es obligatorio. 
 La ruta de un archivo de inventario en el repositorio, por ejemplo `inventory/prod.yml`, o de un directorio de archivos de inventario. El campo es obligatorio.
 
 Los archivos se leen como YAML o INI estáticos, se rechazan los scripts y los archivos de configuración de plugins. En un directorio, cada archivo que Ansible no omite debe ser un inventario válido; si no, la sincronización falla y nada cambia. Ansible omite algunas extensiones en un directorio, por ejemplo `.cfg`, `.md` y `.txt`. Se rechaza un repositorio con un enlace que lleva fuera de él.
+
+## Sincronizar según una programación {#inventorySourceForm-syncEnabled}
+
+La fuente se sincroniza sin pulsar Sync. Desactívela para pausar la programación, el intervalo se conserva.
+
+## Intervalo {#inventorySourceForm-syncInterval}
+
+Minutos entre el final de una sincronización y la siguiente, de 1 a 525600. Una sincronización manual reinicia el intervalo. Una sincronización fallida se repite después del intervalo.

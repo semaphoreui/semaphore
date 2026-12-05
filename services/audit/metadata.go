@@ -357,7 +357,9 @@ type InventorySourceMetadata struct {
 	// Name of the repository, empty for a source without one.
 	Repository string `json:"repository,omitempty"`
 	// Settings of the type, the path for git. Secrets are not among them.
-	Params map[string]any `json:"params,omitempty"`
+	Params       map[string]any `json:"params,omitempty"`
+	SyncEnabled  bool           `json:"sync_enabled"`
+	SyncInterval int            `json:"sync_interval,omitempty"`
 	// Hosts and groups a deleted source took with it, only counted as there may be thousands.
 	Hosts  int `json:"hosts,omitempty"`
 	Groups int `json:"groups,omitempty"`
@@ -377,4 +379,29 @@ type InventorySourceSyncMetadata struct {
 	Skipped       int    `json:"skipped"`
 	// VariablesChanged is true when the variables of the source changed
 	VariablesChanged bool `json:"variables_changed"`
+	// WorkflowID and WorkflowRunID name the workflow run whose node started the sync
+	WorkflowID    int `json:"workflow_id,omitempty"`
+	WorkflowRunID int `json:"workflow_run_id,omitempty"`
+}
+
+// NewInventorySourceSyncEvent describes what one sync of a source changed.
+func NewInventorySourceSyncEvent(inventory db.Inventory, source db.InventorySource, result db.InventorySyncResult) Event {
+	return Event{
+		Kind:      ResourceInventorySourceSync,
+		Target:    ResourceTarget(TargetInventorySource, source.ID, source.Name),
+		ProjectID: inventory.ProjectID,
+		Metadata: InventorySourceSyncMetadata{
+			InventoryID:      inventory.ID,
+			InventoryName:    inventory.Name,
+			HostsAdded:       result.HostsAdded,
+			HostsChanged:     result.HostsChanged,
+			HostsRemoved:     result.HostsRemoved,
+			GroupsAdded:      result.GroupsAdded,
+			GroupsChanged:    result.GroupsChanged,
+			GroupsRemoved:    result.GroupsRemoved,
+			Adopted:          result.Adopted,
+			Skipped:          result.SkippedCount,
+			VariablesChanged: result.VariablesChanged,
+		},
+	}
 }

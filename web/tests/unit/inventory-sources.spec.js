@@ -258,6 +258,20 @@ describe('InventorySources.vue', () => {
     expect(text(wrapper, 'inventorySources-result-4')).to.contain('inventory_sources_totals');
   });
 
+  it('shows the schedule of a source', async () => {
+    list = [
+      { ...sources[0], sync_enabled: true, sync_interval: 60 },
+      { ...sources[1], sync_enabled: false, sync_interval: 60 },
+      { ...sources[3], sync_enabled: true, sync_interval: 5 },
+    ];
+    const wrapper = mountSources({ isAdmin: true });
+    await flush();
+
+    expect(text(wrapper, 'inventorySources-schedule-1')).to.contain('inventory_sources_schedule {"count":60}');
+    expect(has(wrapper, 'inventorySources-schedule-2')).to.equal(false);
+    expect(text(wrapper, 'inventorySources-status-4')).to.contain('inventory_sources_schedule {"count":5}');
+  });
+
   describe('polling', () => {
     // setTimeout is fake here, so the pending answers are waited for with setImmediate
     const settle = async () => {
@@ -340,6 +354,24 @@ describe('InventorySources.vue', () => {
       expect(events).to.deep.equal([]);
     });
 
+    it('reads the list every 30 seconds while a source is on a schedule', async () => {
+      list = [{ ...sources[0], sync_enabled: true, sync_interval: 60 }];
+      mountSources({ isAdmin: true });
+      await settle();
+
+      await vi.advanceTimersByTimeAsync(29999);
+      await settle();
+      expect(reads()).to.equal(1);
+      list = [{ ...list[0], status: 'syncing' }];
+      await vi.advanceTimersByTimeAsync(1);
+      await settle();
+      expect(reads()).to.equal(2);
+
+      await vi.advanceTimersByTimeAsync(2000);
+      await settle();
+      expect(reads()).to.equal(3);
+    });
+
     it('stops when the page goes away', async () => {
       const wrapper = mountSources({ isAdmin: true });
       await settle();
@@ -381,6 +413,30 @@ describe('Sources tab plurals', () => {
         expect(wrapper.findComponent({ name: 'YesNoDialog' }).props('text')).to.contain(confirm);
       });
     });
+});
+
+describe('Sources tab schedule line', () => {
+  const i18n = createI18n({ legacy: false, locale: 'en', messages: { en: messages.en } });
+  let http;
+
+  beforeEach(() => {
+    http = mockAxios();
+  });
+
+  afterEach(() => {
+    wrappers.splice(0).forEach((wrapper) => wrapper.unmount());
+    http.restore();
+  });
+
+  [[1, 'syncs every 1 minute'], [60, 'syncs every 60 minutes']].forEach(([interval, line]) => {
+    it(`writes ${line}`, async () => {
+      http.respond((c) => (c.method === 'get' ? [{ ...sources[0], sync_enabled: true, sync_interval: interval }] : {}));
+      const wrapper = mountSources({}, undefined, i18n.global.t);
+      await flush();
+
+      expect(text(wrapper, 'inventorySources-schedule-1')).to.equal(`· ${line}`);
+    });
+  });
 });
 
 describe('Sources tab translations', () => {
@@ -438,6 +494,103 @@ describe('InventorySourceForm.vue', () => {
     expect(post.data).to.deep.include({
       name: 'Static', type: 'git', repository_id: 5, params: { path: 'inventory/prod.yml' },
     });
+  });
+
+  const mountForm = async () => {
+    const wrapper = mount(InventorySourceForm, {
+      props: { projectId: 7, inventoryId: 3, itemId: 'new' },
+      global: { mocks: { $t: (k) => k } },
+    });
+    wrappers.push(wrapper);
+    await flush();
+    const field = (id) => wrapper.findComponent(`[data-testid="inventorySourceForm-${id}"]`);
+    field('name').vm.$emit('update:modelValue', 'Static');
+    field('repository').vm.$emit('update:modelValue', 5);
+    field('path').vm.$emit('update:modelValue', 'inventory/prod.yml');
+    await flush();
+    return { wrapper, field };
+  };
+
+  it('saves the schedule of a source', async () => {
+    const { wrapper, field } = await mountForm();
+    field('syncEnabled').vm.$emit('update:modelValue', true);
+    await flush();
+    field('syncInterval').vm.$emit('update:modelValue', 15);
+    await flush();
+    await wrapper.setProps({ needSave: true });
+    await flush();
+
+    const post = http.requests.find((r) => r.method === 'post');
+    expect(post.data).to.deep.include({ sync_enabled: true, sync_interval: 15 });
+  });
+
+  it('hides the interval while the schedule is off', async () => {
+    const { wrapper, field } = await mountForm();
+
+    expect(field('syncInterval').exists()).to.equal(false);
+    await wrapper.setProps({ needSave: true });
+    await flush();
+
+    const post = http.requests.find((r) => r.method === 'post');
+    expect(post.data).to.deep.include({ sync_enabled: false, sync_interval: 0 });
+  });
+
+  it('offers 60 minutes when the schedule is turned on', async () => {
+    const { field } = await mountForm();
+    field('syncEnabled').vm.$emit('update:modelValue', true);
+    await flush();
+
+    expect(field('syncInterval').props('modelValue')).to.equal(60);
+  });
+
+  it('opens a source on a schedule again without an error', async () => {
+    const errors = [];
+    http.respond((c) => (c.url.endsWith('/repositories') ? repositories : {
+      id: 1, name: 'Static', type: 'git', repository_id: 5, params: { path: 'a.yml' }, sync_enabled: true, sync_interval: 15,
+    }));
+    const wrapper = mount(InventorySourceForm, {
+      props: { projectId: 7, inventoryId: 3, itemId: 1 },
+      global: {
+        mocks: { $t: (k) => k },
+        plugins: [createTestVuetify()],
+        config: { errorHandler: (e) => errors.push(e.message) },
+      },
+    });
+    wrappers.push(wrapper);
+    await flush();
+
+    await wrapper.setProps({ needReset: true });
+    await flush();
+
+    expect(errors).to.deep.equal([]);
+    expect(wrapper.findComponent('[data-testid="inventorySourceForm-syncInterval"]').props('modelValue')).to.equal(15);
+  });
+
+  it('saves a paused schedule whose hidden interval is wrong', async () => {
+    const { wrapper, field } = await mountForm();
+    field('syncEnabled').vm.$emit('update:modelValue', true);
+    await flush();
+    field('syncInterval').vm.$emit('update:modelValue', -5);
+    await flush();
+    field('syncEnabled').vm.$emit('update:modelValue', false);
+    await flush();
+    await wrapper.setProps({ needSave: true });
+    await flush();
+
+    const post = http.requests.find((r) => r.method === 'post');
+    expect(post.data).to.deep.include({ sync_enabled: false, sync_interval: 0 });
+  });
+
+  it('does not save an interval of 0', async () => {
+    const { wrapper, field } = await mountForm();
+    field('syncEnabled').vm.$emit('update:modelValue', true);
+    await flush();
+    field('syncInterval').vm.$emit('update:modelValue', 0);
+    await flush();
+    await wrapper.setProps({ needSave: true });
+    await flush();
+
+    expect(http.requests.some((r) => r.method === 'post')).to.equal(false);
   });
 
   it('does not save a source without a path', async () => {

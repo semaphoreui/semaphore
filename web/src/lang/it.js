@@ -389,4 +389,19 @@ export default {
   mcp_server_name_duplicate: 'Un altro server ha questo nome',
   mcp_server_url_required: 'L\'URL è obbligatorio',
   mcp_server_url_invalid: 'Un URL http o https senza nome utente né password',
+
+  // The "What's new" dialog shown after an upgrade.
+  whatsNew: 'Novità',
+  whatsNewTitle: 'Novità di Semaphore {version}',
+  whatsNewLearnMore: 'Scopri di più',
+  whatsNewUpgrade: 'Passa a {edition}',
+  whatsNewSlide: '{n} di {total}',
+  whatsNewRelease: 'Versione',
+  whatsNewLoadError: "Impossibile caricare l'elenco delle novità.",
+  whatsNewOpensInNewTab: 'si apre in una nuova scheda',
+  inventory_sources_sync_enabled: 'Sincronizza secondo una pianificazione',
+  inventory_sources_sync_interval: 'Intervallo',
+  inventory_sources_minutes: 'minuti',
+  inventory_sources_sync_interval_invalid: 'Da 1 a 525600 minuti',
+  inventory_sources_schedule: 'sincronizzazione ogni {count} minuto | sincronizzazione ogni {count} minuti',
 };

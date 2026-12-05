@@ -419,4 +419,19 @@ export default {
   mcp_server_name_duplicate: 'Сервер із такою назвою вже є',
   mcp_server_url_required: 'URL обов’язковий',
   mcp_server_url_invalid: 'Потрібен URL з http або https, без імені користувача та пароля',
+
+  // The "What's new" dialog shown after an upgrade.
+  whatsNew: 'Що нового',
+  whatsNewTitle: 'Що нового в Semaphore {version}',
+  whatsNewLearnMore: 'Докладніше',
+  whatsNewUpgrade: 'Перейти на {edition}',
+  whatsNewSlide: '{n} з {total}',
+  whatsNewRelease: 'Реліз',
+  whatsNewLoadError: 'Не вдалося завантажити список нових функцій.',
+  whatsNewOpensInNewTab: 'відкриється в новій вкладці',
+  inventory_sources_sync_enabled: 'Синхронізація за розкладом',
+  inventory_sources_sync_interval: 'Інтервал',
+  inventory_sources_minutes: 'хв',
+  inventory_sources_sync_interval_invalid: 'Від 1 до 525600 хвилин',
+  inventory_sources_schedule: 'синхронізація раз на {count} хв | синхронізація раз на {count} хв',
 };

@@ -266,7 +266,7 @@ func (e BackupInventory) Verify(backup *BackupFormat) error {
 		if s.Key != nil && getEntryByName[BackupAccessKey](s.Key, backup.Keys) == nil {
 			return fmt.Errorf("source %q of inventory %q names unknown key %q", s.Name, e.Name, *s.Key)
 		}
-		source := db.InventorySource{Name: s.Name, Type: s.Type, Params: s.Params}
+		source := db.InventorySource{Name: s.Name, Type: s.Type, Params: s.Params, SyncEnabled: s.SyncEnabled, SyncInterval: s.SyncInterval}
 		if err := source.Validate(); err != nil {
 			return fmt.Errorf("source %q of inventory %q: %w", s.Name, e.Name, err)
 		}
@@ -366,6 +366,7 @@ func (e BackupInventory) Restore(b *BackupDB) error {
 	b.inventories = append(b.inventories, newInventory)
 
 	sourceIDs := make(map[string]*int)
+	var scheduled []db.InventorySource
 	for _, s := range e.Sources {
 		var repositoryID *int
 		if repo := findEntityByName[db.Repository](s.Repository, b.repositories); repo != nil {
@@ -387,11 +388,15 @@ func (e BackupInventory) Restore(b *BackupDB) error {
 			Params:        s.Params,
 			Variables:     s.Variables,
 			VariableCount: db.CountInventoryVariables(s.Variables),
+			SyncInterval:  s.SyncInterval,
 		})
 		if err != nil {
 			return fmt.Errorf("source %q of inventory %q: %w", s.Name, e.Name, err)
 		}
 		sourceIDs[s.Name] = &source.ID
+		if s.SyncEnabled {
+			scheduled = append(scheduled, source)
+		}
 	}
 
 	hostIDs := make(map[string]int)
@@ -456,6 +461,14 @@ func (e BackupInventory) Restore(b *BackupDB) error {
 			if _, _, err = b.store.ChangeInventoryHostGroups(b.meta.ID, newInventory.ID, batch, []int{group.ID}, nil, false); err != nil {
 				return fmt.Errorf("group %q of inventory %q: %w", g.Name, e.Name, err)
 			}
+		}
+	}
+
+	// A scheduled sync must not start before the hosts and groups of the inventory are restored
+	for _, source := range scheduled {
+		source.SyncEnabled = true
+		if err = b.store.UpdateInventorySource(source); err != nil {
+			return fmt.Errorf("source %q of inventory %q: %w", source.Name, e.Name, err)
 		}
 	}
 	return nil
@@ -851,6 +864,9 @@ func (e BackupWorkflow) Verify(backup *BackupFormat) error {
 		if n.Template != nil && getEntryByName[BackupTemplate](n.Template, backup.Templates) == nil {
 			return fmt.Errorf("template does not exist in templates[].name")
 		}
+		if n.Inventory != nil && getEntryByName[BackupInventory](n.Inventory, backup.Inventories) == nil {
+			return fmt.Errorf("inventory does not exist in inventories[].name")
+		}
 	}
 
 	return nil
@@ -869,6 +885,7 @@ func (e BackupWorkflow) Restore(b *BackupDB) error {
 		node.WorkflowTemplateID = 0
 		node.TemplateID = 0
 		node.TaskParamsID = nil
+		node.InventoryID = nil
 
 		if bn.Template != nil {
 			tpl := findEntityByName[db.Template](bn.Template, b.templates)
@@ -876,6 +893,14 @@ func (e BackupWorkflow) Restore(b *BackupDB) error {
 				return fmt.Errorf("template does not exist in templates[].name")
 			}
 			node.TemplateID = tpl.ID
+		}
+
+		if bn.Inventory != nil {
+			inv := findEntityByName[db.Inventory](bn.Inventory, b.inventories)
+			if inv == nil {
+				return fmt.Errorf("inventory does not exist in inventories[].name")
+			}
+			node.InventoryID = &inv.ID
 		}
 
 		if node.TaskParams != nil {

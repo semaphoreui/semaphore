@@ -389,4 +389,19 @@ export default {
   mcp_server_name_duplicate: 'Een andere server heeft deze naam',
   mcp_server_url_required: 'URL is vereist',
   mcp_server_url_invalid: 'Een http- of https-URL zonder gebruikersnaam of wachtwoord',
+
+  // The "What's new" dialog shown after an upgrade.
+  whatsNew: 'Wat is er nieuw',
+  whatsNewTitle: 'Nieuw in Semaphore {version}',
+  whatsNewLearnMore: 'Meer informatie',
+  whatsNewUpgrade: 'Upgraden naar {edition}',
+  whatsNewSlide: '{n} van {total}',
+  whatsNewRelease: 'Release',
+  whatsNewLoadError: 'De lijst met nieuwe functies kon niet worden geladen.',
+  whatsNewOpensInNewTab: 'opent in een nieuw tabblad',
+  inventory_sources_sync_enabled: 'Synchroniseren volgens een schema',
+  inventory_sources_sync_interval: 'Interval',
+  inventory_sources_minutes: 'minuten',
+  inventory_sources_sync_interval_invalid: 'Van 1 tot 525600 minuten',
+  inventory_sources_schedule: 'synchroniseert elke {count} minuut | synchroniseert elke {count} minuten',
 };

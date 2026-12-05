@@ -164,6 +164,9 @@ type BackupInventorySource struct {
 	Key        *string                `backup:"key"`
 	Params     db.MapStringAnyField   `backup:"params"`
 	Variables  string                 `backup:"variables"`
+
+	SyncEnabled  bool `backup:"sync_enabled"`
+	SyncInterval int  `backup:"sync_interval"`
 }
 
 // BackupInventoryHost names its source, nil for a manual host
@@ -268,6 +271,8 @@ type BackupWorkflowRole struct {
 type BackupWorkflowNode struct {
 	db.WorkflowNode
 	Template *string `backup:"template"`
+	// Inventory is the name of the inventory an inventory sync node syncs
+	Inventory *string `backup:"inventory"`
 }
 
 type BackupEntry interface {

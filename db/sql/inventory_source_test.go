@@ -15,6 +15,7 @@ func TestInventorySources_CRUD(t *testing.T) {
 	f := newInventoryGroupFixture(t)
 	source := db.InventorySource{
 		ProjectID: f.project.ID, InventoryID: f.inventory.ID, Name: "git", Type: db.InventorySourceGit, Params: db.MapStringAnyField{"path": "hosts.yml"},
+		SyncEnabled: true, SyncInterval: 15,
 	}
 
 	created, err := f.store.CreateInventorySource(source)
@@ -25,6 +26,8 @@ func TestInventorySources_CRUD(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "git", got.Name)
 	assert.Equal(t, "hosts.yml", got.Params["path"])
+	assert.True(t, got.SyncEnabled)
+	assert.Equal(t, 15, got.SyncInterval)
 
 	list, err := f.store.GetInventorySources(f.project.ID, f.inventory.ID)
 	require.NoError(t, err)
@@ -34,10 +37,13 @@ func TestInventorySources_CRUD(t *testing.T) {
 
 	got.Name = "renamed"
 	got.Params["path"] = "other.yml"
+	got.SyncEnabled = false
 	require.NoError(t, f.store.UpdateInventorySource(got))
 	got, err = f.store.GetInventorySource(f.project.ID, f.inventory.ID, created.ID)
 	require.NoError(t, err)
 	assert.Equal(t, "renamed", got.Name)
+	assert.False(t, got.SyncEnabled)
+	assert.Equal(t, 15, got.SyncInterval)
 	assert.Equal(t, "other.yml", got.Params["path"])
 
 	_, err = f.store.CreateInventorySource(db.InventorySource{
@@ -48,6 +54,23 @@ func TestInventorySources_CRUD(t *testing.T) {
 	require.NoError(t, f.store.DeleteInventorySource(f.project.ID, f.inventory.ID, created.ID))
 	_, err = f.store.GetInventorySource(f.project.ID, f.inventory.ID, created.ID)
 	assert.ErrorIs(t, err, db.ErrNotFound)
+}
+
+func TestGetScheduledInventorySources(t *testing.T) {
+	f := newInventoryGroupFixture(t)
+	on := f.source(t)
+	on.SyncEnabled, on.SyncInterval = true, 5
+	require.NoError(t, f.store.UpdateInventorySource(on))
+	_, err := f.store.CreateInventorySource(db.InventorySource{
+		ProjectID: f.project.ID, InventoryID: f.inventory.ID, Name: "paused", Type: db.InventorySourceGit, Params: db.MapStringAnyField{"path": "hosts.yml"}, SyncInterval: 5,
+	})
+	require.NoError(t, err)
+
+	got, err := f.store.GetScheduledInventorySources()
+
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Equal(t, on.ID, got[0].ID)
 }
 
 func TestUpdateInventoryHost_KeepsSource(t *testing.T) {

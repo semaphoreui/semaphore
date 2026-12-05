@@ -147,6 +147,23 @@
           data-testid="workflowNodeProps-delaySeconds"
         />
 
+        <v-autocomplete
+          v-if="kind === 'inventory_sync'"
+          v-model="node.inventory_id"
+          :items="managedInventories"
+          item-value="id"
+          item-title="name"
+          :label="$t('inventory')"
+          :disabled="!canManage"
+          variant="outlined"
+          density="compact"
+          hide-details="auto"
+          class="mb-5"
+          @update:model-value="emitChange"
+          :menu-props="{ contentClass: 'WorkflowNodeProperties__menu' }"
+          data-testid="workflowNodeProps-inventoryId"
+        />
+
         <v-select
           v-model="node.convergence_mode"
           :items="convergenceOptions"
@@ -197,6 +214,7 @@ export default {
   props: {
     modelValue: { type: Object, required: true },
     templates: { type: Array, default: () => [] },
+    inventories: { type: Array, default: () => [] },
     canManage: { type: Boolean, default: false },
     // The workflow's own survey (WorkflowTemplate.survey_vars): the values a
     // task node may be bound to through node.survey_inputs.
@@ -228,9 +246,16 @@ export default {
       if (!this.node.template_id) return null;
       return this.templates.find((t) => t.id === this.node.template_id) || null;
     },
+    managedInventories() {
+      return this.inventories.filter((i) => i.type === 'managed');
+    },
+    inventory() {
+      return this.inventories.find((i) => i.id === this.node.inventory_id) || null;
+    },
     icon() {
       if (this.kind === 'approval') return 'mdi-account-check';
       if (this.kind === 'delay') return 'mdi-timer-outline';
+      if (this.kind === 'inventory_sync') return 'mdi-sync';
       if (this.kind === 'note') return 'mdi-note-text-outline';
       const app = this.template ? this.template.app : null;
       return (app && APP_ICONS[app] && APP_ICONS[app].icon) || 'mdi-cog';
@@ -238,12 +263,14 @@ export default {
     tileColor() {
       if (this.kind === 'approval') return '#ab47bc';
       if (this.kind === 'delay') return '#ff9800';
+      if (this.kind === 'inventory_sync') return '#26a69a';
       return null;
     },
     heading() {
       if (this.kind === 'task') {
         return this.template ? this.template.name : this.$t('workflowNodeKindTask');
       }
+      if (this.kind === 'inventory_sync' && this.inventory) return this.inventory.name;
       return this.kindOptions.concat(this.noteOption).find((o) => o.value === this.kind).text;
     },
     kindOptions() {
@@ -251,6 +278,7 @@ export default {
         { value: 'task', text: this.$t('workflowNodeKindTask') },
         { value: 'approval', text: this.$t('workflowNodeKindApproval') },
         { value: 'delay', text: this.$t('workflowNodeKindDelay') },
+        { value: 'inventory_sync', text: this.$t('workflowNodeKindInventorySync') },
       ];
     },
     noteOption() {
@@ -302,7 +330,7 @@ export default {
     onKindChanged() {
       const { node } = this;
       const { kind } = node;
-      if (kind === 'approval' || kind === 'delay') {
+      if (kind === 'approval' || kind === 'delay' || kind === 'inventory_sync') {
         node.template_id = null;
         node.task_params = null;
         // Only a task node may carry bindings (backend validation).
@@ -316,6 +344,9 @@ export default {
         node.delay_seconds = null;
       } else if (node.delay_seconds == null) {
         node.delay_seconds = 60;
+      }
+      if (kind !== 'inventory_sync') {
+        delete node.inventory_id;
       }
       if (kind === 'task' && !node.task_params) {
         node.task_params = {};
@@ -355,6 +386,10 @@ export default {
 
     &--delay {
       background: rgba(255, 152, 0, 0.16);
+    }
+
+    &--inventory_sync {
+      background: rgba(38, 166, 154, 0.16);
     }
 
     &--note {

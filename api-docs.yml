@@ -631,9 +631,12 @@ definitions:
       template:
         type: string
         description: Name of the template a task node runs.
+      inventory:
+        type: string
+        description: Name of the managed inventory an inventory_sync node syncs.
       kind:
         type: string
-        enum: [task, approval, note, delay]
+        enum: [task, approval, note, delay, inventory_sync]
       convergence_mode:
         type: string
         enum: [all, any]
@@ -1336,6 +1339,13 @@ definitions:
         description: Settings of the source type. A git source has path, an inventory file or directory relative to the repository root
         example:
           path: hosts.yml
+      sync_enabled:
+        type: boolean
+        description: Sync the source on a schedule
+      sync_interval:
+        type: integer
+        example: 60
+        description: Minutes between the end of a sync and the next scheduled one, from 1 to 525600. It may be 0 while the schedule is off
       variables:
         type: string
         description: Variables of group all from the last successful sync, set by the server
@@ -1432,6 +1442,13 @@ definitions:
         description: Settings of the source type. A git source needs path, an inventory file or directory relative to the repository root
         example:
           path: hosts.yml
+      sync_enabled:
+        type: boolean
+        description: Sync the source on a schedule. Left out, the schedule is turned off
+      sync_interval:
+        type: integer
+        example: 60
+        description: Minutes between the end of a sync and the next scheduled one, from 1 to 525600. Left out, it is stored as 0 while the schedule is off and refused while it is on
 
   Integration:
     type: object
@@ -2409,6 +2426,24 @@ definitions:
     properties:
       version:
         type: string
+      release:
+        type: string
+        description: >
+          Release of the server as `major.minor` (for example `2.21`). Every patch of one
+          release gives the same value. Empty for a development build whose version is
+          not a release.
+        example: "2.21"
+      plan_tier:
+        type: string
+        enum: ["", pro, enterprise]
+        description: >
+          Edition the active license unlocks. Empty when the server has no active license.
+      whats_new_mode:
+        type: string
+        enum: [all, current_plan, "off"]
+        description: >
+          Value of the `whats_new.mode` setting: what the "What's new" dialog of the web
+          interface does after an upgrade to a new release.
       ansible:
         type: string
       web_host:
@@ -2456,7 +2491,7 @@ definitions:
         type: integer
       kind:
         type: string
-        enum: [task, approval, note, delay]
+        enum: [task, approval, note, delay, inventory_sync]
       convergence_mode:
         type: string
         enum: [all, any]
@@ -2468,6 +2503,12 @@ definitions:
         type: integer
         minimum: 1
         description: Number of seconds to wait before continuing (delay kind only).
+      inventory_id:
+        type: integer
+        description: >-
+          The managed inventory an inventory_sync node syncs. The node starts a sync of every
+          source of the inventory and succeeds when all of them have synced. A source that is
+          already syncing is waited for. Required for the inventory_sync kind, refused for any other.
       task_params:
         $ref: '#/definitions/TaskPrams'
       survey_inputs:
@@ -2667,11 +2708,40 @@ definitions:
         $ref: "#/definitions/Task"
       approval:
         $ref: "#/definitions/WorkflowApproval"
+      sync:
+        $ref: "#/definitions/WorkflowSync"
       carried_from_run_id:
         type: integer
         description: >-
-          Set for a node that a `failed` re-run did not execute again: the task or approval
-          shown is what the node came to in that earlier run.
+          Set for a node that a `failed` re-run did not execute again: the task, approval or
+          sync shown is what the node came to in that earlier run.
+
+  WorkflowSync:
+    type: object
+    description: The state of an inventory_sync node in a run.
+    properties:
+      id:
+        type: integer
+      project_id:
+        type: integer
+      workflow_run_id:
+        type: integer
+      workflow_node_id:
+        type: integer
+      status:
+        type: string
+        enum: [waiting, success, failed, stopped]
+      started:
+        type: string
+        format: date-time
+      error:
+        type: string
+        description: >-
+          The sources that failed, one per line, each as the name of the source, a colon and the error.
+          Empty unless the status is failed.
+      resolved:
+        type: string
+        format: date-time
 
   WorkflowRunDetails:
     type: object
@@ -3295,6 +3365,13 @@ paths:
         the user namespace, so a request can never read or write another
         user's options or a global option. Unknown keys are rejected
         with 400.
+
+
+        The `value` must be valid JSON. The key `whatsNew.seenVersion`
+        holds the newest release whose "What's new" dialog the user has
+        closed; its value must be a JSON string with a release as
+        `major.minor`, for example `"2.21"`, and anything else is rejected
+        with 400.
       consumes:
         - application/json
       parameters:
@@ -3309,7 +3386,9 @@ paths:
           schema:
             $ref: "#/definitions/Option"
         400:
-          description: Unknown user option key
+          description: >
+            Unknown user option key, a value that is not valid JSON, or a
+            value that does not fit the format of the key
 
   # User Profiles
   /users:
