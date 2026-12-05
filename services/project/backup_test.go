@@ -438,6 +438,25 @@ func TestVerify_RejectsBrokenInventoryGroups(t *testing.T) {
 	}
 }
 
+// scheduledWhileHostsRestore counts the sources a scheduler tick would see while the hosts are restored
+type scheduledWhileHostsRestore struct {
+	db.Store
+	scheduled int
+}
+
+func (s *scheduledWhileHostsRestore) CreateInventoryHost(host db.InventoryHost, addGroups []int) (db.InventoryHost, error) {
+	sources, err := s.GetScheduledInventorySources()
+	if err != nil {
+		return db.InventoryHost{}, err
+	}
+	for _, source := range sources {
+		if source.ProjectID == host.ProjectID {
+			s.scheduled++
+		}
+	}
+	return s.Store.CreateInventoryHost(host, addGroups)
+}
+
 func TestBackupRestore_InventorySources(t *testing.T) {
 	store := sql.InitConfigCreateTestStore()
 	proj, err := store.CreateProject(db.Project{Name: "Sources"})
@@ -451,7 +470,7 @@ func TestBackupRestore_InventorySources(t *testing.T) {
 	source, err := store.CreateInventorySource(db.InventorySource{
 		ProjectID: proj.ID, InventoryID: inv.ID, Name: "static", Type: db.InventorySourceGit,
 		RepositoryID: &repo.ID, Params: db.MapStringAnyField{"path": "inventory/hosts.yml"}, Variables: "region: eu", VariableCount: 1,
-		Status: db.InventorySourceFailed, LastError: "clone failed",
+		Status: db.InventorySourceFailed, LastError: "clone failed", SyncEnabled: true, SyncInterval: 30,
 	})
 	require.NoError(t, err)
 	_, err = store.CreateInventorySource(db.InventorySource{ProjectID: proj.ID, InventoryID: inv.ID, Name: "edge", Type: db.InventorySourceGit, RepositoryID: &repo.ID, Params: db.MapStringAnyField{"path": "edge.ini"}})
@@ -475,9 +494,11 @@ func TestBackupRestore_InventorySources(t *testing.T) {
 	require.NoError(t, restoredBackup.Unmarshal(str))
 	restoredBackup.Meta.Name = "Sources restored"
 	require.NoError(t, restoredBackup.Verify())
-	restored, err := restoredBackup.Restore(user, store, proFactory.NewWorkflowStore(store))
+	watched := &scheduledWhileHostsRestore{Store: store}
+	restored, err := restoredBackup.Restore(user, watched, proFactory.NewWorkflowStore(store))
 
 	require.NoError(t, err)
+	assert.Zero(t, watched.scheduled)
 	assert.NotContains(t, str, "clone failed")
 	invs, err := store.GetInventories(restored.ID, db.RetrieveQueryParams{}, []db.InventoryType{})
 	require.NoError(t, err)
@@ -496,6 +517,8 @@ func TestBackupRestore_InventorySources(t *testing.T) {
 	assert.Equal(t, "inventory/hosts.yml", sources[0].Params["path"])
 	assert.Equal(t, "region: eu", sources[0].Variables)
 	assert.Equal(t, 1, sources[0].VariableCount)
+	assert.True(t, sources[0].SyncEnabled)
+	assert.Equal(t, 30, sources[0].SyncInterval)
 	assert.Empty(t, sources[0].Status)
 	assert.Empty(t, sources[0].LastError)
 	assert.Nil(t, sources[0].LastSync)

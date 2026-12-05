@@ -418,4 +418,9 @@ export default {
   mcp_server_name_duplicate: '같은 이름의 서버가 이미 있습니다',
   mcp_server_url_required: 'URL은 필수입니다',
   mcp_server_url_invalid: '사용자 이름과 비밀번호가 없는 http 또는 https URL',
+  inventory_sources_sync_enabled: '일정에 따라 동기화',
+  inventory_sources_sync_interval: '간격',
+  inventory_sources_minutes: '분',
+  inventory_sources_sync_interval_invalid: '1분부터 525600분까지',
+  inventory_sources_schedule: '{count}분마다 동기화 | {count}분마다 동기화',
 };

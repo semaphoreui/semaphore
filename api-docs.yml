@@ -1336,6 +1336,13 @@ definitions:
         description: Settings of the source type. A git source has path, an inventory file or directory relative to the repository root
         example:
           path: hosts.yml
+      sync_enabled:
+        type: boolean
+        description: Sync the source on a schedule
+      sync_interval:
+        type: integer
+        example: 60
+        description: Minutes between the end of a sync and the next scheduled one, from 1 to 525600. It may be 0 while the schedule is off
       variables:
         type: string
         description: Variables of group all from the last successful sync, set by the server
@@ -1432,6 +1439,13 @@ definitions:
         description: Settings of the source type. A git source needs path, an inventory file or directory relative to the repository root
         example:
           path: hosts.yml
+      sync_enabled:
+        type: boolean
+        description: Sync the source on a schedule. Left out, the schedule is turned off
+      sync_interval:
+        type: integer
+        example: 60
+        description: Minutes between the end of a sync and the next scheduled one, from 1 to 525600. Left out, it is stored as 0 while the schedule is off and refused while it is on
 
   Endpoint:
     type: object

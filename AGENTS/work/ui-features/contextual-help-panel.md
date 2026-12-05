@@ -138,7 +138,7 @@ The panel is 420 px wide, the full height of the window.
    documents were written with are attached to `TASK@0336770691` (`FILE@7FB2CC2A90` for English
    and the wiring, `FILE@1F4A3897CE` for a translation).
 5. Write the text from the code of the server, not from the user guide: for the inventory path
-   the two disagree (finding in `TASK@A3B2A4AC7F`, `JOURNAL@FD9D6B0C7B`).
+   the two disagree (finding in `TASK@A3B2A4AC7F`, `TASK_JOURNAL@FD9D6B0C7B`).
 6. Translate it into every language of `web/src/lang`: map its anchors to their label keys in
    `LABELS` of `tests/unit/help-translations.spec.js`, then write `<key>.<locale>.md` per
    language with the section titles copied from `web/src/lang/<locale>.js`. The translations of

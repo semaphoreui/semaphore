@@ -448,4 +448,9 @@ export default {
   mcp_server_name_duplicate: 'Сервер із такою назвою вже є',
   mcp_server_url_required: 'URL обов’язковий',
   mcp_server_url_invalid: 'Потрібен URL з http або https, без імені користувача та пароля',
+  inventory_sources_sync_enabled: 'Синхронізація за розкладом',
+  inventory_sources_sync_interval: 'Інтервал',
+  inventory_sources_minutes: 'хв',
+  inventory_sources_sync_interval_invalid: 'Від 1 до 525600 хвилин',
+  inventory_sources_schedule: 'синхронізація раз на {count} хв | синхронізація раз на {count} хв',
 };
