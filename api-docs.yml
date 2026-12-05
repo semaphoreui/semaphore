@@ -631,9 +631,12 @@ definitions:
       template:
         type: string
         description: Name of the template a task node runs.
+      inventory:
+        type: string
+        description: Name of the managed inventory an inventory_sync node syncs.
       kind:
         type: string
-        enum: [task, approval, note, delay]
+        enum: [task, approval, note, delay, inventory_sync]
       convergence_mode:
         type: string
         enum: [all, any]
@@ -2470,7 +2473,7 @@ definitions:
         type: integer
       kind:
         type: string
-        enum: [task, approval, note, delay]
+        enum: [task, approval, note, delay, inventory_sync]
       convergence_mode:
         type: string
         enum: [all, any]
@@ -2482,6 +2485,12 @@ definitions:
         type: integer
         minimum: 1
         description: Number of seconds to wait before continuing (delay kind only).
+      inventory_id:
+        type: integer
+        description: >-
+          The managed inventory an inventory_sync node syncs. The node starts a sync of every
+          source of the inventory and succeeds when all of them have synced. A source that is
+          already syncing is waited for. Required for the inventory_sync kind, refused for any other.
       task_params:
         $ref: '#/definitions/TaskPrams'
       survey_inputs:
@@ -2681,11 +2690,40 @@ definitions:
         $ref: "#/definitions/Task"
       approval:
         $ref: "#/definitions/WorkflowApproval"
+      sync:
+        $ref: "#/definitions/WorkflowSync"
       carried_from_run_id:
         type: integer
         description: >-
-          Set for a node that a `failed` re-run did not execute again: the task or approval
-          shown is what the node came to in that earlier run.
+          Set for a node that a `failed` re-run did not execute again: the task, approval or
+          sync shown is what the node came to in that earlier run.
+
+  WorkflowSync:
+    type: object
+    description: The state of an inventory_sync node in a run.
+    properties:
+      id:
+        type: integer
+      project_id:
+        type: integer
+      workflow_run_id:
+        type: integer
+      workflow_node_id:
+        type: integer
+      status:
+        type: string
+        enum: [waiting, success, failed, stopped]
+      started:
+        type: string
+        format: date-time
+      error:
+        type: string
+        description: >-
+          The sources that failed, one per line, each as the name of the source, a colon and the error.
+          Empty unless the status is failed.
+      resolved:
+        type: string
+        format: date-time
 
   WorkflowRunDetails:
     type: object

@@ -271,6 +271,8 @@ type BackupWorkflowRole struct {
 type BackupWorkflowNode struct {
 	db.WorkflowNode
 	Template *string `backup:"template"`
+	// Inventory is the name of the inventory an inventory sync node syncs
+	Inventory *string `backup:"inventory"`
 }
 
 type BackupEntry interface {

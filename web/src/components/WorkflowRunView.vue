@@ -185,6 +185,7 @@
             :nodes="workflow.nodes || []"
             :edges="workflow.edges || []"
             :templates="templates"
+            :inventories="inventories"
             :node-runs="nodeRuns"
             :can-resolve-approvals="canResolveApprovals"
             :editable="false"
@@ -241,12 +242,35 @@
         <v-progress-circular indeterminate color="primary" />
       </div>
     </div>
+
+    <v-dialog
+      :model-value="syncError != null"
+      max-width="700"
+      scrollable
+      @update:model-value="syncError = null"
+    >
+      <v-card v-if="syncError" data-testid="workflowRun-syncError">
+        <v-card-title>{{ syncError.title }}</v-card-title>
+        <v-card-text class="WorkflowRun__syncError">{{ syncError.text }}</v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="syncError = null">{{ $t('close') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
 <style lang="scss">
 // In the panel the view fills the height it is given, and the graph takes what the toolbar and
 // the variables leave; on the page the body keeps the height of the window below the toolbar.
+.WorkflowRun__syncError {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: monospace;
+  font-size: 13px;
+}
+
 .WorkflowRunView--panel {
   display: flex;
   flex-direction: column;
@@ -378,6 +402,8 @@ export default {
       error: null,
       workflow: null,
       templates: [],
+      inventories: [],
+      syncError: null,
       pollHandle: null,
       stopping: false,
       rerunning: false,
@@ -464,6 +490,14 @@ export default {
             resumeAt: n.delay.status === 'waiting' ? n.delay.resume_at : null,
             carriedFromRunId,
           };
+        } else if (n.sync) {
+          map[id] = {
+            status: n.sync.status,
+            start: n.sync.started,
+            end: n.sync.resolved,
+            error: n.sync.error,
+            carriedFromRunId,
+          };
         } else if (carriedFromRunId) {
           // The task of the carried node has been deleted since; the node
           // still counts as succeeded.
@@ -512,12 +546,19 @@ export default {
     showDrawer() {
       EventBus.$emit('i-show-drawer');
     },
-    // Clicking a node that has a task (running or finished) opens its task log.
+    // Clicking a node that has a task (running or finished) opens its task log,
+    // a failed sync node opens its whole error.
     onNodeClicked(nodeId) {
       if (nodeId == null) return;
       const entry = (this.details?.nodes || []).find((n) => n.node.id === nodeId);
       if (entry && entry.task) {
         EventBus.$emit('i-show-task', { taskId: entry.task.id });
+      } else if (entry && entry.sync && entry.sync.error) {
+        const inventory = this.inventories.find((i) => i.id === entry.node.inventory_id);
+        this.syncError = {
+          title: inventory ? inventory.name : this.$t('workflowNodeKindInventorySync'),
+          text: entry.sync.error,
+        };
       }
     },
     onResolveApproval({ nodeId, status }) {
@@ -598,17 +639,22 @@ export default {
     },
     async loadData() {
       try {
-        const [details, templates] = await Promise.all([
+        const [details, templates, inventories] = await Promise.all([
           axios.get(
             `/api/project/${this.projectId}/workflows/${this.workflowId}/runs/${this.runId}`,
           ),
           this.templates.length
             ? Promise.resolve({ data: this.templates })
             : axios.get(`/api/project/${this.projectId}/templates`),
+          // A member with a grant on the workflow alone cannot read inventories
+          this.inventories.length
+            ? Promise.resolve({ data: this.inventories })
+            : axios.get(`/api/project/${this.projectId}/inventory`).catch(() => ({ data: [] })),
         ]);
         const previousStatus = this.details ? this.details.run.status : null;
         this.details = details.data;
         this.templates = templates.data || [];
+        this.inventories = inventories.data || [];
         this.error = null;
         // The graph comes from the revision the run pinned (not from the
         // template's current graph, which may have been edited since) and is
