@@ -404,7 +404,7 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 			if src.KeyID != nil {
 				key, _ = findNameByID[db.AccessKey](*src.KeyID, b.keys)
 			}
-			sources = append(sources, BackupInventorySource{Name: src.Name, Type: src.Type, Repository: repository, Key: key, Params: src.Params, Variables: src.Variables})
+			sources = append(sources, BackupInventorySource{Name: src.Name, Type: src.Type, Repository: repository, Key: key, Params: src.Params, Variables: src.Variables, SyncEnabled: src.SyncEnabled, SyncInterval: src.SyncInterval})
 			sourceNames[src.ID] = &src.Name
 		}
 		var hosts []BackupInventoryHost
@@ -603,6 +603,9 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 			}
 			if n.TemplateID != 0 {
 				node.Template, _ = findNameByID[db.Template](n.TemplateID, b.templates)
+			}
+			if n.InventoryID != nil {
+				node.Inventory, _ = findNameByID[db.Inventory](*n.InventoryID, b.inventories)
 			}
 			if n.TaskParams != nil && n.TaskParams.InventoryID != nil {
 				node.TaskParams.InventoryName, _ = findNameByID[db.Inventory](*n.TaskParams.InventoryID, b.inventories)

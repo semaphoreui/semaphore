@@ -398,4 +398,9 @@ export default {
   whatsNewRelease: 'Release',
   whatsNewLoadError: 'De lijst met nieuwe functies kon niet worden geladen.',
   whatsNewOpensInNewTab: 'opent in een nieuw tabblad',
+  inventory_sources_sync_enabled: 'Synchroniseren volgens een schema',
+  inventory_sources_sync_interval: 'Interval',
+  inventory_sources_minutes: 'minuten',
+  inventory_sources_sync_interval_invalid: 'Van 1 tot 525600 minuten',
+  inventory_sources_schedule: 'synchroniseert elke {count} minuut | synchroniseert elke {count} minuten',
 };

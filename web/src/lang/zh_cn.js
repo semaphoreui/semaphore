@@ -398,4 +398,9 @@ export default {
   whatsNewRelease: '版本',
   whatsNewLoadError: '无法加载新功能列表。',
   whatsNewOpensInNewTab: '在新标签页中打开',
+  inventory_sources_sync_enabled: '按计划同步',
+  inventory_sources_sync_interval: '间隔',
+  inventory_sources_minutes: '分钟',
+  inventory_sources_sync_interval_invalid: '1 到 525600 分钟',
+  inventory_sources_schedule: '每 {count} 分钟同步一次 | 每 {count} 分钟同步一次',
 };

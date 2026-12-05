@@ -505,4 +505,9 @@ export default {
   whatsNewRelease: 'Vydání',
   whatsNewLoadError: 'Seznam novinek se nepodařilo načíst.',
   whatsNewOpensInNewTab: 'otevře se na nové kartě',
+  inventory_sources_sync_enabled: 'Synchronizace podle plánu',
+  inventory_sources_sync_interval: 'Interval',
+  inventory_sources_minutes: 'min',
+  inventory_sources_sync_interval_invalid: 'Od 1 do 525600 minut',
+  inventory_sources_schedule: 'synchronizace jednou za {count} min | synchronizace jednou za {count} min',
 };

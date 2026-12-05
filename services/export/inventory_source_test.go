@@ -10,6 +10,21 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// scheduledWhileHostsRestore counts the sources a scheduler tick would see while the hosts are restored
+type scheduledWhileHostsRestore struct {
+	db.Store
+	scheduled int
+}
+
+func (s *scheduledWhileHostsRestore) CreateInventoryHost(host db.InventoryHost, addGroups []int) (db.InventoryHost, error) {
+	sources, err := s.GetScheduledInventorySources()
+	if err != nil {
+		return db.InventoryHost{}, err
+	}
+	s.scheduled += len(sources)
+	return s.Store.CreateInventoryHost(host, addGroups)
+}
+
 func TestInventorySourceExport_KeepsOwnership(t *testing.T) {
 	src := sql.InitConfigCreateTestStore()
 	proj, err := src.CreateProject(db.Project{Name: "P"})
@@ -23,7 +38,7 @@ func TestInventorySourceExport_KeepsOwnership(t *testing.T) {
 	source, err := src.CreateInventorySource(db.InventorySource{
 		ProjectID: proj.ID, InventoryID: inv.ID, Name: "static", Type: db.InventorySourceGit,
 		RepositoryID: &repo.ID, Params: db.MapStringAnyField{"path": "inventory/hosts.yml"}, Variables: "region: eu", VariableCount: 1,
-		Status: db.InventorySourceFailed, LastError: "clone failed",
+		Status: db.InventorySourceFailed, LastError: "clone failed", SyncEnabled: true, SyncInterval: 30,
 	})
 	require.NoError(t, err)
 	_, err = src.CreateInventorySource(db.InventorySource{ProjectID: proj.ID, InventoryID: inv.ID, Name: "edge", Type: db.InventorySourceGit, RepositoryID: &repo.ID, Params: db.MapStringAnyField{"path": "edge.ini"}})
@@ -36,7 +51,9 @@ func TestInventorySourceExport_KeepsOwnership(t *testing.T) {
 	dst := sql.InitConfigCreateTestStore()
 	chain := InitProjectExporters(NewKeyMapper(), true, false)
 	require.NoError(t, chain.Load(src))
-	require.NoError(t, chain.Restore(dst, 10))
+	watched := &scheduledWhileHostsRestore{Store: dst}
+	require.NoError(t, chain.Restore(watched, 10))
+	assert.Zero(t, watched.scheduled)
 
 	projects, err := dst.GetAllProjects()
 	require.NoError(t, err)
@@ -56,6 +73,8 @@ func TestInventorySourceExport_KeepsOwnership(t *testing.T) {
 	assert.Equal(t, "inventory/hosts.yml", sources[0].Params["path"])
 	assert.Equal(t, "region: eu", sources[0].Variables)
 	assert.Equal(t, 1, sources[0].VariableCount)
+	assert.True(t, sources[0].SyncEnabled)
+	assert.Equal(t, 30, sources[0].SyncInterval)
 	assert.Empty(t, sources[0].Status)
 	assert.Empty(t, sources[0].LastError)
 	hosts, _, err := dst.GetInventoryHosts(projects[0].ID, invs[0].ID, db.InventoryHostListParams{})

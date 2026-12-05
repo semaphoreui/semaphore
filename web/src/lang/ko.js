@@ -398,4 +398,9 @@ export default {
   whatsNewRelease: '릴리스',
   whatsNewLoadError: '새로운 기능 목록을 불러오지 못했습니다.',
   whatsNewOpensInNewTab: '새 탭에서 열림',
+  inventory_sources_sync_enabled: '일정에 따라 동기화',
+  inventory_sources_sync_interval: '간격',
+  inventory_sources_minutes: '분',
+  inventory_sources_sync_interval_invalid: '1분부터 525600분까지',
+  inventory_sources_schedule: '{count}분마다 동기화 | {count}분마다 동기화',
 };

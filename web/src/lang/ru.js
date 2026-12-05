@@ -389,6 +389,11 @@ export default {
   workflowRerunOfHint: 'Этот запуск повторяет запуск #{id} на той же ревизии графа с теми же переменными.',
   workflowNodeCarried: 'из запуска #{id}',
   workflowNodeCarriedHint: 'Не выполнялась заново: результат перенесён из запуска #{id}.',
+  workflowNodeKindInventorySync: 'Синхронизация инвентаря',
+  workflowPaletteInventorySyncNode: 'Синхронизация инвентаря',
+  workflowInventorySyncNoInventory: 'Инвентарь не выбран',
+  workflowInventorySyncSyncing: 'Синхронизация',
+  workflowErrorInventorySyncNeedsInventory: 'Выберите инвентарь для ноды синхронизации.',
 
   // AI agents (Codex, Claude Code) and their MCP inventory
   agentPrompt: 'Промпт',
@@ -436,4 +441,9 @@ export default {
   whatsNewRelease: 'Релиз',
   whatsNewLoadError: 'Не удалось загрузить список новых функций.',
   whatsNewOpensInNewTab: 'откроется в новой вкладке',
+  inventory_sources_sync_enabled: 'Синхронизация по расписанию',
+  inventory_sources_sync_interval: 'Интервал',
+  inventory_sources_minutes: 'мин',
+  inventory_sources_sync_interval_invalid: 'От 1 до 525600 минут',
+  inventory_sources_schedule: 'синхронизация раз в {count} мин | синхронизация раз в {count} мин',
 };

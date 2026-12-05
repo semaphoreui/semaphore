@@ -433,4 +433,9 @@ export default {
   whatsNewRelease: '版本',
   whatsNewLoadError: '無法載入新功能清單。',
   whatsNewOpensInNewTab: '在新分頁中開啟',
+  inventory_sources_sync_enabled: '依排程同步',
+  inventory_sources_sync_interval: '間隔',
+  inventory_sources_minutes: '分鐘',
+  inventory_sources_sync_interval_invalid: '1 到 525600 分鐘',
+  inventory_sources_schedule: '每 {count} 分鐘同步一次 | 每 {count} 分鐘同步一次',
 };

@@ -428,4 +428,9 @@ export default {
   whatsNewRelease: 'Реліз',
   whatsNewLoadError: 'Не вдалося завантажити список нових функцій.',
   whatsNewOpensInNewTab: 'відкриється в новій вкладці',
+  inventory_sources_sync_enabled: 'Синхронізація за розкладом',
+  inventory_sources_sync_interval: 'Інтервал',
+  inventory_sources_minutes: 'хв',
+  inventory_sources_sync_interval_invalid: 'Від 1 до 525600 хвилин',
+  inventory_sources_schedule: 'синхронізація раз на {count} хв | синхронізація раз на {count} хв',
 };

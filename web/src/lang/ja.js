@@ -398,4 +398,9 @@ export default {
   whatsNewRelease: 'リリース',
   whatsNewLoadError: '新機能の一覧を読み込めませんでした。',
   whatsNewOpensInNewTab: '新しいタブで開きます',
+  inventory_sources_sync_enabled: 'スケジュールで同期',
+  inventory_sources_sync_interval: '間隔',
+  inventory_sources_minutes: '分',
+  inventory_sources_sync_interval_invalid: '1 から 525600 分まで',
+  inventory_sources_schedule: '{count} 分ごとに同期 | {count} 分ごとに同期',
 };

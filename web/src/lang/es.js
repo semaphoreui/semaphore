@@ -398,4 +398,9 @@ export default {
   whatsNewRelease: 'Versión',
   whatsNewLoadError: 'No se pudo cargar la lista de novedades.',
   whatsNewOpensInNewTab: 'se abre en una pestaña nueva',
+  inventory_sources_sync_enabled: 'Sincronizar según una programación',
+  inventory_sources_sync_interval: 'Intervalo',
+  inventory_sources_minutes: 'minutos',
+  inventory_sources_sync_interval_invalid: 'De 1 a 525600 minutos',
+  inventory_sources_schedule: 'se sincroniza cada {count} minuto | se sincroniza cada {count} minutos',
 };

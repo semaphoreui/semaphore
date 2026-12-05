@@ -87,7 +87,7 @@ only when the task touches that topic. Keep this file under 150 lines.
 - Workbench MCP: every session starts unbound and can silently lose the binding mid-session —
   re-run `workspace_use` on the first "not bound" error.
 - Workbench MCP: `task_update` refuses to change context/constraints/criteria of a human-created
-  task (only type, priority, group/parent change) — propose a brief via `note_add(type="decision")`.
+  task (only type, priority, group/parent change) — propose a brief via `journal_add(type="decision")`.
 - Workbench MCP: body limits refuse instead of trimming — task plan accepts ≥5 300 chars, a task note ≥9 000 (limit 65 536 per the tool, seen 2026-10-15);
   stages exist only on `extended` tasks and have their own bodies, so move detail there.
   Exceptions: task `result` refuses past 2 048, and `stage_close` evidence is cut silently near 1 000 (seen 2026-12-01) — put the proof first.
