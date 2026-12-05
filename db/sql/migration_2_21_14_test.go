@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// oldIntegration is a project__integration row of the pre-2.21.12 schema,
+// oldIntegration is a project__integration row of the pre-2.21.14 schema,
 // which the store of this version cannot write.
 type oldIntegration struct {
 	name       string
@@ -153,7 +153,7 @@ func createTestTemplateIn(t *testing.T, store *SqlDb, projectID int) int {
 	return template.ID
 }
 
-func TestMigration_2_21_12_MovesAliasesAndAuthToEndpointsAndGroups(t *testing.T) {
+func TestMigration_2_21_14_MovesAliasesAndAuthToEndpointsAndGroups(t *testing.T) {
 	before := "2.21.10"
 	store := InitConfigCreateTestStoreAt(&before)
 	f := seedLegacyIntegrations(t, store)
@@ -277,7 +277,7 @@ func TestMigration_2_21_12_MovesAliasesAndAuthToEndpointsAndGroups(t *testing.T)
 	assert.Empty(t, matchers, "matchers cascade with their integration")
 }
 
-func TestMigration_2_21_12_Rollback(t *testing.T) {
+func TestMigration_2_21_14_Rollback(t *testing.T) {
 	before := "2.21.10"
 	store := InitConfigCreateTestStoreAt(&before)
 	f := seedLegacyIntegrations(t, store)
@@ -344,7 +344,7 @@ func TestMigration_2_21_12_Rollback(t *testing.T) {
 // The call history refers to project__integration, which SQLite rebuilds in
 // this migration: a call must keep its integration through the upgrade and
 // the rollback, and lose it only when the integration itself is deleted.
-func TestMigration_2_21_12_KeepsIntegrationCallHistory(t *testing.T) {
+func TestMigration_2_21_14_KeepsIntegrationCallHistory(t *testing.T) {
 	before := "2.21.10"
 	store := InitConfigCreateTestStoreAt(&before)
 	f := seedLegacyIntegrations(t, store)
@@ -421,7 +421,7 @@ func (h currentHooks) integration(endpoint db.Endpoint, name string, event strin
 	return integration.ID
 }
 
-// rolledBack is how the pre-2.21.12 receiver sees a project: which
+// rolledBack is how the pre-2.21.14 receiver sees a project: which
 // integrations the project aliases reach (searchable, matchers apply) and
 // which alias belongs to which integration (nil: a project alias).
 type rolledBack struct {
@@ -458,12 +458,12 @@ func readRolledBack(t *testing.T, store *SqlDb, projectID int) rolledBack {
 	return res
 }
 
-// The pre-2.21.12 receiver applies matchers only to a searchable integration
+// The pre-2.21.14 receiver applies matchers only to a searchable integration
 // reached through a project alias; an integration's own alias runs it whatever
 // its matchers say. An endpoint whose only integration has matchers must
 // therefore come back as a project alias and a searchable integration, or the
 // downgrade would start jobs the matchers reject.
-func TestMigration_2_21_12_RollbackKeepsMatchersInForce(t *testing.T) {
+func TestMigration_2_21_14_RollbackKeepsMatchersInForce(t *testing.T) {
 	store := InitConfigCreateTestStore()
 	h := newCurrentHooks(t, store)
 	filtered := h.integration(h.endpoint("filtered", "filtered-url"), "pushes only", "push")
@@ -485,7 +485,7 @@ func TestMigration_2_21_12_RollbackKeepsMatchersInForce(t *testing.T) {
 
 // An endpoint nothing can reach must not turn its integrations searchable:
 // the project aliases of another endpoint would start them.
-func TestMigration_2_21_12_RollbackKeepsUnreachableIntegrationsUnreachable(t *testing.T) {
+func TestMigration_2_21_14_RollbackKeepsUnreachableIntegrationsUnreachable(t *testing.T) {
 	store := InitConfigCreateTestStore()
 	h := newCurrentHooks(t, store)
 	shared := h.endpoint("shared", "shared-url")
@@ -508,7 +508,7 @@ func TestMigration_2_21_12_RollbackKeepsUnreachableIntegrationsUnreachable(t *te
 // An endpoint without integrations starts nothing. Alone in its project it
 // comes back as a project alias, which starts nothing either as long as no
 // integration is searchable.
-func TestMigration_2_21_12_RollbackOfAnEmptyEndpoint(t *testing.T) {
+func TestMigration_2_21_14_RollbackOfAnEmptyEndpoint(t *testing.T) {
 	store := InitConfigCreateTestStore()
 	h := newCurrentHooks(t, store)
 	h.endpoint("empty", "empty-url")
@@ -526,7 +526,7 @@ func TestMigration_2_21_12_RollbackOfAnEmptyEndpoint(t *testing.T) {
 // them reaches every searchable integration. A layout that needs more than
 // that cannot be rolled back without a URL starting jobs it never started, so
 // the rollback refuses it and changes nothing.
-func TestMigration_2_21_12_RollbackRefusesWhatWouldWidenAnAlias(t *testing.T) {
+func TestMigration_2_21_14_RollbackRefusesWhatWouldWidenAnAlias(t *testing.T) {
 	tests := []struct {
 		name  string
 		seed  func(h currentHooks)
@@ -571,7 +571,7 @@ func TestMigration_2_21_12_RollbackRefusesWhatWouldWidenAnAlias(t *testing.T) {
 			assert.NotContains(t, err.Error(), "-url", "an alias is a bearer secret and stays out of the error")
 
 			// Nothing moved: the schema and the data are the current ones.
-			applied, err := store.IsMigrationApplied(db.Migration{Version: "2.21.12"})
+			applied, err := store.IsMigrationApplied(db.Migration{Version: "2.21.14"})
 			require.NoError(t, err)
 			assert.True(t, applied)
 			after, err := store.GetIntegrations(h.project.ID, db.RetrieveQueryParams{}, false)
@@ -597,7 +597,7 @@ func TestRollback_StopsAtAMigrationThatWasNotRolledBack(t *testing.T) {
 	err := db.Rollback(store, "2.21.9")
 
 	require.Error(t, err)
-	for _, version := range []string{"2.21.12", "2.21.10"} {
+	for _, version := range []string{"2.21.14", "2.21.10"} {
 		applied, err := store.IsMigrationApplied(db.Migration{Version: version})
 		require.NoError(t, err)
 		assert.True(t, applied, version)

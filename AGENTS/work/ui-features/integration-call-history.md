@@ -7,7 +7,7 @@ its history must survive.
 
 Status (2026-10-21): implemented on branch `prod-10-logs-for-intergrations`, not yet in a PR.
 
-## ⚠️ 2026-11-28: after the Endpoint redesign (`feat/redesign_integrations`, migration `2.21.12`)
+## ⚠️ 2026-11-28: after the Endpoint redesign (`feat/redesign_integrations`, migration `2.21.14`)
 
 The receiver no longer resolves an alias to integrations: an alias names an Endpoint, the endpoint
 has integration groups, a group has integrations. Where a line below says `GetIntegrationsByAlias`,
@@ -29,8 +29,8 @@ has integration groups, a group has integrations. Where a line below says `GetIn
   `skipped`; now it runs (decision `JOURNAL@7058F54F30` of `TASK@E8777E34DE`).
 - Secrets are compared in constant time (`verifyAuth`), which closes the `!=` item under "Open".
   The alias is not written to the log, `recordCall` included.
-- SQLite rebuilds `project__integration` in `2.21.12`; the calls keep their `integration_id`
-  through the upgrade and the rollback (`TestMigration_2_21_12_KeepsIntegrationCallHistory`).
+- SQLite rebuilds `project__integration` in `2.21.14`; the calls keep their `integration_id`
+  through the upgrade and the rollback (`TestMigration_2_21_14_KeepsIntegrationCallHistory`).
 - UI: the page has three tabs — Integrations, Endpoints, History. The History filter lists
   integrations of the API, which the interface now calls runs.
 
