@@ -191,8 +191,8 @@
 </template>
 <style lang="scss">
 .Endpoints__list {
-  max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
-  margin: auto;
+  //max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
+  //margin: auto;
 }
 </style>
 <script>
