@@ -90,6 +90,10 @@
   `develop` during a session: compare `git rev-parse HEAD` with the commit a stand was built from
   before trusting its screenshots. The marketing website is the separate checkout
   `~/src/semaphore/content/website`; release screenshots are staged in its gitignored `uploads/vX.Y/`.
+- What's-new stand (2026-12-01): `AGENTS/tools/whats-new-stand/`, `127.0.0.1:3105` (a new
+  installation on `:3106`), data in `AGENTS/tmp/whats-new-stand`, `admin`/`admin123` and
+  `user1`/`user1pass1`. It builds the work copy as any version (`-X …/util.Ver=2.21.0`) and
+  upgrades from a downloaded release, which is how to test anything that depends on the version.
 - The Hosts page and the task Summary tab need a Pro plan (`pro_impl/pkg/features`), and the plan
   comes only from a signed license key: a stand without a key shows the "only for PRO" alert, so
   these pages cannot be shot there.

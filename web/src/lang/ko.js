@@ -388,6 +388,16 @@ export default {
   mcp_server_name_duplicate: '같은 이름의 서버가 이미 있습니다',
   mcp_server_url_required: 'URL은 필수입니다',
   mcp_server_url_invalid: '사용자 이름과 비밀번호가 없는 http 또는 https URL',
+
+  // The "What's new" dialog shown after an upgrade.
+  whatsNew: '새로운 기능',
+  whatsNewTitle: 'Semaphore {version}의 새로운 기능',
+  whatsNewLearnMore: '자세히 보기',
+  whatsNewUpgrade: '{edition}로 업그레이드',
+  whatsNewSlide: '{total}개 중 {n}번째',
+  whatsNewRelease: '릴리스',
+  whatsNewLoadError: '새로운 기능 목록을 불러오지 못했습니다.',
+  whatsNewOpensInNewTab: '새 탭에서 열림',
   inventory_sources_sync_enabled: '일정에 따라 동기화',
   inventory_sources_sync_interval: '간격',
   inventory_sources_minutes: '분',

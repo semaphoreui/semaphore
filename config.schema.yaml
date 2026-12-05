@@ -257,6 +257,7 @@ properties:
   ha:           { $ref: "#/$defs/HAConfig" }
   audit:        { $ref: "#/$defs/AuditConfig" }
   subscription: { $ref: "#/$defs/SubscriptionConfig" }
+  whats_new:    { $ref: "#/$defs/WhatsNewConfig" }
   dirs:         { $ref: "#/$defs/ConfigDirs" }
   runner:       { $ref: "#/$defs/RunnerConfig" }
   runners: { $ref: "#/$defs/RunnersConfig" }
@@ -612,6 +613,24 @@ $defs:
     type: object
     properties:
       timezone: { type: string, default: UTC }
+
+  WhatsNewConfig:
+    type: object
+    description: >-
+      The "What's new" dialog the web interface shows to a user after the server
+      was upgraded to a new minor release.
+    properties:
+      mode:
+        type: string
+        enum: [all, current_plan, "off"]
+        default: all
+        description: >-
+          What the dialog does after an upgrade. "all" opens it once for every
+          user and lists the new features of every edition, with an Upgrade
+          button next to the ones the license does not include. "current_plan"
+          opens it once too, but lists only the features the license includes
+          and offers no upgrade. "off" never opens it on its own. In every mode
+          a user can open the dialog by hand.
 
   DebuggingConfig:
     type: object

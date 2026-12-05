@@ -431,6 +431,16 @@ export default {
   agentLogFailed: 'Агент завершился с ошибкой',
   agentLogTurns: 'ходов: {n}',
   agentLogTokens: 'токены: {input} вход / {output} выход',
+
+  // The "What's new" dialog shown after an upgrade.
+  whatsNew: 'Что нового',
+  whatsNewTitle: 'Что нового в Semaphore {version}',
+  whatsNewLearnMore: 'Подробнее',
+  whatsNewUpgrade: 'Перейти на {edition}',
+  whatsNewSlide: '{n} из {total}',
+  whatsNewRelease: 'Релиз',
+  whatsNewLoadError: 'Не удалось загрузить список новых функций.',
+  whatsNewOpensInNewTab: 'откроется в новой вкладке',
   inventory_sources_sync_enabled: 'Синхронизация по расписанию',
   inventory_sources_sync_interval: 'Интервал',
   inventory_sources_minutes: 'мин',

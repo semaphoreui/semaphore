@@ -24,6 +24,10 @@ only when the task touches that topic. Keep this file under 150 lines.
 - A new API endpoint or route is the owner's call, even when a frontend task seems to need one —
   ask first, and look for a way to carry the ids in the URL instead (2026-11-17: `workflow_runs/{id}`
   added for the `?w=` run panel was called a mistake and reverted; `w=<workflow>/<run>` replaced it).
+- A swipe in the web UI is checked in a browser with a gesture the browser takes from a device
+  (CDP `Input.synthesizeScrollGesture`: `mouse` is a trackpad, `touch` a finger), never with
+  Playwright's `mouse.wheel` — that is a notch of a mouse wheel, which Chrome smooths and snaps
+  after each. Three rounds of the What's new slider were judged on the wrong events (2026-12-01).
 
 ## Gotchas
 
@@ -44,6 +48,8 @@ only when the task touches that topic. Keep this file under 150 lines.
 - The docs clone's `main` may be generated from code ahead of `develop` (2026-10-25: it had the
   `ha.redis_sentinel.*` rows develop lacks) — after `task docs:gen`, diff `docs/reference/configuration.md`
   and keep only the rows your change produced, or you un-document another branch's feature.
+  2026-12-01: docs `main` has the two-column layout of `docs/config_reference_two_columns`, so
+  `docs:gen` from develop rewrites all 250 rows — restore the page and add your rows by hand.
 - Anything the Vue build emits to `api/public` is `go:embed`-ed into the binary and served by
   `serveFile()`; ship static content that way, not through a new Go handler. Use relative paths
   (`publicPath: './'`) — `serveFile()` rewrites `<base href>` from `util.WebHostURL`.
@@ -84,6 +90,7 @@ only when the task touches that topic. Keep this file under 150 lines.
   task (only type, priority, group/parent change) — propose a brief via `journal_add(type="decision")`.
 - Workbench MCP: body limits refuse instead of trimming — task plan accepts ≥5 300 chars, a task note ≥9 000 (limit 65 536 per the tool, seen 2026-10-15);
   stages exist only on `extended` tasks and have their own bodies, so move detail there.
+  Exceptions: task `result` refuses past 2 048, and `stage_close` evidence is cut silently near 1 000 (seen 2026-12-01) — put the proof first.
 - Subagents on the Fable model hit 403 twice during the docs audit and had to be rerun on Opus.
 - `GOWORK=off go test ./api/` hangs locally in `TestGlobalRoutes_TableCoversTheRouter` (probe of
   `GET /api/info`, spins in `GetSystemInfo`; same on a clean HEAD, 2026-10-19) — run the package

@@ -423,6 +423,16 @@ export default {
   mcp_server_name_duplicate: '已有同名的伺服器',
   mcp_server_url_required: 'URL 是必填的',
   mcp_server_url_invalid: '不含使用者名稱和密碼的 http 或 https URL',
+
+  // The "What's new" dialog shown after an upgrade.
+  whatsNew: '新功能',
+  whatsNewTitle: 'Semaphore {version} 的新功能',
+  whatsNewLearnMore: '瞭解更多',
+  whatsNewUpgrade: '升級至 {edition}',
+  whatsNewSlide: '第 {n} 項，共 {total} 項',
+  whatsNewRelease: '版本',
+  whatsNewLoadError: '無法載入新功能清單。',
+  whatsNewOpensInNewTab: '在新分頁中開啟',
   inventory_sources_sync_enabled: '依排程同步',
   inventory_sources_sync_interval: '間隔',
   inventory_sources_minutes: '分鐘',
