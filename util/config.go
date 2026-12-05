@@ -1,6 +1,7 @@
 package util
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/base32"
@@ -1114,14 +1115,14 @@ func ConfigInit(configPath string, noConfigFile bool) (usedConfigPath *string) {
 	}
 
 	if Config.Runner.TokenFile != "" {
-		runnerTokenBytes, err := os.ReadFile(Config.Runner.TokenFile)
+		runnerTokenBytes, err := ReadFileWithLimit(Config.Runner.TokenFile, MaxConfigFileSize)
 		if err == nil {
 			Config.Runner.Token = strings.TrimSpace(string(runnerTokenBytes))
 		}
 	}
 
 	if Config.Subscription.KeyFile != "" {
-		subscriptionKeyBytes, err := os.ReadFile(Config.Subscription.KeyFile)
+		subscriptionKeyBytes, err := ReadFileWithLimit(Config.Subscription.KeyFile, MaxConfigFileSize)
 		if err != nil {
 			panic(err)
 		}
@@ -1706,7 +1707,7 @@ func resolveKeySource(ks KeySource, name string) (string, error) {
 		return "", fmt.Errorf("%s: 'value' and 'file' are mutually exclusive", name)
 	}
 	if ks.File != "" {
-		data, err := os.ReadFile(ks.File)
+		data, err := ReadFileWithLimit(ks.File, MaxConfigFileSize)
 		if err != nil {
 			return "", fmt.Errorf("%s: read key file %q: %w", name, ks.File, err)
 		}
@@ -1816,7 +1817,7 @@ func resolveActiveKey(enc *EncryptionKeysConfig, flat string, byLabel map[string
 		if !filepath.IsAbs(path) && enc != nil {
 			path = filepath.Join(enc.KeysFolder, file)
 		}
-		data, err := os.ReadFile(path)
+		data, err := ReadFileWithLimit(path, MaxConfigFileSize)
 		if err != nil {
 			return "", fmt.Errorf("encryption_keys.active.%s_key_file: %w", kind, err)
 		}
@@ -1848,7 +1849,7 @@ func loadKeysFolder(folder string, addLabeled func(string, string) error) error 
 		if err != nil || !info.Mode().IsRegular() {
 			continue
 		}
-		data, err := os.ReadFile(path)
+		data, err := ReadFileWithLimit(path, MaxConfigFileSize)
 		if err != nil {
 			return fmt.Errorf("encryption_keys.keys_folder: read %q: %w", name, err)
 		}
@@ -1961,21 +1962,20 @@ func reloadEncryptionKeys(force bool) (bool, error) {
 // readEncryptionKeysConfigFile decodes a dedicated encryption-keys file (whose
 // whole content is an EncryptionKeysConfig), as JSON or YAML.
 func readEncryptionKeysConfigFile(path string) (*EncryptionKeysConfig, error) {
-	file, err := os.Open(path)
+	data, err := ReadFileWithLimit(path, MaxConfigFileSize)
 	if err != nil {
 		return nil, err
 	}
-	defer file.Close() //nolint:errcheck
 
 	// Parse via YAML regardless of extension: YAML 1.2 is a superset of JSON, so
 	// this accepts both formats. The file is often a Kubernetes secret mounted at
 	// a path with no .yaml/.yml extension, so extension-based detection is not
 	// reliable here.
 	var raw any
-	if err := yaml.NewDecoder(file).Decode(&raw); err != nil {
+	if err := yaml.NewDecoder(bytes.NewReader(data)).Decode(&raw); err != nil {
 		return nil, err
 	}
-	data, err := json.Marshal(raw)
+	data, err = json.Marshal(raw)
 	if err != nil {
 		return nil, err
 	}

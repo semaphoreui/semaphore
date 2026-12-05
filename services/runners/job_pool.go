@@ -35,7 +35,7 @@ func newHTTPClient() *http.Client {
 		tlsConfig.InsecureSkipVerify = true
 	}
 	if conn.ServerCACertFile != "" {
-		caCert, err := os.ReadFile(conn.ServerCACertFile)
+		caCert, err := util.ReadFileWithLimit(conn.ServerCACertFile, util.MaxConfigFileSize)
 		if err == nil {
 			pool := x509.NewCertPool()
 			pool.AppendCertsFromPEM(caCert)
@@ -706,7 +706,7 @@ func (p *JobPool) tryRegisterRunner(configFilePath *string) (ok bool) {
 		}
 
 		var configFileBuffer []byte
-		configFileBuffer, err = os.ReadFile(*configFilePath)
+		configFileBuffer, err = util.ReadFileWithLimit(*configFilePath, util.MaxConfigFileSize)
 		if err != nil {
 			log.WithError(err).WithFields(log.Fields{"context": "registration"}).Fatal("failed to read config file")
 			return
