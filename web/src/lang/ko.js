@@ -113,6 +113,7 @@ export default {
   maxNumberOfParallelTasksOptional: '최대 병렬 작업 수 (선택 사항)',
   deleteRepository: '리포지토리 삭제',
   newRepository: '새 리포지토리',
+  editRepository: '리포지토리 편집',
   urlOrPath: 'URL 또는 경로',
   absPath: '절대 경로',
   branch: '브랜치',

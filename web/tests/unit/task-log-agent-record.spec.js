@@ -34,6 +34,7 @@ describe('TaskLogAgentRecord.vue', () => {
     const wrapper = mountAgent(row.agent);
     const text = find(wrapper, 'taskLog-agentText');
 
+    expect(text.attributes('dir')).to.equal('auto');
     expect(text.text()).to.equal('Use React and useChat <img src=x onerror=alert(1)>');
     expect(text.find('b').text()).to.equal('React');
     expect(text.find('code').text()).to.equal('useChat');
@@ -196,6 +197,7 @@ describe('TaskLogAgentRecord.vue', () => {
     const [row] = rowsOf({ '@agent': 'thinking', text: '**Checking** the `tests` <b>x</b>' });
     const thinking = find(mountAgent(row.agent), 'taskLog-agentThinking');
 
+    expect(thinking.attributes('dir')).to.equal('auto');
     expect(thinking.text()).to.equal('Checking the tests <b>x</b>');
     expect(thinking.find('b').exists()).to.equal(false);
   });
@@ -227,15 +229,33 @@ describe('TaskLogViewRecord.vue', () => {
     });
 
     const output = find(wrapper, 'taskLog-recordOutput');
+    expect(wrapper.attributes('dir')).to.equal('ltr');
     expect(output.text()).to.equal('ok: [web1]');
     expect(output.find('span').exists()).to.equal(true);
     expect(find(wrapper, 'taskLog-agentRecord').exists()).to.equal(false);
+  });
+
+  it('keeps the timestamp on the left when the agent text switches to RTL', async () => {
+    const [row] = rowsOf({ '@agent': 'text', text: 'آزمون اجرا شد.' });
+    const wrapper = mount(TaskLogViewRecord, { props: { source: row }, global });
+    const { locale } = wrapper.vm.$vuetify;
+    const previous = locale.current;
+    try {
+      locale.current = 'fa';
+      await wrapper.vm.$nextTick();
+      expect(wrapper.attributes('dir')).to.equal('ltr');
+      expect(find(wrapper, 'taskLog-agentRecord').attributes('dir')).to.equal('rtl');
+    } finally {
+      locale.current = previous;
+      wrapper.unmount();
+    }
   });
 
   it('shows a row of an agent with the time, and passes the toggle on', async () => {
     const [row] = rowsOf({ '@agent': 'tool', id: 't1', name: 'Bash' });
     const wrapper = mount(TaskLogViewRecord, { props: { source: row, running: false }, global });
 
+    expect(wrapper.attributes('dir')).to.equal('ltr');
     expect(find(wrapper, 'taskLog-recordTime').exists()).to.equal(true);
     expect(find(wrapper, 'taskLog-recordOutput').exists()).to.equal(false);
     expect(find(wrapper, 'taskLog-agentToolState').attributes('data-state')).to.equal('interrupted');

@@ -13,6 +13,15 @@
       <v-toolbar-title data-testid="runners-title">
         {{ $t('dashboard2') }}
       </v-toolbar-title>
+      <v-spacer />
+      <v-btn
+        :disabled="!features.project_runners"
+        color="primary"
+        variant="elevated"
+        @click="editItem('new')"
+        data-testid="runners-new"
+      >{{ $t('newRunner') }}
+      </v-btn>
     </v-toolbar>
 
     <EditDialog
@@ -433,7 +442,7 @@ semaphore runner start --config ./config.runner.json</pre
         @click="returnToProjects()"
         data-testid="runners-back"
       >
-        <v-icon>mdi-arrow-left</v-icon>
+        <v-icon class="NavigationIcon">mdi-arrow-left</v-icon>
       </v-btn>
 
       <v-toolbar-title
@@ -448,16 +457,6 @@ semaphore runner start --config ./config.runner.json</pre
         data-testid="runners-new"
       >{{ $t('newRunner') }}</v-btn>
     </v-toolbar>
-
-    <v-btn
-      v-else
-      :disabled="!features.project_runners"
-      style="position: absolute; right: 15px; top: 15px"
-      color="primary"
-      @click="editItem('new')"
-      data-testid="runners-new"
-    >{{ $t('newRunner') }}
-    </v-btn>
 
     <v-divider/>
 

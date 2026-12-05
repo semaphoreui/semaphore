@@ -1,6 +1,20 @@
 @use "vuetify2";
 @use "components";
 
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("../fonts/vazirmatn/Vazirmatn.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+html:lang(fa) {
+  --v-font-body: "Vazirmatn", sans-serif;
+  --v-font-heading: var(--v-font-body);
+  font-family: var(--v-font-body);
+}
+
 // The mdi icon font is imported in main.js ('@mdi/font/css/materialdesignicons.css').
 
 @font-face {
@@ -91,4 +105,17 @@
 
 .masked-secret-input input {
   -webkit-text-security: disc;
+}
+
+html[dir="rtl"] {
+  .NavigationIcon {
+    transform: scaleX(-1);
+  }
+
+  // Keep commands, code editors and raw task output readable in a right-to-left interface.
+  pre:not([dir="auto"]), code, kbd, .cm-editor, .task-log-records__output {
+    direction: ltr;
+    unicode-bidi: isolate;
+    text-align: left;
+  }
 }

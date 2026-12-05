@@ -16,7 +16,7 @@
     <v-text-field
       v-model="item.name"
       label="Name"
-      :rules="[(v) => !!v || 'Name is required']"
+      :rules="[(v) => !!v || $t('name_required')]"
       required
       :disabled="formSaving"
       variant="outlined"
@@ -98,7 +98,7 @@
         size="small"
         label
         class="IntegrationForm__upgrade"
-        style="position: absolute; top: 8px; right: 8px"
+        style="position: absolute; top: 8px; inset-inline-end: 8px"
         @click="upgradeToPro('workflow_integrations_management')"
         data-testid="integrationForm-upgrade"
       >
@@ -109,7 +109,7 @@
     <v-autocomplete
       v-else
       v-model="item.template_id"
-      label="Task Template to run"
+      :label="$t('integrationTaskTemplate')"
       clearable
       :items="templates"
       item-value="id"
@@ -152,7 +152,7 @@
 
     <v-select
       v-model="item.auth_method"
-      label="Auth method"
+      :label="$t('integrationAuthMethod')"
       :items="authMethods"
       item-value="id"
       item-title="title"
@@ -166,7 +166,7 @@
       <v-text-field
           v-if="['token', 'hmac', 'hmac-sha512'].includes(item.auth_method)"
           v-model="item.auth_header"
-          label="Auth header"
+          :label="$t('integrationAuthHeader')"
           :disabled="formSaving"
           variant="outlined"
           density="compact"
@@ -241,36 +241,6 @@ export default {
       workflows: [],
       /** What the integration runs: 'template' or 'workflow'. Derived from the item on load. */
       target: 'template',
-      authMethods: [
-        {
-          id: '',
-          title: 'None',
-        },
-        {
-          id: 'github',
-          title: 'GitHub Webhooks',
-        },
-        {
-          id: 'bitbucket',
-          title: 'Bitbucket Webhooks',
-        },
-        {
-          id: 'token',
-          title: 'Token',
-        },
-        {
-          id: 'hmac',
-          title: 'HMAC',
-        },
-        {
-          id: 'hmac-sha512',
-          title: 'HMAC (SHA-512)',
-        },
-        {
-          id: 'basic',
-          title: 'BasicAuth',
-        },
-      ],
       keys: null,
     };
   },
@@ -308,6 +278,18 @@ export default {
   },
 
   computed: {
+    authMethods() {
+      return [
+        { id: '', title: this.$t('none') },
+        { id: 'github', title: this.$t('integrationGitHubWebhooks') },
+        { id: 'bitbucket', title: this.$t('integrationBitbucketWebhooks') },
+        { id: 'token', title: this.$t('mcpToken') },
+        { id: 'hmac', title: 'HMAC' },
+        { id: 'hmac-sha512', title: 'HMAC (SHA-512)' },
+        { id: 'basic', title: this.$t('integrationBasicAuth') },
+      ];
+    },
+
     isLoaded() {
       return this.item && this.keys != null;
     },

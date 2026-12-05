@@ -1,6 +1,6 @@
 <!--
 A page with built-in help: wraps the content of a page and shows the help document of the page
-in a panel at the right edge of the window (HelpPanel.vue), as EditDialog does for a dialog.
+in a panel at the inline end of the window (HelpPanel.vue), as EditDialog does for a dialog.
 
   <HelpPage help-doc="project-settings" v-slot="{ docs }">
     <v-toolbar flat>
@@ -33,7 +33,7 @@ fields and the buttons of the page.
 <style lang="scss">
   // The content of the page leaves the panel its 420 px of the window.
   .HelpPage--docs-beside {
-    padding-right: 420px;
+    padding-inline-end: 420px;
   }
 </style>
 <script>

@@ -28,6 +28,7 @@
 
     <v-text-field
         v-model.trim="item.git_url"
+        dir="ltr"
         :label="$t('urlOrPath')"
         :rules="[
           v => !!v || $t('repository_required'),
@@ -41,7 +42,7 @@
         data-testid="repository-gitUrl"
     ></v-text-field>
 
-    <div class="mt-1 mb-5" data-testid="repository-urlTypes">
+    <div dir="ltr" class="mt-1 mb-5" data-testid="repository-urlTypes">
       <span class="text-body-small">git:</span>
       <v-chip
         v-for="x in ['ssh', 'http', 'https', 'file', 'git']"

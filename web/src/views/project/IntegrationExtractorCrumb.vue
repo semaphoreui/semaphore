@@ -12,9 +12,9 @@
           :to="`/project/${projectId}/integrations/`"
           data-testid="integration-backToList"
         >
-          Integrations
+          {{ $t('integrations') }}
         </router-link>
-        <v-icon>mdi-chevron-right</v-icon>
+        <v-icon class="NavigationIcon">mdi-chevron-right</v-icon>
         <span
           class="breadcrumbs__item"
           data-testid="integration-title"

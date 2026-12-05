@@ -80,7 +80,7 @@
 
     <v-toolbar flat>
       <v-btn icon variant="text" class="mr-4" @click="returnToProjects()" data-testid="tokens-back">
-        <v-icon>mdi-arrow-left</v-icon>
+        <v-icon class="NavigationIcon">mdi-arrow-left</v-icon>
       </v-btn>
       <v-toolbar-title
         class="flex-0-1"

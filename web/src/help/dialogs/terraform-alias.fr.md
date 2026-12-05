@@ -14,9 +14,9 @@ choisissez seulement la clé qui la protège. Les alias sont une fonctionnalité
 La clé qui protège l'alias. La liste ne propose que les clés de type **Connexion avec mot de
 passe** du Magasin de clés du projet ; créez-en une d'abord lorsque la liste est vide.
 
-Un client de l'alias envoie l'identifiant et le mot de passe de cette clé. Après l'enregistrement,
-copiez l'adresse depuis la liste des alias et placez-la dans le backend `http` de votre
-configuration, avec l'identifiant et le mot de passe de la clé :
+Après l’enregistrement, copiez l’adresse de l’alias dans le backend `http` comme dans l’exemple
+ci-dessous. Dans l’environnement du processus Terraform ou OpenTofu, affectez l’identifiant de
+cette clé à `TF_HTTP_USERNAME` et son mot de passe à `TF_HTTP_PASSWORD`.
 
 ```hcl
 terraform {
@@ -24,8 +24,6 @@ terraform {
     address        = "ALIAS_URL"
     lock_address   = "ALIAS_URL"
     unlock_address = "ALIAS_URL"
-    username       = "LOGIN"
-    password       = "PASSWORD"
   }
 }
 ```

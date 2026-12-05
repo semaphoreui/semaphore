@@ -1,5 +1,5 @@
 <!--
-The panel of the built-in help: the document of a dialog, at the right edge of the window.
+The panel of the built-in help: the document of a dialog, at the inline end of the window.
 EditDialog renders it inside the content of its v-dialog, next to the card: there it is above
 the scrim, inside the focus trap of the dialog, and a click on it is not a click outside.
 
@@ -76,7 +76,7 @@ The section of a field the form does not show now is disabled: dimmed, never the
     // against the dialog.
     position: fixed;
     top: 0;
-    right: 0;
+    inset-inline-end: 0;
     bottom: 0;
     width: 420px;
     max-width: 100vw;
@@ -101,20 +101,21 @@ The section of a field the form does not show now is disabled: dimmed, never the
   // The dialog is centred in what the panel leaves of the window: the 420 px of the panel and
   // the 24 px margin of a dialog.
   .item-dialog--docs-beside {
-    margin-right: 444px;
+    margin-inline-end: 444px;
   }
 
   .v-dialog--fullscreen > .item-dialog--docs-beside {
-    left: 0;
+    inset-inline: 0 auto;
     width: calc(100% - 420px);
-    margin-right: 0;
+    margin-inline-end: 0;
   }
 
   .HelpPanel__head {
     display: flex;
     align-items: center;
     flex: 0 0 auto;
-    padding: 12px 12px 12px 24px;
+    padding: 12px;
+    padding-inline-start: 24px;
   }
 
   .HelpPanel__title {
@@ -236,7 +237,7 @@ The section of a field the form does not show now is disabled: dimmed, never the
     }
 
     ul {
-      padding-left: 20px;
+      padding-inline-start: 20px;
     }
 
     a {

@@ -42,7 +42,7 @@
 
     <v-toolbar flat>
       <v-btn icon variant="text" class="mr-4" @click="returnToProjects()" data-testid="users-back">
-        <v-icon>mdi-arrow-left</v-icon>
+        <v-icon class="NavigationIcon">mdi-arrow-left</v-icon>
       </v-btn>
       <v-toolbar-title data-testid="users-title">{{ $t('users') }}</v-toolbar-title>
       <v-spacer></v-spacer>

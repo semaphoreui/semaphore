@@ -114,6 +114,7 @@ export default {
   maxNumberOfParallelTasksOptional: '最大平行任務數（選填）',
   deleteRepository: '刪除儲存庫',
   newRepository: '新增儲存庫',
+  editRepository: '編輯儲存庫',
   urlOrPath: 'URL 或路徑',
   absPath: '絕對路徑',
   branch: '分支',

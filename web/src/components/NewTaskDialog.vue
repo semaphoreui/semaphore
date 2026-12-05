@@ -15,7 +15,7 @@
         data-testid="newTask-templateTypeIcon"
       >{{ TEMPLATE_TYPE_ICONS[template?.type || ''] }}</v-icon>
       <span class="breadcrumbs__item" data-testid="newTask-templateName">{{ templateTitle }}</span>
-      <v-icon class="NewTaskDialog__icon">mdi-chevron-right</v-icon>
+      <v-icon class="NavigationIcon NewTaskDialog__icon">mdi-chevron-right</v-icon>
       <span class="breadcrumbs__item" data-testid="newTask-title">{{ $t('newTask') }}</span>
     </template>
 

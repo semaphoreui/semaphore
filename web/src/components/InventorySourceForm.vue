@@ -42,6 +42,7 @@
 
       <v-text-field
         v-model.trim="item.params.path"
+        dir="ltr"
         :label="$t('path')"
         :rules="[v => !!v || $t('path_required')]"
         required

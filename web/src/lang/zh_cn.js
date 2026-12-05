@@ -113,6 +113,7 @@ export default {
   maxNumberOfParallelTasksOptional: '最大并行任务数（可选）',
   deleteRepository: '删除仓库',
   newRepository: '新仓库',
+  editRepository: '编辑仓库',
   urlOrPath: 'URL 或路径',
   absPath: '绝对路径',
   branch: '分支',

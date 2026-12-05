@@ -35,6 +35,7 @@
 
     <v-text-field
       v-model.trim="item.host"
+      dir="ltr"
       :label="isHost ? $t('hostConfigHost') : $t('hostConfigUrl')"
       :placeholder="isHost ? 'github.com' : 'https://github.com/acme/'"
       :hint="isHost ? $t('hostConfigHostHint') : $t('hostConfigUrlHint')"

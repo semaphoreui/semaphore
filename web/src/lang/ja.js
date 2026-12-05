@@ -113,6 +113,7 @@ export default {
   maxNumberOfParallelTasksOptional: '最大並列タスク数（オプション）',
   deleteRepository: 'リポジトリを削除',
   newRepository: '新しいリポジトリ',
+  editRepository: 'リポジトリを編集',
   urlOrPath: 'URLまたはパス',
   absPath: '絶対パス',
   branch: 'ブランチ',

@@ -20,7 +20,7 @@
       v-model="userDialog"
       test-id="appEditAccountDialog"
       help-doc="user"
-      save-button-text="Save"
+      :save-button-text="$t('save')"
       :title="$t('editUser')"
       v-if="user"
       event-name="i-user"
@@ -436,9 +436,9 @@
             <v-spacer />
 
             <!-- At the point (50, 0) of the window, as `absolute :position-x="50"` of Vuetify 2:
-                 the menu opens at the top of the window, 50 px from its left edge. -->
+                 the menu opens at the top of the window, 50 px from its leading edge. -->
             <v-menu
-              :target="[50, 0]"
+              :target="[$vuetify.locale.isRtl ? $vuetify.display.width - 50 : 50, 0]"
               location="bottom start"
               min-width="150"
               max-width="235"
@@ -1283,13 +1283,15 @@ html.WorkflowEditor-html body {
 // xl of Vuetify 2 and up.
 @media (min-width: 1904px) {
   .CenterToScreen {
-    transform: translateX(-130px);
+    transform: translateX(calc((var(--v-layout-right) - var(--v-layout-left)) / 2));
   }
 }
 </style>
 
 <script>
 import axios from 'axios';
+import dayjs from 'dayjs';
+import 'dayjs/locale/fa';
 import { parseQuery } from 'vue-router';
 import { getErrorMessage } from '@/lib/error';
 import { GLOBAL_PERMISSIONS, USER_PERMISSIONS } from '@/lib/constants';
@@ -1344,6 +1346,9 @@ const LANGUAGES = {
   },
   zh_tw: {
     title: '中文(台灣)',
+  },
+  fa: {
+    title: 'فارسی',
   },
   fr: {
     title: 'French',
@@ -1533,7 +1538,12 @@ export default {
       handler(locale) {
         const { availableLocales, fallbackLocale } = this.$i18n;
         const shown = availableLocales.includes(locale) ? locale : fallbackLocale;
+        const persian = shown === 'fa';
         document.documentElement.lang = String(shown).replace('_', '-');
+        document.documentElement.dir = persian ? 'rtl' : 'ltr';
+        const widgetLocale = persian ? 'fa' : 'en';
+        this.$vuetify.locale.current = widgetLocale;
+        dayjs.locale(widgetLocale);
       },
       immediate: true,
     },

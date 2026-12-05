@@ -1004,6 +1004,115 @@ describe('WhatsNewDialog.vue', () => {
           expect(row(wrapper).element.scrollLeft).to.equal(0);
         });
       });
+
+      // Persian is read from right to left: the row starts at its right edge, the next slide
+      // is the one to the left, and the browser counts the scrolling from the right edge
+      // below zero.
+      describe('in a right-to-left interface', () => {
+        beforeEach(() => {
+          document.documentElement.dir = 'rtl';
+        });
+
+        afterEach(() => {
+          document.documentElement.removeAttribute('dir');
+        });
+
+        it('slides to the slide of a dot to the left', async () => {
+          const wrapper = await mountDialog();
+
+          await show(wrapper, 'top');
+          expect(inRow(wrapper), 'the slides on the way stand in the row').to.deep.equal(['free', 'paid', 'top']);
+          const way = await slid(wrapper);
+          expect(way.length, 'frame by frame').to.be.above(10);
+          // The last step is not one: there, the first slide leaves the row.
+          expect(steps(way).slice(0, -1).every((step) => step < 0), 'never back').to.equal(true);
+          expect(shown(wrapper)).to.equal(2);
+          expect(inRow(wrapper)).to.deep.equal(['paid', 'top']);
+          expect(left(wrapper), 'on the slide to the pixel').to.equal(-WIDTH);
+        });
+
+        it('turns to the next slide by the left arrow key, and back by the right one', async () => {
+          const wrapper = await mountDialog();
+
+          await press('ArrowRight');
+          expect(shown(wrapper), 'nothing stands before the first slide').to.equal(0);
+
+          await press('ArrowLeft');
+          await slid(wrapper);
+          expect(shown(wrapper)).to.equal(1);
+          expect(left(wrapper)).to.equal(-WIDTH);
+
+          await press('ArrowRight');
+          await slid(wrapper);
+          expect(shown(wrapper)).to.equal(0);
+          expect(Math.abs(left(wrapper))).to.equal(0);
+        });
+
+        it('shows the slide a finger or a trackpad has scrolled the row to', async () => {
+          const wrapper = await mountDialog();
+
+          await swiped(wrapper, -WIDTH);
+          expect(shown(wrapper)).to.equal(1);
+          expect(find(wrapper, 'whatsNew-dot-paid').attributes('aria-current')).to.equal('true');
+          expect(inRow(wrapper)).to.deep.equal(['free', 'paid', 'top']);
+
+          await swiped(wrapper, -2 * WIDTH);
+          expect(shown(wrapper)).to.equal(2);
+          expect(inRow(wrapper)).to.deep.equal(['paid', 'top']);
+          expect(left(wrapper), 'one slide is before it now').to.equal(-WIDTH);
+        });
+
+        it('lets the mouse drag the row to the right for the next slide', async () => {
+          const wrapper = await mountDialog();
+
+          await mouse(shot(wrapper, 'free'), 'pointerdown', 100);
+          await mouse(shot(wrapper, 'free'), 'pointermove', 110);
+          await mouse(shot(wrapper, 'free'), 'pointermove', 111);
+          expect(left(wrapper), 'the row follows the mouse').to.equal(-1);
+          await mouse(shot(wrapper, 'free'), 'pointermove', 360);
+          expect(left(wrapper)).to.equal(-250);
+
+          await mouse(shot(wrapper, 'free'), 'pointerup', 360, { at: 1000 });
+          expect(shown(wrapper)).to.equal(1);
+          const way = await slid(wrapper);
+          expect(steps(way).every((step) => step < 0), 'on from where it was let go').to.equal(true);
+          expect(left(wrapper)).to.equal(-WIDTH);
+        });
+
+        it('lets the mouse drag back to the slide before, and never before the first one', async () => {
+          const wrapper = await mountDialog();
+          await swiped(wrapper, -WIDTH);
+
+          await mouse(shot(wrapper, 'paid'), 'pointerdown', 610);
+          await mouse(shot(wrapper, 'paid'), 'pointermove', 600);
+          await mouse(shot(wrapper, 'paid'), 'pointermove', 300);
+          expect(left(wrapper)).to.equal(-(WIDTH - 300));
+          await mouse(shot(wrapper, 'paid'), 'pointerup', 300, { at: 1000 });
+          expect(shown(wrapper)).to.equal(0);
+          await slid(wrapper);
+          expect(Math.abs(left(wrapper))).to.equal(0);
+
+          await mouse(shot(wrapper, 'free'), 'pointerdown', 700);
+          await mouse(shot(wrapper, 'free'), 'pointermove', 690);
+          await mouse(shot(wrapper, 'free'), 'pointermove', 100);
+          expect(Math.abs(left(wrapper)), 'the first slide is the rightmost one').to.equal(0);
+          await mouse(shot(wrapper, 'free'), 'pointerup', 100, { at: 1000 });
+          expect(shown(wrapper)).to.equal(0);
+        });
+
+        it('turns a slide by a flick to the right', async () => {
+          const wrapper = await mountDialog();
+
+          await mouse(shot(wrapper, 'free'), 'pointerdown', 100);
+          await mouse(shot(wrapper, 'free'), 'pointermove', 110, { at: 100 });
+          await mouse(shot(wrapper, 'free'), 'pointermove', 170, { at: 120 });
+          await mouse(shot(wrapper, 'free'), 'pointerup', 170, { at: 130 });
+
+          expect(shown(wrapper), 'a flick is not as long as a third of a slide').to.equal(1);
+          await slid(wrapper);
+          expect(left(wrapper)).to.equal(-WIDTH);
+        });
+      });
     });
 
     it('leaves the other keys and the arrows with a modifier alone', async () => {

@@ -10,7 +10,7 @@
         data-testid="hosts-back"
         @click="returnToProjects()"
       >
-        <v-icon>mdi-arrow-left</v-icon>
+        <v-icon class="NavigationIcon">mdi-arrow-left</v-icon>
       </v-btn>
       <v-app-bar-nav-icon v-else @click="showDrawer()" data-testid="hosts-drawerToggle"/>
       <v-toolbar-title data-testid="hosts-title">
@@ -245,7 +245,7 @@
           data-testid="hosts-prevPage"
           @click="setList({ offset: Math.max(0, offset - count) })"
         >
-          <v-icon>mdi-chevron-left</v-icon>
+          <v-icon class="NavigationIcon">mdi-chevron-left</v-icon>
         </v-btn>
 
         <span class="mx-2 text-medium-emphasis" data-testid="hosts-range">
@@ -260,7 +260,7 @@
           data-testid="hosts-nextPage"
           @click="setList({ offset: offset + count })"
         >
-          <v-icon>mdi-chevron-right</v-icon>
+          <v-icon class="NavigationIcon">mdi-chevron-right</v-icon>
         </v-btn>
       </div>
 
