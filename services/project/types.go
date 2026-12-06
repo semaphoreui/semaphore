@@ -46,11 +46,13 @@ type BackupDB struct {
 	workflowStore db.WorkflowManager
 }
 
-// BackupFormatVersion is 6: version 2 gave roles slugs, 3 added the workflow verbs and grants on workflows,
+// BackupFormatVersion is 7: version 2 gave roles slugs, 3 added the workflow verbs and grants on workflows,
 // 4 writes read_project, so a role or a grant without it is meant that way, 5 carries the hosts and groups
 // of a managed inventory, which an older server would drop without a word, 6 carries the inventory sources
-// and which source owns each host and group.
-const BackupFormatVersion = 6
+// and which source owns each host and group, 7 keeps the webhook URLs and the auth in endpoints and
+// integration groups and no longer on each integration, so an older server would restore the integrations
+// with neither.
+const BackupFormatVersion = 7
 
 // CleanupError says the project stayed behind after a failed restore.
 type CleanupError struct {
