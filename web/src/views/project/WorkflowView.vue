@@ -141,16 +141,18 @@ export default {
     };
   },
 
-  computecanRun() {
-    return this.can(USER_PERMISSIONS.runWorkflows);
-  },
+  computed: {
+    canRun() {
+      return this.can(USER_PERMISSIONS.runWorkflows);
+    },
 
-  canUpdate() {
-    return this.can(USER_PERMISSIONS.editWorkflows);
-  },
+    canUpdate() {
+      return this.can(USER_PERMISSIONS.editWorkflows);
+    },
 
-  itemId() {
-    return parseInt(this.$route.params.workflowId, 10);
+    itemId() {
+      return parseInt(this.$route.params.workflowId, 10);
+    },
   },
 
   watch: {
