@@ -1,8 +1,6 @@
 package sql
 
 import (
-	"errors"
-
 	"github.com/Masterminds/squirrel"
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/pkg/common_errors"
@@ -134,12 +132,35 @@ func (d *SqlDb) DeleteIntegrationGroup(projectID int, groupID int) error {
 }
 
 // deleteIntegrationOfGroup deletes an integration read from its group's list,
-// but only while it is still in that group: another request may have moved it
-// to a different group since the list was read, and then it is not this
-// group's to delete. The group is part of the delete statement itself, so
-// there is no moment between the check and the delete.
+// together with its task params. The list only says which integrations to
+// look at: another request may have changed one since it was read, so what
+// decides is the row as it is now, read and deleted in one transaction.
+//
+//   - It may have been moved to a different group, and then it is not this
+//     group's to delete. The group is part of both statements.
+//   - Its task params may have been saved for the first time. The list has
+//     none for it, and the new row would stay behind for good.
+//
+// The read locks the row, so it cannot change before the delete.
 func (d *SqlDb) deleteIntegrationOfGroup(integration db.Integration) error {
-	res, err := d.exec(
+	tx, err := d.Sql().Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() //nolint:errcheck
+
+	taskParamsID, err := tx.SelectNullInt(
+		d.PrepareQuery(
+			"select task_params_id from project__integration "+
+				"where project_id=? and `id`=? and group_id=?"+d.forUpdate()),
+		integration.ProjectID,
+		integration.ID,
+		integration.GroupID)
+	if err != nil {
+		return err
+	}
+
+	res, err := d.execTx(tx,
 		"delete from project__integration where project_id=? and `id`=? and group_id=?",
 		integration.ProjectID,
 		integration.ID,
@@ -154,16 +175,21 @@ func (d *SqlDb) deleteIntegrationOfGroup(integration db.Integration) error {
 	}
 
 	// Moved or deleted meanwhile: it and its task params are not touched.
-	if deleted == 0 || integration.TaskParamsID == nil {
+	if deleted == 0 {
 		return nil
 	}
 
-	err = d.deleteObject(integration.ProjectID, db.TaskParamsProps, *integration.TaskParamsID)
-	if errors.Is(err, db.ErrNotFound) {
-		err = nil
+	if taskParamsID.Valid {
+		_, err = d.execTx(tx,
+			"delete from project__task_params where project_id=? and `id`=?",
+			integration.ProjectID,
+			taskParamsID.Int64)
+		if err != nil {
+			return err
+		}
 	}
 
-	return err
+	return tx.Commit()
 }
 
 func (d *SqlDb) GetIntegrationGroupRefs(projectID int, groupID int) (refs db.IntegrationGroupReferrers, err error) {

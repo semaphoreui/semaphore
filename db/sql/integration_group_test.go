@@ -240,6 +240,47 @@ func TestIntegrationGroup_DeleteLeavesAnIntegrationMovedMeanwhile(t *testing.T) 
 	assert.Equal(t, "keep me", survivor.TaskParams.Message)
 }
 
+// Another request can also save the first task params of an integration
+// between the list and its deletion. The list still says it has none, and the
+// new params row, which no foreign key covers, must go with the integration
+// all the same. The trigger stands in for the other request: it links a
+// params row to the last integration of the list at the moment the first one
+// is deleted.
+func TestIntegrationGroup_DeleteTakesTaskParamsSavedMeanwhile(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, first := createTestIntegration(t, store)
+
+	late, err := store.CreateIntegration(db.Integration{
+		Name: "zz gets params meanwhile", ProjectID: project.ID, GroupID: first.GroupID, TemplateID: first.TemplateID,
+	})
+	require.NoError(t, err)
+
+	listed, err := store.GetIntegrationsByGroup(project.ID, first.GroupID, false)
+	require.NoError(t, err)
+	require.Len(t, listed, 2)
+	require.Equal(t, late.ID, listed[1].ID, "the integration must be deleted after the trigger fires")
+	require.Nil(t, listed[1].TaskParamsID, "the list is read before the params are saved")
+
+	params := db.TaskParams{ProjectID: project.ID, Message: "saved meanwhile"}
+	require.NoError(t, store.Sql().Insert(&params))
+
+	_, err = store.Sql().Exec(fmt.Sprintf(
+		"create trigger params_meanwhile before delete on project__integration when old.id = %d "+
+			"begin update project__integration set task_params_id = %d where id = %d; end",
+		first.ID, params.ID, late.ID))
+	require.NoError(t, err)
+
+	require.NoError(t, store.DeleteIntegrationGroup(project.ID, first.GroupID))
+
+	_, err = store.GetIntegrationGroup(project.ID, first.GroupID)
+	assert.ErrorIs(t, err, db.ErrNotFound)
+	_, err = store.GetIntegration(project.ID, late.ID)
+	assert.ErrorIs(t, err, db.ErrNotFound)
+	var orphan db.TaskParams
+	err = store.getObject(project.ID, db.TaskParamsProps, params.ID, &orphan)
+	assert.ErrorIs(t, err, db.ErrNotFound, "the params saved after the list was read go with the integration")
+}
+
 // See TestEndpoint_UpdateTellsUnchangedFromMissing: the same contract for a group.
 func TestIntegrationGroup_UpdateTellsUnchangedFromMissing(t *testing.T) {
 	store := InitConfigCreateTestStore()

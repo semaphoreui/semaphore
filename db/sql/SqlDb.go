@@ -540,6 +540,18 @@ func (d *SqlDb) updateProjectObject(props db.ObjectProps, projectID int, objectI
 	return tx.Commit()
 }
 
+// forUpdate is the clause that makes a SELECT in a transaction lock the rows
+// it reads until the transaction ends, so what was read still holds when the
+// transaction writes. SQLite has no such clause and needs none: its pool has
+// one connection, so an open transaction keeps every other statement waiting.
+func (d *SqlDb) forUpdate() string {
+	if d.GetDialect() == util.DbDriverSQLite {
+		return ""
+	}
+
+	return " for update"
+}
+
 func (d *SqlDb) PrepareQuery(query string) string {
 	return d.connection.PrepareQuery(query)
 }
