@@ -127,3 +127,7 @@
 - Known red (2026-09-24): `HostConfigSshTaskTest.urlMappingRewritesHttpsRepositoryToSsh` on PR
   sem-272, because `urlRewrite` in `pkg/ssh/host_config.go` hard-codes `git@` and overrides the
   `User` written to the generated ssh config.
+- An endpoint behind a plan flag (`proFeatureGate`) answers 403 on the Dredd stand in both builds,
+  because the stand has no plan: add an `xEnabled()` helper in `.dredd/hooks/helpers.go` and skip
+  its transactions in `main.go` in the same commit as the gate (missed for `IntegrationHistory`,
+  2026-12-06; done before for hosts and global roles).

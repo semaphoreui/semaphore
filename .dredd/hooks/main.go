@@ -268,6 +268,11 @@ func main() {
 		}
 	}
 
+	// The integration call history needs a PRO plan the Dredd stand does not have: both the community and the PRO server answer 403.
+	if !integrationHistoryEnabled() {
+		h.Before("integration > /api/project/{project_id}/integrations/calls > Get the integration call history of the project, newest first > 200 > application/json", skipTest)
+	}
+
 	if isProBuild() {
 		h.Before("workflow > /api/project/{project_id}/workflows > Get workflows > 200 > application/json", capabilityWrapper("workflow"))
 		h.Before("workflow > /api/project/{project_id}/workflows > Add workflow > 201 > application/json", capabilityWrapper("template"))

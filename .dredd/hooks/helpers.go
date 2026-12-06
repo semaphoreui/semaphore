@@ -554,6 +554,12 @@ func hostsEnabled() bool {
 	return proFeatures.GetFeatures(&db.User{}, "").Hosts
 }
 
+// integrationHistoryEnabled reports whether the server under test lets the test user read the integration call
+// history: the PRO implementation enables it only for an active PRO plan, which the Dredd stand does not have.
+func integrationHistoryEnabled() bool {
+	return proFeatures.GetFeatures(&db.User{}, "").IntegrationHistory
+}
+
 // HELPERS
 var randSetup = false
 
