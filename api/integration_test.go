@@ -875,6 +875,18 @@ func (f receiveFixture) addIntegration(t *testing.T, group db.IntegrationGroup, 
 	return integration
 }
 
+// addAlwaysIntegration adds a template integration to the group with one
+// always matcher: it starts on every request the group lets through.
+func (f receiveFixture) addAlwaysIntegration(t *testing.T, group db.IntegrationGroup, name string) db.Integration {
+	t.Helper()
+	integration := f.addIntegration(t, group, name, nil)
+	_, err := f.store.CreateIntegrationMatcher(f.project.ID, db.IntegrationMatcher{
+		Name: "always", IntegrationID: integration.ID, MatchType: db.IntegrationMatchAlways,
+	})
+	require.NoError(t, err)
+	return integration
+}
+
 // setupReceiveIntegration stores a project with one integration in a group
 // that inherits the endpoint's auth of the given method, and a controller
 // whose integration service answers with the credential of svc.
@@ -883,7 +895,7 @@ func setupReceiveIntegration(t *testing.T, method db.IntegrationAuthMethod, auth
 
 	f := newReceiveFixture(t, method, authHeader, string(method)+"-alias")
 	group := f.addGroup(t, "group", nil)
-	f.addIntegration(t, group, string(method)+" integration", nil)
+	f.addAlwaysIntegration(t, group, string(method)+" integration")
 
 	ctrl := NewIntegrationController(f.store, svc, nil, nil)
 	return ctrl, f.store, f.alias
@@ -1051,8 +1063,8 @@ func TestReceiveIntegration_RecordsRejectedCall(t *testing.T) {
 func TestReceiveIntegration_RecordsRejectedCallForEveryIntegrationOfTheGroup(t *testing.T) {
 	f := newReceiveFixture(t, db.IntegrationAuthToken, "X-Token", "token-alias")
 	group := f.addGroup(t, "group", nil)
-	first := f.addIntegration(t, group, "first", nil)
-	second := f.addIntegration(t, group, "second", nil)
+	first := f.addAlwaysIntegration(t, group, "first")
+	second := f.addAlwaysIntegration(t, group, "second")
 
 	svc := &stubIntegrationService{key: &db.AccessKey{Type: db.AccessKeyString, String: "s3cret"}}
 	ctrl := NewIntegrationController(f.store, svc, nil, nil)
@@ -1161,8 +1173,8 @@ func TestReceiveIntegration_FailureOnOneIntegrationDoesNotHideTheOthers(t *testi
 	// The first group checks the request with its own secret, which cannot be
 	// loaded; the second inherits the endpoint's auth.
 	brokenGroup := f.addGroup(t, "broken", &db.IntegrationAuth{AuthMethod: db.IntegrationAuthToken, AuthHeader: "X-Token"})
-	broken := f.addIntegration(t, brokenGroup, "broken", nil)
-	healthy := f.addIntegration(t, f.addGroup(t, "healthy", nil), "healthy", nil)
+	broken := f.addAlwaysIntegration(t, brokenGroup, "broken")
+	healthy := f.addAlwaysIntegration(t, f.addGroup(t, "healthy", nil), "healthy")
 
 	ctrl := NewIntegrationController(f.store, &stubIntegrationService{failMethod: db.IntegrationAuthToken}, nil, nil)
 

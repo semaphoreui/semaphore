@@ -1674,7 +1674,8 @@ definitions:
         example: deploy
       match_type:
         type: string
-        enum: [body, header]
+        description: "Where the matcher reads the request. always accepts every request and needs no method, key or value: a run without matchers never starts."
+        enum: [body, header, always]
       method:
         type: string
         enum: [equals, unequals, contains]
@@ -1700,7 +1701,8 @@ definitions:
         example: deploy
       match_type:
         type: string
-        enum: [body, header]
+        description: "Where the matcher reads the request. always accepts every request and needs no method, key or value: a run without matchers never starts."
+        enum: [body, header, always]
       method:
         type: string
         enum: [equals, unequals, contains]

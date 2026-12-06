@@ -469,6 +469,8 @@ func (d *SqlDb) CreateIntegrationMatcher(projectID int, matcher db.IntegrationMa
 		return
 	}
 
+	matcher.Normalize()
+
 	if err = d.validateIntegrationOwnership(projectID, matcher.IntegrationID); err != nil {
 		return
 	}
@@ -571,6 +573,8 @@ func (d *SqlDb) UpdateIntegrationMatcher(projectID int, integrationMatcher db.In
 	if err != nil {
 		return err
 	}
+
+	integrationMatcher.Normalize()
 
 	res, err := d.exec(
 		"update project__integration_matcher set match_type=?, `method`=?, body_data_type=?, `key`=?, `value`=?, `name`=? "+

@@ -59,12 +59,14 @@ export const MATCHER_TYPE_TITLES = {
   '': 'Matcher',
   body: 'Body',
   header: 'Header',
+  always: 'Always',
 };
 
 export const MATCHER_TYPE_ICONS = {
   '': 'Matcher',
   body: 'mdi-page-layout-body',
   header: 'mdi-web',
+  always: 'mdi-asterisk',
 };
 
 export const EXTRACT_VALUE_TYPE_TITLES = {

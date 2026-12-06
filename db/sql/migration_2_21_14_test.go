@@ -223,10 +223,19 @@ func TestMigration_2_21_14_MovesAliasesAndAuthToEndpointsAndGroups(t *testing.T)
 	assert.Len(t, matchers, 1)
 	// The matchers of an integration with its own aliases were never checked.
 	// Every matcher is checked now, so they go: kept, they would start
-	// refusing a webhook that has always run.
-	dormant, err := store.GetIntegrationMatchers(f.project.ID, db.RetrieveQueryParams{}, f.ownAliases)
+	// refusing a webhook that has always run. It ran on every request, and a
+	// run without matchers never starts, so it gets an Always matcher instead.
+	for _, id := range []int{f.ownAliases, f.noAliases, f.workflowHook} {
+		own, err := store.GetIntegrationMatchers(f.project.ID, db.RetrieveQueryParams{}, id)
+		require.NoError(t, err)
+		require.Len(t, own, 1, id)
+		assert.Equal(t, db.IntegrationMatchAlways, own[0].MatchType)
+		assert.Equal(t, "Any request", own[0].Name)
+	}
+	// A searchable integration without matchers never ran, and still has none.
+	idle, err := store.GetIntegrationMatchers(f.project.ID, db.RetrieveQueryParams{}, f.searchableNone)
 	require.NoError(t, err)
-	assert.Empty(t, dormant)
+	assert.Empty(t, idle)
 	values, err := store.GetIntegrationExtractValues(f.project.ID, db.RetrieveQueryParams{}, f.ownAliases)
 	require.NoError(t, err)
 	assert.Len(t, values, 1)
@@ -334,11 +343,20 @@ func TestMigration_2_21_14_Rollback(t *testing.T) {
 	_, err = store.Sql().SelectInt("select count(group_id) from project__integration")
 	assert.Error(t, err, "group_id must be dropped from project__integration")
 
+	// The previous receiver does not know Always.
+	always, err := store.Sql().SelectInt("select count(*) from project__integration_matcher where match_type = 'always'")
+	require.NoError(t, err)
+	assert.Zero(t, always)
+
 	// The rolled-back schema accepts the migration again.
 	require.NoError(t, db.Migrate(store, nil))
 	def, err := store.GetEndpointByAlias("project-one")
 	require.NoError(t, err)
 	assert.Equal(t, "Default", def.Name)
+	own, err := store.GetIntegrationMatchers(f.project.ID, db.RetrieveQueryParams{}, f.ownAliases)
+	require.NoError(t, err)
+	require.Len(t, own, 1, "one Always matcher again, not two")
+	assert.Equal(t, db.IntegrationMatchAlways, own[0].MatchType)
 }
 
 // The call history refers to project__integration, which SQLite rebuilds in
@@ -404,21 +422,42 @@ func (h currentHooks) endpoint(name string, aliases ...string) db.Endpoint {
 }
 
 // integration creates an integration in a group of its own on the endpoint,
-// with one matcher on X-Event when event is not empty.
+// with one matcher on X-Event, or an Always matcher when event is empty.
 func (h currentHooks) integration(endpoint db.Endpoint, name string, event string) int {
+	h.t.Helper()
+	id := h.idle(endpoint, name)
+	matcher := db.IntegrationMatcher{Name: "always", IntegrationID: id, MatchType: db.IntegrationMatchAlways}
+	if event != "" {
+		matcher = db.IntegrationMatcher{
+			Name: "event", IntegrationID: id, MatchType: db.IntegrationMatchHeader,
+			Method: db.IntegrationMatchMethodEquals, Key: "X-Event", Value: event,
+		}
+	}
+	_, err := h.store.CreateIntegrationMatcher(h.project.ID, matcher)
+	require.NoError(h.t, err)
+	return id
+}
+
+// idle creates an integration without matchers, which never starts, in a
+// group of its own on the endpoint.
+func (h currentHooks) idle(endpoint db.Endpoint, name string) int {
 	h.t.Helper()
 	group, err := h.store.CreateIntegrationGroup(db.IntegrationGroup{Name: name, ProjectID: h.project.ID, EndpointID: endpoint.ID})
 	require.NoError(h.t, err)
 	integration, err := h.store.CreateIntegration(db.Integration{Name: name, ProjectID: h.project.ID, GroupID: group.ID, TemplateID: &h.template.ID})
 	require.NoError(h.t, err)
-	if event != "" {
-		_, err = h.store.CreateIntegrationMatcher(h.project.ID, db.IntegrationMatcher{
-			Name: "event", IntegrationID: integration.ID, MatchType: db.IntegrationMatchHeader,
-			Method: db.IntegrationMatchMethodEquals, Key: "X-Event", Value: event,
-		})
-		require.NoError(h.t, err)
-	}
 	return integration.ID
+}
+
+// matchTypes lists the match types of an integration's matchers after the
+// rollback, read from the table as the old schema has it.
+func matchTypes(t *testing.T, store *SqlDb, integrationID int) []string {
+	t.Helper()
+	var types []string
+	_, err := store.Sql().Select(&types, store.PrepareQuery(
+		"select match_type from project__integration_matcher where integration_id = ? order by id"), integrationID)
+	require.NoError(t, err)
+	return types
 }
 
 // rolledBack is how the pre-2.21.14 receiver sees a project: which
@@ -522,6 +561,59 @@ func TestMigration_2_21_14_RollbackOfAnEmptyEndpoint(t *testing.T) {
 	assert.Nil(t, old.aliases["empty-url"])
 }
 
+// A run without matchers never starts. Its endpoint's URLs start nothing, so
+// they must not become the integration's own alias, which the old receiver
+// runs whatever the matchers say: they come back as project aliases, and the
+// integration is neither searchable nor reached by an alias of its own.
+func TestMigration_2_21_14_RollbackKeepsARunWithoutMatchersIdle(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	h := newCurrentHooks(t, store)
+	idle := h.idle(h.endpoint("idle", "idle-url"), "never")
+
+	require.NoError(t, db.Rollback(store, "2.21.10"))
+
+	old := readRolledBack(t, store, h.project.ID)
+	assert.False(t, old.searchable[idle])
+	assert.Equal(t, map[string]*int{"idle-url": nil}, old.aliases)
+}
+
+// On an endpoint with one idle run and one that starts on every request, the
+// URL goes to the active run, as its own alias; the idle run stays out of reach.
+func TestMigration_2_21_14_RollbackGivesTheAliasToTheOnlyActiveRun(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	h := newCurrentHooks(t, store)
+	endpoint := h.endpoint("hooks", "hooks-url")
+	idle := h.idle(endpoint, "never")
+	always := h.integration(endpoint, "always", "")
+
+	require.NoError(t, db.Rollback(store, "2.21.10"))
+
+	old := readRolledBack(t, store, h.project.ID)
+	assert.False(t, old.searchable[idle])
+	assert.False(t, old.searchable[always])
+	require.Contains(t, old.aliases, "hooks-url")
+	require.NotNil(t, old.aliases["hooks-url"])
+	assert.Equal(t, always, *old.aliases["hooks-url"])
+	assert.Empty(t, matchTypes(t, store, always), "Always goes: behind its own alias the old receiver runs it anyway")
+}
+
+// Always next to a real matcher does not lift it: the endpoint needs the
+// project aliases, the real matcher stays, and Always goes.
+func TestMigration_2_21_14_RollbackKeepsTheFilterNextToAlways(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	h := newCurrentHooks(t, store)
+	filtered := h.integration(h.endpoint("filtered", "filtered-url"), "pushes only", "push")
+	_, err := store.CreateIntegrationMatcher(h.project.ID, db.IntegrationMatcher{Name: "always", IntegrationID: filtered, MatchType: db.IntegrationMatchAlways})
+	require.NoError(t, err)
+
+	require.NoError(t, db.Rollback(store, "2.21.10"))
+
+	old := readRolledBack(t, store, h.project.ID)
+	assert.True(t, old.searchable[filtered])
+	assert.Equal(t, map[string]*int{"filtered-url": nil}, old.aliases)
+	assert.Equal(t, []string{"header"}, matchTypes(t, store, filtered))
+}
+
 // The old schema has one set of project aliases per project, and every one of
 // them reaches every searchable integration. A layout that needs more than
 // that cannot be rolled back without a URL starting jobs it never started, so
@@ -541,6 +633,16 @@ func TestMigration_2_21_14_RollbackRefusesWhatWouldWidenAnAlias(t *testing.T) {
 				h.endpoint("empty", "empty-url")
 			},
 			names: []string{"empty"},
+		},
+		{
+			name: "an endpoint whose only run has no matchers next to an endpoint shared by several integrations",
+			seed: func(h currentHooks) {
+				shared := h.endpoint("shared", "shared-url")
+				h.integration(shared, "one", "push")
+				h.integration(shared, "two", "tag")
+				h.idle(h.endpoint("idle", "idle-url"), "never")
+			},
+			names: []string{"idle"},
 		},
 		{
 			name: "two endpoints that need the project aliases",

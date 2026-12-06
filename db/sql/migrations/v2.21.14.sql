@@ -108,6 +108,14 @@ set `group_id` = (select g.`id` from `project__integration_group` g where g.`leg
 delete from `project__integration_matcher`
 where `integration_id` in (select i.`id` from `project__integration` i where i.`searchable` = false);
 
+-- Such an integration ran on every request that passed its auth. A run without matchers never
+-- starts now, so it gets an Always matcher, which says just that. A searchable integration without
+-- matchers never ran (the old receiver skipped it) and is left without one, so it still does not.
+insert into `project__integration_matcher` (`name`, `integration_id`, `match_type`, `method`, `body_data_type`, `key`, `value`)
+select 'Any request', i.`id`, 'always', '', '', '', ''
+from `project__integration` i
+where i.`searchable` = false;
+
 alter table `project__endpoint` drop column `legacy_integration_id`;
 alter table `project__integration_group` drop column `legacy_integration_id`;
 

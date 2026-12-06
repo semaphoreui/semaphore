@@ -31,6 +31,10 @@ type LegacyConversion struct {
 // legacyDefaultEndpoint is the endpoint the project aliases become.
 const legacyDefaultEndpoint = "Default"
 
+// legacyAlwaysMatcher names the Always matcher an integration reached by its
+// own aliases gets, as v2.21.14.sql names it.
+const legacyAlwaysMatcher = "Any request"
+
 // isNoAuth treats "none" (the old column default) like "" (what the
 // application wrote): both mean no auth.
 func isNoAuth(method db.IntegrationAuthMethod) bool {
@@ -51,7 +55,8 @@ func isNoAuth(method db.IntegrationAuthMethod) bool {
 //
 // The alias of a searchable integration never matched before and is dropped.
 // So are the matchers of an integration with its own aliases, which the
-// caller removes: they were never checked and every matcher is checked now.
+// caller replaces with one Always matcher: they were never checked, every
+// matcher is checked now, and a run without matchers never starts.
 // Names are made unique the way the backup loader does, with a " (n)" suffix.
 func ConvertLegacyIntegrations(projectAliases []string, integrations []LegacyIntegration) LegacyConversion {
 	conv := LegacyConversion{
@@ -164,8 +169,12 @@ func (backup *BackupFormat) upgradeLegacyIntegrations() {
 		backup.Integration[n].Group = &groupName
 		if !backup.Integration[n].LegacySearchable {
 			// Never checked behind the integration's own alias; restored as
-			// they are, they would refuse webhooks that always ran.
-			backup.Integration[n].Matchers = nil
+			// they are, they would refuse webhooks that always ran. It ran on
+			// every request, and a run without matchers never starts, so it
+			// gets an Always matcher, as the database migration gives it.
+			backup.Integration[n].Matchers = []db.IntegrationMatcher{
+				{Name: legacyAlwaysMatcher, MatchType: db.IntegrationMatchAlways},
+			}
 		}
 	}
 	backup.IntegrationAliases = nil

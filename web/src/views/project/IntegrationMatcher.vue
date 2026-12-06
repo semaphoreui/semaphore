@@ -60,6 +60,16 @@
 
     <v-divider />
 
+    <!-- A run without matchers never starts; one with only Always starts on every request. -->
+    <v-alert
+      v-if="items.length === 0"
+      type="warning"
+      variant="tonal"
+      density="compact"
+      data-testid="integrationMatcher-noneWarning"
+    >{{ $t('matchersNoneWarning') }}
+    </v-alert>
+
     <!-- A dash for the range of an empty table, as the footer of Vuetify 2 wrote it. -->
     <v-data-table
       :headers="headers"
@@ -136,6 +146,12 @@ export default {
         return parseInt(this.$route.params.integrationId, 10);
       }
       return this.$route.params.integrationId;
+    },
+
+    /** Every matcher is Always: nothing filters the requests the group lets through. */
+    onlyAlways() {
+      return (this.items || []).length > 0
+        && this.items.every((m) => m.match_type === 'always');
     },
   },
   methods: {

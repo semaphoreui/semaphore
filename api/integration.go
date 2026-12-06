@@ -184,8 +184,13 @@ func verifyAuth(r *http.Request, payload []byte, auth db.IntegrationAuth) (ok bo
 }
 
 // matchAll reports whether every matcher accepts the request. An integration
-// without matchers reacts to every request its group lets through.
+// without matchers never starts: to start on every request its group lets
+// through, it has an always matcher.
 func matchAll(matchers []db.IntegrationMatcher, header http.Header, payload []byte) bool {
+	if len(matchers) == 0 {
+		return false
+	}
+
 	for _, matcher := range matchers {
 		if !Match(matcher, header, payload) {
 			return false
@@ -445,6 +450,8 @@ func writeRunHeaders(w http.ResponseWriter, endpoint db.Endpoint, group db.Integ
 func Match(matcher db.IntegrationMatcher, header http.Header, bodyBytes []byte) (matched bool) {
 
 	switch matcher.MatchType {
+	case db.IntegrationMatchAlways:
+		return true
 	case db.IntegrationMatchHeader:
 		return MatchCompare(header.Get(matcher.Key), matcher.Method, matcher.Value)
 	case db.IntegrationMatchBody:

@@ -85,7 +85,8 @@ const legacyBackup = `{
      "matchers": [{"name": "m", "match_type": "header", "method": "equals", "body_data_type": "", "key": "X-Event", "value": "push"}], "extract_values": []},
     {"name": "own aliases", "template": "Deploy", "auth_method": "hmac", "auth_header": "X-Sig", "auth_secret": "hook secret", "searchable": false, "aliases": ["own-one", "own-two"],
      "matchers": [{"name": "dormant", "match_type": "header", "method": "equals", "body_data_type": "", "key": "X-Event", "value": "push"}],
-     "extract_values": [{"name": "v", "value_source": "header", "body_data_type": "", "key": "X-Ref", "variable": "ref", "variable_type": "environment"}]}
+     "extract_values": [{"name": "v", "value_source": "header", "body_data_type": "", "key": "X-Ref", "variable": "ref", "variable_type": "environment"}]},
+    {"name": "searchable idle", "template": "Deploy", "auth_method": "", "searchable": true, "aliases": [], "matchers": [], "extract_values": []}
   ],
   "integration_aliases": ["project-one"]
 }`
@@ -102,7 +103,7 @@ func TestRestore_LegacyBackupBecomesEndpointsAndGroups(t *testing.T) {
 	require.NoError(t, backup.Verify())
 
 	require.Len(t, backup.Endpoints, 2)
-	require.Len(t, backup.IntegrationGroups, 2)
+	require.Len(t, backup.IntegrationGroups, 3)
 	assert.Nil(t, backup.IntegrationAliases, "the project aliases moved to the Default endpoint")
 
 	user, err := store.CreateUser(db.UserWithPwd{Pwd: "3412341234123", User: db.User{Username: "legacy", Name: "legacy", Email: "legacy@example.com", Admin: true}})
@@ -128,7 +129,7 @@ func TestRestore_LegacyBackupBecomesEndpointsAndGroups(t *testing.T) {
 
 	integrations, err := store.GetIntegrations(project.ID, db.RetrieveQueryParams{}, false)
 	require.NoError(t, err)
-	require.Len(t, integrations, 2)
+	require.Len(t, integrations, 3)
 	for _, integration := range integrations {
 		group, err := store.GetIntegrationGroup(project.ID, integration.GroupID)
 		require.NoError(t, err)
@@ -148,12 +149,24 @@ func TestRestore_LegacyBackupBecomesEndpointsAndGroups(t *testing.T) {
 			assert.False(t, group.AuthOverride)
 			// The old receiver never checked the matchers of an integration
 			// reached by its own alias; restored, they would start to filter.
+			// It ran on every request: one Always matcher says so.
 			matchers, err := store.GetIntegrationMatchers(project.ID, db.RetrieveQueryParams{}, integration.ID)
 			require.NoError(t, err)
-			assert.Empty(t, matchers)
+			require.Len(t, matchers, 1)
+			assert.Equal(t, db.IntegrationMatchAlways, matchers[0].MatchType)
+			assert.Equal(t, "Any request", matchers[0].Name)
 			values, err := store.GetIntegrationExtractValues(project.ID, db.RetrieveQueryParams{}, integration.ID)
 			require.NoError(t, err)
 			assert.Len(t, values, 1, "extract values were used by both kinds of integration and stay")
+		case "searchable idle":
+			// The old receiver never ran a searchable integration without
+			// matchers; without matchers it does not start now either.
+			assert.Equal(t, def.ID, group.EndpointID)
+			matchers, err := store.GetIntegrationMatchers(project.ID, db.RetrieveQueryParams{}, integration.ID)
+			require.NoError(t, err)
+			assert.Empty(t, matchers)
+		default:
+			assert.Failf(t, "unexpected integration", "%q", integration.Name)
 		}
 	}
 }

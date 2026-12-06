@@ -40,3 +40,41 @@ func TestIntegration_RunsWorkflow(t *testing.T) {
 	assert.False(t, (&Integration{TemplateID: &id}).RunsWorkflow())
 	assert.True(t, (&Integration{WorkflowID: &id}).RunsWorkflow())
 }
+
+func TestIntegrationMatcher_Validate(t *testing.T) {
+	tests := []struct {
+		name    string
+		matcher IntegrationMatcher
+		valid   bool
+	}{
+		{"header", IntegrationMatcher{Name: "m", MatchType: IntegrationMatchHeader, Method: IntegrationMatchMethodEquals, Key: "X-Event", Value: "push"}, true},
+		{"body", IntegrationMatcher{Name: "m", MatchType: IntegrationMatchBody, BodyDataType: IntegrationBodyDataString, Method: IntegrationMatchMethodContains, Key: "-", Value: "push"}, true},
+		{"always needs no key or value", IntegrationMatcher{Name: "m", MatchType: IntegrationMatchAlways}, true},
+		{"header without key", IntegrationMatcher{Name: "m", MatchType: IntegrationMatchHeader, Value: "push"}, false},
+		{"header without value", IntegrationMatcher{Name: "m", MatchType: IntegrationMatchHeader, Key: "X-Event"}, false},
+		{"no match type", IntegrationMatcher{Name: "m"}, false},
+		{"unknown match type", IntegrationMatcher{Name: "m", MatchType: "anything", Key: "k", Value: "v"}, false},
+		{"no name", IntegrationMatcher{MatchType: IntegrationMatchAlways}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := tt.matcher.Validate()
+			if tt.valid {
+				assert.NoError(t, err)
+			} else {
+				assert.Error(t, err)
+			}
+		})
+	}
+}
+
+func TestIntegrationMatcher_Normalize(t *testing.T) {
+	always := IntegrationMatcher{Name: "m", MatchType: IntegrationMatchAlways, Method: IntegrationMatchMethodEquals, BodyDataType: IntegrationBodyDataJSON, Key: "k", Value: "v"}
+	always.Normalize()
+	assert.Equal(t, IntegrationMatcher{Name: "m", MatchType: IntegrationMatchAlways}, always)
+
+	header := IntegrationMatcher{Name: "m", MatchType: IntegrationMatchHeader, Method: IntegrationMatchMethodEquals, Key: "k", Value: "v"}
+	kept := header
+	header.Normalize()
+	assert.Equal(t, kept, header, "a header matcher keeps its fields")
+}

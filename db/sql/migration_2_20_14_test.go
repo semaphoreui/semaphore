@@ -62,11 +62,15 @@ func TestMigration_2_20_14(t *testing.T) {
 	assert.Equal(t, int64(1), childRows("project__integration_matcher"))
 	assert.Equal(t, int64(1), childRows("project__integration_extract_value"))
 
-	// 2.21.14 moves the alias to the integration's endpoint and removes the
-	// matcher: the integration is reached by its own alias, where matchers
-	// were never checked.
+	// 2.21.14 moves the alias to the integration's endpoint and replaces the
+	// matcher with an Always one: the integration is reached by its own alias,
+	// where matchers were never checked, and it ran on every request.
 	require.NoError(t, db.Migrate(store, nil))
-	assert.Equal(t, int64(0), childRows("project__integration_matcher"))
+	assert.Equal(t, int64(1), childRows("project__integration_matcher"))
+	matchers, err := store.GetIntegrationMatchers(project.ID, db.RetrieveQueryParams{}, integration.ID)
+	require.NoError(t, err)
+	require.Len(t, matchers, 1)
+	assert.Equal(t, db.IntegrationMatchAlways, matchers[0].MatchType)
 	assert.Equal(t, int64(1), childRows("project__integration_extract_value"))
 	migratedTask, err := store.GetTask(project.ID, taskID)
 	require.NoError(t, err)
@@ -96,7 +100,7 @@ func TestMigration_2_20_14(t *testing.T) {
 		Method: db.IntegrationMatchMethodEquals, Key: "X-Event", Value: "push",
 	})
 	require.NoError(t, err)
-	require.Equal(t, int64(1), childRows("project__integration_matcher"))
+	require.Equal(t, int64(2), childRows("project__integration_matcher"))
 
 	require.NoError(t, store.DeleteIntegration(project.ID, integration.ID))
 	for _, table := range []string{"project__integration_matcher", "project__integration_extract_value"} {

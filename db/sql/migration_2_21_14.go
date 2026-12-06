@@ -72,7 +72,9 @@ func (m migration_2_21_14) logDormantMatchers(tx *gorp.Transaction) error {
 }
 
 // rollbackEndpoint is an endpoint as the rollback sees it: what reaches it
-// and what it starts.
+// and what it starts. IntegrationCount counts active runs only (a run without
+// matchers never starts), and MatcherCount the matchers that filter (not
+// Always, which accepts every request).
 type rollbackEndpoint struct {
 	ID               int    `db:"id"`
 	ProjectID        int    `db:"project_id"`
@@ -90,7 +92,7 @@ func (e rollbackEndpoint) needsProjectAlias() bool {
 	return e.AliasCount > 0 && (e.IntegrationCount > 1 || e.MatcherCount > 0)
 }
 
-// startsNothing reports whether the endpoint has URLs and no integrations.
+// startsNothing reports whether the endpoint has URLs and no active runs.
 // Its aliases come back as project aliases, which is right only while no
 // integration of the project is searchable.
 func (e rollbackEndpoint) startsNothing() bool {
@@ -120,12 +122,13 @@ func (m migration_2_21_14) PreRollback(tx *gorp.Transaction) error {
 		  (select count(*)
 		   from project__integration i
 		   join project__integration_group g on g.id = i.group_id
-		   where g.endpoint_id = e.id) as integration_count,
+		   where g.endpoint_id = e.id
+		     and exists (select 1 from project__integration_matcher m where m.integration_id = i.id)) as integration_count,
 		  (select count(*)
 		   from project__integration_matcher mt
 		   join project__integration i on i.id = mt.integration_id
 		   join project__integration_group g on g.id = i.group_id
-		   where g.endpoint_id = e.id) as matcher_count
+		   where g.endpoint_id = e.id and mt.match_type <> 'always') as matcher_count
 		from project__endpoint e
 		order by e.project_id, e.id
 	`))
@@ -159,7 +162,7 @@ func (m migration_2_21_14) PreRollback(tx *gorp.Transaction) error {
 		p := projects[projectID]
 		if len(p.needProjectAlias) > 1 {
 			problems = append(problems, fmt.Sprintf(
-				"project %d: endpoints %s each have several integrations or an integration with matchers, "+
+				"project %d: endpoints %s each have several integrations with matchers or an integration with a matcher other than Always, "+
 					"and the URLs of one would start the integrations of the others; leave one such endpoint",
 				projectID, strings.Join(p.needProjectAlias, ", ")))
 		}

@@ -2,23 +2,27 @@
 -- recovered, so it is derived from what the previous receiver does with each kind of alias:
 --
 --   * a project alias reaches every searchable integration of the project, each checking its own
---     auth and then its matchers,
+--     auth and then its matchers; one without matchers never runs,
 --   * an integration's own alias runs that integration after its auth, whatever its matchers say.
 --
--- An endpoint with aliases and several integrations, or with an integration that has matchers,
--- needs the first kind: its aliases become project aliases and its integrations searchable, each
--- with the auth its group checked (its own override, else the endpoint's). An endpoint whose only
--- integration has no matchers gives it its aliases and auth as its own. The integrations of an
--- endpoint without aliases stay unreachable: not searchable, no alias. The aliases of an endpoint
--- without integrations become project aliases, which start nothing while nothing is searchable.
+-- Now a run without matchers never starts, and an Always matcher, which the previous schema does
+-- not have, starts it on every request. So only an active run (one with a matcher) counts, and only
+-- a matcher other than Always is a filter.
+--
+-- An endpoint with aliases and several active runs, or with a run that has a filter, needs the
+-- first kind: its aliases become project aliases and its integrations searchable, each with the
+-- auth its group checked (its own override, else the endpoint's). An endpoint whose only active run
+-- has no filter gives it its aliases and auth as its own. The integrations of an endpoint without
+-- aliases stay unreachable: not searchable, no alias. The aliases of an endpoint without active runs
+-- become project aliases, which start nothing while nothing is searchable. The Always matchers go.
 --
 -- The old schema has one set of project aliases per project, so this is exact only for a project
--- with at most one endpoint of the first kind, and with no alias of an empty endpoint next to it.
--- migration_2_21_14.PreRollback refuses anything else before this file runs: a URL must never
--- start a job it did not start, and a matcher or an auth must never stop being checked.
+-- with at most one endpoint of the first kind, and with no alias of an endpoint without active runs
+-- next to it. migration_2_21_14.PreRollback refuses anything else before this file runs: a URL must
+-- never start a job it did not start, and a matcher or an auth must never stop being checked.
 --
--- One difference is left: an integration without matchers on an endpoint of the first kind stops
--- running, because the old receiver never ran a searchable integration without matchers.
+-- One difference is left: a run whose only matchers are Always, on an endpoint of the first kind,
+-- stops running, because the old receiver never ran a searchable integration without matchers.
 alter table `project__integration` add `auth_method` varchar(15) not null default '';
 
 alter table `project__integration` add `auth_secret_id` int null;
@@ -29,11 +33,13 @@ alter table `project__integration` add `searchable` bool not null default false;
 
 alter table `project__endpoint` add `integration_count` int not null default 0;
 
+-- Active runs only: one without matchers never starts.
 update `project__endpoint`
 set `integration_count` = (select count(*)
                            from `project__integration` i
                            join `project__integration_group` g on g.`id` = i.`group_id`
-                           where g.`endpoint_id` = `project__endpoint`.`id`);
+                           where g.`endpoint_id` = `project__endpoint`.`id`
+                             and exists (select 1 from `project__integration_matcher` m where m.`integration_id` = i.`id`));
 
 alter table `project__endpoint` add `needs_project_alias` bool not null default false;
 
@@ -46,7 +52,8 @@ where exists (select 1 from `project__endpoint_alias` a where a.`endpoint_id` = 
                from `project__integration_matcher` m
                join `project__integration` i on i.`id` = m.`integration_id`
                join `project__integration_group` g on g.`id` = i.`group_id`
-               where g.`endpoint_id` = `project__endpoint`.`id`));
+               where g.`endpoint_id` = `project__endpoint`.`id`
+                 and m.`match_type` <> 'always'));
 
 update `project__integration`
 set `auth_method`    = (select case when g.`auth_override` = true then g.`auth_method` else e.`auth_method` end
@@ -88,10 +95,15 @@ select a.`alias`, a.`project_id`,
             then (select i.`id`
                   from `project__integration` i
                   join `project__integration_group` g on g.`id` = i.`group_id`
-                  where g.`endpoint_id` = e.`id`)
+                  where g.`endpoint_id` = e.`id`
+                    and exists (select 1 from `project__integration_matcher` m where m.`integration_id` = i.`id`))
             else null end
 from `project__endpoint_alias` a
 join `project__endpoint` e on e.`id` = a.`endpoint_id`;
+
+-- The previous receiver does not know Always: behind an own alias it is not needed, and behind the
+-- project aliases it would refuse every request.
+delete from `project__integration_matcher` where `match_type` = 'always';
 
 {{if .Sqlite}}
 create table project__integration_old_2_21_14 (

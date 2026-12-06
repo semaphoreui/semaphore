@@ -101,8 +101,7 @@ func (f legacyWebhooks) post(t *testing.T, ctrl *IntegrationController, alias st
 
 // TestReceiveIntegration_MigratedConfigurationBehavesAsBefore sends an
 // upgraded installation the webhooks of the old configuration. Each
-// expectation is what the pre-redesign receiver did with the same request,
-// except where noted.
+// expectation is what the pre-redesign receiver did with the same request.
 func TestReceiveIntegration_MigratedConfigurationBehavesAsBefore(t *testing.T) {
 	f := seedLegacyWebhooks(t)
 	payload := []byte(`{"event":"deploy"}`)
@@ -113,22 +112,24 @@ func TestReceiveIntegration_MigratedConfigurationBehavesAsBefore(t *testing.T) {
 
 	t.Run("project alias with token and matching event runs the token integration", func(t *testing.T) {
 		ran := f.post(t, ctrl, "project-alias", map[string]string{"X-Token": "s3cret", "X-Event": "push"})
-		// Before: the token integration only (its matcher matches, its token checks out).
-		// Now also "searchable none": it has no matchers, and with the new rule an
-		// integration without matchers runs on every authorized request, where
-		// before a searchable integration without matchers never ran (JOURNAL
-		// decision on zero matchers).
-		assert.ElementsMatch(t, []int{f.searchableToken, f.searchableNone}, ran)
+		// "searchable none" has no matchers: the old receiver never ran it, and a
+		// run without matchers never starts now either.
+		assert.Equal(t, []int{f.searchableToken}, ran)
 	})
 
 	t.Run("project alias with the wrong token skips the token integration", func(t *testing.T) {
 		ran := f.post(t, ctrl, "project-alias", map[string]string{"X-Token": "nope", "X-Event": "push"})
-		assert.Equal(t, []int{f.searchableNone}, ran)
+		assert.Empty(t, ran)
 	})
 
 	t.Run("project alias with a non-matching event skips the matcher integration", func(t *testing.T) {
 		ran := f.post(t, ctrl, "project-alias", map[string]string{"X-Token": "s3cret", "X-Event": "ping"})
-		assert.Equal(t, []int{f.searchableNone}, ran)
+		assert.Empty(t, ran)
+	})
+
+	t.Run("a searchable integration without matchers stays idle whatever the request", func(t *testing.T) {
+		ran := f.post(t, ctrl, "project-alias", nil)
+		assert.Empty(t, ran)
 	})
 
 	t.Run("own alias with a valid hmac runs its integration, matchers aside", func(t *testing.T) {

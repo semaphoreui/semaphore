@@ -98,6 +98,10 @@ func newWorkflowWebhookFixture(t *testing.T) workflowWebhookFixture {
 		WorkflowID: &workflowID,
 	})
 	require.NoError(t, err)
+	_, err = store.CreateIntegrationMatcher(project.ID, db.IntegrationMatcher{
+		Name: "always", IntegrationID: integration.ID, MatchType: db.IntegrationMatchAlways,
+	})
+	require.NoError(t, err)
 
 	for _, value := range []db.IntegrationExtractValue{
 		{Name: "ref", IntegrationID: integration.ID, ValueSource: db.IntegrationExtractHeaderValue, Key: "X-Ref", Variable: "ref", VariableType: db.IntegrationVariableEnvironment},

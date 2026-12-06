@@ -70,10 +70,14 @@ func TestMatchAll(t *testing.T) {
 	push := db.IntegrationMatcher{MatchType: db.IntegrationMatchHeader, Method: db.IntegrationMatchMethodEquals, Key: "X-Event", Value: "push"}
 	ping := db.IntegrationMatcher{MatchType: db.IntegrationMatchHeader, Method: db.IntegrationMatchMethodEquals, Key: "X-Event", Value: "ping"}
 
-	assert.True(t, matchAll(nil, header, nil), "no matchers accept every request")
+	always := db.IntegrationMatcher{MatchType: db.IntegrationMatchAlways}
+
+	assert.False(t, matchAll(nil, header, nil), "a run without matchers never starts")
 	assert.True(t, matchAll([]db.IntegrationMatcher{push}, header, nil))
 	assert.False(t, matchAll([]db.IntegrationMatcher{ping}, header, nil))
 	assert.False(t, matchAll([]db.IntegrationMatcher{push, ping}, header, nil), "every matcher must accept")
+	assert.True(t, matchAll([]db.IntegrationMatcher{always}, http.Header{}, nil), "always accepts any request")
+	assert.False(t, matchAll([]db.IntegrationMatcher{always, ping}, header, nil), "always does not lift the other matchers")
 }
 
 // post sends payload to the alias with headers and returns the recorder and
@@ -94,7 +98,7 @@ func (f receiveFixture) post(t *testing.T, ctrl *IntegrationController, alias st
 func TestReceiveIntegration_UnknownAlias(t *testing.T) {
 	f := newReceiveFixture(t, db.IntegrationAuthNone, "", "known")
 	group := f.addGroup(t, "group", nil)
-	f.addIntegration(t, group, "hook", nil)
+	f.addAlwaysIntegration(t, group, "hook")
 	svc := &stubIntegrationService{}
 	ctrl := NewIntegrationController(f.store, svc, nil, nil)
 
@@ -111,9 +115,9 @@ func TestReceiveIntegration_UnknownAlias(t *testing.T) {
 func TestReceiveIntegration_GroupOverridesEndpointAuth(t *testing.T) {
 	f := newReceiveFixture(t, db.IntegrationAuthNone, "", "hooks")
 	inheriting := f.addGroup(t, "inherits", nil)
-	open := f.addIntegration(t, inheriting, "open", nil)
+	open := f.addAlwaysIntegration(t, inheriting, "open")
 	overriding := f.addGroup(t, "overrides", &db.IntegrationAuth{AuthMethod: db.IntegrationAuthToken, AuthHeader: "X-Token"})
-	guarded := f.addIntegration(t, overriding, "guarded", nil)
+	guarded := f.addAlwaysIntegration(t, overriding, "guarded")
 	svc := &stubIntegrationService{key: &db.AccessKey{Type: db.AccessKeyString, String: "s3cret"}}
 	ctrl := NewIntegrationController(f.store, svc, nil, nil)
 
@@ -133,9 +137,9 @@ func TestReceiveIntegration_GroupOverridesEndpointAuth(t *testing.T) {
 func TestReceiveIntegration_TwoGroupsDifferentAuth(t *testing.T) {
 	f := newReceiveFixture(t, db.IntegrationAuthToken, "X-Token", "hooks")
 	inheriting := f.addGroup(t, "inherits", nil)
-	a := f.addIntegration(t, inheriting, "a", nil)
+	a := f.addAlwaysIntegration(t, inheriting, "a")
 	overriding := f.addGroup(t, "overrides", &db.IntegrationAuth{AuthMethod: db.IntegrationAuthToken, AuthHeader: "X-Token"})
-	b := f.addIntegration(t, overriding, "b", nil)
+	b := f.addAlwaysIntegration(t, overriding, "b")
 
 	// The service answers by project key: the endpoint's key is nil here (no
 	// AuthSecretID), so it hands out the secret of whichever auth asks by the
@@ -183,7 +187,7 @@ func (s *keyedIntegrationService) FillAuthSecret(projectID int, auth *db.Integra
 func TestReceiveIntegration_MatchersFilterWithinAGroup(t *testing.T) {
 	f := newReceiveFixture(t, db.IntegrationAuthNone, "", "hooks")
 	group := f.addGroup(t, "group", nil)
-	always := f.addIntegration(t, group, "always", nil)
+	always := f.addAlwaysIntegration(t, group, "always")
 	onPush := f.addIntegration(t, group, "on push", map[string]string{"X-Event": "push"})
 	ctrl := NewIntegrationController(f.store, &stubIntegrationService{}, nil, nil)
 
@@ -191,17 +195,36 @@ func TestReceiveIntegration_MatchersFilterWithinAGroup(t *testing.T) {
 	assert.ElementsMatch(t, []int{always.ID, onPush.ID}, ran)
 
 	_, ran = f.post(t, ctrl, f.alias, []byte(`{}`), map[string]string{"X-Event": "ping"})
-	assert.Equal(t, []int{always.ID}, ran, "an integration without matchers runs on every authorized request")
+	assert.Equal(t, []int{always.ID}, ran, "an integration with an always matcher runs on every authorized request")
+}
+
+// A run without matchers never starts, and the history says why.
+func TestReceiveIntegration_RunWithoutMatchersNeverStarts(t *testing.T) {
+	f := newReceiveFixture(t, db.IntegrationAuthNone, "", "hooks")
+	group := f.addGroup(t, "group", nil)
+	idle := f.addIntegration(t, group, "no matchers", nil)
+	ctrl := NewIntegrationController(f.store, &stubIntegrationService{}, nil, nil)
+
+	w, ran := f.post(t, ctrl, f.alias, []byte(`{}`), map[string]string{"X-Event": "push"})
+	assert.Equal(t, http.StatusNoContent, w.Code)
+	assert.Empty(t, ran)
+
+	calls := receivedCalls(t, f.store, f.alias)
+	require.Len(t, calls, 1)
+	assert.Equal(t, db.IntegrationCallSkipped, calls[0].Outcome)
+	assert.Equal(t, "The run has no matchers", calls[0].Reason)
+	require.NotNil(t, calls[0].IntegrationID)
+	assert.Equal(t, idle.ID, *calls[0].IntegrationID)
 }
 
 func TestReceiveIntegration_EndpointAuthCheckedOncePerRequest(t *testing.T) {
 	f := newReceiveFixture(t, db.IntegrationAuthToken, "X-Token", "hooks")
 	for _, name := range []string{"one", "two", "three"} {
 		group := f.addGroup(t, name, nil)
-		f.addIntegration(t, group, name, nil)
+		f.addAlwaysIntegration(t, group, name)
 	}
 	own := f.addGroup(t, "own", &db.IntegrationAuth{AuthMethod: db.IntegrationAuthToken, AuthHeader: "X-Token"})
-	f.addIntegration(t, own, "own", nil)
+	f.addAlwaysIntegration(t, own, "own")
 	svc := &stubIntegrationService{key: &db.AccessKey{Type: db.AccessKeyString, String: "s3cret"}}
 	ctrl := NewIntegrationController(f.store, svc, nil, nil)
 
@@ -215,7 +238,7 @@ func TestReceiveIntegration_RunHeadersNameEndpointAndGroup(t *testing.T) {
 	f := newReceiveFixture(t, db.IntegrationAuthNone, "", "hooks")
 	f.store.failTemplate = false
 	group := f.addGroup(t, "group", nil)
-	integration := f.addIntegration(t, group, "hook", nil)
+	integration := f.addAlwaysIntegration(t, group, "hook")
 
 	// The run stops at the task pool, which the test has no context for;
 	// headers are written by the workflow path instead.

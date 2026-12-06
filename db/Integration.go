@@ -12,6 +12,10 @@ type IntegrationMatchType string
 const (
 	IntegrationMatchHeader IntegrationMatchType = "header"
 	IntegrationMatchBody   IntegrationMatchType = "body"
+	// IntegrationMatchAlways accepts every request. A run without matchers
+	// never starts, so this is how a run says it starts on every request its
+	// group lets through.
+	IntegrationMatchAlways IntegrationMatchType = "always"
 )
 
 type IntegrationMatchMethodType string
@@ -115,16 +119,19 @@ func (env *Integration) RunsWorkflow() bool {
 }
 
 func (env *IntegrationMatcher) Validate() error {
-	if env.MatchType == "" {
+	switch env.MatchType {
+	case "":
 		return common_errors.NewValidationError("No Match Type set")
-	} else {
+	case IntegrationMatchHeader, IntegrationMatchBody:
 		if env.Key == "" {
 			return common_errors.NewValidationError("No key set")
 		}
 		if env.Value == "" {
 			return common_errors.NewValidationError("No value set")
 		}
-
+	case IntegrationMatchAlways:
+	default:
+		return common_errors.NewValidationError("Unknown Match Type: " + string(env.MatchType))
 	}
 
 	if env.Name == "" {
@@ -164,10 +171,28 @@ func (env *IntegrationExtractValue) Validate() error {
 	return nil
 }
 
+// Normalize clears the fields an always matcher does not read, so a value
+// left in the form never looks like a condition.
+func (env *IntegrationMatcher) Normalize() {
+	if env.MatchType != IntegrationMatchAlways {
+		return
+	}
+
+	env.Method = ""
+	env.BodyDataType = ""
+	env.Key = ""
+	env.Value = ""
+}
+
 func (matcher *IntegrationMatcher) String() string {
 	var builder strings.Builder
 	// ID:1234 body/json key == value on Extractor: 1234
 	builder.WriteString("ID:" + strconv.Itoa(matcher.ID) + " " + string(matcher.MatchType))
+
+	if matcher.MatchType == IntegrationMatchAlways {
+		builder.WriteString(", on Extractor: " + strconv.Itoa(matcher.IntegrationID))
+		return builder.String()
+	}
 
 	if matcher.MatchType == IntegrationMatchBody {
 		builder.WriteString("/" + string(matcher.BodyDataType))
