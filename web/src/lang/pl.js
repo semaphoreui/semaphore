@@ -338,6 +338,8 @@ export default {
   newRunnerToken: 'Nowy uruchamiacz',
   askDeleteRunner: 'Czy na pewno chcesz usunąć uruchamiacz {runner}?',
   project_runners_only_pro: 'Uruchamiacze na poziomie projektu są dostępne tylko w wersji <b>PRO</b>.',
+  project_runners_pro_title: 'Uruchamiacze projektu',
+  project_runners_pro_text: 'Uruchamiaj zadania tego projektu na własnych maszynach: rejestruj uruchamiacze używane tylko przez ten projekt, ograniczaj liczbę zadań wykonywanych jednocześnie przez każdy z nich i kieruj do nich zadania według tagów.',
   foss_runners_limited: 'Wersja open-source ma ograniczoną funkcjonalność; pełna funkcjonalność jest w wersji <b>PRO</b>.',
   learn_more_about_pro: 'Dowiedz się więcej',
 
@@ -438,5 +440,6 @@ export default {
   hosts_pro_title: 'Rejestr hostów',
   hosts_pro_text: 'Wszystkie hosty, na których działały Twoje zadania, na jednej liście: ostatni status i zadanie, kiedy host był ostatnio widziany oraz które szablony i inwentarze go używają. Znajdź hosty, które zawodzą, są nieosiągalne lub dawno się nie pojawiły.',
   upgrade_to_pro: 'Przejdź na PRO',
+  upgrade_to_pro_plan: 'Przejdź na PRO',
   contact_admin_to_upgrade: 'Skontaktuj się z administratorem, aby aktywować funkcje PRO.',
 };

@@ -593,12 +593,15 @@ export default {
   roles_only_enterprise: 'Roles are only available in <b>Enterprise</b> edition.',
   ha_only_enterprise: 'High availability are only available in <b>Enterprise</b> edition.',
   project_runners_only_pro: 'Project-level runners are only available for <b>PRO</b> users.',
+  project_runners_pro_title: 'Project runners',
+  project_runners_pro_text: 'Run this project’s tasks on machines of your own: register runners that only this project uses, limit how many tasks each one runs at once and send tasks to them by tag.',
   secret_storage_only_pro: 'Secret storages are only available for <b>PRO</b> users.',
   global_roles_only_pro: 'Global roles management is only available for <b>PRO</b> users.',
   foss_runners_limited:
     'The open-source version has limited functionality; full functionality is in the <b>PRO</b> version.',
   learn_more_about_pro: 'Learn more',
   upgrade_to_pro: 'Upgrade',
+  upgrade_to_pro_plan: 'Upgrade to PRO',
   contact_admin_to_upgrade: 'Contact your admin to activate PRO features.',
   contact_admin_to_upgrade_enterprise: 'Contact your admin to activate Enterprise features.',
 

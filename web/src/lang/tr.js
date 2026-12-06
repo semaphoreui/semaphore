@@ -556,12 +556,15 @@ export default {
   roles_only_enterprise: 'Roller yalnızca <b>Enterprise</b> sürümünde kullanılabilir.',
   ha_only_enterprise: 'Yüksek erişilebilirlik yalnızca <b>Enterprise</b> sürümünde kullanılabilir.',
   project_runners_only_pro: "Proje düzeyindeki runner'lar yalnızca <b>PRO</b> kullanıcıları için kullanılabilir.",
+  project_runners_pro_title: 'Proje runner\'ları',
+  project_runners_pro_text: 'Bu projenin görevlerini kendi makinelerinizde çalıştırın: yalnızca bu projenin kullandığı runner\'ları kaydedin, her birinin aynı anda kaç görev çalıştıracağını sınırlayın ve görevleri etiketlere göre onlara yönlendirin.',
   secret_storage_only_pro: 'Gizli bilgi depoları yalnızca <b>PRO</b> kullanıcıları için kullanılabilir.',
   global_roles_only_pro: 'Genel rol yönetimi yalnızca <b>PRO</b> kullanıcıları için kullanılabilir.',
   foss_runners_limited:
     'Açık kaynak sürümün işlevleri sınırlıdır; tüm işlevler <b>PRO</b> sürümündedir.',
   learn_more_about_pro: 'Daha fazla bilgi',
   upgrade_to_pro: 'Yükselt',
+  upgrade_to_pro_plan: 'PRO\'ya yükselt',
   contact_admin_to_upgrade: 'PRO özelliklerini etkinleştirmek için yöneticinizle iletişime geçin.',
   contact_admin_to_upgrade_enterprise: 'Enterprise özelliklerini etkinleştirmek için yöneticinizle iletişime geçin.',
 

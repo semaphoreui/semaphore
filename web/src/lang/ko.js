@@ -338,6 +338,8 @@ export default {
   newRunnerToken: '새 러너',
   askDeleteRunner: '정말로 러너 {runner}를 삭제하시겠습니까?',
   project_runners_only_pro: '프로젝트 수준의 러너는 <b>PRO</b> 버전에서만 사용할 수 있습니다.',
+  project_runners_pro_title: '프로젝트 러너',
+  project_runners_pro_text: '이 프로젝트의 작업을 직접 운영하는 머신에서 실행하세요: 이 프로젝트만 사용하는 러너를 등록하고, 러너마다 동시에 실행할 작업 수를 제한하고, 태그로 작업을 보낼 수 있습니다.',
   foss_runners_limited: '오픈 소스 버전은 기능이 제한되어 있으며, 전체 기능은 <b>PRO</b> 버전에서 사용할 수 있습니다.',
   learn_more_about_pro: '자세히 알아보기',
 
@@ -438,5 +440,6 @@ export default {
   hosts_pro_title: '호스트 레지스트리',
   hosts_pro_text: '작업이 실행된 모든 호스트를 하나의 목록으로: 마지막 상태와 작업, 마지막으로 확인된 시각, 해당 호스트를 사용하는 템플릿과 인벤토리. 실패하거나 연결할 수 없거나 오랫동안 확인되지 않은 호스트를 찾아보세요.',
   upgrade_to_pro: '업그레이드',
+  upgrade_to_pro_plan: 'PRO로 업그레이드',
   contact_admin_to_upgrade: 'PRO 기능을 활성화하려면 관리자에게 문의하세요.',
 };

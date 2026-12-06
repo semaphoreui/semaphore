@@ -338,6 +338,8 @@ export default {
   newRunnerToken: 'Nieuwe Runner',
   askDeleteRunner: 'Wilt u runner {runner} echt verwijderen?',
   project_runners_only_pro: 'Projectniveau runners zijn alleen beschikbaar in de <b>PRO</b> versie.',
+  project_runners_pro_title: 'Projectrunners',
+  project_runners_pro_text: 'Voer de taken van dit project uit op uw eigen machines: registreer runners die alleen dit project gebruikt, beperk hoeveel taken elk tegelijk uitvoert en stuur taken via tags naar ze toe.',
   foss_runners_limited: 'De open-source versie heeft beperkte functionaliteit; volledige functionaliteit is in de <b>PRO</b> versie.',
   learn_more_about_pro: 'Leer meer',
 
@@ -438,5 +440,6 @@ export default {
   hosts_pro_title: 'Hostregister',
   hosts_pro_text: 'Alle hosts waarop uw taken hebben gedraaid, in één lijst: laatste status en taak, wanneer de host voor het laatst is gezien en welke sjablonen en inventarissen hem gebruiken. Vind hosts die falen, onbereikbaar zijn of al lang niet zijn gezien.',
   upgrade_to_pro: 'Upgraden',
+  upgrade_to_pro_plan: 'Upgraden naar PRO',
   contact_admin_to_upgrade: 'Neem contact op met uw beheerder om PRO-functies te activeren.',
 };

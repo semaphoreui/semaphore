@@ -341,10 +341,13 @@ export default {
   askDeleteRunner: '您確定要刪除執行器 {runner} 嗎？',
   roles_only_enterprise: '角色功能僅在 <b>Enterprise</b> 版本中可用。',
   project_runners_only_pro: '專案級執行器僅供 <b>PRO</b> 使用者使用。',
+  project_runners_pro_title: '專案執行器',
+  project_runners_pro_text: '在您自己的機器上執行此專案的任務：註冊僅供此專案使用的執行器，限制每個執行器同時執行的任務數，並依標籤將任務分派給它們。',
   secret_storage_only_pro: '密鑰儲存區僅供 <b>PRO</b> 使用者使用。',
   foss_runners_limited: '開源版本功能有限，完整功能請使用 <b>PRO</b> 版本。',
   learn_more_about_pro: '了解更多',
   upgrade_to_pro: '升級',
+  upgrade_to_pro_plan: '升級到 PRO',
   contact_admin_to_upgrade: '請聯絡管理員以啟用 PRO 功能。',
   contact_admin_to_upgrade_enterprise: '請聯絡管理員以啟用 Enterprise 功能。',
 

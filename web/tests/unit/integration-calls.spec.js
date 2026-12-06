@@ -71,7 +71,8 @@ describe('IntegrationCalls.vue', () => {
       .to.equal('integration_history_pro_text');
 
     expect(wrapper.find('[data-testid="proFeatureEmpty"]').exists()).to.equal(true);
-    expect(wrapper.find('[data-testid="proFeatureEmpty-upgrade"]').exists()).to.equal(true);
+    expect(wrapper.find('[data-testid="proFeatureEmpty-upgrade"]').text())
+      .to.equal('upgrade_to_pro_plan');
     expect(wrapper.find('.IntegrationCallsTable').exists()).to.equal(false);
     expect(http.requests).to.have.length(0);
   });

@@ -338,6 +338,8 @@ export default {
   newRunnerToken: '新运行器',
   askDeleteRunner: '您真的想删除运行器 {runner} 吗？',
   project_runners_only_pro: '项目级运行器仅在 <b>专业版</b> 中可用。',
+  project_runners_pro_title: '项目运行器',
+  project_runners_pro_text: '在您自己的机器上运行此项目的任务：注册仅供此项目使用的运行器，限制每个运行器同时执行的任务数，并按标签将任务分派给它们。',
   foss_runners_limited: '开源版本功能有限；完整功能在 <b>专业版</b> 中。',
   learn_more_about_pro: '了解更多',
 
@@ -438,5 +440,6 @@ export default {
   hosts_pro_title: '主机登记表',
   hosts_pro_text: '您的任务运行过的所有主机集中在一个列表中：最近状态和任务、最后出现时间，以及使用它的模板和库存。快速找出失败、无法访问或长时间未出现的主机。',
   upgrade_to_pro: '升级',
+  upgrade_to_pro_plan: '升级到 PRO',
   contact_admin_to_upgrade: '请联系管理员以启用 PRO 功能。',
 };

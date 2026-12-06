@@ -348,10 +348,13 @@ export default {
   askDeleteRunner: 'Möchten Sie Runner {runner} wirklich löschen?',
   roles_only_enterprise: 'Rollen sind nur in der <b>Enterprise</b>-Edition verfügbar.',
   project_runners_only_pro: 'Projektbezogene Runner sind nur für <b>PRO</b>-Benutzer verfügbar.',
+  project_runners_pro_title: 'Projekt-Runner',
+  project_runners_pro_text: 'Führen Sie die Tasks dieses Projekts auf eigenen Maschinen aus: Registrieren Sie Runner, die nur dieses Projekt nutzt, begrenzen Sie, wie viele Tasks jeder gleichzeitig ausführt, und leiten Sie Tasks per Tag an sie weiter.',
   secret_storage_only_pro: 'Secret-Speicher sind nur für <b>PRO</b>-Benutzer verfügbar.',
   foss_runners_limited: 'Die Open-Source-Version ist eingeschränkt. Volle Funktionen in der <b>PRO</b>-Version.',
   learn_more_about_pro: 'Mehr erfahren',
   upgrade_to_pro: 'Upgrade',
+  upgrade_to_pro_plan: 'Upgrade auf PRO',
   contact_admin_to_upgrade: 'Wenden Sie sich an Ihren Admin, um PRO-Funktionen zu aktivieren.',
   contact_admin_to_upgrade_enterprise: 'Wenden Sie sich an Ihren Admin, um Enterprise-Funktionen zu aktivieren.',
 

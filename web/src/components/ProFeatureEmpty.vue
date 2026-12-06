@@ -28,7 +28,7 @@
       data-testid="proFeatureEmpty-upgrade"
       @click="upgrade()"
     >
-      {{ $t('upgrade_to_pro') }}
+      {{ $t('upgrade_to_pro_plan') }}
     </v-btn>
 
     <div v-else class="mt-6 text-grey" data-testid="proFeatureEmpty-contactAdmin">

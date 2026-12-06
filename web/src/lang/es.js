@@ -338,6 +338,8 @@ export default {
   newRunnerToken: 'Nuevo Ejecutor',
   askDeleteRunner: '¿Realmente quieres eliminar el ejecutor {runner}?',
   project_runners_only_pro: 'Los ejecutores a nivel de proyecto solo están disponibles en la versión <b>PRO</b>.',
+  project_runners_pro_title: 'Ejecutores del proyecto',
+  project_runners_pro_text: 'Ejecute las tareas de este proyecto en sus propias máquinas: registre ejecutores que solo usa este proyecto, limite cuántas tareas ejecuta cada uno a la vez y envíeles tareas por etiqueta.',
   foss_runners_limited: 'La versión de código abierto tiene funcionalidad limitada; la funcionalidad completa está en la versión <b>PRO</b>.',
   learn_more_about_pro: 'Aprende más',
 
@@ -438,5 +440,6 @@ export default {
   hosts_pro_title: 'Registro de hosts',
   hosts_pro_text: 'Todos los hosts en los que se han ejecutado sus tareas, en una sola lista: último estado y última tarea, cuándo se vio por última vez y qué plantillas e inventarios lo usan. Encuentre los hosts que fallan, no responden o hace tiempo que no aparecen.',
   upgrade_to_pro: 'Mejorar plan',
+  upgrade_to_pro_plan: 'Pasar a PRO',
   contact_admin_to_upgrade: 'Contacte con su administrador para activar las funciones PRO.',
 };
