@@ -443,6 +443,6 @@ export default {
   upgrade_to_pro_plan: 'PRO로 업그레이드',
   contact_admin_to_upgrade: 'PRO 기능을 활성화하려면 관리자에게 문의하세요.',
   secret_storage_pro_title: '시크릿 저장소',
-  secret_storage_pro_text: '시크릿을 신뢰할 수 있는 시크릿 저장소에 보관하세요.',
+  secret_storage_pro_text: '모든 시크릿을 이미 신뢰하는 볼트에 보관하고, 어떤 작업에서든 사용하세요.',
   secret_storage_coming_soon: '출시 예정',
 };

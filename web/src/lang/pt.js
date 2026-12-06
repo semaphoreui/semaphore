@@ -443,6 +443,6 @@ export default {
   upgrade_to_pro_plan: 'Mudar para PRO',
   contact_admin_to_upgrade: 'Contacte o seu administrador para ativar as funcionalidades PRO.',
   secret_storage_pro_title: 'Armazenamentos de segredos',
-  secret_storage_pro_text: 'Guarde os segredos num armazenamento de segredos de confiança.',
+  secret_storage_pro_text: 'Guarde cada segredo no cofre em que já confia — e use-o em qualquer tarefa.',
   secret_storage_coming_soon: 'Em breve',
 };

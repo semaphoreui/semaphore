@@ -596,7 +596,7 @@ export default {
   project_runners_pro_title: 'Project runners',
   project_runners_pro_text: 'Run this project’s tasks on machines of your own: register runners that only this project uses, limit how many tasks each one runs at once and send tasks to them by tag.',
   secret_storage_pro_title: 'Secret storages',
-  secret_storage_pro_text: 'Keep secrets in a trusted secret storage.',
+  secret_storage_pro_text: 'Keep every secret in the vault you already trust — and use it in any task.',
   secret_storage_coming_soon: 'Coming soon',
   global_roles_only_pro: 'Global roles management is only available for <b>PRO</b> users.',
   foss_runners_limited:

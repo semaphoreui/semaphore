@@ -443,6 +443,6 @@ export default {
   upgrade_to_pro_plan: 'Upgraden naar PRO',
   contact_admin_to_upgrade: 'Neem contact op met uw beheerder om PRO-functies te activeren.',
   secret_storage_pro_title: 'Geheimenopslag',
-  secret_storage_pro_text: 'Bewaar geheimen in een vertrouwde geheimenopslag.',
+  secret_storage_pro_text: 'Bewaar elk geheim in de kluis die u al vertrouwt — en gebruik het in elke taak.',
   secret_storage_coming_soon: 'Binnenkort',
 };

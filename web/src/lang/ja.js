@@ -443,6 +443,6 @@ export default {
   upgrade_to_pro_plan: 'PRO にアップグレード',
   contact_admin_to_upgrade: 'PRO 機能を有効にするには管理者にお問い合わせください。',
   secret_storage_pro_title: 'シークレットストレージ',
-  secret_storage_pro_text: 'シークレットを信頼できるシークレットストレージに保管します。',
+  secret_storage_pro_text: 'すべてのシークレットを使い慣れた信頼できるボルトに保管し、どのタスクでも利用できます。',
   secret_storage_coming_soon: '近日公開',
 };
