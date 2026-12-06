@@ -117,6 +117,7 @@ func Route(
 	workflowMiddlewareController := projects.NewWorkflowController(workflowStore)
 	backupController := projects.NewBackupController(workflowStore, subscriptionService)
 	projectIntegrationController := projects.NewIntegrationController(subscriptionService)
+	projectIntegrationCallController := projects.NewIntegrationCallController(subscriptionService)
 	scheduleController := projects.NewScheduleController(subscriptionService)
 	userController := NewUserController(subscriptionService)
 	usersController := NewUsersController(subscriptionService)
@@ -669,8 +670,8 @@ func Route(
 	// The call history is project-wide, so it must stay out of the {integration_id} subrouter below.
 	projectIntegrationCallsAPI := projectUserAPI.PathPrefix("/integrations").Subrouter()
 	projectIntegrationCallsAPI.Use(projects.ProjectMiddleware)
-	projectIntegrationCallsAPI.HandleFunc("/calls", projects.GetIntegrationCalls).Methods("GET", "HEAD")
-	projectIntegrationCallsAPI.HandleFunc("/calls/{call_id}", projects.GetIntegrationCall).Methods("GET", "HEAD")
+	projectIntegrationCallsAPI.HandleFunc("/calls", projectIntegrationCallController.GetIntegrationCalls).Methods("GET", "HEAD")
+	projectIntegrationCallsAPI.HandleFunc("/calls/{call_id}", projectIntegrationCallController.GetIntegrationCall).Methods("GET", "HEAD")
 
 	projectIntegrationsAPI := projectUserAPI.PathPrefix("/integrations").Subrouter()
 	projectIntegrationsAPI.Use(projects.ProjectMiddleware, projects.IntegrationMiddleware)

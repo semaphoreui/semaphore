@@ -346,6 +346,7 @@ export default {
   method: 'Method',
   allIntegrations: 'All integrations',
   noIntegrationCalls: 'No integration calls yet.',
+  integration_history_only_pro: 'The history of integration calls is only available for <b>PRO</b> users.',
   integrationCallCaller: 'Caller',
   integrationCallWhen: 'When',
   integrationCallResult: 'Result',

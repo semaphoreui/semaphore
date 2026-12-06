@@ -27,4 +27,8 @@ type Features struct {
 	K8sExecutor                 bool `json:"k8s_executor"`
 	AuditLogFilters             bool `json:"audit_log_filters"`
 	Hosts                       bool `json:"hosts"`
+	// IntegrationHistory lets project members read the history of integration (webhook) calls.
+	// Any Pro or Enterprise plan has it. Without it the API refuses to list or show calls; the
+	// calls are still recorded, so the history is there once the plan is upgraded.
+	IntegrationHistory bool `json:"integration_history"`
 }

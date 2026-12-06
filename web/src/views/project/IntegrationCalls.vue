@@ -8,136 +8,167 @@
     <IntegrationsMenu :project-id="projectId" />
 
     <v-divider style="margin-top: -1px;" />
-    <div
-      class="PagePanel"
+
+    <v-alert
+      v-if="!historyAvailable"
+      variant="tonal"
+      color="hsl(348deg, 86%, 61%)"
+      class="PageAlert"
+      data-testid="integrationCalls-proAlert"
     >
-      <div class="PagePanel__main">
+      <span class="mr-1" v-html="$t('integration_history_only_pro')"></span>
+
+      <v-btn
+        v-if="isAdmin"
+        class="text-white"
+        color="hsl(348deg, 86%, 61%)"
+        data-testid="integrationCalls-upgrade"
+        @click="upgradeToPro('integration_history')"
+      >
+        {{ $t('upgrade_to_pro') }}
+      </v-btn>
+
+      <span v-else style="font-weight: bold" data-testid="integrationCalls-contactAdmin">
+        {{ $t('contact_admin_to_upgrade') }}
+      </span>
+    </v-alert>
+
+    <template v-else>
+      <div
+        class="PagePanel"
+      >
+        <div class="PagePanel__main">
+          <v-select
+            v-model="integrationId"
+            :items="integrationOptions"
+            :label="$t('integration')"
+            class="mr-4"
+            density="compact"
+            variant="outlined"
+            hide-details
+            style="max-width: 260px"
+            @update:model-value="applyIntegration"
+          ></v-select>
+
+          <v-text-field
+            v-model="alias"
+            :label="$t('alias')"
+            append-inner-icon="mdi-magnify"
+            clearable
+            density="compact"
+            variant="outlined"
+            hide-details
+            style="max-width: 260px"
+            @keyup.enter="applyAlias(alias)"
+            @click:append-inner="applyAlias(alias)"
+            @click:clear="applyAlias('')"
+          ></v-text-field>
+        </div>
+      </div>
+
+      <v-divider />
+
+      <v-data-table
+        :headers="headers"
+        :items="items"
+        :items-per-page="-1"
+        :loading="loading"
+        :no-data-text="$t('noIntegrationCalls')"
+        hide-default-footer
+        class="IntegrationCallsTable"
+        @click:row="(e, { item }) => openCall(item)"
+      >
+        <template v-slot:item.created="{ item }">
+          {{ $filters.formatDate(item.created) }}
+        </template>
+
+        <!-- Links inside a row stop the click, or it would also open the drawer. -->
+        <template v-slot:item.integration_name="{ item }">
+          <span @click.stop>
+            <router-link
+              v-if="item.integration_id"
+              :to="`/project/${projectId}/integrations/${item.integration_id}`"
+            >{{ item.integration_name }}
+            </router-link>
+            <span v-else class="text-medium-emphasis">{{ item.integration_name }}</span>
+          </span>
+
+          <div style="font-size: 14px">
+            <a @click.prevent.stop="applyAlias(item.alias)" :title="$t('alias')">
+              <code>{{ item.alias }}</code>
+            </a>
+          </div>
+        </template>
+
+        <template v-slot:item.outcome="{ item }">
+          <v-chip :color="OUTCOME_COLORS[item.outcome]" size="small">{{ item.outcome }}</v-chip>
+
+          <div v-if="item.reason" class="text-medium-emphasis" style="font-size: 14px">
+            {{ item.reason }}
+          </div>
+        </template>
+
+        <template v-slot:item.task_id="{ item }">
+          <span @click.stop>
+            <router-link
+              v-if="item.run_id && item.workflow_id"
+              :to="`/project/${projectId}/workflows/${item.workflow_id}/runs/${item.run_id}`"
+            >{{ $t('run') }} #{{ item.run_id }}
+            </router-link>
+            <span v-else-if="item.run_id">{{ $t('run') }} #{{ item.run_id }}</span>
+            <TaskLink
+              v-else-if="item.task_id"
+              :label="'#' + item.task_id"
+              :task-id="item.task_id"
+            />
+            <span v-else>&mdash;</span>
+          </span>
+        </template>
+
+        <template v-slot:item.duration="{ item }"> {{ item.duration }} ms </template>
+      </v-data-table>
+
+      <div class="d-flex align-center justify-end mt-2 mr-2 mb-4">
+        <span class="text-medium-emphasis mr-2">{{ $t('rowsPerPage') }}</span>
+
         <v-select
-          v-model="integrationId"
-          :items="integrationOptions"
-          :label="$t('integration')"
+          v-model="perPage"
+          :disabled="loading"
+          :items="perPageOptions"
           class="mr-4"
           density="compact"
-          variant="outlined"
+          variant="underlined"
           hide-details
-          style="max-width: 260px"
-          @update:model-value="applyIntegration"
+          style="max-width: 72px"
         ></v-select>
 
-        <v-text-field
-          v-model="alias"
-          :label="$t('alias')"
-          append-inner-icon="mdi-magnify"
-          clearable
-          density="compact"
-          variant="outlined"
-          hide-details
-          style="max-width: 260px"
-          @keyup.enter="applyAlias(alias)"
-          @click:append-inner="applyAlias(alias)"
-          @click:clear="applyAlias('')"
-        ></v-text-field>
+        <v-btn :disabled="loading || pageIndex === 0" icon variant="text" @click="goPrev()">
+          <v-icon>mdi-chevron-left</v-icon>
+        </v-btn>
+
+        <span class="mx-2 text-medium-emphasis">{{ rangeStart }} - {{ rangeEnd }}</span>
+
+        <v-btn :disabled="loading || !hasNext" icon variant="text" @click="goNext()">
+          <v-icon>mdi-chevron-right</v-icon>
+        </v-btn>
       </div>
-    </div>
 
-    <v-divider />
-
-    <v-data-table
-      :headers="headers"
-      :items="items"
-      :items-per-page="-1"
-      :loading="loading"
-      :no-data-text="$t('noIntegrationCalls')"
-      hide-default-footer
-      class="IntegrationCallsTable"
-      @click:row="(e, { item }) => openCall(item)"
-    >
-      <template v-slot:item.created="{ item }">
-        {{ $filters.formatDate(item.created) }}
-      </template>
-
-      <!-- Links inside a row stop the click, or it would also open the drawer. -->
-      <template v-slot:item.integration_name="{ item }">
-        <span @click.stop>
-          <router-link
-            v-if="item.integration_id"
-            :to="`/project/${projectId}/integrations/${item.integration_id}`"
-          >{{ item.integration_name }}
-          </router-link>
-          <span v-else class="text-medium-emphasis">{{ item.integration_name }}</span>
-        </span>
-
-        <div style="font-size: 14px">
-          <a @click.prevent.stop="applyAlias(item.alias)" :title="$t('alias')">
-            <code>{{ item.alias }}</code>
-          </a>
-        </div>
-      </template>
-
-      <template v-slot:item.outcome="{ item }">
-        <v-chip :color="OUTCOME_COLORS[item.outcome]" size="small">{{ item.outcome }}</v-chip>
-
-        <div v-if="item.reason" class="text-medium-emphasis" style="font-size: 14px">
-          {{ item.reason }}
-        </div>
-      </template>
-
-      <template v-slot:item.task_id="{ item }">
-        <span @click.stop>
-          <router-link
-            v-if="item.run_id && item.workflow_id"
-            :to="`/project/${projectId}/workflows/${item.workflow_id}/runs/${item.run_id}`"
-          >{{ $t('run') }} #{{ item.run_id }}
-          </router-link>
-          <span v-else-if="item.run_id">{{ $t('run') }} #{{ item.run_id }}</span>
-          <TaskLink v-else-if="item.task_id" :label="'#' + item.task_id" :task-id="item.task_id" />
-          <span v-else>&mdash;</span>
-        </span>
-      </template>
-
-      <template v-slot:item.duration="{ item }"> {{ item.duration }} ms </template>
-    </v-data-table>
-
-    <div class="d-flex align-center justify-end mt-2 mr-2 mb-4">
-      <span class="text-medium-emphasis mr-2">{{ $t('rowsPerPage') }}</span>
-
-      <v-select
-        v-model="perPage"
-        :disabled="loading"
-        :items="perPageOptions"
-        class="mr-4"
-        density="compact"
-        variant="underlined"
-        hide-details
-        style="max-width: 72px"
-      ></v-select>
-
-      <v-btn :disabled="loading || pageIndex === 0" icon variant="text" @click="goPrev()">
-        <v-icon>mdi-chevron-left</v-icon>
-      </v-btn>
-
-      <span class="mx-2 text-medium-emphasis">{{ rangeStart }} - {{ rangeEnd }}</span>
-
-      <v-btn :disabled="loading || !hasNext" icon variant="text" @click="goNext()">
-        <v-icon>mdi-chevron-right</v-icon>
-      </v-btn>
-    </div>
-
-    <v-navigation-drawer
-      :model-value="selected !== null"
-      location="right"
-      temporary
-      width="480"
-      @update:model-value="(open) => { if (!open) selected = null; }"
-    >
-      <IntegrationCallCard
-        v-if="selected"
-        :call="selected"
-        :project-id="projectId"
-        :loading="selectedLoading"
-        @close="selected = null"
-      />
-    </v-navigation-drawer>
+      <v-navigation-drawer
+        :model-value="selected !== null"
+        location="right"
+        temporary
+        width="480"
+        @update:model-value="(open) => { if (!open) selected = null; }"
+      >
+        <IntegrationCallCard
+          v-if="selected"
+          :call="selected"
+          :project-id="projectId"
+          :loading="selectedLoading"
+          @close="selected = null"
+        />
+      </v-navigation-drawer>
+    </template>
   </div>
 </template>
 
@@ -169,6 +200,11 @@ export default {
   mixins: [ItemListPageBase],
 
   components: { TaskLink, IntegrationCallCard, IntegrationsMenu },
+
+  props: {
+    features: Object,
+    isAdmin: Boolean,
+  },
 
   data() {
     return {
@@ -211,6 +247,12 @@ export default {
   },
 
   computed: {
+    // The history is a Pro feature: without it the API answers 403, so the page asks for
+    // nothing and shows the upgrade notice instead.
+    historyAvailable() {
+      return !!(this.features && this.features.integration_history);
+    },
+
     integrationOptions() {
       return [
         { title: this.$t('allIntegrations'), value: null },
@@ -250,6 +292,13 @@ export default {
       await Promise.all([this.load(), this.beforeLoadItems()]);
     },
 
+    // The page stays open while the plan is upgraded from it.
+    async historyAvailable(available) {
+      if (available) {
+        await Promise.all([this.load(), this.beforeLoadItems()]);
+      }
+    },
+
     async perPage() {
       await this.load({ appliedPerPage: this.perPage, cursors: [null], pageIndex: 0 });
     },
@@ -273,6 +322,10 @@ export default {
     },
 
     async beforeLoadItems() {
+      if (!this.historyAvailable) {
+        return;
+      }
+
       this.integrationsSeq += 1;
       const seq = this.integrationsSeq;
 
@@ -323,6 +376,12 @@ export default {
     // committed with the rows and only on success, so a request that fails or
     // is overtaken by a newer one leaves the page exactly as it was.
     async load(target = {}) {
+      if (!this.historyAvailable) {
+        // Not null: the page is rendered under `items != null`.
+        this.items = [];
+        return;
+      }
+
       const next = {
         appliedIntegrationId: this.appliedIntegrationId,
         appliedAlias: this.appliedAlias,
