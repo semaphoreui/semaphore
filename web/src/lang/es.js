@@ -442,6 +442,7 @@ export default {
   upgrade_to_pro: 'Mejorar plan',
   upgrade_to_pro_plan: 'Pasar a PRO',
   contact_admin_to_upgrade: 'Contacte con su administrador para activar las funciones PRO.',
+  contact_admin_to_make_pro_user: 'Esta función es para usuarios Pro. Contacte con su administrador y pídale que le convierta en usuario Pro.',
   secret_storage_pro_title: 'Almacenes de secretos',
   secret_storage_pro_text: 'Guarde cada secreto en la bóveda en la que ya confía, y úselo en cualquier tarea.',
   secret_storage_coming_soon: 'Próximamente',

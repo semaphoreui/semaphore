@@ -568,6 +568,7 @@ export default {
   upgrade_to_pro: 'Yükselt',
   upgrade_to_pro_plan: 'PRO\'ya yükselt',
   contact_admin_to_upgrade: 'PRO özelliklerini etkinleştirmek için yöneticinizle iletişime geçin.',
+  contact_admin_to_make_pro_user: 'Bu özellik Pro kullanıcılar içindir. Yöneticinizle iletişime geçin ve sizi Pro kullanıcı yapmasını isteyin.',
   contact_admin_to_upgrade_enterprise: 'Enterprise özelliklerini etkinleştirmek için yöneticinizle iletişime geçin.',
 
   projectRestoreResult: 'Proje geri yükleme sonuçları',

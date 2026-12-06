@@ -395,6 +395,7 @@ export default {
   upgrade_to_pro: 'Upgradovat',
   upgrade_to_pro_plan: 'Přejít na PRO',
   contact_admin_to_upgrade: 'Pro aktivaci funkcí PRO kontaktujte správce.',
+  contact_admin_to_make_pro_user: 'Tato funkce je určena uživatelům Pro. Kontaktujte správce a požádejte ho, aby z vás udělal uživatele Pro.',
   contact_admin_to_upgrade_enterprise: 'Pro aktivaci funkcí Enterprise kontaktujte správce.',
   projectRestoreResult: 'Výsledky obnovení projektu',
   projectWithNameRestored: 'Projekt {projectName} byl úspěšně obnoven.',

@@ -198,6 +198,8 @@
       :text="$t('secret_storage_pro_text')"
       feature="secret_storage_management"
       :can-upgrade="isAdmin"
+      :plan-tier="(systemInfo || {}).plan_tier"
+      :pro-user="!!(user || {}).pro"
     >
       <div class="SecretStoragesLogos" data-testid="secretStorages-logos">
         <div

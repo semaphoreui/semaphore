@@ -350,6 +350,7 @@ export default {
   upgrade_to_pro: 'Оновити',
   upgrade_to_pro_plan: 'Перейти на PRO',
   contact_admin_to_upgrade: 'Зверніться до адміністратора для активації PRO-функцій.',
+  contact_admin_to_make_pro_user: 'Ця функція доступна Pro-користувачам. Зверніться до адміністратора й попросіть зробити вас Pro-користувачем.',
   contact_admin_to_upgrade_enterprise: 'Зверніться до адміністратора для активації функцій Enterprise.',
   projectRestoreResult: 'Результати відновлення проєкту',
   projectWithNameRestored: 'Проєкт {projectName} успішно відновлено.',

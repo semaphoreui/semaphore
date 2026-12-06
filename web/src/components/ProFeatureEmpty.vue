@@ -26,8 +26,13 @@
       <slot />
     </div>
 
+    <!-- The license is there, the user has no Pro seat: nothing to upgrade, an admin gives it. -->
+    <div v-if="needsProUser" class="mt-6 text-grey" data-testid="proFeatureEmpty-askProUser">
+      {{ $t('contact_admin_to_make_pro_user') }}
+    </div>
+
     <v-btn
-      v-if="canUpgrade"
+      v-else-if="canUpgrade"
       class="mt-6 text-white"
       color="hsl(348deg, 86%, 61%)"
       data-testid="proFeatureEmpty-upgrade"
@@ -54,6 +59,18 @@ export default {
     feature: { type: String, required: true },
     // Only an administrator can activate a subscription; anyone else is sent to one.
     canUpgrade: Boolean,
+    // The edition the license unlocks: `plan_tier` of GET /api/info, empty without a license.
+    planTier: { type: String, default: '' },
+    // Whether the user is a Pro user: `pro` of GET /api/user.
+    proUser: Boolean,
+  },
+
+  computed: {
+    // On a Pro plan a feature of this page is given to Pro users only, so with a license the
+    // user lacks it for want of the Pro flag, not of a plan.
+    needsProUser() {
+      return !!this.planTier && !this.proUser;
+    },
   },
 
   methods: {

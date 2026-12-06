@@ -30,6 +30,8 @@
       :text="$t('hosts_pro_text')"
       feature="hosts"
       :can-upgrade="canManageSystem"
+      :plan-tier="(systemInfo || {}).plan_tier"
+      :pro-user="!!(user || {}).pro"
     />
 
     <template v-else>

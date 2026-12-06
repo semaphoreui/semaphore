@@ -101,6 +101,22 @@ describe('IntegrationCalls.vue', () => {
     expect(wrapper.find('[data-testid="proFeatureEmpty-contactAdmin"]').exists()).to.equal(true);
   });
 
+  // On a Pro plan the history is for Pro users: the license is there, the Pro flag is not.
+  it('sends a user without the Pro flag to an admin for it and offers no upgrade', async () => {
+    const wrapper = mountPage({
+      features: {},
+      isAdmin: true,
+      systemInfo: { plan_tier: 'pro' },
+      user: { id: 1, pro: false },
+    });
+    await flush();
+
+    expect(wrapper.find('[data-testid="proFeatureEmpty-askProUser"]').exists()).to.equal(true);
+    expect(wrapper.find('[data-testid="proFeatureEmpty-upgrade"]').exists()).to.equal(false);
+    expect(wrapper.find('[data-testid="proFeatureEmpty-contactAdmin"]').exists()).to.equal(false);
+    expect(http.requests).to.have.length(0);
+  });
+
   it('loads the history with the feature', async () => {
     const wrapper = mountPage({ features: { integration_history: true } });
     await flush();

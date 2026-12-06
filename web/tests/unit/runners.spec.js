@@ -29,12 +29,12 @@ describe('Runners.vue on a project page', () => {
     http.restore();
   });
 
-  async function mountRunners({ features = {}, user = { admin: true } } = {}) {
+  async function mountRunners({ features = {}, user = { admin: true }, planTier = '' } = {}) {
     wrapper = mount(Runners, {
       props: {
         projectId: 7,
         user,
-        systemInfo: { features, use_remote_runner: true },
+        systemInfo: { features, use_remote_runner: true, plan_tier: planTier },
       },
       global: {
         mocks: {
@@ -89,6 +89,13 @@ describe('Runners.vue on a project page', () => {
 
       expect(wrapper.find('[data-testid="proFeatureEmpty-upgrade"]').exists()).to.equal(false);
       expect(wrapper.find('[data-testid="proFeatureEmpty-contactAdmin"]').exists()).to.equal(true);
+    });
+
+    it('sends a user without the Pro flag to an admin for it on a licensed instance', async () => {
+      await mountRunners({ planTier: 'pro', user: { admin: true, pro: false } });
+
+      expect(wrapper.find('[data-testid="proFeatureEmpty-askProUser"]').exists()).to.equal(true);
+      expect(wrapper.find('[data-testid="proFeatureEmpty-upgrade"]').exists()).to.equal(false);
     });
   });
 

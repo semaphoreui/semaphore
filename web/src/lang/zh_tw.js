@@ -351,6 +351,7 @@ export default {
   upgrade_to_pro: '升級',
   upgrade_to_pro_plan: '升級到 PRO',
   contact_admin_to_upgrade: '請聯絡管理員以啟用 PRO 功能。',
+  contact_admin_to_make_pro_user: '此功能僅供 Pro 使用者使用。請聯絡管理員，將您設為 Pro 使用者。',
   contact_admin_to_upgrade_enterprise: '請聯絡管理員以啟用 Enterprise 功能。',
 
   projectRestoreResult: '專案還原結果',

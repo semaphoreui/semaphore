@@ -442,6 +442,7 @@ export default {
   upgrade_to_pro: 'Passa a PRO',
   upgrade_to_pro_plan: 'Passa a PRO',
   contact_admin_to_upgrade: 'Contatta l’amministratore per attivare le funzionalità PRO.',
+  contact_admin_to_make_pro_user: 'Questa funzionalità è riservata agli utenti Pro. Contatta l’amministratore e chiedigli di renderti un utente Pro.',
   secret_storage_pro_title: 'Archivi di segreti',
   secret_storage_pro_text: 'Conserva ogni segreto nel vault di cui ti fidi già e usalo in qualsiasi task.',
   secret_storage_coming_soon: 'Prossimamente',

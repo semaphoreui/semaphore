@@ -16,6 +16,8 @@
       :text="$t('integration_history_pro_text')"
       feature="integration_history"
       :can-upgrade="isAdmin"
+      :plan-tier="(systemInfo || {}).plan_tier"
+      :pro-user="!!(user || {}).pro"
     />
 
     <template v-else>
@@ -192,6 +194,7 @@ export default {
   props: {
     features: Object,
     isAdmin: Boolean,
+    systemInfo: Object,
   },
 
   data() {

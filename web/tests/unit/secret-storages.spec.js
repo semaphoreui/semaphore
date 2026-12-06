@@ -30,14 +30,14 @@ describe('SecretStorages.vue', () => {
     http.restore();
   });
 
-  async function mountPage({ features = {}, isAdmin = true } = {}) {
+  async function mountPage({ features = {}, isAdmin = true, planTier = '' } = {}) {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [{ path: '/:all(.*)', component: { template: '<div />' } }],
     });
     wrapper = mount(SecretStorages, {
       props: {
-        projectId: 7, user: { id: 1 }, isAdmin, systemInfo: { features },
+        projectId: 7, user: { id: 1 }, isAdmin, systemInfo: { features, plan_tier: planTier },
       },
       global: {
         plugins: [router],
@@ -118,6 +118,13 @@ describe('SecretStorages.vue', () => {
 
       expect(wrapper.find('[data-testid="proFeatureEmpty-upgrade"]').exists()).to.equal(false);
       expect(wrapper.find('[data-testid="proFeatureEmpty-contactAdmin"]').exists()).to.equal(true);
+    });
+
+    it('sends a user without the Pro flag to an admin for it on a licensed instance', async () => {
+      await mountPage({ planTier: 'pro' });
+
+      expect(wrapper.find('[data-testid="proFeatureEmpty-askProUser"]').exists()).to.equal(true);
+      expect(wrapper.find('[data-testid="proFeatureEmpty-upgrade"]').exists()).to.equal(false);
     });
   });
 

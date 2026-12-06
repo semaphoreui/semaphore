@@ -485,6 +485,7 @@ export default {
   upgrade_to_pro: 'Перейти на PRO',
   upgrade_to_pro_plan: 'Перейти на PRO',
   contact_admin_to_upgrade: 'Обратитесь к администратору, чтобы включить функции PRO.',
+  contact_admin_to_make_pro_user: 'Эта функция доступна Pro-пользователям. Обратитесь к администратору и попросите сделать вас Pro-пользователем.',
   secret_storage_pro_title: 'Хранилища секретов',
   secret_storage_pro_text: 'Храните все секреты в хранилище, которому вы уже доверяете, — и используйте их в любой задаче.',
   secret_storage_coming_soon: 'Скоро',

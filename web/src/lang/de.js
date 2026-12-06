@@ -358,6 +358,7 @@ export default {
   upgrade_to_pro: 'Upgrade',
   upgrade_to_pro_plan: 'Upgrade auf PRO',
   contact_admin_to_upgrade: 'Wenden Sie sich an Ihren Admin, um PRO-Funktionen zu aktivieren.',
+  contact_admin_to_make_pro_user: 'Diese Funktion ist Pro-Benutzern vorbehalten. Wenden Sie sich an Ihren Admin und bitten Sie darum, Sie zum Pro-Benutzer zu machen.',
   contact_admin_to_upgrade_enterprise: 'Wenden Sie sich an Ihren Admin, um Enterprise-Funktionen zu aktivieren.',
 
   projectRestoreResult: 'Ergebnis der Projekt-Wiederherstellung',

@@ -97,5 +97,20 @@ describe('Hosts.vue', () => {
       expect(wrapper.find('[data-testid="proFeatureEmpty-upgrade"]').exists()).to.equal(false);
       expect(wrapper.find('[data-testid="proFeatureEmpty-contactAdmin"]').exists()).to.equal(true);
     });
+
+    // On a Pro plan the registry is for Pro users: the license is there, the Pro flag is not.
+    it('sends a user without the Pro flag to an admin for it and offers no upgrade', async () => {
+      mountHosts({
+        systemInfo: { features: {}, plan_tier: 'pro' },
+        projectId: 7,
+        user: { admin: true, pro: false },
+      });
+      await flush();
+
+      expect(wrapper.find('[data-testid="proFeatureEmpty-askProUser"]').exists()).to.equal(true);
+      expect(wrapper.find('[data-testid="proFeatureEmpty-upgrade"]').exists()).to.equal(false);
+      expect(wrapper.find('[data-testid="proFeatureEmpty-contactAdmin"]').exists()).to.equal(false);
+      expect(http.requests.some((r) => r.url.includes('/hosts'))).to.equal(false);
+    });
   });
 });

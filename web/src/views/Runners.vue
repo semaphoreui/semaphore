@@ -467,6 +467,8 @@ semaphore runner start --config ./config.runner.json</pre
       :text="$t('project_runners_pro_text')"
       feature="project_runners"
       :can-upgrade="canManageSystem"
+      :plan-tier="(systemInfo || {}).plan_tier"
+      :pro-user="!!(user || {}).pro"
     />
 
     <v-alert

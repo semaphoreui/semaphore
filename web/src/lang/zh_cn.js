@@ -442,6 +442,7 @@ export default {
   upgrade_to_pro: '升级',
   upgrade_to_pro_plan: '升级到 PRO',
   contact_admin_to_upgrade: '请联系管理员以启用 PRO 功能。',
+  contact_admin_to_make_pro_user: '此功能仅供 Pro 用户使用。请联系管理员，将您设为 Pro 用户。',
   secret_storage_pro_title: '密钥存储',
   secret_storage_pro_text: '将每个密钥保存在您信任的保险库中，并在任何任务中使用。',
   secret_storage_coming_soon: '即将推出',

@@ -442,6 +442,7 @@ export default {
   upgrade_to_pro: '업그레이드',
   upgrade_to_pro_plan: 'PRO로 업그레이드',
   contact_admin_to_upgrade: 'PRO 기능을 활성화하려면 관리자에게 문의하세요.',
+  contact_admin_to_make_pro_user: '이 기능은 Pro 사용자용입니다. 관리자에게 문의하여 Pro 사용자로 지정해 달라고 요청하세요.',
   secret_storage_pro_title: '시크릿 저장소',
   secret_storage_pro_text: '모든 시크릿을 이미 신뢰하는 볼트에 보관하고, 어떤 작업에서든 사용하세요.',
   secret_storage_coming_soon: '출시 예정',

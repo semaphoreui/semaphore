@@ -605,6 +605,7 @@ export default {
   upgrade_to_pro: 'Upgrade',
   upgrade_to_pro_plan: 'Upgrade to PRO',
   contact_admin_to_upgrade: 'Contact your admin to activate PRO features.',
+  contact_admin_to_make_pro_user: 'This feature is for Pro users. Contact your admin and ask them to make you a Pro user.',
   contact_admin_to_upgrade_enterprise: 'Contact your admin to activate Enterprise features.',
 
   projectRestoreResult: 'Project restore results',
