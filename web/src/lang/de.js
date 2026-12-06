@@ -352,6 +352,7 @@ export default {
   project_runners_pro_text: 'Führen Sie die Tasks dieses Projekts auf eigenen Maschinen aus: Registrieren Sie Runner, die nur dieses Projekt nutzt, begrenzen Sie, wie viele Tasks jeder gleichzeitig ausführt, und leiten Sie Tasks per Tag an sie weiter.',
   secret_storage_pro_title: 'Secret-Speicher',
   secret_storage_pro_text: 'Bewahren Sie Secrets in einem vertrauenswürdigen Secret-Speicher auf.',
+  secret_storage_coming_soon: 'Demnächst',
   foss_runners_limited: 'Die Open-Source-Version ist eingeschränkt. Volle Funktionen in der <b>PRO</b>-Version.',
   learn_more_about_pro: 'Mehr erfahren',
   upgrade_to_pro: 'Upgrade',

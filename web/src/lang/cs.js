@@ -389,6 +389,7 @@ export default {
   project_runners_pro_text: 'Spouštějte úlohy tohoto projektu na vlastních strojích: registrujte runnery, které používá jen tento projekt, omezte, kolik úloh každý spouští najednou, a posílejte jim úlohy podle tagů.',
   secret_storage_pro_title: 'Úložiště tajných údajů',
   secret_storage_pro_text: 'Uchovávejte tajné údaje v důvěryhodném úložišti tajných údajů.',
+  secret_storage_coming_soon: 'Již brzy',
   foss_runners_limited: 'Open-source verze má omezené funkce; plná funkčnost je k dispozici ve verzi <b>PRO</b>.',
   learn_more_about_pro: 'Další informace',
   upgrade_to_pro: 'Upgradovat',

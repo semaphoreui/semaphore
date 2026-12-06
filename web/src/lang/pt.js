@@ -444,4 +444,5 @@ export default {
   contact_admin_to_upgrade: 'Contacte o seu administrador para ativar as funcionalidades PRO.',
   secret_storage_pro_title: 'Armazenamentos de segredos',
   secret_storage_pro_text: 'Guarde os segredos num armazenamento de segredos de confiança.',
+  secret_storage_coming_soon: 'Em breve',
 };

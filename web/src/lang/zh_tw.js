@@ -345,6 +345,7 @@ export default {
   project_runners_pro_text: '在您自己的機器上執行此專案的任務：註冊僅供此專案使用的執行器，限制每個執行器同時執行的任務數，並依標籤將任務分派給它們。',
   secret_storage_pro_title: '密鑰儲存庫',
   secret_storage_pro_text: '將密鑰保存在可信的密鑰儲存庫中。',
+  secret_storage_coming_soon: '即將推出',
   foss_runners_limited: '開源版本功能有限，完整功能請使用 <b>PRO</b> 版本。',
   learn_more_about_pro: '了解更多',
   upgrade_to_pro: '升級',

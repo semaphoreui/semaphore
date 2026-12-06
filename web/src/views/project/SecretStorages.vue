@@ -208,7 +208,12 @@
         >
           <v-icon size="40">{{ `$${kind.type}` }}</v-icon>
           <div class="mt-2 text-body-small">{{ kind.name }}</div>
-          <div v-if="kind.enterprise" class="text-body-small text-medium-emphasis">Enterprise</div>
+          <div v-if="kind.comingSoon" class="text-body-small text-medium-emphasis">
+            {{ $t('secret_storage_coming_soon') }}
+          </div>
+          <div v-else-if="kind.enterprise" class="text-body-small text-medium-emphasis">
+            Enterprise
+          </div>
         </div>
       </div>
     </ProFeatureEmpty>
@@ -355,7 +360,8 @@ import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
 
-// The kinds of storage the New Storage menu offers, shown on the page of a plan without them.
+// The kinds of storage the New Storage menu offers, shown on the page of a plan without them,
+// and the ones still to come (`comingSoon`), which the menu does not offer yet.
 // The names are product names and stay untranslated.
 const STORAGE_KINDS = [
   { type: 'hashicorp_vault', name: 'HashiCorp Vault' },
@@ -363,6 +369,7 @@ const STORAGE_KINDS = [
   { type: 'aws_sm', name: 'AWS Secrets Manager', enterprise: true },
   { type: 'azure_kv', name: 'Azure Key Vault', enterprise: true },
   { type: 'dvls', name: 'Devolutions Server', enterprise: true },
+  { type: 'cyberark', name: 'CyberArk', comingSoon: true },
 ];
 
 export default {

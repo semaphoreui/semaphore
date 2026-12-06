@@ -487,4 +487,5 @@ export default {
   contact_admin_to_upgrade: 'Обратитесь к администратору, чтобы включить функции PRO.',
   secret_storage_pro_title: 'Хранилища секретов',
   secret_storage_pro_text: 'Храните секреты в надёжном хранилище секретов.',
+  secret_storage_coming_soon: 'Скоро',
 };

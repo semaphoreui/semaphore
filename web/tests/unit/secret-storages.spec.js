@@ -87,6 +87,16 @@ describe('SecretStorages.vue', () => {
       });
     });
 
+    it('shows CyberArk as coming soon', async () => {
+      await mountPage();
+
+      const logo = wrapper.get('[data-testid="secretStorages-logo-cyberark"]');
+      expect(logo.find('.v-icon').exists()).to.equal(true);
+      expect(logo.text()).to.contain('CyberArk');
+      expect(logo.text()).to.contain('secret_storage_coming_soon');
+      expect(logo.text()).to.not.contain('Enterprise');
+    });
+
     it('keeps the storages the project already has listed', async () => {
       storages = [storage];
       await mountPage();

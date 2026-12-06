@@ -444,4 +444,5 @@ export default {
   contact_admin_to_upgrade: '请联系管理员以启用 PRO 功能。',
   secret_storage_pro_title: '密钥存储',
   secret_storage_pro_text: '将密钥保存在可信的密钥存储中。',
+  secret_storage_coming_soon: '即将推出',
 };

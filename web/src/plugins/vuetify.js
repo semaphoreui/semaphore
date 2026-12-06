@@ -9,6 +9,7 @@ import OpenBaoIcon from '@/components/OpenBaoIcon.vue';
 import DvlsIcon from '../components/DvlsIcon.vue';
 import AwsSmIcon from '../components/AwsSmIcon.vue';
 import AzureKvIcon from '../components/AzureKvIcon.vue';
+import CyberArkIcon from '../components/CyberArkIcon.vue';
 
 // Own SVG icons: the icon set `semaphore` (`semaphore:<name>`) and the aliases `$<name>`.
 const SEMAPHORE_ICONS = {
@@ -20,6 +21,7 @@ const SEMAPHORE_ICONS = {
   dvls: DvlsIcon,
   aws_sm: AwsSmIcon,
   azure_kv: AzureKvIcon,
+  cyberark: CyberArkIcon,
 };
 
 // Renders the SVG component inside the tag of `v-icon`, as Vuetify does for a component icon.
