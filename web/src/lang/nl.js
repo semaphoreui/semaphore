@@ -433,4 +433,10 @@ export default {
   inventory_sources_minutes: 'minuten',
   inventory_sources_sync_interval_invalid: 'Van 1 tot 525600 minuten',
   inventory_sources_schedule: 'synchroniseert elke {count} minuut | synchroniseert elke {count} minuten',
+  integration_history_pro_title: 'Geschiedenis van integratie-aanroepen',
+  integration_history_pro_text: 'Elk verzoek dat uw integraties ontvangen: wanneer het binnenkwam, vanaf welk IP-adres, of het werd geaccepteerd en welke taak of workflow het startte. Open een aanroep om de body van het verzoek te bekijken.',
+  hosts_pro_title: 'Hostregister',
+  hosts_pro_text: 'Alle hosts waarop uw taken hebben gedraaid, in één lijst: laatste status en taak, wanneer de host voor het laatst is gezien en welke sjablonen en inventarissen hem gebruiken. Vind hosts die falen, onbereikbaar zijn of al lang niet zijn gezien.',
+  upgrade_to_pro: 'Upgraden',
+  contact_admin_to_upgrade: 'Neem contact op met uw beheerder om PRO-functies te activeren.',
 };

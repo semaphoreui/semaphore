@@ -433,4 +433,10 @@ export default {
   inventory_sources_minutes: 'minutos',
   inventory_sources_sync_interval_invalid: 'De 1 a 525600 minutos',
   inventory_sources_schedule: 'se sincroniza cada {count} minuto | se sincroniza cada {count} minutos',
+  integration_history_pro_title: 'Historial de llamadas de integraciones',
+  integration_history_pro_text: 'Cada solicitud que reciben sus integraciones: cuándo llegó, desde qué IP, si fue aceptada y qué tarea o workflow inició. Abra una llamada para ver el cuerpo de la solicitud.',
+  hosts_pro_title: 'Registro de hosts',
+  hosts_pro_text: 'Todos los hosts en los que se han ejecutado sus tareas, en una sola lista: último estado y última tarea, cuándo se vio por última vez y qué plantillas e inventarios lo usan. Encuentre los hosts que fallan, no responden o hace tiempo que no aparecen.',
+  upgrade_to_pro: 'Mejorar plan',
+  contact_admin_to_upgrade: 'Contacte con su administrador para activar las funciones PRO.',
 };

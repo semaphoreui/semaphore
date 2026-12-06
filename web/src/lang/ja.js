@@ -433,4 +433,10 @@ export default {
   inventory_sources_minutes: '分',
   inventory_sources_sync_interval_invalid: '1 から 525600 分まで',
   inventory_sources_schedule: '{count} 分ごとに同期 | {count} 分ごとに同期',
+  integration_history_pro_title: 'インテグレーション呼び出し履歴',
+  integration_history_pro_text: 'インテグレーションが受け取ったすべてのリクエスト：到着日時、送信元 IP、受け付けられたかどうか、起動したタスクやワークフロー。呼び出しを開くとリクエスト本文を確認できます。',
+  hosts_pro_title: 'ホストレジストリ',
+  hosts_pro_text: 'タスクが実行されたすべてのホストを一覧で表示：最新のステータスとタスク、最後に確認された日時、そのホストを使用するテンプレートとインベントリ。失敗しているホスト、到達不能なホスト、長期間確認されていないホストを見つけられます。',
+  upgrade_to_pro: 'アップグレード',
+  contact_admin_to_upgrade: 'PRO 機能を有効にするには管理者にお問い合わせください。',
 };

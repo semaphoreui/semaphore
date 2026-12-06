@@ -1250,4 +1250,8 @@ export default {
   whatsNewRelease: 'Sürüm',
   whatsNewLoadError: 'Yeni özelliklerin listesi yüklenemedi.',
   whatsNewOpensInNewTab: 'yeni sekmede açılır',
+  integration_history_pro_title: 'Entegrasyon çağrı geçmişi',
+  integration_history_pro_text: 'Entegrasyonlarınızın aldığı her istek: ne zaman geldiği, hangi IP adresinden geldiği, kabul edilip edilmediği ve hangi görevi ya da iş akışını başlattığı. İstek gövdesini görmek için bir çağrıyı açın.',
+  hosts_pro_title: 'Sunucu kaydı',
+  hosts_pro_text: 'Görevlerinizin çalıştığı tüm sunucular tek bir listede: son durum ve son görev, en son ne zaman görüldüğü ve hangi şablonların ve envanterlerin onu kullandığı. Hata veren, erişilemeyen veya uzun süredir görülmeyen sunucuları bulun.',
 };

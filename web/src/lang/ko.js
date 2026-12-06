@@ -433,4 +433,10 @@ export default {
   inventory_sources_minutes: '분',
   inventory_sources_sync_interval_invalid: '1분부터 525600분까지',
   inventory_sources_schedule: '{count}분마다 동기화 | {count}분마다 동기화',
+  integration_history_pro_title: '통합 호출 기록',
+  integration_history_pro_text: '통합이 받은 모든 요청: 도착 시각, 출발지 IP, 수락 여부, 시작한 작업 또는 워크플로. 호출을 열면 요청 본문을 확인할 수 있습니다.',
+  hosts_pro_title: '호스트 레지스트리',
+  hosts_pro_text: '작업이 실행된 모든 호스트를 하나의 목록으로: 마지막 상태와 작업, 마지막으로 확인된 시각, 해당 호스트를 사용하는 템플릿과 인벤토리. 실패하거나 연결할 수 없거나 오랫동안 확인되지 않은 호스트를 찾아보세요.',
+  upgrade_to_pro: '업그레이드',
+  contact_admin_to_upgrade: 'PRO 기능을 활성화하려면 관리자에게 문의하세요.',
 };

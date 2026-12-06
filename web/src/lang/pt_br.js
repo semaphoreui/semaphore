@@ -433,4 +433,10 @@ export default {
   inventory_sources_minutes: 'minutos',
   inventory_sources_sync_interval_invalid: 'De 1 a 525600 minutos',
   inventory_sources_schedule: 'sincroniza a cada {count} minuto | sincroniza a cada {count} minutos',
+  integration_history_pro_title: 'Histórico de chamadas de integrações',
+  integration_history_pro_text: 'Cada requisição que suas integrações recebem: quando chegou, de qual IP, se foi aceita e qual tarefa ou workflow iniciou. Abra uma chamada para ver o corpo da requisição.',
+  hosts_pro_title: 'Registro de hosts',
+  hosts_pro_text: 'Todos os hosts em que suas tarefas foram executadas, em uma única lista: último status e última tarefa, quando foi visto pela última vez e quais modelos e inventários o utilizam. Encontre hosts com falhas, inacessíveis ou que não aparecem há muito tempo.',
+  upgrade_to_pro: 'Mudar para PRO',
+  contact_admin_to_upgrade: 'Entre em contato com seu administrador para ativar os recursos PRO.',
 };

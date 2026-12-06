@@ -468,4 +468,8 @@ export default {
   inventory_sources_minutes: '分鐘',
   inventory_sources_sync_interval_invalid: '1 到 525600 分鐘',
   inventory_sources_schedule: '每 {count} 分鐘同步一次 | 每 {count} 分鐘同步一次',
+  integration_history_pro_title: '整合呼叫歷史',
+  integration_history_pro_text: '您的整合收到的每個請求：何時到達、來自哪個 IP、是否被接受，以及啟動了哪個任務或工作流程。開啟一筆呼叫即可查看其請求內容。',
+  hosts_pro_title: '主機登錄',
+  hosts_pro_text: '您的任務執行過的所有主機集中在一個清單中：最後狀態與任務、最後出現時間，以及使用它的範本和清單。快速找出失敗、無法連線或長時間未出現的主機。',
 };

@@ -476,4 +476,8 @@ export default {
   inventory_sources_minutes: 'Minuten',
   inventory_sources_sync_interval_invalid: 'Von 1 bis 525600 Minuten',
   inventory_sources_schedule: 'Synchronisierung alle {count} Min. | Synchronisierung alle {count} Min.',
+  integration_history_pro_title: 'Verlauf der Integrationsaufrufe',
+  integration_history_pro_text: 'Jede Anfrage, die Ihre Integrationen erhalten: wann sie eintraf, von welcher IP, ob sie angenommen wurde und welchen Task oder Workflow sie gestartet hat. Öffnen Sie einen Aufruf, um den Request-Body anzusehen.',
+  hosts_pro_title: 'Host-Verzeichnis',
+  hosts_pro_text: 'Alle Hosts, auf denen Ihre Tasks gelaufen sind, in einer Liste: letzter Status und letzter Task, wann der Host zuletzt gesehen wurde und welche Vorlagen und Inventories ihn verwenden. Finden Sie Hosts, die fehlschlagen, nicht erreichbar sind oder länger nicht gesehen wurden.',
 };

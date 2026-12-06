@@ -433,4 +433,10 @@ export default {
   inventory_sources_minutes: '分钟',
   inventory_sources_sync_interval_invalid: '1 到 525600 分钟',
   inventory_sources_schedule: '每 {count} 分钟同步一次 | 每 {count} 分钟同步一次',
+  integration_history_pro_title: '集成调用历史',
+  integration_history_pro_text: '您的集成收到的每个请求：何时到达、来自哪个 IP、是否被接受，以及启动了哪个任务或工作流。打开一次调用即可查看其请求正文。',
+  hosts_pro_title: '主机登记表',
+  hosts_pro_text: '您的任务运行过的所有主机集中在一个列表中：最近状态和任务、最后出现时间，以及使用它的模板和库存。快速找出失败、无法访问或长时间未出现的主机。',
+  upgrade_to_pro: '升级',
+  contact_admin_to_upgrade: '请联系管理员以启用 PRO 功能。',
 };

@@ -433,4 +433,10 @@ export default {
   inventory_sources_minutes: 'minutes',
   inventory_sources_sync_interval_invalid: 'De 1 à 525600 minutes',
   inventory_sources_schedule: 'synchronisation toutes les {count} min | synchronisation toutes les {count} min',
+  integration_history_pro_title: 'Historique des appels d’intégration',
+  integration_history_pro_text: 'Chaque requête reçue par vos intégrations : quand elle est arrivée, depuis quelle IP, si elle a été acceptée et quelle tâche ou quel workflow elle a lancé. Ouvrez un appel pour consulter le corps de la requête.',
+  hosts_pro_title: 'Registre des hôtes',
+  hosts_pro_text: 'Tous les hôtes sur lesquels vos tâches se sont exécutées, dans une seule liste : dernier statut et dernière tâche, date de dernière apparition, modèles et inventaires qui l’utilisent. Repérez les hôtes en échec, injoignables ou absents depuis longtemps.',
+  upgrade_to_pro: 'Passer à PRO',
+  contact_admin_to_upgrade: 'Contactez votre administrateur pour activer les fonctionnalités PRO.',
 };
