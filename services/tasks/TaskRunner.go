@@ -114,7 +114,10 @@ func (t *TaskRunner) AddLogListener(l task_logger.LogListener) {
 	t.logListeners = append(t.logListeners, l)
 }
 
-func (t *TaskRunner) saveStatus() {
+// saveStatus pushes the status to subscribed users and persists it. It returns
+// the write error instead of raising it, so each caller decides what a lost
+// write means for it.
+func (t *TaskRunner) saveStatus() error {
 	for _, user := range t.users {
 		b, err := json.Marshal(&map[string]any{
 			"type":        "update",
@@ -140,9 +143,13 @@ func (t *TaskRunner) saveStatus() {
 			"task_id": t.Task.ID,
 			"status":  t.Task.Status,
 		}).Error("Failed to update task status")
+		// The runtime store must not get ahead of the database: in HA another
+		// node would see a status that was never persisted.
+		return err
 	}
 
 	t.pool.state.UpdateRuntimeFields(t)
+	return nil
 }
 
 func (t *TaskRunner) kill() {
@@ -463,7 +470,7 @@ func (t *TaskRunner) finishRun(actor audit.Actor) {
 
 	now := tz.Now()
 	t.Task.End = &now
-	t.saveStatus()
+	_ = t.saveStatus() // a failed write is logged there
 
 	// The task-bound survey-secret key is only needed until dispatch; drop it
 	// as soon as the task is terminal. Failure is non-fatal: the expired-key

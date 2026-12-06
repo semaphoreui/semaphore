@@ -8,6 +8,7 @@ import (
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/pkg/task_logger"
 	"github.com/semaphoreui/semaphore/services/audit"
+	"github.com/semaphoreui/semaphore/util"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -82,5 +83,65 @@ func TestSaveStatus_DBTimeoutDoesNotPanic(t *testing.T) {
 	fixture.pool.store = &timeoutStore{Store: fixture.store, failUpdateTask: true}
 	taskRunner := TaskRunner{Task: fixture.task, Template: fixture.template, pool: &fixture.pool}
 
-	assert.NotPanics(t, taskRunner.saveStatus)
+	var err error
+	assert.NotPanics(t, func() { err = taskRunner.saveStatus() })
+	assert.ErrorIs(t, err, errDBTimeout)
+}
+
+// A runner's status that cannot be stored must not be taken as applied: the
+// task keeps its previous status and no listener sees the new one, so the
+// runner can report it again.
+func TestApplyRunnerStatus_DBTimeoutKeepsPreviousStatus(t *testing.T) {
+	fixture := newTaskRunnerRunFixture(t)
+	fixture.pool.store = &timeoutStore{Store: fixture.store, failUpdateTask: true}
+	task := fixture.task
+	task.Status = task_logger.TaskRunningStatus
+	taskRunner := TaskRunner{Task: task, Template: fixture.template, pool: &fixture.pool}
+
+	var heard []task_logger.TaskStatus
+	taskRunner.AddStatusListener(func(status task_logger.TaskStatus) {
+		heard = append(heard, status)
+	})
+
+	err := taskRunner.ApplyRunnerStatus(task_logger.TaskSuccessStatus)
+
+	require.ErrorIs(t, err, errDBTimeout)
+	assert.Equal(t, task_logger.TaskRunningStatus, taskRunner.Task.Status)
+	assert.Empty(t, heard)
+}
+
+func TestApplyRunnerStatus_StoresTheStatus(t *testing.T) {
+	fixture := newTaskRunnerRunFixture(t)
+	taskRunner := TaskRunner{Task: fixture.task, Template: fixture.template, pool: &fixture.pool}
+
+	require.NoError(t, taskRunner.ApplyRunnerStatus(task_logger.TaskSuccessStatus))
+
+	stored, err := fixture.store.GetTaskByID(fixture.task.ID)
+	require.NoError(t, err)
+	assert.Equal(t, task_logger.TaskSuccessStatus, stored.Status)
+	assert.Equal(t, task_logger.TaskSuccessStatus, taskRunner.Task.Status)
+}
+
+// In HA, finalizing refreshes the task from the database. When the write of
+// the terminal status failed, the row still says "running"; the refresh must
+// not replace the result, or the task ends as "running" with an end time.
+func TestFinalizeRemoteTask_HAKeepsTerminalStatusTheRowLacks(t *testing.T) {
+	fixture := newTaskRunnerRunFixture(t)
+	prevHA := util.Config.HA
+	t.Cleanup(func() { util.Config.HA = prevHA })
+	util.Config.HA = &util.HAConfig{Enabled: true}
+
+	task := fixture.task
+	task.Status = task_logger.TaskRunningStatus
+	require.NoError(t, fixture.store.UpdateTask(task))
+
+	task.Status = task_logger.TaskFailStatus // reported, but never stored
+	taskRunner := &TaskRunner{Task: task, Template: fixture.template, pool: &fixture.pool}
+
+	fixture.pool.FinalizeRemoteTask(taskRunner, nil)
+
+	stored, err := fixture.store.GetTaskByID(task.ID)
+	require.NoError(t, err)
+	assert.Equal(t, task_logger.TaskFailStatus, stored.Status)
+	assert.NotNil(t, stored.End)
 }

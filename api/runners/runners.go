@@ -454,6 +454,10 @@ func (c *RunnerController) UpdateRunner(w http.ResponseWriter, r *http.Request) 
 
 	var response runners.RunnerProgressResponse
 	logRecordCount := 0
+	// statusNotStored is set when a reported status could not be written. The
+	// whole report is then answered with an error: the runner keeps a job until
+	// a report is accepted, so it sends the status again.
+	statusNotStored := false
 
 	for _, job := range body.Jobs {
 		jobLog := runnerLog.WithField("task_id", job.ID)
@@ -561,7 +565,12 @@ func (c *RunnerController) UpdateRunner(w http.ResponseWriter, r *http.Request) 
 			}
 		}
 
-		tsk.SetStatus(job.Status)
+		if err = tsk.ApplyRunnerStatus(job.Status); err != nil {
+			jobLog.WithError(err).WithField("reported_status", string(job.Status)).
+				Error("Failed to store the task status reported by the runner")
+			statusNotStored = true
+			continue
+		}
 
 		if job.Commit != nil {
 			tsk.SetCommit(job.Commit.Hash, job.Commit.Message)
@@ -583,6 +592,11 @@ func (c *RunnerController) UpdateRunner(w http.ResponseWriter, r *http.Request) 
 			"accepted_log_records": logRecordCount,
 			"terminated_jobs":      len(response.TerminatedJobs),
 		}).Debug("Runner task update processed")
+	}
+
+	if statusNotStored {
+		helpers.WriteErrorStatus(w, "Failed to store the task status", http.StatusServiceUnavailable)
+		return
 	}
 
 	helpers.WriteJSON(w, http.StatusOK, response)

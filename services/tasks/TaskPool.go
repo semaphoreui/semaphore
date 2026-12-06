@@ -324,7 +324,7 @@ func (p *TaskPool) Run() {
 				"task_name": task.Template.Name,
 				"username":  task.Username,
 			}).Info("Task added to queue")
-			task.saveStatus()
+			_ = task.saveStatus() // a failed write is logged there
 
 			p.queueEvents <- PoolEvent{EventTypeNew, task}
 
@@ -564,6 +564,7 @@ func (p *TaskPool) FinalizeRemoteTask(tsk *TaskRunner, runner *db.Runner) {
 // the state store's finalize lock for tsk.Task.ID.
 func (p *TaskPool) finalizeRemoteTaskLocked(tsk *TaskRunner, runner *db.Runner) {
 	if util.HAEnabled() {
+		status := tsk.Task.Status
 		p.refreshTaskStatusFromDB(tsk)
 		if tsk.Task.End != nil {
 			// Another node may have persisted End before onTaskStop ran (e.g.
@@ -571,6 +572,12 @@ func (p *TaskPool) finalizeRemoteTaskLocked(tsk *TaskRunner, runner *db.Runner) 
 			// shared pool state without re-running finish or autorun.
 			p.onTaskStop(tsk)
 			return
+		}
+		// The row lags behind a terminal status whose write failed (a database
+		// timeout, say). Keep the result this node holds, so finishRun stores
+		// it instead of ending the task as "running".
+		if status.IsFinished() && !tsk.Task.Status.IsFinished() {
+			tsk.Task.Status = status
 		}
 	}
 
