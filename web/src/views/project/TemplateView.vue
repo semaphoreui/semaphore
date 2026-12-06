@@ -380,10 +380,6 @@ export default {
     isLoaded() {
       return this.item && this.inventory && this.environment && this.repositories;
     },
-
-    isPro() {
-      return (process.env.VUE_APP_BUILD_TYPE || '').startsWith('pro_');
-    },
   },
 
   watch: {

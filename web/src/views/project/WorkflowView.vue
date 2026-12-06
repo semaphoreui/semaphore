@@ -141,22 +141,16 @@ export default {
     };
   },
 
-  computed: {
-    isPro() {
-      return (process.env.VUE_APP_BUILD_TYPE || '').startsWith('pro_');
-    },
+  computecanRun() {
+    return this.can(USER_PERMISSIONS.runWorkflows);
+  },
 
-    canRun() {
-      return this.can(USER_PERMISSIONS.runWorkflows);
-    },
+  canUpdate() {
+    return this.can(USER_PERMISSIONS.editWorkflows);
+  },
 
-    canUpdate() {
-      return this.can(USER_PERMISSIONS.editWorkflows);
-    },
-
-    itemId() {
-      return parseInt(this.$route.params.workflowId, 10);
-    },
+  itemId() {
+    return parseInt(this.$route.params.workflowId, 10);
   },
 
   watch: {

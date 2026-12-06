@@ -488,10 +488,6 @@ export default {
   },
 
   computed: {
-    isPro() {
-      return (process.env.VUE_APP_BUILD_TYPE || '').startsWith('pro_');
-    },
-
     canChangePassword() {
       return !this.isNew && !this.item.external && this.loginWithPassword;
     },

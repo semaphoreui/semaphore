@@ -39,10 +39,6 @@ export default {
         },
       ].filter(Boolean);
     },
-
-    isPro() {
-      return (process.env.VUE_APP_BUILD_TYPE || '').startsWith('pro_');
-    },
   },
 
   data() {
