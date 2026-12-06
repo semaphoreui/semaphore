@@ -9,29 +9,14 @@
 
     <v-divider style="margin-top: -1px;" />
 
-    <v-alert
+    <ProFeatureEmpty
       v-if="!historyAvailable"
-      variant="tonal"
-      color="hsl(348deg, 86%, 61%)"
-      class="PageAlert"
-      data-testid="integrationCalls-proAlert"
-    >
-      <span class="mr-1" v-html="$t('integration_history_only_pro')"></span>
-
-      <v-btn
-        v-if="isAdmin"
-        class="text-white"
-        color="hsl(348deg, 86%, 61%)"
-        data-testid="integrationCalls-upgrade"
-        @click="upgradeToPro('integration_history')"
-      >
-        {{ $t('upgrade_to_pro') }}
-      </v-btn>
-
-      <span v-else style="font-weight: bold" data-testid="integrationCalls-contactAdmin">
-        {{ $t('contact_admin_to_upgrade') }}
-      </span>
-    </v-alert>
+      icon="mdi-history"
+      :title="$t('integration_history_pro_title')"
+      :text="$t('integration_history_pro_text')"
+      feature="integration_history"
+      :can-upgrade="isAdmin"
+    />
 
     <template v-else>
       <div
@@ -188,6 +173,7 @@ import ItemListPageBase from '@/components/ItemListPageBase';
 import TaskLink from '@/components/TaskLink.vue';
 import IntegrationCallCard from '@/components/IntegrationCallCard.vue';
 import IntegrationsMenu from '@/components/IntegrationsMenu.vue';
+import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 
 const OUTCOME_COLORS = {
   ok: 'success',
@@ -199,7 +185,9 @@ const OUTCOME_COLORS = {
 export default {
   mixins: [ItemListPageBase],
 
-  components: { TaskLink, IntegrationCallCard, IntegrationsMenu },
+  components: {
+    TaskLink, IntegrationCallCard, IntegrationsMenu, ProFeatureEmpty,
+  },
 
   props: {
     features: Object,

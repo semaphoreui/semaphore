@@ -21,29 +21,16 @@
       </v-toolbar-title>
     </v-toolbar>
 
-    <v-divider v-if="!projectId" />
+    <v-divider />
 
-    <v-alert
+    <ProFeatureEmpty
       v-if="!features.hosts"
-      variant="tonal"
-      color="hsl(348deg, 86%, 61%)"
-      class="PageAlert"
-      data-testid="hosts-licenseAlert"
-    >
-      <span v-html="$t('hosts_only_pro')" data-testid="hosts-licenseAlertText"></span>
-      <v-btn
-        v-if="canManageSystem"
-        class="ml-2 text-white"
-        color="hsl(348deg, 86%, 61%)"
-        @click="upgradeToPro('hosts')"
-        data-testid="hosts-upgrade"
-      >
-        {{ $t('upgrade_to_pro') }}
-      </v-btn>
-      <span v-else style="font-weight: bold" data-testid="hosts-contactAdmin">
-        {{ $t('contact_admin_to_upgrade') }}
-      </span>
-    </v-alert>
+      icon="mdi-server"
+      :title="$t('hosts_pro_title')"
+      :text="$t('hosts_pro_text')"
+      feature="hosts"
+      :can-upgrade="canManageSystem"
+    />
 
     <template v-else>
       <v-alert
@@ -286,6 +273,7 @@ import PageMixin from '@/components/PageMixin';
 import HostStatus from '@/components/HostStatus.vue';
 import TaskLink from '@/components/TaskLink.vue';
 import YesNoDialog from '@/components/YesNoDialog.vue';
+import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import { GLOBAL_PERMISSIONS } from '@/lib/constants';
 import { hasGlobalPermission } from '@/lib/role-permissions';
 
@@ -301,7 +289,9 @@ const NOT_SEEN_DAYS = 30;
 export default {
   mixins: [ProjectMixin, PageMixin],
 
-  components: { HostStatus, TaskLink, YesNoDialog },
+  components: {
+    HostStatus, TaskLink, YesNoDialog, ProFeatureEmpty,
+  },
 
   props: {
     user: Object,

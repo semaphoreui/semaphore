@@ -65,8 +65,13 @@ describe('IntegrationCalls.vue', () => {
     const wrapper = mountPage({ features: {}, isAdmin: true });
     await flush();
 
-    expect(wrapper.find('[data-testid="integrationCalls-proAlert"]').exists()).to.equal(true);
-    expect(wrapper.find('[data-testid="integrationCalls-upgrade"]').exists()).to.equal(true);
+    expect(wrapper.find('[data-testid="proFeatureEmpty-title"]').text())
+      .to.contain('integration_history_pro_title');
+    expect(wrapper.find('[data-testid="proFeatureEmpty-text"]').text())
+      .to.equal('integration_history_pro_text');
+
+    expect(wrapper.find('[data-testid="proFeatureEmpty"]').exists()).to.equal(true);
+    expect(wrapper.find('[data-testid="proFeatureEmpty-upgrade"]').exists()).to.equal(true);
     expect(wrapper.find('.IntegrationCallsTable').exists()).to.equal(false);
     expect(http.requests).to.have.length(0);
   });
@@ -79,7 +84,7 @@ describe('IntegrationCalls.vue', () => {
       const wrapper = mountPage({ features: {}, isAdmin: true });
       await flush();
 
-      await wrapper.find('[data-testid="integrationCalls-upgrade"]').trigger('click');
+      await wrapper.find('[data-testid="proFeatureEmpty-upgrade"]').trigger('click');
 
       expect(events).to.deep.equal([{ feature: 'integration_history' }]);
     } finally {
@@ -91,15 +96,15 @@ describe('IntegrationCalls.vue', () => {
     const wrapper = mountPage({ features: {}, isAdmin: false });
     await flush();
 
-    expect(wrapper.find('[data-testid="integrationCalls-upgrade"]').exists()).to.equal(false);
-    expect(wrapper.find('[data-testid="integrationCalls-contactAdmin"]').exists()).to.equal(true);
+    expect(wrapper.find('[data-testid="proFeatureEmpty-upgrade"]').exists()).to.equal(false);
+    expect(wrapper.find('[data-testid="proFeatureEmpty-contactAdmin"]').exists()).to.equal(true);
   });
 
   it('loads the history with the feature', async () => {
     const wrapper = mountPage({ features: { integration_history: true } });
     await flush();
 
-    expect(wrapper.find('[data-testid="integrationCalls-proAlert"]').exists()).to.equal(false);
+    expect(wrapper.find('[data-testid="proFeatureEmpty"]').exists()).to.equal(false);
     expect(wrapper.find('.IntegrationCallsTable').exists()).to.equal(true);
     expect(callsRequested(http)).to.equal(true);
     expect(wrapper.text()).to.contain('deploy');
@@ -113,7 +118,7 @@ describe('IntegrationCalls.vue', () => {
     await wrapper.setProps({ features: { integration_history: true } });
     await flush();
 
-    expect(wrapper.find('[data-testid="integrationCalls-proAlert"]').exists()).to.equal(false);
+    expect(wrapper.find('[data-testid="proFeatureEmpty"]').exists()).to.equal(false);
     expect(callsRequested(http)).to.equal(true);
   });
 });

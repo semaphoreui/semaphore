@@ -403,7 +403,6 @@ export default {
   hosts_col_inventories: 'Envanterler',
   hosts_col_first_seen: 'İlk görülme',
   hosts_col_projects: 'Projeler',
-  hosts_only_pro: 'Sunucu kaydı yalnızca <b>PRO</b> kullanıcıları için kullanılabilir.',
   hosts_empty: 'Sunucu bulunamadı',
   hosts_range_of: '/',
   hosts_not_found: 'Sunucu bulunamadı',
