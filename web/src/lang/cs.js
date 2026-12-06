@@ -388,7 +388,7 @@ export default {
   project_runners_pro_title: 'Runnery projektu',
   project_runners_pro_text: 'Spouštějte úlohy tohoto projektu na vlastních strojích: registrujte runnery, které používá jen tento projekt, omezte, kolik úloh každý spouští najednou, a posílejte jim úlohy podle tagů.',
   secret_storage_pro_title: 'Úložiště tajných údajů',
-  secret_storage_pro_text: 'Uchovávejte tajné údaje v HashiCorp Vault nebo OpenBao místo v databázi Semaphore: skupiny proměnných v nich ukládají své tajné údaje a úložiště se zapnutou synchronizací importuje své tajné údaje do úložiště klíčů projektu.',
+  secret_storage_pro_text: 'Uchovávejte tajné údaje v důvěryhodném úložišti tajných údajů.',
   foss_runners_limited: 'Open-source verze má omezené funkce; plná funkčnost je k dispozici ve verzi <b>PRO</b>.',
   learn_more_about_pro: 'Další informace',
   upgrade_to_pro: 'Upgradovat',

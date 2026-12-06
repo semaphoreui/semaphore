@@ -351,7 +351,7 @@ export default {
   project_runners_pro_title: 'Projekt-Runner',
   project_runners_pro_text: 'Führen Sie die Tasks dieses Projekts auf eigenen Maschinen aus: Registrieren Sie Runner, die nur dieses Projekt nutzt, begrenzen Sie, wie viele Tasks jeder gleichzeitig ausführt, und leiten Sie Tasks per Tag an sie weiter.',
   secret_storage_pro_title: 'Secret-Speicher',
-  secret_storage_pro_text: 'Bewahren Sie Secrets in HashiCorp Vault oder OpenBao statt in der Semaphore-Datenbank auf: Variablengruppen legen ihre Secrets dort ab, und ein Speicher mit aktivierter Synchronisierung importiert seine Secrets in den Schlüsselspeicher des Projekts.',
+  secret_storage_pro_text: 'Bewahren Sie Secrets in einem vertrauenswürdigen Secret-Speicher auf.',
   foss_runners_limited: 'Die Open-Source-Version ist eingeschränkt. Volle Funktionen in der <b>PRO</b>-Version.',
   learn_more_about_pro: 'Mehr erfahren',
   upgrade_to_pro: 'Upgrade',

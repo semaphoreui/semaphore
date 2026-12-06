@@ -15,11 +15,16 @@
         color="hsl(348deg, 86%, 61%)"
         variant="flat"
         class="ml-1 text-white"
-        style="vertical-align: middle"
+        style="vertical-align: middle; line-height: 1; transform: translateY(-2px)"
       >PRO</v-chip>
     </div>
 
     <div class="mt-2" data-testid="proFeatureEmpty-text">{{ text }}</div>
+
+    <!-- What the page would show or work with, e.g. the logos of the supported services. -->
+    <div v-if="$slots.default" class="mt-6" data-testid="proFeatureEmpty-extra">
+      <slot />
+    </div>
 
     <v-btn
       v-if="canUpgrade"

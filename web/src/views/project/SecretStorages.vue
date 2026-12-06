@@ -198,7 +198,20 @@
       :text="$t('secret_storage_pro_text')"
       feature="secret_storage_management"
       :can-upgrade="isAdmin"
-    />
+    >
+      <div class="SecretStoragesLogos" data-testid="secretStorages-logos">
+        <div
+          v-for="kind in STORAGE_KINDS"
+          :key="kind.type"
+          class="SecretStoragesLogos__item"
+          :data-testid="`secretStorages-logo-${kind.type}`"
+        >
+          <v-icon size="40">{{ `$${kind.type}` }}</v-icon>
+          <div class="mt-2 text-body-small">{{ kind.name }}</div>
+          <div v-if="kind.enterprise" class="text-body-small text-medium-emphasis">Enterprise</div>
+        </div>
+      </div>
+    </ProFeatureEmpty>
 
     <!-- Without the feature the storages the project already has stay listed: the plan only
          stops adding more. -->
@@ -261,6 +274,18 @@
 </template>
 
 <style scoped lang="scss">
+.SecretStoragesLogos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+}
+
+.SecretStoragesLogos__item {
+  width: 96px;
+  line-height: 1.2;
+}
+
 // Not an inline style: the utility `mt-4` of Vuetify 4 has no `!important` and would lose to it.
 .SecretStoragesTable {
   max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
@@ -330,12 +355,23 @@ import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
 
+// The kinds of storage the New Storage menu offers, shown on the page of a plan without them.
+// The names are product names and stay untranslated.
+const STORAGE_KINDS = [
+  { type: 'hashicorp_vault', name: 'HashiCorp Vault' },
+  { type: 'openbao', name: 'OpenBao' },
+  { type: 'aws_sm', name: 'AWS Secrets Manager', enterprise: true },
+  { type: 'azure_kv', name: 'Azure Key Vault', enterprise: true },
+  { type: 'dvls', name: 'Devolutions Server', enterprise: true },
+];
+
 export default {
   components: { SecretStorageForm, PageTabs, ProFeatureEmpty },
   mixins: [ItemListPageBase],
   data() {
     return {
       itemType: 'vault',
+      STORAGE_KINDS,
     };
   },
 

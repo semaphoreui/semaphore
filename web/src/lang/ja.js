@@ -443,5 +443,5 @@ export default {
   upgrade_to_pro_plan: 'PRO にアップグレード',
   contact_admin_to_upgrade: 'PRO 機能を有効にするには管理者にお問い合わせください。',
   secret_storage_pro_title: 'シークレットストレージ',
-  secret_storage_pro_text: 'シークレットを Semaphore のデータベースではなく HashiCorp Vault や OpenBao に保管：変数グループはそこにシークレットを保存し、同期を有効にしたストレージはシークレットをプロジェクトのキーストアにインポートします。',
+  secret_storage_pro_text: 'シークレットを信頼できるシークレットストレージに保管します。',
 };

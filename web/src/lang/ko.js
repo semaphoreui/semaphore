@@ -443,5 +443,5 @@ export default {
   upgrade_to_pro_plan: 'PRO로 업그레이드',
   contact_admin_to_upgrade: 'PRO 기능을 활성화하려면 관리자에게 문의하세요.',
   secret_storage_pro_title: '시크릿 저장소',
-  secret_storage_pro_text: '시크릿을 Semaphore 데이터베이스 대신 HashiCorp Vault 또는 OpenBao에 보관하세요: 변수 그룹은 시크릿을 그곳에 저장하고, 동기화가 켜진 저장소는 시크릿을 프로젝트의 키 저장소로 가져옵니다.',
+  secret_storage_pro_text: '시크릿을 신뢰할 수 있는 시크릿 저장소에 보관하세요.',
 };

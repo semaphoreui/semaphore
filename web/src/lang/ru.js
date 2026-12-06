@@ -486,5 +486,5 @@ export default {
   upgrade_to_pro_plan: 'Перейти на PRO',
   contact_admin_to_upgrade: 'Обратитесь к администратору, чтобы включить функции PRO.',
   secret_storage_pro_title: 'Хранилища секретов',
-  secret_storage_pro_text: 'Храните секреты в HashiCorp Vault или OpenBao, а не в базе Semaphore: группы переменных держат свои секреты там, а хранилище с включённой синхронизацией импортирует свои секреты в хранилище ключей проекта.',
+  secret_storage_pro_text: 'Храните секреты в надёжном хранилище секретов.',
 };
