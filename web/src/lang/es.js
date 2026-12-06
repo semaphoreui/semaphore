@@ -442,4 +442,6 @@ export default {
   upgrade_to_pro: 'Mejorar plan',
   upgrade_to_pro_plan: 'Pasar a PRO',
   contact_admin_to_upgrade: 'Contacte con su administrador para activar las funciones PRO.',
+  secret_storage_pro_title: 'Almacenes de secretos',
+  secret_storage_pro_text: 'Guarde los secretos en HashiCorp Vault u OpenBao en lugar de la base de datos de Semaphore: los grupos de variables guardan allí sus secretos, y un almacén con la sincronización activada importa sus secretos al almacén de claves del proyecto.',
 };

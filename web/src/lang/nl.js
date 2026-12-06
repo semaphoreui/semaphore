@@ -442,4 +442,6 @@ export default {
   upgrade_to_pro: 'Upgraden',
   upgrade_to_pro_plan: 'Upgraden naar PRO',
   contact_admin_to_upgrade: 'Neem contact op met uw beheerder om PRO-functies te activeren.',
+  secret_storage_pro_title: 'Geheimenopslag',
+  secret_storage_pro_text: 'Bewaar geheimen in HashiCorp Vault of OpenBao in plaats van in de database van Semaphore: variabelegroepen slaan hun geheimen daar op, en een opslag met synchronisatie importeert zijn geheimen in de sleutelopslag van het project.',
 };

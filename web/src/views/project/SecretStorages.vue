@@ -61,7 +61,7 @@
             v-bind="props"
             color="primary"
             variant="elevated"
-            v-if="can(USER_PERMISSIONS.manageProjectResources)"
+            v-if="!locked && can(USER_PERMISSIONS.manageProjectResources)"
             data-testid="secretStorages-new"
           >
             New Storage
@@ -191,30 +191,19 @@
 
     <v-divider style="margin-top: -1px" />
 
-    <v-alert
-      v-if="!features.secret_storage_management"
-      variant="tonal"
-      color="hsl(348deg, 86%, 61%)"
-      class="PageAlert"
-      data-testid="secretStorages-proAlert"
-    >
-      <span class="mr-1" v-html="$t('secret_storage_only_pro')"></span>
+    <ProFeatureEmpty
+      v-if="locked"
+      icon="mdi-safe"
+      :title="$t('secret_storage_pro_title')"
+      :text="$t('secret_storage_pro_text')"
+      feature="secret_storage_management"
+      :can-upgrade="isAdmin"
+    />
 
-      <v-btn
-        v-if="isAdmin"
-        color="hsl(348deg, 86%, 61%)"
-        @click="upgradeToPro('secret_storage_management')"
-        data-testid="secretStorages-upgrade"
-      >
-        {{ $t('upgrade_to_pro') }}
-      </v-btn>
-
-      <span v-else style="font-weight: bold" data-testid="secretStorages-contactAdmin">
-        {{ $t('contact_admin_to_upgrade') }}
-      </span>
-    </v-alert>
-
+    <!-- Without the feature the storages the project already has stay listed: the plan only
+         stops adding more. -->
     <v-data-table
+      v-if="!locked || items.length > 0"
       :headers="headers"
       :items="items"
       hide-default-footer
@@ -337,11 +326,12 @@ import axios from 'axios';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import SecretStorageForm from '@/components/SecretStorageForm.vue';
 import PageTabs from '@/components/PageTabs.vue';
+import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
 
 export default {
-  components: { SecretStorageForm, PageTabs },
+  components: { SecretStorageForm, PageTabs, ProFeatureEmpty },
   mixins: [ItemListPageBase],
   data() {
     return {
@@ -356,6 +346,11 @@ export default {
   computed: {
     features() {
       return this.systemInfo?.features || {};
+    },
+
+    // A plan without secret storages: the page shows what they give instead of an empty table.
+    locked() {
+      return !this.features.secret_storage_management;
     },
   },
 

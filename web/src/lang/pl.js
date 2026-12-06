@@ -442,4 +442,6 @@ export default {
   upgrade_to_pro: 'Przejdź na PRO',
   upgrade_to_pro_plan: 'Przejdź na PRO',
   contact_admin_to_upgrade: 'Skontaktuj się z administratorem, aby aktywować funkcje PRO.',
+  secret_storage_pro_title: 'Magazyny sekretów',
+  secret_storage_pro_text: 'Przechowuj sekrety w HashiCorp Vault lub OpenBao zamiast w bazie danych Semaphore: grupy zmiennych trzymają tam swoje sekrety, a magazyn z włączoną synchronizacją importuje swoje sekrety do magazynu kluczy projektu.',
 };

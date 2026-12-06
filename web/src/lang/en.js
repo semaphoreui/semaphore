@@ -595,7 +595,8 @@ export default {
   project_runners_only_pro: 'Project-level runners are only available for <b>PRO</b> users.',
   project_runners_pro_title: 'Project runners',
   project_runners_pro_text: 'Run this project’s tasks on machines of your own: register runners that only this project uses, limit how many tasks each one runs at once and send tasks to them by tag.',
-  secret_storage_only_pro: 'Secret storages are only available for <b>PRO</b> users.',
+  secret_storage_pro_title: 'Secret storages',
+  secret_storage_pro_text: 'Keep secrets in HashiCorp Vault or OpenBao instead of the Semaphore database: variable groups store their secrets there, and a storage with sync turned on imports its secrets into the Key Store of the project.',
   global_roles_only_pro: 'Global roles management is only available for <b>PRO</b> users.',
   foss_runners_limited:
     'The open-source version has limited functionality; full functionality is in the <b>PRO</b> version.',

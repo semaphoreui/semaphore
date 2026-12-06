@@ -442,4 +442,6 @@ export default {
   upgrade_to_pro: '升级',
   upgrade_to_pro_plan: '升级到 PRO',
   contact_admin_to_upgrade: '请联系管理员以启用 PRO 功能。',
+  secret_storage_pro_title: '密钥存储',
+  secret_storage_pro_text: '将密钥保存在 HashiCorp Vault 或 OpenBao 中，而不是 Semaphore 数据库：变量组把密钥存放在那里，开启同步的存储会把其中的密钥导入项目的密钥库。',
 };

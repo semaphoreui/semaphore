@@ -558,7 +558,8 @@ export default {
   project_runners_only_pro: "Proje düzeyindeki runner'lar yalnızca <b>PRO</b> kullanıcıları için kullanılabilir.",
   project_runners_pro_title: 'Proje runner\'ları',
   project_runners_pro_text: 'Bu projenin görevlerini kendi makinelerinizde çalıştırın: yalnızca bu projenin kullandığı runner\'ları kaydedin, her birinin aynı anda kaç görev çalıştıracağını sınırlayın ve görevleri etiketlere göre onlara yönlendirin.',
-  secret_storage_only_pro: 'Gizli bilgi depoları yalnızca <b>PRO</b> kullanıcıları için kullanılabilir.',
+  secret_storage_pro_title: 'Gizli bilgi depoları',
+  secret_storage_pro_text: 'Gizli bilgileri Semaphore veritabanı yerine HashiCorp Vault veya OpenBao içinde saklayın: değişken grupları gizli bilgilerini orada tutar, senkronizasyonu açık bir depo ise gizli bilgilerini projenin anahtar deposuna aktarır.',
   global_roles_only_pro: 'Genel rol yönetimi yalnızca <b>PRO</b> kullanıcıları için kullanılabilir.',
   foss_runners_limited:
     'Açık kaynak sürümün işlevleri sınırlıdır; tüm işlevler <b>PRO</b> sürümündedir.',
