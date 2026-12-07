@@ -157,3 +157,37 @@ func TestIntegrationGroup_NormalizeAuth(t *testing.T) {
 	overriding.NormalizeAuth()
 	assert.Equal(t, own, overriding.IntegrationAuth)
 }
+
+func TestIntegrationAuth_Normalize(t *testing.T) {
+	keyID := 5
+	tests := []struct {
+		name string
+		auth IntegrationAuth
+		want IntegrationAuth
+	}{
+		{"none drops the key and the header the form left",
+			IntegrationAuth{AuthMethod: IntegrationAuthNone, AuthSecretID: &keyID, AuthHeader: "X-Token"},
+			IntegrationAuth{AuthMethod: IntegrationAuthNone}},
+		{"token keeps both",
+			IntegrationAuth{AuthMethod: IntegrationAuthToken, AuthSecretID: &keyID, AuthHeader: "X-Token"},
+			IntegrationAuth{AuthMethod: IntegrationAuthToken, AuthSecretID: &keyID, AuthHeader: "X-Token"}},
+		{"basic keeps its key",
+			IntegrationAuth{AuthMethod: IntegrationAuthBasic, AuthSecretID: &keyID},
+			IntegrationAuth{AuthMethod: IntegrationAuthBasic, AuthSecretID: &keyID}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			auth := tt.auth
+			auth.Normalize()
+			assert.Equal(t, tt.want, auth)
+		})
+	}
+}
+
+func TestIntegrationGroup_NormalizeAuth_OverridingNone(t *testing.T) {
+	keyID := 5
+	group := IntegrationGroup{AuthOverride: true, IntegrationAuth: IntegrationAuth{AuthMethod: IntegrationAuthNone, AuthSecretID: &keyID, AuthHeader: "X-Token"}}
+	group.NormalizeAuth()
+	assert.True(t, group.AuthOverride)
+	assert.Equal(t, IntegrationAuth{AuthMethod: IntegrationAuthNone}, group.IntegrationAuth)
+}

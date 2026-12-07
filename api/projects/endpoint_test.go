@@ -76,6 +76,24 @@ func TestEndpointEvents(t *testing.T) {
 	assert.Equal(t, audit.ResourceTarget(audit.TargetEndpoint, endpointID, "hooks"), only(t, rec, audit.ResourceEndpointDelete).Event.Target)
 }
 
+// The form switched to None sends the old key; even one that is gone is not
+// a 400, and none is stored.
+func TestUpdateEndpoint_NoneDropsTheLeftoverKey(t *testing.T) {
+	f := newResourceFixture(t)
+	endpoint := f.endpoint(t)
+
+	body := `{"id":` + strconv.Itoa(endpoint.ID) + `,"name":"hooks","project_id":` + strconv.Itoa(f.project.ID) +
+		`,"auth_method":"","auth_header":"X-Token","auth_secret_id":` + strconv.Itoa(f.key.ID+1000) + `}`
+	r, _ := f.request(http.MethodPut, body, map[string]any{"endpoint": endpoint}, nil)
+	w := httptest.NewRecorder()
+	UpdateEndpoint(w, r)
+	require.Equal(t, http.StatusNoContent, w.Code, w.Body.String())
+
+	stored, err := f.store.GetEndpoint(f.project.ID, endpoint.ID)
+	require.NoError(t, err)
+	assert.Equal(t, db.IntegrationAuth{}, stored.IntegrationAuth)
+}
+
 func TestRemoveEndpointAlias_OfAnotherEndpointIsRefused(t *testing.T) {
 	f := newResourceFixture(t)
 	owner := f.endpoint(t)

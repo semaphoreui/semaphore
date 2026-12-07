@@ -73,6 +73,29 @@ func TestIntegrationGroup_InheritingGroupKeepsNoAuth(t *testing.T) {
 	assert.Equal(t, db.IntegrationAuth{}, reloaded.IntegrationAuth)
 }
 
+func TestIntegrationGroup_OverridingNoneKeepsNoKey(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, key := createTestProjectWithKey(t, store)
+	endpoint, err := store.CreateEndpoint(db.Endpoint{Name: "hooks", ProjectID: project.ID})
+	require.NoError(t, err)
+
+	created, err := store.CreateIntegrationGroup(db.IntegrationGroup{
+		Name: "open", ProjectID: project.ID, EndpointID: endpoint.ID, AuthOverride: true,
+		IntegrationAuth: db.IntegrationAuth{AuthMethod: db.IntegrationAuthToken, AuthSecretID: &key.ID, AuthHeader: "X-Token"},
+	})
+	require.NoError(t, err)
+
+	missingKey := key.ID + 1000
+	created.AuthMethod = db.IntegrationAuthNone
+	created.AuthSecretID = &missingKey
+	require.NoError(t, store.UpdateIntegrationGroup(created), "a key that is gone is not checked for None")
+
+	loaded, err := store.GetIntegrationGroup(project.ID, created.ID)
+	require.NoError(t, err)
+	assert.True(t, loaded.AuthOverride)
+	assert.Equal(t, db.IntegrationAuth{}, loaded.IntegrationAuth)
+}
+
 func TestIntegrationGroup_Validation(t *testing.T) {
 	store := InitConfigCreateTestStore()
 	project, _ := createTestProjectWithKey(t, store)

@@ -16,6 +16,9 @@ import (
 // does not fit. Checked when the object is stored: a webhook would otherwise
 // fail at delivery time, far from the edit, and only in the server log.
 func authSecretFits(w http.ResponseWriter, r *http.Request, projectID int, auth db.IntegrationAuth) bool {
+	// The store drops the key of None, so a leftover one is not checked.
+	auth.Normalize()
+
 	if auth.AuthSecretID == nil {
 		return true
 	}

@@ -67,11 +67,14 @@ where exists (select 1 from `project__integration_alias` a where a.`project_id` 
    or exists (select 1 from `project__integration` i where i.`project_id` = p.`id` and i.`searchable` = true);
 
 -- An integration with its own aliases becomes an endpoint of its own, carrying its auth.
--- 'none' was the column default, '' is what the application wrote: both mean no auth.
+-- 'none' was the column default, '' is what the application wrote: both mean no auth,
+-- and the key and header the form left behind with them are not carried.
 insert into `project__endpoint` (`project_id`, `name`, `description`, `auth_method`, `auth_secret_id`, `auth_header`, `legacy_integration_id`)
 select i.`project_id`, i.`name`, '',
        case when i.`auth_method` = 'none' then '' else i.`auth_method` end,
-       i.`auth_secret_id`, coalesce(i.`auth_header`, ''), i.`id`
+       case when i.`auth_method` in ('', 'none') then null else i.`auth_secret_id` end,
+       case when i.`auth_method` in ('', 'none') then '' else coalesce(i.`auth_header`, '') end,
+       i.`id`
 from `project__integration` i
 where i.`searchable` = false;
 

@@ -1,6 +1,8 @@
 package sql
 
 import (
+	"errors"
+
 	"github.com/Masterminds/squirrel"
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/pkg/common_errors"
@@ -12,7 +14,7 @@ import (
 func (d *SqlDb) validateIntegrationGroupEndpoint(group db.IntegrationGroup) error {
 	var endpoint db.Endpoint
 	err := d.getObject(group.ProjectID, db.EndpointProps, group.EndpointID, &endpoint)
-	if err == db.ErrNotFound {
+	if errors.Is(err, db.ErrNotFound) {
 		return common_errors.NewValidationError("Endpoint does not exist in the project")
 	}
 	if err != nil {
@@ -31,11 +33,11 @@ func (d *SqlDb) CreateIntegrationGroup(group db.IntegrationGroup) (newGroup db.I
 		return
 	}
 
+	group.NormalizeAuth()
+
 	if err = d.validateIntegrationGroupEndpoint(group); err != nil {
 		return
 	}
-
-	group.NormalizeAuth()
 
 	insertID, err := d.insert(
 		"id",
@@ -83,11 +85,11 @@ func (d *SqlDb) UpdateIntegrationGroup(group db.IntegrationGroup) error {
 		return err
 	}
 
+	group.NormalizeAuth()
+
 	if err := d.validateIntegrationGroupEndpoint(group); err != nil {
 		return err
 	}
-
-	group.NormalizeAuth()
 
 	return d.updateProjectObject(db.IntegrationGroupProps, group.ProjectID, group.ID,
 		"update project__integration_group set "+

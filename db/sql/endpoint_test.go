@@ -62,6 +62,36 @@ func TestEndpoint_CRUD(t *testing.T) {
 	assert.ErrorIs(t, err, db.ErrNotFound)
 }
 
+// A form switched to None still sends the old key and header; the store
+// keeps neither, even a key that is gone by now.
+func TestEndpoint_NoneKeepsNoKey(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, key := createTestProjectWithKey(t, store)
+
+	created, err := store.CreateEndpoint(db.Endpoint{
+		Name: "open", ProjectID: project.ID,
+		IntegrationAuth: db.IntegrationAuth{AuthMethod: db.IntegrationAuthNone, AuthSecretID: &key.ID, AuthHeader: "X-Token"},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, db.IntegrationAuth{}, created.IntegrationAuth)
+	loaded, err := store.GetEndpoint(project.ID, created.ID)
+	require.NoError(t, err)
+	assert.Equal(t, db.IntegrationAuth{}, loaded.IntegrationAuth)
+
+	tokened, err := store.CreateEndpoint(db.Endpoint{
+		Name: "switched", ProjectID: project.ID,
+		IntegrationAuth: db.IntegrationAuth{AuthMethod: db.IntegrationAuthToken, AuthSecretID: &key.ID, AuthHeader: "X-Token"},
+	})
+	require.NoError(t, err)
+	missingKey := key.ID + 1000
+	tokened.AuthMethod = db.IntegrationAuthNone
+	tokened.AuthSecretID = &missingKey
+	require.NoError(t, store.UpdateEndpoint(tokened), "a key that is gone is not checked for None")
+	switched, err := store.GetEndpoint(project.ID, tokened.ID)
+	require.NoError(t, err)
+	assert.Equal(t, db.IntegrationAuth{}, switched.IntegrationAuth)
+}
+
 func TestEndpoint_Validation(t *testing.T) {
 	store := InitConfigCreateTestStore()
 	project, _ := createTestProjectWithKey(t, store)
@@ -78,6 +108,7 @@ func TestEndpoint_Validation(t *testing.T) {
 
 	created, err := store.CreateEndpoint(db.Endpoint{Name: "own", ProjectID: project.ID})
 	require.NoError(t, err)
+	created.AuthMethod = db.IntegrationAuthToken
 	created.AuthSecretID = &otherKey.ID
 	err = store.UpdateEndpoint(created)
 	assertValidationError(t, err, "Auth secret does not exist in the project")

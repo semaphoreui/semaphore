@@ -34,9 +34,11 @@ func (g *IntegrationGroup) Validate() error {
 }
 
 // NormalizeAuth clears the group's own auth when it is not overriding, so a
-// stale method or key never survives next to AuthOverride = false.
+// stale method or key never survives next to AuthOverride = false. An
+// overriding group's auth is normalized like an endpoint's.
 func (g *IntegrationGroup) NormalizeAuth() {
 	if g.AuthOverride {
+		g.IntegrationAuth.Normalize()
 		return
 	}
 

@@ -58,6 +58,19 @@ type IntegrationAuth struct {
 	AuthSecret   AccessKey             `db:"-" json:"-" backup:"-"`
 }
 
+// Normalize clears the key and the header of the None method, which reads
+// neither. A form switched to None still sends the old ones; kept, the key
+// would be loaded for every webhook and one that no longer decrypts would
+// refuse requests that need no auth.
+func (a *IntegrationAuth) Normalize() {
+	if a.AuthMethod != IntegrationAuthNone {
+		return
+	}
+
+	a.AuthSecretID = nil
+	a.AuthHeader = ""
+}
+
 // VerificationSecret is the shared secret an incoming webhook is verified
 // against by the token, HMAC, GitHub and Bitbucket methods: the value of a
 // string key, or the password of a login/password key.

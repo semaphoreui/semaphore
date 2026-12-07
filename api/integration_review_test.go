@@ -5,7 +5,6 @@ package api
 // confirms the finding. Not for commit.
 
 import (
-	"errors"
 	"net/http"
 	"testing"
 
@@ -16,49 +15,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-// secretFailingService fails to load any key, as a key that can no longer be
-// decrypted does.
-type secretFailingService struct{ calls int }
-
-func (s *secretFailingService) FillAuthSecret(projectID int, auth *db.IntegrationAuth) error {
-	s.calls++
-	if auth.AuthSecretID != nil {
-		return errors.New("cannot decrypt")
-	}
-	return nil
-}
-
-// Copilot 4775253636: an endpoint switched to None keeps its old key; the
-// receiver must not need it.
-func TestReview_NoAuthEndpointIgnoresLeftoverSecret(t *testing.T) {
-	f := newReceiveFixture(t, db.IntegrationAuthToken, "X-Token", "leftover-alias")
-	group := f.addGroup(t, "group", nil)
-	integration := f.addAlwaysIntegration(t, group, "hook")
-
-	key, err := f.store.CreateAccessKey(db.AccessKey{Name: "old token", Type: db.AccessKeyString, String: "s3cret", ProjectID: &f.project.ID})
-	require.NoError(t, err)
-
-	// What the form sends after switching Token → None: the key stays selected.
-	endpoint := f.endpoint
-	endpoint.AuthMethod = db.IntegrationAuthNone
-	endpoint.AuthHeader = ""
-	endpoint.AuthSecretID = &key.ID
-	require.NoError(t, f.store.UpdateEndpoint(endpoint))
-
-	stored, err := f.store.GetEndpoint(f.project.ID, f.endpoint.ID)
-	require.NoError(t, err)
-	assert.Nil(t, stored.AuthSecretID, "the store keeps a key next to auth method None")
-
-	svc := &secretFailingService{}
-	ctrl := NewIntegrationController(f.store, svc, nil, nil)
-	send(ctrl, f.alias, `{}`, nil)
-
-	calls := receivedCalls(t, f.store, f.alias)
-	require.Len(t, calls, 1)
-	assert.NotEqual(t, db.IntegrationCallError, calls[0].Outcome, "reason: %s", calls[0].Reason)
-	assert.Contains(t, f.store.ran, integration.ID, "with auth None the request must start the integration")
-}
 
 // Copilot 4775253577: the store accepts an auth method the receiver does not
 // know, and then every request is refused.

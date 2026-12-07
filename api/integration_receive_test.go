@@ -184,6 +184,29 @@ func (s *keyedIntegrationService) FillAuthSecret(projectID int, auth *db.Integra
 	return nil
 }
 
+// A row written before the store dropped the key of None can still name one.
+// The receiver loads no key for None, so one that cannot be loaded any more
+// does not refuse the request.
+func TestReceiveIntegration_NoneIgnoresALeftoverKey(t *testing.T) {
+	f := newReceiveFixture(t, db.IntegrationAuthNone, "", "hooks")
+	group := f.addGroup(t, "group", nil)
+	run := f.addAlwaysIntegration(t, group, "run")
+
+	key, err := f.store.CreateAccessKey(db.AccessKey{Name: "old token", Type: db.AccessKeyString, String: "s3cret", ProjectID: &f.project.ID})
+	require.NoError(t, err)
+	base := f.store.Store.(*sql.SqlDb)
+	_, err = base.Sql().Exec(base.PrepareQuery("update project__endpoint set auth_secret_id = ? where id = ?"), key.ID, f.endpoint.ID)
+	require.NoError(t, err)
+	stored, err := f.store.GetEndpoint(f.project.ID, f.endpoint.ID)
+	require.NoError(t, err)
+	require.NotNil(t, stored.AuthSecretID, "control: the row names the leftover key")
+
+	// Knows no key, as a service that cannot decrypt it.
+	ctrl := NewIntegrationController(f.store, &keyedIntegrationService{}, nil, nil)
+	_, ran := f.post(t, ctrl, f.alias, []byte(`{}`), nil)
+	assert.Equal(t, []int{run.ID}, ran, "the request passed the auth and reached the run")
+}
+
 func TestReceiveIntegration_MatchersFilterWithinAGroup(t *testing.T) {
 	f := newReceiveFixture(t, db.IntegrationAuthNone, "", "hooks")
 	group := f.addGroup(t, "group", nil)
@@ -198,7 +221,8 @@ func TestReceiveIntegration_MatchersFilterWithinAGroup(t *testing.T) {
 	assert.Equal(t, []int{always.ID}, ran, "an integration with an always matcher runs on every authorized request")
 }
 
-// A run without matchers never starts, and the history says why.
+// A run without matchers never starts; the history records it as skipped,
+// like a run none of whose matchers accepted the request.
 func TestReceiveIntegration_RunWithoutMatchersNeverStarts(t *testing.T) {
 	f := newReceiveFixture(t, db.IntegrationAuthNone, "", "hooks")
 	group := f.addGroup(t, "group", nil)
@@ -212,7 +236,7 @@ func TestReceiveIntegration_RunWithoutMatchersNeverStarts(t *testing.T) {
 	calls := receivedCalls(t, f.store, f.alias)
 	require.Len(t, calls, 1)
 	assert.Equal(t, db.IntegrationCallSkipped, calls[0].Outcome)
-	assert.Equal(t, "The run has no matchers", calls[0].Reason)
+	assert.Equal(t, "No matcher matched the request", calls[0].Reason)
 	require.NotNil(t, calls[0].IntegrationID)
 	assert.Equal(t, idle.ID, *calls[0].IntegrationID)
 }

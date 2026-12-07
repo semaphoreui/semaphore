@@ -148,11 +148,6 @@ export default {
       return this.$route.params.integrationId;
     },
 
-    /** Every matcher is Always: nothing filters the requests the group lets through. */
-    onlyAlways() {
-      return (this.items || []).length > 0
-        && this.items.every((m) => m.match_type === 'always');
-    },
   },
   methods: {
     allowActions() {

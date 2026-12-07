@@ -286,6 +286,29 @@ func TestMigration_2_21_14_MovesAliasesAndAuthToEndpointsAndGroups(t *testing.T)
 	assert.Empty(t, matchers, "matchers cascade with their integration")
 }
 
+// Switched to no auth, the old form kept the key and the header; the
+// endpoint made from such an integration carries neither.
+func TestMigration_2_21_14_NoAuthEndpointGetsNoLeftoverKey(t *testing.T) {
+	before := "2.21.10"
+	store := InitConfigCreateTestStoreAt(&before)
+	project, template := createTestTemplate(t, store)
+	key, err := store.CreateAccessKey(db.AccessKey{Name: "old token", Type: db.AccessKeyString, String: "s3cret", ProjectID: &project.ID})
+	require.NoError(t, err)
+	for _, method := range []string{"", "none"} {
+		seedOldIntegration(t, store, project.ID, oldIntegration{
+			name: "switched " + method, templateID: &template.ID, authMethod: method, secretID: &key.ID, authHeader: "X-Token"})
+	}
+
+	require.NoError(t, db.Migrate(store, nil))
+
+	endpoints, err := store.GetEndpoints(project.ID, db.RetrieveQueryParams{})
+	require.NoError(t, err)
+	require.Len(t, endpoints, 2)
+	for _, e := range endpoints {
+		assert.Equal(t, db.IntegrationAuth{}, e.IntegrationAuth, e.Name)
+	}
+}
+
 func TestMigration_2_21_14_Rollback(t *testing.T) {
 	before := "2.21.10"
 	store := InitConfigCreateTestStoreAt(&before)

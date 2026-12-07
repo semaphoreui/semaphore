@@ -89,8 +89,12 @@ export default {
       get() {
         return this.modelValue.auth_method || '';
       },
+      // None reads no key and no header: drop them rather than keep a key
+      // the server would otherwise still load for every webhook.
       set(method) {
-        this.update({ auth_method: method });
+        this.update(method
+          ? { auth_method: method }
+          : { auth_method: method, auth_header: '', auth_secret_id: null });
       },
     },
     authHeader: {

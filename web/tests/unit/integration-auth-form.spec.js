@@ -91,6 +91,56 @@ describe('IntegrationAuthForm.vue', () => {
   });
 });
 
+describe('IntegrationAuthForm.vue switched to None', () => {
+  let http;
+
+  beforeEach(() => {
+    http = mockAxios();
+  });
+
+  afterEach(() => {
+    http.restore();
+  });
+
+  it('drops the key and the header when None is picked', async () => {
+    http.respond((c) => respondTo(c.url));
+    const wrapper = mount(IntegrationAuthForm, mountOptions({
+      projectId: 7,
+      modelValue: {
+        name: 'hooks', auth_method: 'token', auth_header: 'X-Token', auth_secret_id: 2,
+      },
+    }));
+    await flush();
+
+    wrapper.vm.authMethod = '';
+
+    const emitted = wrapper.emitted('update:modelValue');
+    expect(emitted[emitted.length - 1][0]).to.deep.equal({
+      name: 'hooks', auth_method: '', auth_header: '', auth_secret_id: null,
+    });
+  });
+
+  it('EndpointForm saves no key once the auth method is None', async () => {
+    http.respond((c) => {
+      if (c.method === 'put') return {};
+      return respondTo(c.url, {
+        id: 4, name: 'hooks', auth_method: 'token', auth_header: 'X-Token', auth_secret_id: 2,
+      });
+    });
+    const wrapper = mount(EndpointForm, mountOptions({ projectId: 7, itemId: 4 }));
+    await flush();
+
+    wrapper.findComponent(IntegrationAuthForm).vm.authMethod = '';
+    await flush();
+    await wrapper.vm.save();
+
+    const put = http.requests.find((r) => r.method === 'put');
+    expect(put.data.auth_method).to.equal('');
+    expect(put.data.auth_header).to.equal('');
+    expect(put.data.auth_secret_id).to.equal(null);
+  });
+});
+
 describe('EndpointForm.vue', () => {
   let http;
 

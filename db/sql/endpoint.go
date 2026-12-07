@@ -34,6 +34,8 @@ func (d *SqlDb) CreateEndpoint(endpoint db.Endpoint) (newEndpoint db.Endpoint, e
 		return
 	}
 
+	endpoint.Normalize()
+
 	if err = d.validateAuthSecret(endpoint.ProjectID, endpoint.IntegrationAuth); err != nil {
 		return
 	}
@@ -73,6 +75,8 @@ func (d *SqlDb) UpdateEndpoint(endpoint db.Endpoint) error {
 	if err := endpoint.Validate(); err != nil {
 		return err
 	}
+
+	endpoint.Normalize()
 
 	if err := d.validateAuthSecret(endpoint.ProjectID, endpoint.IntegrationAuth); err != nil {
 		return err

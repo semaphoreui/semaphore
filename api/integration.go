@@ -211,8 +211,11 @@ type authCheck struct {
 
 // authorize loads the key of auth and checks the request against it. A
 // failure is logged and recorded in the call history, never reported to the
-// caller.
+// caller. None loads no key, even one a row written before the store
+// dropped it still names.
 func (c *IntegrationController) authorize(r *http.Request, payload []byte, projectID int, auth db.IntegrationAuth, logger *log.Entry) authCheck {
+	auth.Normalize()
+
 	if err := c.integrationService.FillAuthSecret(projectID, &auth); err != nil {
 		logger.WithError(err).Error("Could not load the auth secret")
 		return authCheck{outcome: db.IntegrationCallError, reason: "Could not load the auth secret"}

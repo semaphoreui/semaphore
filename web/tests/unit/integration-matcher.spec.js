@@ -55,29 +55,19 @@ describe('IntegrationMatcher.vue', () => {
     return wrapper;
   }
 
-  const warnings = (wrapper) => ({
-    none: wrapper.find('[data-testid="integrationMatcher-noneWarning"]').exists(),
-    always: wrapper.find('[data-testid="integrationMatcher-alwaysWarning"]').exists(),
-  });
+  const noneWarning = (wrapper) => wrapper.find('[data-testid="integrationMatcher-noneWarning"]');
 
   // A run without matchers never starts.
   it('warns that a run without matchers never starts', async () => {
     const wrapper = await mountWith([]);
-    expect(warnings(wrapper)).to.deep.equal({ none: true, always: false });
-    expect(wrapper.find('[data-testid="integrationMatcher-noneWarning"]').text()).to.equal('matchersNoneWarning');
+    expect(noneWarning(wrapper).exists()).to.equal(true);
+    expect(noneWarning(wrapper).text()).to.equal('matchersNoneWarning');
   });
 
-  it('warns that a run with only Always matchers starts on every request', async () => {
-    const wrapper = await mountWith([always]);
-    expect(warnings(wrapper)).to.deep.equal({ none: false, always: true });
-    expect(wrapper.find('[data-testid="integrationMatcher-alwaysWarning"]').text()).to.equal('matchersAlwaysWarning');
-  });
-
-  it('shows no warning when a matcher filters the requests', async () => {
-    expect(warnings(await mountWith([header]))).to.deep.equal({ none: false, always: false });
-    // Always next to a real matcher does not lift it.
-    const mixed = await mountWith([header, always]);
-    expect(warnings(mixed)).to.deep.equal({ none: false, always: false });
+  it('shows no warning once the run has a matcher, Always included', async () => {
+    expect(noneWarning(await mountWith([header])).exists()).to.equal(false);
+    expect(noneWarning(await mountWith([always])).exists()).to.equal(false);
+    expect(noneWarning(await mountWith([header, always])).exists()).to.equal(false);
   });
 });
 
