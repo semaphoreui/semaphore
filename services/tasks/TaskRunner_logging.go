@@ -147,8 +147,12 @@ func (t *TaskRunner) setStatus(status task_logger.TaskStatus, requirePersist boo
 	}
 
 	if err := t.saveStatus(requirePersist); err != nil && requirePersist {
-		t.Task.Status = oldStatus
-		t.Task.Start = oldStart
+		// Restore only a status nothing replaced during the write: a stop
+		// accepted meanwhile must not be undone by this failed transition.
+		if t.Task.Status == status {
+			t.Task.Status = oldStatus
+			t.Task.Start = oldStart
+		}
 		return err
 	}
 

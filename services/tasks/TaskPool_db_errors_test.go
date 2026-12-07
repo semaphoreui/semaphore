@@ -194,3 +194,49 @@ func TestSaveStatus_DBTimeoutPublishesOnlyAKeptStatus(t *testing.T) {
 		})
 	}
 }
+
+// stopDuringWriteStore fails the first task write after running onFirstWrite,
+// which stands in for a request handled while the write is in flight.
+type stopDuringWriteStore struct {
+	db.Store
+	onFirstWrite func()
+	written      bool
+}
+
+func (s *stopDuringWriteStore) UpdateTask(task db.Task) error {
+	if !s.written {
+		s.written = true
+		s.onFirstWrite()
+		return errDBTimeout
+	}
+	return s.Store.UpdateTask(task)
+}
+
+// A stop accepted while a runner's status is being written must survive the
+// failure of that write: restoring the old status would let the runner's next
+// "running" report through and the job would keep running.
+func TestApplyRunnerStatus_FailedWriteKeepsAStopAcceptedMeanwhile(t *testing.T) {
+	fixture := newTaskRunnerRunFixture(t)
+	task := fixture.task
+	task.Status = task_logger.TaskStartingStatus
+	taskRunner := TaskRunner{Task: task, Template: fixture.template, pool: &fixture.pool}
+
+	fixture.pool.store = &stopDuringWriteStore{
+		Store: fixture.store,
+		onFirstWrite: func() {
+			taskRunner.SetStatus(task_logger.TaskStoppingStatus)
+		},
+	}
+
+	err := taskRunner.ApplyRunnerStatus(task_logger.TaskRunningStatus)
+
+	require.ErrorIs(t, err, errDBTimeout)
+	assert.Equal(t, task_logger.TaskStoppingStatus, taskRunner.Task.Status)
+
+	// The runner reports "running" again; the stop still holds.
+	require.NoError(t, taskRunner.ApplyRunnerStatus(task_logger.TaskRunningStatus))
+	assert.Equal(t, task_logger.TaskStoppingStatus, taskRunner.Task.Status)
+	stored, err := fixture.store.GetTaskByID(task.ID)
+	require.NoError(t, err)
+	assert.Equal(t, task_logger.TaskStoppingStatus, stored.Status)
+}
