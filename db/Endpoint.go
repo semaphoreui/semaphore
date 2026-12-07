@@ -16,6 +16,18 @@ const (
 	IntegrationAuthBasic      = "basic"
 )
 
+// known reports whether the webhook receiver can check the method. None is
+// "" only: "none", the old column default, is not a value to store.
+func (m IntegrationAuthMethod) known() bool {
+	switch m {
+	case IntegrationAuthNone, IntegrationAuthGitHub, IntegrationAuthToken, IntegrationAuthHmac,
+		IntegrationAuthHmacSha512, IntegrationAuthBitbucket, IntegrationAuthBasic:
+		return true
+	default:
+		return false
+	}
+}
+
 // usesVerificationSecret reports whether the auth method checks the request
 // against one shared secret string: token, HMAC-SHA256, HMAC-SHA512, GitHub
 // and Bitbucket do. BasicAuth compares a login and a password instead, and
@@ -33,9 +45,8 @@ func (m IntegrationAuthMethod) usesVerificationSecret() bool {
 // AcceptsKeyType reports whether a credential of type t can back the auth
 // method. A method that verifies one shared secret takes a string key or
 // the password of a login/password key; BasicAuth needs a login as well, so
-// only a login/password key fits. A method that reads no key — none, or one
-// the webhook receiver does not know and refuses outright (clients send
-// "none" as well as "") — accepts any key.
+// only a login/password key fits. None reads no key and accepts any: the
+// store drops it anyway. An unknown method is refused by Validate.
 func (m IntegrationAuthMethod) AcceptsKeyType(t AccessKeyType) bool {
 	switch {
 	case m == IntegrationAuthBasic:
@@ -56,6 +67,16 @@ type IntegrationAuth struct {
 	AuthSecretID *int                  `db:"auth_secret_id" json:"auth_secret_id" backup:"-"`
 	AuthHeader   string                `db:"auth_header" json:"auth_header"`
 	AuthSecret   AccessKey             `db:"-" json:"-" backup:"-"`
+}
+
+// Validate refuses an auth method the webhook receiver does not know: stored,
+// it would refuse every request.
+func (a *IntegrationAuth) Validate() error {
+	if !a.AuthMethod.known() {
+		return common_errors.NewValidationError("Unknown auth method: " + string(a.AuthMethod))
+	}
+
+	return nil
 }
 
 // Normalize clears the key and the header of the None method, which reads
@@ -113,7 +134,7 @@ func (e *Endpoint) Validate() error {
 		return common_errors.NewValidationError("No Name set for endpoint")
 	}
 
-	return nil
+	return e.IntegrationAuth.Validate()
 }
 
 // EndpointAlias is one public URL of an endpoint. The alias value is a random

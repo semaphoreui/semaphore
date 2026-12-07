@@ -34,12 +34,12 @@ func (f resourceFixture) integrationGroup(t *testing.T) db.IntegrationGroup {
 func TestEndpointEvents(t *testing.T) {
 	f := newResourceFixture(t)
 
-	r, rec := f.request(http.MethodPost, `{"name":"hooks","project_id":`+strconv.Itoa(f.project.ID)+`,"auth_method":"none"}`, nil, nil)
+	r, rec := f.request(http.MethodPost, `{"name":"hooks","project_id":`+strconv.Itoa(f.project.ID)+`,"auth_method":""}`, nil, nil)
 	w := httptest.NewRecorder()
 	AddEndpoint(w, r)
 	require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
 	created := only(t, rec, audit.ResourceEndpointCreate)
-	assert.Equal(t, audit.EndpointMetadata{AuthMethod: "none"}, created.Event.Metadata)
+	assert.Equal(t, audit.EndpointMetadata{AuthMethod: ""}, created.Event.Metadata)
 	endpointID := mustAtoi(t, created.Event.Target.ID)
 	endpoint, err := f.store.GetEndpoint(f.project.ID, endpointID)
 	require.NoError(t, err)

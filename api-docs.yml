@@ -1467,7 +1467,7 @@ definitions:
         example: Pushes from the GitHub organization
       auth_method:
         type: string
-        description: One of "" (none), token, hmac, hmac-sha512, github, bitbucket, basic.
+        description: One of "" (none), token, hmac, hmac-sha512, github, bitbucket, basic. Any other value is refused with 400.
         example: ""
       auth_secret_id:
         type: integer

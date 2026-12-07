@@ -92,6 +92,25 @@ func TestEndpoint_NoneKeepsNoKey(t *testing.T) {
 	assert.Equal(t, db.IntegrationAuth{}, switched.IntegrationAuth)
 }
 
+func TestEndpoint_AuthMethod(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, _ := createTestProjectWithKey(t, store)
+
+	for _, method := range []db.IntegrationAuthMethod{"none", "bogus"} {
+		_, err := store.CreateEndpoint(db.Endpoint{Name: "refused", ProjectID: project.ID, IntegrationAuth: db.IntegrationAuth{AuthMethod: method}})
+		assertValidationError(t, err, "Unknown auth method: "+string(method))
+	}
+
+	created, err := store.CreateEndpoint(db.Endpoint{Name: "open", ProjectID: project.ID})
+	require.NoError(t, err)
+	changed := created
+	changed.AuthMethod = "none"
+	assertValidationError(t, store.UpdateEndpoint(changed), "Unknown auth method: none")
+	unchanged, err := store.GetEndpoint(project.ID, created.ID)
+	require.NoError(t, err)
+	assert.Equal(t, created, unchanged)
+}
+
 func TestEndpoint_Validation(t *testing.T) {
 	store := InitConfigCreateTestStore()
 	project, _ := createTestProjectWithKey(t, store)

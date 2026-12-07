@@ -30,6 +30,11 @@ func (g *IntegrationGroup) Validate() error {
 		return common_errors.NewValidationError("Integration group must use an endpoint")
 	}
 
+	// The auth of a group that inherits is cleared, whatever it was.
+	if g.AuthOverride {
+		return g.IntegrationAuth.Validate()
+	}
+
 	return nil
 }
 

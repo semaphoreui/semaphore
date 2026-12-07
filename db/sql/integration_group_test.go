@@ -96,6 +96,21 @@ func TestIntegrationGroup_OverridingNoneKeepsNoKey(t *testing.T) {
 	assert.Equal(t, db.IntegrationAuth{}, loaded.IntegrationAuth)
 }
 
+func TestIntegrationGroup_OverridingAuthMethod(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, _ := createTestProjectWithKey(t, store)
+	endpoint, err := store.CreateEndpoint(db.Endpoint{Name: "hooks", ProjectID: project.ID})
+	require.NoError(t, err)
+
+	for _, method := range []db.IntegrationAuthMethod{"none", "bogus"} {
+		_, err = store.CreateIntegrationGroup(db.IntegrationGroup{
+			Name: "refused", ProjectID: project.ID, EndpointID: endpoint.ID, AuthOverride: true,
+			IntegrationAuth: db.IntegrationAuth{AuthMethod: method},
+		})
+		assertValidationError(t, err, "Unknown auth method: "+string(method))
+	}
+}
+
 func TestIntegrationGroup_Validation(t *testing.T) {
 	store := InitConfigCreateTestStore()
 	project, _ := createTestProjectWithKey(t, store)

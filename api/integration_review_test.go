@@ -10,40 +10,7 @@ import (
 
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
-
-// Copilot 4775253577: the store accepts an auth method the receiver does not
-// know, and then every request is refused.
-func TestReview_UnknownAuthMethodIsNotStored(t *testing.T) {
-	for _, method := range []db.IntegrationAuthMethod{"none", "bogus"} {
-		t.Run(string(method), func(t *testing.T) {
-			f := newReceiveFixture(t, db.IntegrationAuthNone, "", string(method)+"-probe-alias")
-
-			created, err := f.store.CreateEndpoint(db.Endpoint{
-				Name: "probe", ProjectID: f.project.ID,
-				IntegrationAuth: db.IntegrationAuth{AuthMethod: method},
-			})
-			if err != nil {
-				return // refused: what the finding asks for
-			}
-
-			_, err = f.store.CreateEndpointAlias(db.EndpointAlias{Alias: string(method) + "-alias", ProjectID: f.project.ID, EndpointID: created.ID})
-			require.NoError(t, err)
-			group, err := f.store.CreateIntegrationGroup(db.IntegrationGroup{Name: "g", ProjectID: f.project.ID, EndpointID: created.ID})
-			require.NoError(t, err)
-			f.addAlwaysIntegration(t, group, "hook")
-
-			ctrl := NewIntegrationController(f.store, &stubIntegrationService{}, nil, nil)
-			send(ctrl, string(method)+"-alias", `{}`, nil)
-
-			calls := receivedCalls(t, f.store, string(method)+"-alias")
-			require.Len(t, calls, 1)
-			assert.NotEqual(t, db.IntegrationCallUnauthorized, calls[0].Outcome,
-				"accepted on save, but every request is refused: %s", calls[0].Reason)
-		})
-	}
-}
 
 // Copilot 4775253758: the help says a request that fails the endpoint's check
 // starts nothing. A group that overrides the auth decides by its own auth.

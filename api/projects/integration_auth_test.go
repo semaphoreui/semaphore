@@ -30,7 +30,7 @@ func TestAddEndpoint_AuthSecretMustFitTheAuthMethod(t *testing.T) {
 		{"token with an ssh key", "token", db.AccessKeySSH, db.AccessKeyShared, http.StatusBadRequest},
 		{"token with a none key", "token", db.AccessKeyNone, db.AccessKeyShared, http.StatusBadRequest},
 		{"token with a variable-group string key", "token", db.AccessKeyString, db.AccessKeyEnvironment, http.StatusBadRequest},
-		{"no auth with any key", "none", db.AccessKeySSH, db.AccessKeyShared, http.StatusCreated},
+		{"no auth with any key", "", db.AccessKeySSH, db.AccessKeyShared, http.StatusCreated},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -53,10 +53,50 @@ func TestAddEndpoint_AuthSecretMustFitTheAuthMethod(t *testing.T) {
 				return
 			}
 			require.Len(t, endpoints, 1)
+			if tt.method == "" {
+				assert.Equal(t, db.IntegrationAuth{}, endpoints[0].IntegrationAuth, "None keeps no key")
+				return
+			}
 			require.NotNil(t, endpoints[0].AuthSecretID)
 			assert.Equal(t, key.ID, *endpoints[0].AuthSecretID)
 		})
 	}
+}
+
+// The receiver refuses every request to a method it does not know, so such
+// a method is refused when it is stored.
+func TestAddEndpoint_UnknownAuthMethodIsRefused(t *testing.T) {
+	f := newResourceFixture(t)
+	for _, method := range []string{"none", "jwt"} {
+		body := `{"name":"hooks","project_id":` + strconv.Itoa(f.project.ID) + `,"auth_method":"` + method + `"}`
+		r, _ := f.request(http.MethodPost, body, nil, nil)
+		w := httptest.NewRecorder()
+
+		AddEndpoint(w, r)
+
+		assert.Equal(t, http.StatusBadRequest, w.Code, w.Body.String())
+		assert.Contains(t, w.Body.String(), "Unknown auth method: "+method)
+	}
+	endpoints, err := f.store.GetEndpoints(f.project.ID, db.RetrieveQueryParams{})
+	require.NoError(t, err)
+	assert.Empty(t, endpoints, "nothing is created")
+}
+
+func TestUpdateIntegrationGroup_UnknownAuthMethodIsRefused(t *testing.T) {
+	f := newResourceFixture(t)
+	group := f.integrationGroup(t)
+	body := `{"id":` + strconv.Itoa(group.ID) + `,"name":"group","project_id":` + strconv.Itoa(f.project.ID) +
+		`,"endpoint_id":` + strconv.Itoa(group.EndpointID) + `,"auth_override":true,"auth_method":"jwt"}`
+	r, _ := f.request(http.MethodPut, body, map[string]any{"integration_group": group}, nil)
+	w := httptest.NewRecorder()
+
+	UpdateIntegrationGroup(w, r)
+
+	assert.Equal(t, http.StatusBadRequest, w.Code, w.Body.String())
+	assert.Contains(t, w.Body.String(), "Unknown auth method: jwt")
+	stored, err := f.store.GetIntegrationGroup(f.project.ID, group.ID)
+	require.NoError(t, err)
+	assert.Equal(t, group, stored, "the group is unchanged")
 }
 
 func TestAddEndpoint_AuthSecretOfAnotherProjectIsRefused(t *testing.T) {

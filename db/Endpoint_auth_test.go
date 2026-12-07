@@ -27,7 +27,7 @@ func TestIntegrationAuthMethod_AcceptsKeyType(t *testing.T) {
 	})
 
 	t.Run("a method that reads no key accepts any", func(t *testing.T) {
-		// "" is the stored value for no auth; clients and the API docs also send "none".
+		// An unknown method ("none", "jwt") is refused by Validate, not here.
 		for _, m := range []IntegrationAuthMethod{IntegrationAuthNone, "none", "jwt"} {
 			for _, kt := range []AccessKeyType{AccessKeyString, AccessKeyLoginPassword, AccessKeySSH, AccessKeyNone, ""} {
 				assert.True(t, m.AcceptsKeyType(kt), "%q / %q", m, kt)
@@ -190,4 +190,33 @@ func TestIntegrationGroup_NormalizeAuth_OverridingNone(t *testing.T) {
 	group.NormalizeAuth()
 	assert.True(t, group.AuthOverride)
 	assert.Equal(t, IntegrationAuth{AuthMethod: IntegrationAuthNone}, group.IntegrationAuth)
+}
+
+func TestIntegrationAuth_Validate(t *testing.T) {
+	for _, m := range []IntegrationAuthMethod{IntegrationAuthNone, IntegrationAuthGitHub, IntegrationAuthToken,
+		IntegrationAuthHmac, IntegrationAuthHmacSha512, IntegrationAuthBitbucket, IntegrationAuthBasic} {
+		t.Run("accepts "+string(m), func(t *testing.T) {
+			auth := IntegrationAuth{AuthMethod: m}
+			assert.NoError(t, auth.Validate())
+		})
+	}
+	for _, m := range []IntegrationAuthMethod{"none", "bogus", "jwt", "Token", " token"} {
+		t.Run("refuses "+string(m), func(t *testing.T) {
+			auth := IntegrationAuth{AuthMethod: m}
+			assert.ErrorContains(t, auth.Validate(), "Unknown auth method")
+		})
+	}
+}
+
+func TestEndpointAndGroup_ValidateTheAuthMethod(t *testing.T) {
+	unknown := IntegrationAuth{AuthMethod: "bogus"}
+
+	endpoint := Endpoint{Name: "hooks", IntegrationAuth: unknown}
+	assert.ErrorContains(t, endpoint.Validate(), "Unknown auth method")
+
+	overriding := IntegrationGroup{Name: "g", EndpointID: 1, AuthOverride: true, IntegrationAuth: unknown}
+	assert.ErrorContains(t, overriding.Validate(), "Unknown auth method")
+
+	inheriting := IntegrationGroup{Name: "g", EndpointID: 1, IntegrationAuth: unknown}
+	assert.NoError(t, inheriting.Validate(), "the auth of a group that inherits is cleared, not checked")
 }
