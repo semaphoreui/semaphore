@@ -2,9 +2,11 @@ package tasks
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 
+	"github.com/semaphoreui/semaphore/api/sockets"
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/pkg/task_logger"
 	"github.com/semaphoreui/semaphore/services/audit"
@@ -84,7 +86,7 @@ func TestSaveStatus_DBTimeoutDoesNotPanic(t *testing.T) {
 	taskRunner := TaskRunner{Task: fixture.task, Template: fixture.template, pool: &fixture.pool}
 
 	var err error
-	assert.NotPanics(t, func() { err = taskRunner.saveStatus() })
+	assert.NotPanics(t, func() { err = taskRunner.saveStatus(false) })
 	assert.ErrorIs(t, err, errDBTimeout)
 }
 
@@ -144,4 +146,51 @@ func TestFinalizeRemoteTask_HAKeepsTerminalStatusTheRowLacks(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, task_logger.TaskFailStatus, stored.Status)
 	assert.NotNil(t, stored.End)
+}
+
+// recordingBroadcaster captures the statuses sent to task viewers.
+type recordingBroadcaster struct {
+	statuses []task_logger.TaskStatus
+}
+
+func (b *recordingBroadcaster) Start() {}
+func (b *recordingBroadcaster) Stop()  {}
+func (b *recordingBroadcaster) Publish(_ int, msg []byte) {
+	var update struct {
+		Status task_logger.TaskStatus `json:"status"`
+	}
+	if json.Unmarshal(msg, &update) == nil {
+		b.statuses = append(b.statuses, update.Status)
+	}
+}
+
+// A status that was not stored is shown to viewers only when the task keeps
+// it: a runner's status is restored, so viewers must not see it.
+func TestSaveStatus_DBTimeoutPublishesOnlyAKeptStatus(t *testing.T) {
+	tests := []struct {
+		name           string
+		requirePersist bool
+		expected       []task_logger.TaskStatus
+	}{
+		{"status kept in memory", false, []task_logger.TaskStatus{task_logger.TaskSuccessStatus}},
+		{"status restored", true, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			broadcaster := &recordingBroadcaster{}
+			sockets.SetBroadcaster(broadcaster)
+			t.Cleanup(func() { sockets.SetBroadcaster(nil) })
+
+			fixture := newTaskRunnerRunFixture(t)
+			fixture.pool.store = &timeoutStore{Store: fixture.store, failUpdateTask: true}
+			task := fixture.task
+			task.Status = task_logger.TaskSuccessStatus
+			taskRunner := TaskRunner{Task: task, Template: fixture.template, pool: &fixture.pool, users: []int{1}}
+
+			err := taskRunner.saveStatus(tt.requirePersist)
+
+			require.ErrorIs(t, err, errDBTimeout)
+			assert.Equal(t, tt.expected, broadcaster.statuses)
+		})
+	}
 }

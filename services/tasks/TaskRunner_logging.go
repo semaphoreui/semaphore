@@ -146,7 +146,7 @@ func (t *TaskRunner) setStatus(status task_logger.TaskStatus, requirePersist boo
 		t.Task.Start = &now
 	}
 
-	if err := t.saveStatus(); err != nil && requirePersist {
+	if err := t.saveStatus(requirePersist); err != nil && requirePersist {
 		t.Task.Status = oldStatus
 		t.Task.Start = oldStart
 		return err

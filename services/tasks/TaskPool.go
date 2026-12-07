@@ -324,7 +324,7 @@ func (p *TaskPool) Run() {
 				"task_name": task.Template.Name,
 				"username":  task.Username,
 			}).Info("Task added to queue")
-			_ = task.saveStatus() // a failed write is logged there
+			_ = task.saveStatus(false) // a failed write is logged there
 
 			p.queueEvents <- PoolEvent{EventTypeNew, task}
 
