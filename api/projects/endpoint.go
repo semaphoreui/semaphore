@@ -3,6 +3,7 @@ package projects
 import (
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
@@ -71,15 +72,51 @@ func GetEndpoint(w http.ResponseWriter, r *http.Request) {
 	helpers.WriteJSON(w, http.StatusOK, endpoint)
 }
 
+// endpointWithAliases is an endpoint of the list with its public URLs.
+type endpointWithAliases struct {
+	db.Endpoint
+	Aliases []publicAlias `json:"aliases"`
+}
+
+// GetEndpoints lists the endpoints of the project. With ?with_aliases=1 each
+// carries its aliases, read for the whole project in one query, so a page
+// showing them needs no request per endpoint. Without it the aliases, which
+// are bearer secrets, stay out of the response.
 func GetEndpoints(w http.ResponseWriter, r *http.Request) {
 	project := helpers.GetFromContext(r, "project").(db.Project)
-	endpoints, err := helpers.Store(r).GetEndpoints(project.ID, helpers.QueryParams(r.URL))
+	store := helpers.Store(r)
+	endpoints, err := store.GetEndpoints(project.ID, helpers.QueryParams(r.URL))
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, endpoints)
+	if withAliases, _ := strconv.ParseBool(r.URL.Query().Get("with_aliases")); !withAliases {
+		helpers.WriteJSON(w, http.StatusOK, endpoints)
+		return
+	}
+
+	aliases, err := store.GetProjectEndpointAliases(project.ID)
+	if err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+
+	byEndpoint := make(map[int][]publicAlias)
+	for _, alias := range aliases {
+		byEndpoint[alias.EndpointID] = append(byEndpoint[alias.EndpointID], getPublicAlias(alias))
+	}
+
+	res := make([]endpointWithAliases, 0, len(endpoints))
+	for _, endpoint := range endpoints {
+		own := byEndpoint[endpoint.ID]
+		if own == nil {
+			own = make([]publicAlias, 0)
+		}
+		res = append(res, endpointWithAliases{Endpoint: endpoint, Aliases: own})
+	}
+
+	helpers.WriteJSON(w, http.StatusOK, res)
 }
 
 func GetEndpointRefs(w http.ResponseWriter, r *http.Request) {

@@ -171,6 +171,45 @@ func TestEndpointAlias_WrongProject(t *testing.T) {
 	assert.Equal(t, []db.EndpointAlias{alias}, kept)
 }
 
+// The aliases of every endpoint of a project come in one query, grouped by
+// endpoint, and never those of another project.
+func TestGetProjectEndpointAliases(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, _ := createTestProjectWithKey(t, store)
+	other, _ := createTestProjectWithKey(t, store)
+
+	first, err := store.CreateEndpoint(db.Endpoint{Name: "first", ProjectID: project.ID})
+	require.NoError(t, err)
+	second, err := store.CreateEndpoint(db.Endpoint{Name: "second", ProjectID: project.ID})
+	require.NoError(t, err)
+	_, err = store.CreateEndpoint(db.Endpoint{Name: "no aliases", ProjectID: project.ID})
+	require.NoError(t, err)
+	foreign, err := store.CreateEndpoint(db.Endpoint{Name: "foreign", ProjectID: other.ID})
+	require.NoError(t, err)
+
+	add := func(endpoint db.Endpoint, alias string) db.EndpointAlias {
+		created, err := store.CreateEndpointAlias(db.EndpointAlias{Alias: alias, ProjectID: endpoint.ProjectID, EndpointID: endpoint.ID})
+		require.NoError(t, err)
+		return created
+	}
+	// Created out of order: the result is ordered by endpoint, then by id.
+	secondOne := add(second, "second-one")
+	firstOne := add(first, "first-one")
+	secondTwo := add(second, "second-two")
+	add(foreign, "foreign-one")
+
+	aliases, err := store.GetProjectEndpointAliases(project.ID)
+	require.NoError(t, err)
+	assert.Equal(t, []db.EndpointAlias{firstOne, secondOne, secondTwo}, aliases)
+
+	empty, err := store.CreateProject(db.Project{Name: "empty"})
+	require.NoError(t, err)
+	none, err := store.GetProjectEndpointAliases(empty.ID)
+	require.NoError(t, err)
+	assert.Empty(t, none)
+	assert.NotNil(t, none, "an empty list, not null")
+}
+
 func TestAccessKeyRefs_EndpointsAndGroups(t *testing.T) {
 	store := InitConfigCreateTestStore()
 	project, key := createTestProjectWithKey(t, store)

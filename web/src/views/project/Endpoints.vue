@@ -241,10 +241,19 @@ export default {
       return 'w-endpoint';
     },
 
-    /** Loads the endpoints and the aliases of each. */
+    /**
+     * Loads the endpoints with the aliases of each in one request: a project gets an endpoint
+     * per webhook migrated from the old integrations, and a request per endpoint does not scale.
+     */
     async loadItems() {
-      await ItemListPageBase.methods.loadItems.call(this);
-      await Promise.all((this.items || []).map((endpoint) => this.loadAliases(endpoint.id)));
+      const endpoints = (await axios({
+        method: 'get',
+        url: this.getItemsUrl(),
+        params: { with_aliases: true },
+        responseType: 'json',
+      })).data || [];
+      this.aliases = Object.fromEntries(endpoints.map((e) => [e.id, e.aliases || []]));
+      this.items = endpoints;
     },
 
     /** An endpoint used by integrations cannot be deleted; show who uses it. */

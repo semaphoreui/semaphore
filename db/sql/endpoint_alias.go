@@ -38,6 +38,16 @@ func (d *SqlDb) GetEndpointAliases(projectID int, endpointID int) (res []db.Endp
 	return
 }
 
+func (d *SqlDb) GetProjectEndpointAliases(projectID int) (res []db.EndpointAlias, err error) {
+	res = make([]db.EndpointAlias, 0)
+
+	_, err = d.selectAll(&res,
+		"select * from project__endpoint_alias where project_id=? order by endpoint_id, id",
+		projectID)
+
+	return
+}
+
 func (d *SqlDb) DeleteEndpointAlias(projectID int, endpointID int, aliasID int) error {
 	return requireDeletedRow(d.exec(
 		"delete from project__endpoint_alias where `id`=? and endpoint_id=? and project_id=?",

@@ -530,6 +530,9 @@ type EndpointManager interface {
 
 	CreateEndpointAlias(alias EndpointAlias) (EndpointAlias, error)
 	GetEndpointAliases(projectID int, endpointID int) ([]EndpointAlias, error)
+	// GetProjectEndpointAliases reads the aliases of every endpoint of the
+	// project in one query, ordered by endpoint and then by id.
+	GetProjectEndpointAliases(projectID int) ([]EndpointAlias, error)
 	DeleteEndpointAlias(projectID int, endpointID int, aliasID int) error
 	// GetEndpointByAlias resolves a public alias to its endpoint; the webhook
 	// receiver starts here. It returns ErrNotFound for an unknown alias.

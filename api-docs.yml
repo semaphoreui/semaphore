@@ -1476,6 +1476,11 @@ definitions:
       auth_header:
         type: string
         description: The request header carrying the token or the HMAC signature (token, hmac, hmac-sha512).
+      aliases:
+        type: array
+        description: The public URLs of the endpoint. Only in the list, and only with with_aliases=true.
+        items:
+          $ref: "#/definitions/EndpointAlias"
 
   EndpointRequest:
     type: object
@@ -4372,6 +4377,12 @@ paths:
       tags:
         - integration
       summary: get all endpoints
+      parameters:
+        - name: with_aliases
+          in: query
+          required: false
+          type: boolean
+          description: Include the aliases (public webhook URLs) of each endpoint, read for the whole project at once
       responses:
         200:
           description: endpoints

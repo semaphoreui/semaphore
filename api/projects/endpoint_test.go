@@ -1,6 +1,7 @@
 package projects
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -188,4 +189,45 @@ func TestAddIntegration_GroupOfAnotherProjectIsRefused(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, w.Code, w.Body.String())
 	assert.Contains(t, w.Body.String(), "Integration group does not exist in the project")
 	assert.Empty(t, rec.All())
+}
+
+// The list carries the aliases only when asked for them, each endpoint with
+// its own, so the Endpoints page needs no request per endpoint.
+func TestGetEndpoints_WithAliases(t *testing.T) {
+	f := newResourceFixture(t)
+	first := f.endpoint(t)
+	second, err := f.store.CreateEndpoint(db.Endpoint{Name: "no aliases", ProjectID: f.project.ID})
+	require.NoError(t, err)
+	alias, err := f.store.CreateEndpointAlias(db.EndpointAlias{Alias: "first-alias", ProjectID: f.project.ID, EndpointID: first.ID})
+	require.NoError(t, err)
+
+	list := func(query string) []map[string]any {
+		r, _ := f.request(http.MethodGet, "", nil, nil)
+		r.URL.RawQuery = query
+		w := httptest.NewRecorder()
+		GetEndpoints(w, r)
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		var res []map[string]any
+		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &res))
+		require.Len(t, res, 2)
+		return res
+	}
+
+	for _, query := range []string{"", "with_aliases=0", "with_aliases=no"} {
+		for _, endpoint := range list(query) {
+			assert.NotContains(t, endpoint, "aliases", "the aliases are bearer secrets and stay out unless asked for (%q)", query)
+		}
+	}
+
+	byName := map[string]map[string]any{}
+	for _, endpoint := range list("with_aliases=1") {
+		byName[endpoint["name"].(string)] = endpoint
+	}
+	assert.Equal(t, []any{map[string]any{
+		"id":  float64(alias.ID),
+		"url": getPublicAlias(alias).URL,
+	}}, byName[first.Name]["aliases"])
+	assert.Equal(t, []any{}, byName[second.Name]["aliases"], "an endpoint without aliases gets an empty list")
+	assert.Equal(t, float64(first.ID), byName[first.Name]["id"], "the endpoint fields stay as they are")
+	assert.Contains(t, getPublicAlias(alias).URL, "first-alias")
 }

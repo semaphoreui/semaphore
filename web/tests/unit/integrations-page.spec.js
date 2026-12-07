@@ -15,7 +15,9 @@ async function flush() {
 /** What the project API returns; a test changes it to stand for another user's edit. */
 function projectData() {
   return {
-    endpoints: [{ id: 1, name: 'GitHub', auth_method: '' }],
+    endpoints: [{
+      id: 1, name: 'GitHub', auth_method: '', aliases: [{ id: 9, url: 'https://example.com/api/integrations/x' }],
+    }],
     groups: [{ id: 2, name: 'Deploy hooks', endpoint_id: 1 }],
     integrations: [{
       id: 3, name: 'deploy', group_id: 2, template_id: 11,
@@ -29,6 +31,7 @@ function projectData() {
 function respondWith(data) {
   return (c) => {
     if (c.url.endsWith('/endpoints')) return data.endpoints;
+    // Add and delete reload the aliases of one endpoint; the list carries them otherwise.
     if (c.url.endsWith('/aliases')) return [{ id: 9, url: 'https://example.com/api/integrations/x' }];
     if (c.url.endsWith('/integration_groups')) return data.groups;
     if (c.url.endsWith('/integrations')) return data.integrations;
@@ -103,6 +106,37 @@ describe('Integrations.vue', () => {
     cardControls.forEach((id) => {
       expect(wrapper.find(`[data-testid="${id}"]`).exists(), id).to.equal(false);
     });
+  });
+
+  // A project gets an endpoint per webhook migrated from the old integrations: the aliases come
+  // with the endpoint list, never one request per endpoint.
+  it('loads the aliases of all endpoints with the endpoint list', async () => {
+    data.endpoints = Array.from({ length: 50 }, (_, i) => ({
+      id: i + 1, name: `e${i + 1}`, auth_method: '', aliases: [{ id: 100 + i, url: `https://example.com/api/integrations/a${i}` }],
+    }));
+    const wrapper = mountPage({ tab: 'endpoints', isAdmin: true, userPermissions: 0 });
+    await flush();
+
+    // The page itself lists the endpoints for the group names, without aliases.
+    const lists = http.requests.filter((r) => r.url === '/api/project/7/endpoints');
+    expect(lists.map((r) => r.params || {})).to.deep.include({ with_aliases: true });
+    expect(lists.filter((r) => r.params && r.params.with_aliases).length).to.equal(1);
+    expect(http.requests.filter((r) => r.url.endsWith('/aliases'))).to.deep.equal([]);
+    expect(wrapper.findAll('[data-testid="endpoints-aliasDelete"]').length).to.equal(50);
+  });
+
+  it('reloads only the aliases of the endpoint an alias was added to', async () => {
+    const wrapper = mountPage({ tab: 'endpoints', isAdmin: true, userPermissions: 0 });
+    await flush();
+    http.requests.length = 0;
+
+    await wrapper.find('[data-testid="endpoints-addAlias"]').trigger('click');
+    await flush();
+
+    expect(http.requests.map((r) => `${r.method} ${r.url}`)).to.deep.equal([
+      'post /api/project/7/endpoints/1/aliases',
+      'get /api/project/7/endpoints/1/aliases',
+    ]);
   });
 
   // Both tabs are one component instance: the router swaps the `tab` prop, `created()` does not
