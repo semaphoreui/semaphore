@@ -1617,16 +1617,19 @@ export default {
     },
 
     canReadProject() {
-      return (this.user && this.user.admin)
-        || (((this.userRole || {}).permissions || 0) & USER_PERMISSIONS.readProject) !== 0;
+      return this.hasProjectPermission(USER_PERMISSIONS.readProject);
+    },
+
+    canSeeProjectSetup() {
+      return this.canReadProject
+        && this.hasProjectPermission(USER_PERMISSIONS.manageProjectResources);
     },
 
     navItems() {
       if (!this.project) return [];
       const base = `/project/${this.projectId}`;
       const items = [];
-      // Without read_project only the templates and workflows granted to the member are there.
-      const canRead = this.canReadProject;
+      const canSeeSetup = this.canSeeProjectSetup;
 
       if (this.project.type === '') {
         items.push(
@@ -1647,7 +1650,7 @@ export default {
         );
       }
 
-      if (this.project.type === '' && canRead) {
+      if (this.project.type === '' && canSeeSetup) {
         items.push(
           {
             key: 'schedule',
@@ -1702,7 +1705,7 @@ export default {
         );
       }
 
-      if (canRead) {
+      if (canSeeSetup) {
         items.push({
           key: 'team',
           icon: 'mdi-account-multiple',
@@ -1712,7 +1715,7 @@ export default {
         });
       }
 
-      if (this.isPro && this.project.type === '' && canRead) {
+      if (this.isPro && this.project.type === '' && canSeeSetup) {
         items.push({
           key: 'hosts',
           icon: 'mdi-server',
@@ -1917,6 +1920,11 @@ export default {
   },
 
   methods: {
+    hasProjectPermission(permission) {
+      return Boolean(this.user && this.user.admin)
+        || (((this.userRole || {}).permissions || 0) & permission) !== 0;
+    },
+
     /**
      * Closes the temporary (mobile) drawer on a click outside it and its menus, as the
      * click-outside of `v-navigation-drawer` did in Vuetify 2 (its menus were dependents);
