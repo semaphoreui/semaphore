@@ -1621,8 +1621,9 @@ export default {
     },
 
     canSeeProjectSetup() {
-      return this.canReadProject
-        && this.hasProjectPermission(USER_PERMISSIONS.manageProjectResources);
+      return this.hasProjectPermission(
+        USER_PERMISSIONS.readProject | USER_PERMISSIONS.manageProjectResources,
+      );
     },
 
     navItems() {
@@ -1922,7 +1923,7 @@ export default {
   methods: {
     hasProjectPermission(permission) {
       return Boolean(this.user && this.user.admin)
-        || (((this.userRole || {}).permissions || 0) & permission) !== 0;
+        || (((this.userRole || {}).permissions || 0) & permission) === permission;
     },
 
     /**
