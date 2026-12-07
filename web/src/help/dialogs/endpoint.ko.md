@@ -17,8 +17,7 @@ form: src/components/EndpointForm.vue, src/components/IntegrationAuthForm.vue
 
 ## 인증 방식 {#integrationAuthForm-authMethod}
 
-요청이 예상한 서비스에서 왔는지 Semaphore가 확인하는 방법입니다. 확인에 실패한 요청은 아무것도 시작하지
-않으며, 웹후크는 다른 요청과 똑같이 응답합니다.
+요청이 예상한 서비스에서 왔는지 Semaphore가 확인하는 방법입니다. 확인에 실패한 요청은 이 엔드포인트와 같은 방식으로 요청을 확인하는 통합을 시작하지 않습니다. **인증 재정의**를 켠 통합은 대신 자체 방법으로 요청을 확인하므로 시작될 수 있습니다. 웹후크는 모든 요청에 똑같이 응답합니다.
 
 - **없음**: 확인하지 않습니다. URL을 아는 누구나 작업을 시작할 수 있습니다.
 - **GitHub Webhooks**: GitHub가 보내는 것처럼, `X-Hub-Signature-256` 헤더에 시크릿으로 만든 본문의

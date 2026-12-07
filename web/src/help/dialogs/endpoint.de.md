@@ -21,8 +21,9 @@ Optional. Eine Notiz dazu, wofür der Endpunkt gedacht ist; sie wird neben seine
 ## Auth-Methode {#integrationAuthForm-authMethod}
 
 Wie Semaphore prüft, dass eine Anfrage von dem erwarteten Dienst kommt. Eine Anfrage, die die
-Prüfung nicht besteht, startet nichts, und der Webhook beantwortet sie genauso wie jede andere
-Anfrage.
+Prüfung nicht besteht, startet keine der Integrationen, die Anfragen so prüfen wie dieser Endpunkt.
+Eine Integration mit eingeschaltetem **Autorisierung überschreiben** prüft die Anfrage stattdessen
+mit ihrer eigenen Methode und kann trotzdem starten. Der Webhook beantwortet jede Anfrage gleich.
 
 - **Keine**: keine Prüfung. Jeder, der die URL kennt, kann den Task starten.
 - **GitHub Webhooks**: Der Header `X-Hub-Signature-256` muss die mit dem Secret erstellte

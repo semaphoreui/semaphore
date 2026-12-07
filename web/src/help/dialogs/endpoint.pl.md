@@ -21,7 +21,9 @@ Opcjonalne. Notatka o tym, do czego służy endpoint; wyświetlana obok jego naz
 ## Metoda autoryzacji {#integrationAuthForm-authMethod}
 
 Jak Semaphore sprawdza, czy żądanie pochodzi od oczekiwanej usługi. Żądanie, które nie przejdzie
-sprawdzenia, niczego nie uruchamia, a webhook odpowiada na nie tak samo jak na każde inne żądanie.
+sprawdzenia, nie uruchamia żadnej z integracji sprawdzających żądania tak jak ten endpoint.
+Integracja z włączonym **Nadpisz autoryzację** sprawdza żądanie własną metodą i mimo to może się
+uruchomić. Webhook odpowiada na każde żądanie tak samo.
 
 - **Brak**: brak sprawdzania. Każdy, kto zna adres URL, może uruchomić zadanie.
 - **GitHub Webhooks**: nagłówek `X-Hub-Signature-256` musi zawierać podpis HMAC-SHA256 treści

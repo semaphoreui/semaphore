@@ -16,7 +16,7 @@ form: src/components/EndpointForm.vue, src/components/IntegrationAuthForm.vue
 
 ## 认证方式 {#integrationAuthForm-authMethod}
 
-Semaphore 如何检查请求是否来自您所期望的服务。未通过检查的请求不会启动任何内容，webhook 对它的响应与对其他任何请求的响应相同。
+Semaphore 如何检查请求是否来自您所期望的服务。未通过检查的请求不会启动以与此端点相同的方式检查请求的集成。开启了 **覆盖授权** 的集成会改用自己的方法检查请求，因此仍可能启动。webhook 对所有请求的响应都相同。
 
 - **无**：不检查。任何知道该 URL 的人都可以启动任务。
 - **GitHub Webhooks**：`X-Hub-Signature-256` 标头必须包含使用秘密值生成的正文 HMAC-SHA256 签名，与 GitHub

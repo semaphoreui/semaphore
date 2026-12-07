@@ -20,9 +20,10 @@ Optioneel. Een notitie over waar het endpoint voor dient; ze staat naast de naam
 
 ## Auth-methode {#integrationAuthForm-authMethod}
 
-Hoe Semaphore controleert dat een verzoek afkomstig is van de dienst die u verwacht. Een verzoek
-dat niet door de controle komt, start niets, en de webhook beantwoordt het net als elk ander
-verzoek.
+Hoe Semaphore controleert dat een verzoek afkomstig is van de dienst die u verwacht. Een verzoek dat
+niet door de controle komt, start geen van de integraties die verzoeken controleren zoals dit
+endpoint. Een integratie met **Autorisatie overschrijven** aan controleert het verzoek met een eigen
+methode en kan toch starten. De webhook beantwoordt elk verzoek op dezelfde manier.
 
 - **Geen**: geen controle. Iedereen die de URL kent, kan de taak starten.
 - **GitHub Webhooks**: de header `X-Hub-Signature-256` moet de HMAC-SHA256-handtekening van de

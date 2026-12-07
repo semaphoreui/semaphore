@@ -21,8 +21,9 @@ Opcional. Una nota sobre para qué sirve el endpoint; se muestra junto a su nomb
 ## Método de autenticación {#integrationAuthForm-authMethod}
 
 Cómo comprueba Semaphore que una solicitud procede del servicio que espera. Una solicitud que no
-supera la comprobación no inicia nada, y el webhook le responde igual que a cualquier otra
-solicitud.
+supera la comprobación no inicia ninguna de las integraciones que comprueban las solicitudes como
+este endpoint. Una integración con **Sobrescribir autorización** activado comprueba la solicitud con
+su propio método y aun así puede iniciarse. El webhook responde igual a todas las solicitudes.
 
 - **Ninguno**: sin comprobación. Cualquiera que conozca la URL puede iniciar la tarea.
 - **GitHub Webhooks**: el encabezado `X-Hub-Signature-256` debe contener la firma HMAC-SHA256 del

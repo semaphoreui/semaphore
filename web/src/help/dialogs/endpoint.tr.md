@@ -20,7 +20,9 @@ Uç noktanın Endpoints sekmesinde ve bir entegrasyonun formunda listelendiği a
 ## Auth method {#integrationAuthForm-authMethod}
 
 Semaphore'un bir isteğin beklediğiniz hizmetten geldiğini nasıl denetlediği. Denetimden geçemeyen
-bir istek hiçbir şey başlatmaz ve webhook bu isteği diğer tüm isteklerle aynı şekilde yanıtlar.
+bir istek, istekleri bu uç nokta gibi denetleyen entegrasyonların hiçbirini başlatmaz. **Override
+endpoint authorization** açık olan bir entegrasyon isteği kendi yöntemiyle denetler ve yine de
+başlayabilir. Webhook tüm isteklere aynı şekilde yanıt verir.
 
 - **None**: denetim yok. URL'yi bilen herkes görevi başlatabilir.
 - **GitHub Webhooks**: `X-Hub-Signature-256` başlığı, gövdenin gizli değerle oluşturulan

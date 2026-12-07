@@ -20,9 +20,11 @@ Facultatif. Une note sur l’usage du point de terminaison, affichée à côté 
 
 ## Méthode d’authentification {#integrationAuthForm-authMethod}
 
-La manière dont Semaphore vérifie qu'une requête provient du service attendu. Une requête qui
-échoue à la vérification ne lance rien, et le webhook lui répond comme à n'importe quelle autre
-requête.
+La manière dont Semaphore vérifie qu'une requête provient du service attendu. Une requête qui échoue
+à la vérification ne lance aucune des intégrations qui vérifient les requêtes comme ce point de
+terminaison. Une intégration avec **Remplacer l’autorisation** activé vérifie la requête avec sa
+propre méthode et peut tout de même se lancer. Le webhook répond de la même manière à toutes les
+requêtes.
 
 - **Aucun** : aucune vérification. Quiconque connaît l'URL peut lancer la tâche.
 - **GitHub Webhooks** : l'en-tête `X-Hub-Signature-256` doit contenir la signature HMAC-SHA256 du

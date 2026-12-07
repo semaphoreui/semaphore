@@ -21,7 +21,10 @@ Facoltativo. Una nota su a cosa serve l’endpoint, mostrata accanto al suo nome
 ## Metodo di autenticazione {#integrationAuthForm-authMethod}
 
 Come Semaphore verifica che una richiesta provenga dal servizio che ti aspetti. Una richiesta che
-non supera il controllo non avvia nulla, e il webhook le risponde come a qualsiasi altra richiesta.
+non supera il controllo non avvia nessuna delle integrazioni che controllano le richieste come
+questo endpoint. Un'integrazione con **Sovrascrivi autorizzazione** attivo controlla la richiesta
+con il proprio metodo e può comunque avviarsi. Il webhook risponde allo stesso modo a tutte le
+richieste.
 
 - **Nessuno**: nessun controllo. Chiunque conosca l'URL può avviare il compito.
 - **GitHub Webhooks**: l'intestazione `X-Hub-Signature-256` deve contenere la firma HMAC-SHA256 del

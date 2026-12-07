@@ -110,85 +110,59 @@ func (d *SqlDb) UpdateIntegrationGroup(group db.IntegrationGroup) error {
 		group.ID)
 }
 
-// DeleteIntegrationGroup removes the group with its integrations. Each
-// integration is deleted here and not left to the foreign key, so its task
-// params row, which no foreign key covers, goes with it.
+// DeleteIntegrationGroup removes the group with its integrations and their
+// task params, which no foreign key covers, in one transaction.
+//
+// The group row is locked first. A request that adds an integration to the
+// group, or moves one into it, checks the foreign key against that row: it
+// waits until the group is gone and then fails, rather than add an
+// integration the foreign key would delete without its task params. The
+// integrations are read with a lock too, so none leaves the group or gets
+// its first task params between the read and the delete. SQLite runs on a
+// single connection, so nothing interleaves with the transaction there.
 func (d *SqlDb) DeleteIntegrationGroup(projectID int, groupID int) error {
-	var group db.IntegrationGroup
-	if err := d.getObject(projectID, db.IntegrationGroupProps, groupID, &group); err != nil {
-		return err
-	}
-
-	integrations, err := d.GetIntegrationsByGroup(projectID, groupID, false)
-	if err != nil {
-		return err
-	}
-
-	for _, integration := range integrations {
-		if err = d.deleteIntegrationOfGroup(integration); err != nil {
-			return err
-		}
-	}
-
-	return d.deleteObject(projectID, db.IntegrationGroupProps, groupID)
-}
-
-// deleteIntegrationOfGroup deletes an integration read from its group's list,
-// together with its task params. The list only says which integrations to
-// look at: another request may have changed one since it was read, so what
-// decides is the row as it is now, read and deleted in one transaction.
-//
-//   - It may have been moved to a different group, and then it is not this
-//     group's to delete. The group is part of both statements.
-//   - Its task params may have been saved for the first time. The list has
-//     none for it, and the new row would stay behind for good.
-//
-// The read locks the row, so it cannot change before the delete.
-func (d *SqlDb) deleteIntegrationOfGroup(integration db.Integration) error {
 	tx, err := d.Sql().Begin()
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback() //nolint:errcheck
 
-	taskParamsID, err := tx.SelectNullInt(
-		d.PrepareQuery(
-			"select task_params_id from project__integration "+
-				"where project_id=? and `id`=? and group_id=?"+d.forUpdate()),
-		integration.ProjectID,
-		integration.ID,
-		integration.GroupID)
+	locked, err := tx.SelectNullInt(
+		d.PrepareQuery("select id from project__integration_group where project_id=? and `id`=?"+d.forUpdate()),
+		projectID,
+		groupID)
+	if err != nil {
+		return err
+	}
+	if !locked.Valid {
+		return db.ErrNotFound
+	}
+
+	var taskParamsIDs []int64
+	_, err = tx.Select(&taskParamsIDs,
+		d.PrepareQuery("select task_params_id from project__integration "+
+			"where project_id=? and group_id=? and task_params_id is not null"+d.forUpdate()),
+		projectID,
+		groupID)
 	if err != nil {
 		return err
 	}
 
-	res, err := d.execTx(tx,
-		"delete from project__integration where project_id=? and `id`=? and group_id=?",
-		integration.ProjectID,
-		integration.ID,
-		integration.GroupID)
-	if err = validateMutationResult(res, err); err != nil {
-		return err
-	}
-
-	deleted, err := res.RowsAffected()
+	_, err = d.execTx(tx, "delete from project__integration where project_id=? and group_id=?", projectID, groupID)
 	if err != nil {
 		return err
 	}
 
-	// Moved or deleted meanwhile: it and its task params are not touched.
-	if deleted == 0 {
-		return nil
-	}
-
-	if taskParamsID.Valid {
-		_, err = d.execTx(tx,
-			"delete from project__task_params where project_id=? and `id`=?",
-			integration.ProjectID,
-			taskParamsID.Int64)
+	for _, id := range taskParamsIDs {
+		_, err = d.execTx(tx, "delete from project__task_params where project_id=? and `id`=?", projectID, id)
 		if err != nil {
 			return err
 		}
+	}
+
+	_, err = d.execTx(tx, "delete from project__integration_group where project_id=? and `id`=?", projectID, groupID)
+	if err != nil {
+		return err
 	}
 
 	return tx.Commit()

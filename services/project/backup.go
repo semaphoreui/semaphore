@@ -569,12 +569,17 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 		endpoints = append(endpoints, BackupEndpoint{Endpoint: o, Aliases: aliases, AuthSecretName: keyName})
 	}
 
+	// The tables are read in separate queries, so a group may name an endpoint
+	// the backup did not read. Such a group is left out, and with it its
+	// integrations: a backup never names a group it does not contain.
 	integrationGroups := make([]BackupIntegrationGroup, 0, len(b.integrationGroups))
+	writtenGroups := make(map[int]bool, len(b.integrationGroups))
 	for _, o := range b.integrationGroups {
 		endpointName, _ := findNameByID[db.Endpoint](o.EndpointID, b.endpoints)
 		if endpointName == nil {
 			continue
 		}
+		writtenGroups[o.ID] = true
 
 		var keyName *string
 		if o.AuthSecretID != nil {
@@ -586,11 +591,10 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 
 	integrations := make([]BackupIntegration, 0, len(b.integrations))
 	for _, o := range b.integrations {
-
-		groupName, _ := findNameByID[db.IntegrationGroup](o.GroupID, b.integrationGroups)
-		if groupName == nil {
+		if !writtenGroups[o.GroupID] {
 			continue
 		}
+		groupName, _ := findNameByID[db.IntegrationGroup](o.GroupID, b.integrationGroups)
 
 		// The target is stored by name. An integration whose target is not in
 		// the backup (a workflow in a build without workflows) is left out

@@ -20,7 +20,9 @@ Optional. A note on what the endpoint is for, shown next to its name.
 ## Auth method {#integrationAuthForm-authMethod}
 
 How Semaphore checks that a request comes from the service you expect. A request that fails the
-check starts nothing, and the webhook answers it the same as any other request.
+check starts none of the integrations that check requests the way this endpoint does. An integration
+with **Override endpoint authorization** on checks the request with its own method instead and can
+still start. The webhook answers every request the same way.
 
 - **None**: no check. Anyone who knows the URL can start the task.
 - **GitHub Webhooks**: the `X-Hub-Signature-256` header must hold the HMAC-SHA256 signature of

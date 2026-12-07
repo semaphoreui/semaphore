@@ -1,7 +1,6 @@
 package sql
 
 import (
-	"fmt"
 	"testing"
 
 	"github.com/semaphoreui/semaphore/db"
@@ -231,13 +230,12 @@ func TestDeleteProject_WithEndpointsAndGroups(t *testing.T) {
 	assert.ErrorIs(t, err, db.ErrNotFound)
 }
 
-// Deleting a group lists its integrations and then deletes them one by one.
-// Another request can move an integration to a different group in between;
-// that integration is no longer the group's and must survive with its task
-// params. The trigger stands in for the other request: it moves the last
-// integration of the list (the list is sorted by name) at the moment the
-// first one is deleted.
-func TestIntegrationGroup_DeleteLeavesAnIntegrationMovedMeanwhile(t *testing.T) {
+// The delete reads the group as it is when it runs, not as the user saw it:
+// after the integrations were listed, one joined the group with task params,
+// one left it for another group, and one got its first task params. The
+// first and the last go with their params; the one that left survives with
+// its params.
+func TestIntegrationGroup_DeleteTakesTheGroupAsItIsNow(t *testing.T) {
 	store := InitConfigCreateTestStore()
 	project, first := createTestIntegration(t, store)
 	endpoint, err := store.GetEndpoints(project.ID, db.RetrieveQueryParams{})
@@ -246,77 +244,56 @@ func TestIntegrationGroup_DeleteLeavesAnIntegrationMovedMeanwhile(t *testing.T) 
 	other, err := store.CreateIntegrationGroup(db.IntegrationGroup{Name: "other group", ProjectID: project.ID, EndpointID: endpoint[0].ID})
 	require.NoError(t, err)
 
-	moved, err := store.CreateIntegration(db.Integration{
-		Name: "zz moved meanwhile", ProjectID: project.ID, GroupID: first.GroupID, TemplateID: first.TemplateID,
+	leaving, err := store.CreateIntegration(db.Integration{
+		Name: "leaves", ProjectID: project.ID, GroupID: first.GroupID, TemplateID: first.TemplateID,
 		TaskParams: &db.TaskParams{Message: "keep me"},
 	})
 	require.NoError(t, err)
-	require.NotNil(t, moved.TaskParamsID)
 
-	listed, err := store.GetIntegrationsByGroup(project.ID, first.GroupID, false)
+	refs, err := store.GetIntegrationGroupRefs(project.ID, first.GroupID)
 	require.NoError(t, err)
-	require.Len(t, listed, 2)
-	require.Equal(t, moved.ID, listed[1].ID, "the moved integration must be deleted after the trigger fires")
+	require.Len(t, refs.Integrations, 2, "what the user saw")
 
-	_, err = store.Sql().Exec(fmt.Sprintf(
-		"create trigger move_meanwhile before delete on project__integration when old.id = %d "+
-			"begin update project__integration set group_id = %d where id = %d; end",
-		first.ID, other.ID, moved.ID))
+	joined, err := store.CreateIntegration(db.Integration{
+		Name: "joins", ProjectID: project.ID, GroupID: first.GroupID, TemplateID: first.TemplateID,
+		TaskParams: &db.TaskParams{Message: "joined"},
+	})
 	require.NoError(t, err)
+	leaving.GroupID = other.ID
+	require.NoError(t, store.UpdateIntegration(leaving))
+	first.TaskParams = &db.TaskParams{Message: "first params"}
+	require.NoError(t, store.UpdateIntegration(first))
+	first, err = store.GetIntegration(project.ID, first.ID)
+	require.NoError(t, err)
+	require.NotNil(t, first.TaskParamsID)
 
 	require.NoError(t, store.DeleteIntegrationGroup(project.ID, first.GroupID))
 
 	_, err = store.GetIntegrationGroup(project.ID, first.GroupID)
 	assert.ErrorIs(t, err, db.ErrNotFound)
-	_, err = store.GetIntegration(project.ID, first.ID)
-	assert.ErrorIs(t, err, db.ErrNotFound)
+	for _, gone := range []db.Integration{first, joined} {
+		_, err = store.GetIntegration(project.ID, gone.ID)
+		assert.ErrorIs(t, err, db.ErrNotFound, gone.Name)
+		var params db.TaskParams
+		err = store.getObject(project.ID, db.TaskParamsProps, *gone.TaskParamsID, &params)
+		assert.ErrorIs(t, err, db.ErrNotFound, "the task params of %q go with it", gone.Name)
+	}
 
-	survivor, err := store.GetIntegration(project.ID, moved.ID)
+	survivor, err := store.GetIntegration(project.ID, leaving.ID)
 	require.NoError(t, err, "the integration left the group before it was deleted")
 	assert.Equal(t, other.ID, survivor.GroupID)
 	require.NotNil(t, survivor.TaskParams, "its task params stay with it")
 	assert.Equal(t, "keep me", survivor.TaskParams.Message)
 }
 
-// Another request can also save the first task params of an integration
-// between the list and its deletion. The list still says it has none, and the
-// new params row, which no foreign key covers, must go with the integration
-// all the same. The trigger stands in for the other request: it links a
-// params row to the last integration of the list at the moment the first one
-// is deleted.
-func TestIntegrationGroup_DeleteTakesTaskParamsSavedMeanwhile(t *testing.T) {
+func TestIntegrationGroup_DeleteOfAMissingGroup(t *testing.T) {
 	store := InitConfigCreateTestStore()
-	project, first := createTestIntegration(t, store)
+	project, integration := createTestIntegration(t, store)
 
-	late, err := store.CreateIntegration(db.Integration{
-		Name: "zz gets params meanwhile", ProjectID: project.ID, GroupID: first.GroupID, TemplateID: first.TemplateID,
-	})
-	require.NoError(t, err)
-
-	listed, err := store.GetIntegrationsByGroup(project.ID, first.GroupID, false)
-	require.NoError(t, err)
-	require.Len(t, listed, 2)
-	require.Equal(t, late.ID, listed[1].ID, "the integration must be deleted after the trigger fires")
-	require.Nil(t, listed[1].TaskParamsID, "the list is read before the params are saved")
-
-	params := db.TaskParams{ProjectID: project.ID, Message: "saved meanwhile"}
-	require.NoError(t, store.Sql().Insert(&params))
-
-	_, err = store.Sql().Exec(fmt.Sprintf(
-		"create trigger params_meanwhile before delete on project__integration when old.id = %d "+
-			"begin update project__integration set task_params_id = %d where id = %d; end",
-		first.ID, params.ID, late.ID))
-	require.NoError(t, err)
-
-	require.NoError(t, store.DeleteIntegrationGroup(project.ID, first.GroupID))
-
-	_, err = store.GetIntegrationGroup(project.ID, first.GroupID)
-	assert.ErrorIs(t, err, db.ErrNotFound)
-	_, err = store.GetIntegration(project.ID, late.ID)
-	assert.ErrorIs(t, err, db.ErrNotFound)
-	var orphan db.TaskParams
-	err = store.getObject(project.ID, db.TaskParamsProps, params.ID, &orphan)
-	assert.ErrorIs(t, err, db.ErrNotFound, "the params saved after the list was read go with the integration")
+	assert.ErrorIs(t, store.DeleteIntegrationGroup(project.ID, integration.GroupID+1000), db.ErrNotFound)
+	assert.ErrorIs(t, store.DeleteIntegrationGroup(project.ID+1000, integration.GroupID), db.ErrNotFound, "another project's group")
+	_, err := store.GetIntegration(project.ID, integration.ID)
+	assert.NoError(t, err, "nothing is deleted")
 }
 
 // See TestEndpoint_UpdateTellsUnchangedFromMissing: the same contract for a group.

@@ -197,6 +197,49 @@ func TestUpdateIntegrationMatcher_WrongProject(t *testing.T) {
 	assert.Equal(t, matcher, found, "matcher must not be updated for another project")
 }
 
+// See TestEndpoint_UpdateTellsUnchangedFromMissing: the same contract for the
+// matchers and the extract values of an integration.
+func TestIntegrationParts_UpdateTellsUnchangedFromMissing(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, integration := createTestIntegration(t, store)
+	matcher, err := store.CreateIntegrationMatcher(project.ID, db.IntegrationMatcher{
+		Name: "m", IntegrationID: integration.ID, MatchType: db.IntegrationMatchHeader,
+		Method: db.IntegrationMatchMethodEquals, Key: "X-Event", Value: "push",
+	})
+	require.NoError(t, err)
+	value, err := store.CreateIntegrationExtractValue(project.ID, db.IntegrationExtractValue{
+		Name: "v", IntegrationID: integration.ID, ValueSource: db.IntegrationExtractBodyValue,
+		BodyDataType: db.IntegrationBodyDataJSON, Key: "commit", Variable: "commit_hash",
+	})
+	require.NoError(t, err)
+
+	require.NoError(t, store.UpdateIntegrationMatcher(project.ID, matcher), "an unchanged save succeeds")
+	require.NoError(t, store.UpdateIntegrationExtractValue(project.ID, value), "an unchanged save succeeds")
+
+	missingMatcher := matcher
+	missingMatcher.ID += 1000
+	assert.ErrorIs(t, store.UpdateIntegrationMatcher(project.ID, missingMatcher), db.ErrNotFound)
+	missingValue := value
+	missingValue.ID += 1000
+	assert.ErrorIs(t, store.UpdateIntegrationExtractValue(project.ID, missingValue), db.ErrNotFound)
+	assert.ErrorIs(t, store.UpdateIntegrationExtractValue(project.ID+1, value), db.ErrNotFound, "another project cannot update it")
+
+	// SQLite counts matched rows, so an unchanged save never reports 0 here.
+	// An UPDATE that changes nothing stands in for MySQL, which counts
+	// changed rows: the row exists, so it is not a miss.
+	for _, part := range []struct {
+		table string
+		id    int
+	}{{"project__integration_matcher", matcher.ID}, {"project__integration_extract_value", value.ID}} {
+		err = store.updateIntegrationPart(part.table, project.ID, integration.ID, part.id,
+			"update "+part.table+" set `name`=`name` where 1=0")
+		assert.NoError(t, err, part.table)
+		err = store.updateIntegrationPart(part.table, project.ID+1, integration.ID, part.id,
+			"update "+part.table+" set `name`=`name` where 1=0")
+		assert.ErrorIs(t, err, db.ErrNotFound, "%s of another project", part.table)
+	}
+}
+
 func TestGetIntegrationRefs(t *testing.T) {
 	store := InitConfigCreateTestStore()
 

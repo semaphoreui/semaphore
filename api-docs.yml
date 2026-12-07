@@ -4610,6 +4610,7 @@ paths:
         required: true
         x-example: unknown-alias
     post:
+      security: []   # No session: the alias is the secret
       tags:
         - integration
       summary: Receive a webhook on an endpoint alias

@@ -19,9 +19,10 @@ Nepovinné. Poznámka o tom, k čemu endpoint slouží; zobrazuje se vedle jeho 
 
 ## Metoda autorizace {#integrationAuthForm-authMethod}
 
-Jak Semaphore ověřuje, že požadavek pochází od služby, kterou očekáváte. Požadavek, který
-kontrolou neprojde, nic nespustí a webhook na něj odpoví stejně jako na kterýkoli jiný
-požadavek.
+Jak Semaphore ověřuje, že požadavek pochází od služby, kterou očekáváte. Požadavek, který kontrolou
+neprojde, nespustí žádnou z integrací, které kontrolují požadavky stejně jako tento endpoint.
+Integrace se zapnutým **Přepsat autorizaci** kontroluje požadavek vlastní metodou a může se spustit
+i tak. Webhook odpovídá na všechny požadavky stejně.
 
 - **Žádný**: žádná kontrola. Úlohu může spustit kdokoli, kdo zná URL.
 - **GitHub Webhooks**: hlavička `X-Hub-Signature-256` musí obsahovat podpis HMAC-SHA256 těla

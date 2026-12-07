@@ -432,7 +432,7 @@ func (d *SqlDb) UpdateIntegrationExtractValue(projectID int, integrationExtractV
 		return err
 	}
 
-	res, err := d.exec(
+	return d.updateIntegrationPart("project__integration_extract_value", projectID, integrationExtractValue.IntegrationID, integrationExtractValue.ID,
 		"update project__integration_extract_value set value_source=?, body_data_type=?, `key`=?, `variable`=?, `name`=?, `variable_type`=? "+
 			"where integration_id=? and `id`=? "+
 			"and integration_id in (select id from project__integration where project_id=?)",
@@ -445,21 +445,6 @@ func (d *SqlDb) UpdateIntegrationExtractValue(projectID int, integrationExtractV
 		integrationExtractValue.IntegrationID,
 		integrationExtractValue.ID,
 		projectID)
-
-	if err != nil {
-		return err
-	}
-
-	rows, err := res.RowsAffected()
-	if err != nil {
-		return err
-	}
-
-	if rows == 0 {
-		return db.ErrNotFound
-	}
-
-	return nil
 }
 
 func (d *SqlDb) CreateIntegrationMatcher(projectID int, matcher db.IntegrationMatcher) (newMatcher db.IntegrationMatcher, err error) {
@@ -576,7 +561,7 @@ func (d *SqlDb) UpdateIntegrationMatcher(projectID int, integrationMatcher db.In
 
 	integrationMatcher.Normalize()
 
-	res, err := d.exec(
+	return d.updateIntegrationPart("project__integration_matcher", projectID, integrationMatcher.IntegrationID, integrationMatcher.ID,
 		"update project__integration_matcher set match_type=?, `method`=?, body_data_type=?, `key`=?, `value`=?, `name`=? "+
 			"where integration_id=? and `id`=? "+
 			"and integration_id in (select id from project__integration where project_id=?)",
@@ -589,19 +574,45 @@ func (d *SqlDb) UpdateIntegrationMatcher(projectID int, integrationMatcher db.In
 		integrationMatcher.IntegrationID,
 		integrationMatcher.ID,
 		projectID)
+}
 
+// updateIntegrationPart runs the UPDATE of a matcher or an extract value and
+// returns db.ErrNotFound when the integration of the project has no such row.
+// As in updateProjectObject, the row count cannot tell: MySQL counts changed
+// rows, so an unchanged save reports 0. When nothing changed, the row is
+// looked up in the same transaction. table is a constant of the caller.
+func (d *SqlDb) updateIntegrationPart(table string, projectID int, integrationID int, id int, query string, args ...any) error {
+	tx, err := d.Sql().Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() //nolint:errcheck
+
+	res, err := d.execTx(tx, query, args...)
+	if err = validateMutationResult(res, err); err != nil {
+		return err
+	}
+
+	changed, err := res.RowsAffected()
 	if err != nil {
 		return err
 	}
 
-	rows, err := res.RowsAffected()
-	if err != nil {
-		return err
+	if changed == 0 {
+		count, err := tx.SelectInt(
+			d.PrepareQuery("select count(1) from "+table+" where integration_id=? and `id`=? "+
+				"and integration_id in (select id from project__integration where project_id=?)"),
+			integrationID,
+			id,
+			projectID)
+		if err != nil {
+			return err
+		}
+
+		if count == 0 {
+			return db.ErrNotFound
+		}
 	}
 
-	if rows == 0 {
-		return db.ErrNotFound
-	}
-
-	return err
+	return tx.Commit()
 }

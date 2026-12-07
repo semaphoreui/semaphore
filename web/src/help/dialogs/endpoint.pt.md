@@ -21,7 +21,9 @@ Opcional. Uma nota sobre a finalidade do endpoint, mostrada junto ao seu nome.
 ## Método de autenticação {#integrationAuthForm-authMethod}
 
 Como o Semaphore verifica que um pedido provém do serviço esperado. Um pedido que falha a
-verificação não inicia nada, e o webhook responde-lhe da mesma forma que a qualquer outro pedido.
+verificação não inicia nenhuma das integrações que verificam os pedidos como este endpoint. Uma
+integração com **Substituir autorização** ativado verifica o pedido com o seu próprio método e pode
+iniciar-se na mesma. O webhook responde da mesma forma a todos os pedidos.
 
 - **Nenhum**: sem verificação. Qualquer pessoa que conheça o URL pode iniciar a tarefa.
 - **GitHub Webhooks**: o cabeçalho `X-Hub-Signature-256` tem de conter a assinatura HMAC-SHA256

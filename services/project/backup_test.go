@@ -1649,3 +1649,57 @@ func TestBackupInventory_VerifyRejectsBadVariables(t *testing.T) {
 		})
 	}
 }
+
+// endpointsReadEarlier answers GetEndpoints as it was before the endpoint was
+// created: GetBackup reads endpoints, groups and integrations in separate
+// queries, and another request created all three in between.
+type endpointsReadEarlier struct {
+	db.Store
+}
+
+func (s endpointsReadEarlier) GetEndpoints(projectID int, params db.RetrieveQueryParams) ([]db.Endpoint, error) {
+	return []db.Endpoint{}, nil
+}
+
+// A group whose endpoint the backup did not read is left out, and its
+// integrations with it: the backup names no group it does not contain and
+// restores.
+func TestGetBackup_LeavesOutTheIntegrationsOfAGroupLeftOut(t *testing.T) {
+	previousConfig := util.Config
+	t.Cleanup(func() { util.Config = previousConfig })
+	util.Config = &util.ConfigType{TmpPath: "/tmp"}
+	store := sql.InitConfigCreateTestStore()
+
+	proj, err := store.CreateProject(db.Project{Name: "p"})
+	require.NoError(t, err)
+	key, err := store.CreateAccessKey(db.AccessKey{ProjectID: &proj.ID, Type: db.AccessKeyNone})
+	require.NoError(t, err)
+	repo, err := store.CreateRepository(db.Repository{ProjectID: proj.ID, SSHKeyID: key.ID, Name: "Repo", GitURL: "git@example.com:test/test", GitBranch: "master"})
+	require.NoError(t, err)
+	tpl, err := store.CreateTemplate(db.Template{Name: "Deploy", Playbook: "deploy.yml", ProjectID: proj.ID, RepositoryID: repo.ID})
+	require.NoError(t, err)
+	endpoint, err := store.CreateEndpoint(db.Endpoint{Name: "hooks", ProjectID: proj.ID})
+	require.NoError(t, err)
+	group, err := store.CreateIntegrationGroup(db.IntegrationGroup{Name: "deploys", ProjectID: proj.ID, EndpointID: endpoint.ID})
+	require.NoError(t, err)
+	_, err = store.CreateIntegration(db.Integration{Name: "hook", ProjectID: proj.ID, GroupID: group.ID, TemplateID: &tpl.ID})
+	require.NoError(t, err)
+
+	backup, err := GetBackup(proj.ID, endpointsReadEarlier{Store: store}, proFactory.NewWorkflowStore(store))
+	require.NoError(t, err)
+
+	assert.Empty(t, backup.Endpoints)
+	assert.Empty(t, backup.IntegrationGroups, "the group's endpoint is not in the backup")
+	assert.Empty(t, backup.Integration, "the integration's group is not in the backup")
+	assert.Len(t, backup.Templates, 1, "the rest of the project is written")
+
+	str, err := backup.Marshal()
+	require.NoError(t, err)
+	restored := &BackupFormat{}
+	require.NoError(t, restored.Unmarshal(str))
+	restored.Meta.Name = "p restored"
+	user, err := store.CreateUser(db.UserWithPwd{Pwd: "3412341234123", User: db.User{Username: "u", Name: "U", Email: "u@example.com", Admin: true}})
+	require.NoError(t, err)
+	_, err = restored.Restore(user, store, proFactory.NewWorkflowStore(store))
+	assert.NoError(t, err)
+}

@@ -134,6 +134,22 @@ func TestReceiveIntegration_GroupOverridesEndpointAuth(t *testing.T) {
 
 // Two groups on one token endpoint, one with its own token: each request runs
 // only the group whose secret it carries.
+// A request that fails the endpoint's check still starts a group that
+// overrides the endpoint's auth: the group decides by its own auth alone.
+func TestReceiveIntegration_OverridingGroupIgnoresTheEndpointCheck(t *testing.T) {
+	f := newReceiveFixture(t, db.IntegrationAuthToken, "X-Token", "hooks")
+	inheriting := f.addGroup(t, "inherits", nil)
+	f.addAlwaysIntegration(t, inheriting, "guarded")
+	open := f.addGroup(t, "open", &db.IntegrationAuth{AuthMethod: db.IntegrationAuthNone})
+	run := f.addAlwaysIntegration(t, open, "open")
+	svc := &stubIntegrationService{key: &db.AccessKey{Type: db.AccessKeyString, String: "s3cret"}}
+	ctrl := NewIntegrationController(f.store, svc, nil, nil)
+
+	w, ran := f.post(t, ctrl, f.alias, []byte(`{}`), map[string]string{"X-Token": "wrong"})
+	assert.Equal(t, http.StatusNoContent, w.Code)
+	assert.Equal(t, []int{run.ID}, ran, "only the group with its own auth runs")
+}
+
 func TestReceiveIntegration_TwoGroupsDifferentAuth(t *testing.T) {
 	f := newReceiveFixture(t, db.IntegrationAuthToken, "X-Token", "hooks")
 	inheriting := f.addGroup(t, "inherits", nil)
