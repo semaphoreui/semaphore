@@ -7,19 +7,33 @@ Can use used in tandem with ItemFormBase.js. See KeyForm.vue for example.
   <v-dialog
     ref="dialog"
     v-model="dialog"
-    :max-width="maxWidth || 400"
+    :max-width="dialogMaxWidth"
     persistent
     :eager="booted"
     :close-on-back="false"
     :fullscreen="expandable && fullscreen"
     :transition="false"
-    :content-class="
-      `item-dialog ${ expandable ? 'item-dialog--expandable' : ''}
-      item-dialog--${position} ${contentClass || ''}`
-    "
+    :content-class="dialogContentClass"
   >
+    <template v-if="resizable && !(expandable && fullscreen)">
+      <div
+        v-for="side in ['left', 'right']"
+        :key="side"
+        class="item-dialog__resizer"
+        :class="`item-dialog__resizer--${side}`"
+        :data-testid="`editDialog-resize-${side}`"
+        @pointerdown.prevent="startResize($event, side)"
+        @pointermove="resize($event)"
+        @pointerup="endResize()"
+        @pointercancel="endResize()"
+        @dblclick="resetWidth()"
+      ></div>
+    </template>
+
     <v-card
+      ref="card"
       :data-testid="testId"
+      @focusin="onDocsHostFocusIn($event)"
       :data-state="needSave ? 'loading' : 'ready'"
     >
       <v-card-title data-testid="editDialog-title">
@@ -31,6 +45,14 @@ Can use used in tandem with ItemFormBase.js. See KeyForm.vue for example.
         <v-spacer></v-spacer>
 
         <div class="item-dialog__title-actions">
+          <HelpButton
+            v-if="hasDocs"
+            class="mr-3"
+            :open="docsOpen"
+            data-testid="editDialog-docs"
+            @click="toggleDocs()"
+          />
+
           <v-btn
             icon
             variant="text"
@@ -104,6 +126,14 @@ Can use used in tandem with ItemFormBase.js. See KeyForm.vue for example.
         </v-btn>
       </v-card-actions>
     </v-card>
+
+    <HelpPanel
+      v-if="docsShown"
+      v-bind="docsPanelProps"
+      @close="closeDocs()"
+      @hover-field="docsHoverField = $event"
+      @focus-field="onDocsFocusField($event)"
+    />
   </v-dialog>
 </template>
 <style lang="scss">
@@ -114,6 +144,26 @@ Can use used in tandem with ItemFormBase.js. See KeyForm.vue for example.
   .item-dialog__title-actions {
     position: absolute;
     right: 12px;
+  }
+
+  // The edges a resizable dialog is dragged by. They lie outside the card but for 2 px, so that
+  // a scrollbar at its right edge stays clickable.
+  .item-dialog__resizer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 12px;
+    cursor: ew-resize;
+    touch-action: none;
+    z-index: 1;
+  }
+
+  .item-dialog__resizer--left {
+    left: -10px;
+  }
+
+  .item-dialog__resizer--right {
+    right: -10px;
   }
 
   .item-dialog {
@@ -142,8 +192,19 @@ Can use used in tandem with ItemFormBase.js. See KeyForm.vue for example.
 <script>
 
 import EventBus from '@/event-bus';
+import HelpButton from '@/components/HelpButton.vue';
+import HelpDocsHost, { DIALOG_MIN_WIDTH } from '@/components/HelpDocsHost';
+import HelpPanel from '@/components/HelpPanel.vue';
+
+// The narrowest a dialog can be dragged to: the default width of a dialog.
+const MIN_WIDTH = DIALOG_MIN_WIDTH;
 
 export default {
+  components: { HelpButton, HelpPanel },
+
+  // The help panel of the dialog: its state and its tie to the fields of the form.
+  mixins: [HelpDocsHost],
+
   props: {
     testId: String,
     contentClass: String,
@@ -160,11 +221,17 @@ export default {
     cancelButtonText: String,
     saveButtonText: String,
     expandable: Boolean,
+    // The left and the right edge can be dragged to change the width. The dialog stays centred:
+    // both edges move, whichever is dragged.
+    resizable: Boolean,
     name: {
       type: String,
       default: 'Unnamed',
     },
     helpButton: Boolean,
+    // Key of the help document of the dialog (src/help/dialogs/<key>.md). The dialog gets a
+    // button that opens the document in a panel at the right edge of the window.
+    helpDoc: String,
     noBodyPaddings: Boolean,
     noEscape: Boolean,
   },
@@ -181,7 +248,31 @@ export default {
       needReset: false,
       fullscreen: null,
       needHelp: false,
+      // The width the user dragged a resizable dialog to; null until then (`maxWidth` applies).
+      width: null,
     };
+  },
+
+  computed: {
+    // The key of the help document, for HelpDocsHost.
+    docsKey() {
+      return this.helpDoc;
+    },
+
+    // A dialog wider than what the help panel leaves of the window is narrowed to it.
+    dialogMaxWidth() {
+      return this.docsDialogMaxWidth(this.width || this.maxWidth || MIN_WIDTH);
+    },
+
+    dialogContentClass() {
+      return [
+        'item-dialog',
+        this.expandable ? 'item-dialog--expandable' : '',
+        `item-dialog--${this.position}`,
+        this.contentClass || '',
+        ...this.docsDialogClasses,
+      ].filter((name) => name !== '').join(' ');
+    },
   },
 
   watch: {
@@ -213,11 +304,28 @@ export default {
 
   created() {
     this.fullscreen = localStorage.getItem(`EditDialog_${this.name}__fullscreen`) === '1';
+
+    // The drag in progress: where the pointer went down and what the dialog measured then.
+    this.resizeOrigin = null;
+    if (this.resizable) {
+      const width = parseInt(localStorage.getItem(`EditDialog_${this.name}__width`), 10);
+      this.width = width >= MIN_WIDTH ? width : null;
+    }
   },
 
   methods: {
     toggleHelp() {
       this.needHelp = !this.needHelp;
+    },
+
+    // The fields of the form are in the card, for HelpDocsHost.
+    docsRootElement() {
+      return this.$refs.card ? this.$refs.card.$el : null;
+    },
+
+    // A document that has loaded after the dialog was closed must not open its panel.
+    docsCanOpen() {
+      return this.dialog;
     },
 
     onSave(e) {
@@ -235,6 +343,7 @@ export default {
 
     close(e) {
       this.dialog = false;
+      this.closeDocs();
 
       this.clearFlags();
       if (e) {
@@ -249,6 +358,56 @@ export default {
     clearFlags() {
       this.needSave = false;
       this.needReset = false;
+    },
+
+    startResize(ev, side) {
+      // The handles are children of the content element of the overlay, which the overlay
+      // centres and whose margins the stylesheet of the dialog keeps free.
+      const content = ev.currentTarget.parentElement;
+      const style = window.getComputedStyle(content);
+      const margins = (parseFloat(style.marginLeft) || 0) + (parseFloat(style.marginRight) || 0);
+
+      this.resizeOrigin = {
+        x: ev.clientX,
+        width: content.getBoundingClientRect().width,
+        direction: side === 'left' ? -1 : 1,
+        maxWidth: content.parentElement.clientWidth - margins,
+      };
+
+      // The edge moves away from under the pointer when the dialog cannot follow it (the
+      // limits below); the capture keeps the events coming to the handle.
+      ev.currentTarget.setPointerCapture(ev.pointerId);
+    },
+
+    resize(ev) {
+      if (!this.resizeOrigin) {
+        return;
+      }
+
+      const {
+        x, width, direction, maxWidth,
+      } = this.resizeOrigin;
+
+      // The opposite edge mirrors the dragged one, so the width changes by twice the distance
+      // the pointer went.
+      const dragged = width + 2 * direction * (ev.clientX - x);
+      this.width = Math.round(Math.max(Math.min(dragged, maxWidth), MIN_WIDTH));
+    },
+
+    endResize() {
+      if (!this.resizeOrigin) {
+        return;
+      }
+
+      this.resizeOrigin = null;
+      if (this.width != null) {
+        localStorage.setItem(`EditDialog_${this.name}__width`, String(this.width));
+      }
+    },
+
+    resetWidth() {
+      this.width = null;
+      localStorage.removeItem(`EditDialog_${this.name}__width`);
     },
 
     /**

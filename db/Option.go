@@ -5,6 +5,11 @@ import (
 	"regexp"
 )
 
+// UserOptionWhatsNewSeen is the suffix of the per-user option that holds the newest release
+// whose "What's new" dialog the user has dismissed. The value is a JSON string with the
+// release as "major.minor", for example "2.21".
+const UserOptionWhatsNewSeen = "whatsNew.seenVersion"
+
 type Option struct {
 	Key   string `db:"key" json:"key"`
 	Value string `db:"value" json:"value"`
@@ -21,4 +26,10 @@ func ValidateOptionKey(key string) error {
 	}
 
 	return nil
+}
+
+// UserOptionKey returns the key of a per-user option in the option table. Every option of a
+// user lives under the "user<ID>." prefix, which is what DeleteOptions removes with the user.
+func UserOptionKey(userID int, suffix string) string {
+	return fmt.Sprintf("user%d.%s", userID, suffix)
 }

@@ -269,6 +269,7 @@
           :nodes="item.nodes"
           :edges="item.edges"
           :templates="templates"
+          :inventories="inventories"
           :node-problems="problemsByNode"
           editable
           data-testid="workflowEditor-graph"
@@ -290,6 +291,7 @@
           :key="`node-${editingNode.id}`"
           :model-value="editingNode"
           :templates="templates"
+          :inventories="inventories"
           :survey-vars="item.survey_vars"
           :can-manage="canManage"
           @update:model-value="applyNodeEdit"
@@ -352,6 +354,7 @@ export default {
     return {
       item: null,
       templates: null,
+      inventories: [],
       saving: false,
       graphKey: 0,
       // Set before navigating new -> /edit after a create, so the route watcher
@@ -402,6 +405,9 @@ export default {
         },
         {
           kind: 'delay', icon: 'mdi-timer-outline', color: '#ff9800', text: this.$t('workflowPaletteDelayNode'),
+        },
+        {
+          kind: 'inventory_sync', icon: 'mdi-sync', color: '#26a69a', text: this.$t('workflowPaletteInventorySyncNode'),
         },
         {
           kind: 'note', icon: 'mdi-note-text-outline', color: null, text: this.$t('workflowPaletteNoteNode'),
@@ -488,6 +494,9 @@ export default {
         if (kind === 'delay' && (n.delay_seconds == null || n.delay_seconds <= 0)) {
           out.push({ text: this.$t('workflowErrorDelayPositive'), nodeId: n.id });
         }
+        if (kind === 'inventory_sync' && !n.inventory_id) {
+          out.push({ text: this.$t('workflowErrorInventorySyncNeedsInventory'), nodeId: n.id });
+        }
       });
       return out;
     },
@@ -533,6 +542,8 @@ export default {
     document.documentElement.classList.add('WorkflowEditor-html');
     this.setNavMini(this.sideCollapsed);
     this.templates = await this.loadProjectResources('templates');
+    // A member with a grant on the workflow alone cannot read inventories
+    this.inventories = await this.loadProjectResources('inventory').catch(() => []);
     await this.loadData();
   },
   beforeUnmount() {
@@ -1119,6 +1130,10 @@ $worklow_pallete_width_collapsed: 60px;
 
     &--delay {
       background: rgba(255, 152, 0, 0.16);
+    }
+
+    &--inventory_sync {
+      background: rgba(38, 166, 154, 0.16);
     }
 
     &--note {

@@ -200,7 +200,7 @@ they arrive from a runner. A task created through the API cannot set `artifacts`
 only writers.
 
 Ansible never evaluates a Jinja2 expression inside a value Semaphore passes, and there is no
-switch to turn evaluation back on (owner's decision 2026-10-09, NOTE@ca2d7bb0cc and its follow-up;
+switch to turn evaluation back on (owner's decision 2026-10-09, TASK_JOURNAL@CA2D7BB0CC and its follow-up;
 AWX's `ALLOW_JINJA_IN_EXTRA_VARS=never`). The rule applies to **every** Ansible task, not only
 to workflow tasks, because `ansible-playbook --extra-vars '<json>'` evaluates
 `{{ lookup('pipe', …) }}` inside any value lazily (ansible-core 2.21.2 probe, 2026-10-09). All

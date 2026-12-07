@@ -32,11 +32,12 @@
     >
       <v-tabs
         fixed-tabs
-        v-model="sourceStorageTypeIndex"
+        v-model="sourceStorageTab"
         class="KeyForm__sourceTabs"
         data-testid="key-sourceTabs"
       >
         <v-tab
+          value="local"
           :disabled="formSaving || !canEditSecrets || isSynced"
           style="padding: 0"
           data-testid="key-tab-local"
@@ -44,6 +45,7 @@
         >
         <v-tab
           v-if="isPro"
+          value="vault"
           :disabled="formSaving || !canEditSecrets || isSynced"
           style="padding: 0"
           data-testid="key-tab-storage"
@@ -52,11 +54,13 @@
           </v-tab
         >
         <v-tab
+          value="env"
           :disabled="formSaving || !canEditSecrets || isSynced"
           style="padding: 0"
           data-testid="key-tab-env"
         >Env</v-tab>
         <v-tab
+          value="file"
           :disabled="formSaving || !canEditSecrets || isSynced"
           style="padding: 0"
           data-testid="key-tab-file"
@@ -420,20 +424,14 @@ export default {
       return this.item?.source_storage_type;
     },
 
-    sourceStorageTypeIndex: {
+    sourceStorageTab: {
       get() {
-        return (
-          {
-            vault: 1,
-            env: 2,
-            file: 3,
-          }[this.item.source_storage_type] || 0
-        );
+        return this.item.source_storage_type || 'local';
       },
-      set(index) {
+      set(tab) {
         this.item = {
           ...this.item,
-          source_storage_type: [undefined, 'vault', 'env', 'file'][index],
+          source_storage_type: tab === 'local' ? undefined : tab,
         };
       },
     },

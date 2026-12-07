@@ -315,7 +315,7 @@ type TLSConfig struct {
 type TotpConfig struct {
 	Enabled       bool   `json:"enabled" env:"SEMAPHORE_TOTP_ENABLED"`
 	AllowRecovery bool   `json:"allow_recovery" env:"SEMAPHORE_TOTP_ALLOW_RECOVERY"`
-	Issuer        string `json:"app_name" env:"SEMAPHORE_TOTP_ISSUER"`
+	Issuer        string `json:"app_name" env:"SEMAPHORE_TOTP_ISSUER" default:"Semaphore"`
 }
 
 type EventLogType struct {
@@ -843,6 +843,8 @@ type ConfigType struct {
 	Audit *AuditConfig `json:"audit,omitempty"`
 
 	Subscription *SubscriptionConfig `json:"subscription,omitempty"`
+
+	WhatsNew *WhatsNewConfig `json:"whats_new,omitempty"`
 
 	Dirs *ConfigDirs `json:"dirs,omitempty"`
 
@@ -2029,6 +2031,10 @@ func validateConfig() {
 		panic(err)
 	}
 
+	if err := Config.WhatsNew.Validate(); err != nil {
+		panic(err)
+	}
+
 	if err := validateAccessKeyEncryption(Config.AccessKeyEncryption); err != nil {
 		panic(err)
 	}
@@ -2442,6 +2448,8 @@ var appCommands = map[string]string{
 	"tofu":       "tofu",
 	"terragrunt": "terragrunt",
 	"bash":       "bash",
+	"claude":     "claude",
+	"codex":      "codex",
 }
 
 var appPriorities = map[string]int{
@@ -2452,6 +2460,8 @@ var appPriorities = map[string]int{
 	"bash":       700,
 	"powershell": 600,
 	"python":     500,
+	"claude":     450,
+	"codex":      440,
 }
 
 func LookupDefaultApps() {

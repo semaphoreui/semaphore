@@ -19,6 +19,7 @@
     <EditDialog
       v-model="userDialog"
       test-id="appEditAccountDialog"
+      help-doc="user"
       save-button-text="Save"
       :title="$t('editUser')"
       v-if="user"
@@ -52,9 +53,20 @@
       :can-read="canReadProject"
     />
 
+    <WorkflowRunPanel
+      v-model="workflowRunPanel"
+      @close="onWorkflowRunPanelClosed()"
+      :project-id="projectId"
+      :workflow-id="(workflowRun || {}).workflowId"
+      :run-id="(workflowRun || {}).runId"
+      :user-permissions="(userRole || {}).permissions"
+      :is-admin="(user || {}).admin"
+    />
+
     <EditDialog
       v-model="newProjectDialog"
       test-id="appNewProjectDialog"
+      help-doc="project-new"
       save-button-text="Create"
       :title="$t('newProject')"
       event-name="i-project"
@@ -75,6 +87,7 @@
     <EditDialog
       v-model="subscriptionDialog"
       test-id="appSubscriptionDialog"
+      help-doc="subscription"
       hide-buttons
       v-if="user"
       event-name="i-user"
@@ -104,6 +117,7 @@
     <EditDialog
       v-model="restoreProjectDialog"
       test-id="appRestoreProjectDialog"
+      help-doc="project-restore"
       save-button-text="Restore"
       :title="$t('restoreProject')"
       event-name="i-project"
@@ -119,7 +133,22 @@
       </template>
     </EditDialog>
 
-    <SystemInfoDialog v-model="systemInfoDialog" v-if="user && canManageSystem" />
+    <SystemInfoDialog
+      v-model="systemInfoDialog"
+      v-if="user && canManageSystem"
+      :whats-new="whatsNewReleases.length > 0"
+    />
+
+    <WhatsNewDialog
+      v-if="user && systemInfo && whatsNewReleases.length > 0"
+      v-model="whatsNewDialog"
+      :releases="whatsNewReleases"
+      :version="whatsNewVersion"
+      :tier="systemInfo.plan_tier || ''"
+      :mode="systemInfo.whats_new_mode || 'all'"
+      :can-upgrade="canManageSystem"
+      @update:model-value="onWhatsNewToggle"
+    />
 
     <v-snackbar
       v-model="snackbar"
@@ -499,6 +528,24 @@
                   {{ $t('systemInfo') }}
                 </v-list-item>
 
+                <!-- Without System Information, the version is the way back to "What's new". -->
+                <v-list-item
+                  v-else-if="whatsNewReleases.length > 0"
+                  key="version-whats-new"
+                  @click="openWhatsNew()"
+                  data-testid="sidebar-userMenu-version"
+                >
+                  <template v-slot:prepend>
+                    <v-icon>mdi-information-variant</v-icon>
+                  </template>
+
+                  <div>{{ systemInfo.version }}</div>
+                  <div
+                    class="text-body-small text-medium-emphasis"
+                    data-testid="sidebar-userMenu-whatsNew"
+                  >{{ $t('whatsNew') }}</div>
+                </v-list-item>
+
                 <v-list-item v-else key="version" data-testid="sidebar-userMenu-version">
                   <template v-slot:prepend>
                     <v-icon>mdi-information-variant</v-icon>
@@ -541,10 +588,24 @@
                 </v-list-item>
 
                 <v-list-item
+                  key="hosts"
+                  to="/hosts"
+                  :active="isRouteActive('/hosts')"
+                  v-if="isPro && canManageSystem"
+                  data-testid="sidebar-userMenu-hosts"
+                >
+                  <template v-slot:prepend>
+                    <v-icon>mdi-server</v-icon>
+                  </template>
+
+                  {{ $t('hosts') }}
+                </v-list-item>
+
+                <v-list-item
                   key="cluster"
                   to="/cluster"
                   :active="isRouteActive('/cluster')"
-                  v-if="canManageSystem"
+                  v-if="isPro && canManageSystem"
                   data-testid="sidebar-userMenu-cluster"
                 >
                   <template v-slot:prepend>
@@ -586,7 +647,7 @@
                   key="audit-log"
                   to="/audit-log"
                   :active="isRouteActive('/audit-log')"
-                  v-if="user.can_read_audit_log"
+                  v-if="isPro && user.can_read_audit_log"
                   data-testid="sidebar-userMenu-auditLog"
                 >
                   <template v-slot:prepend>
@@ -1238,6 +1299,7 @@ import ProjectForm from '@/components/ProjectForm.vue';
 import UserForm from '@/components/UserForm.vue';
 import EventBus from '@/event-bus';
 import { navMiniForPath } from '@/lib/workflowEditorPrefs';
+import { workflowRunFromQuery, queryWithoutWorkflowRun } from '@/lib/workflowRunQuery';
 import socket from '@/socket';
 
 import SubscriptionForm from '@/components/SubscriptionForm.vue';
@@ -1245,7 +1307,18 @@ import RestoreProjectForm from '@/components/RestoreProjectForm.vue';
 import RestoreProjectResult from '@/components/RestoreProjectResult.vue';
 import YesNoDialog from '@/components/YesNoDialog.vue';
 import TaskLogDialog from '@/components/TaskLogDialog.vue';
+import WorkflowRunPanel from '@/components/WorkflowRunPanel.vue';
 import SystemInfoDialog from '@/components/SystemInfoDialog.vue';
+import WhatsNewDialog from '@/components/WhatsNewDialog.vue';
+import { releases as whatsNewReleasesOfBuild } from '@/whats-new';
+import {
+  SEEN_OPTION_KEY,
+  WHATS_NEW_MODES,
+  isNeutralRoute,
+  parseSeenRelease,
+  pickRelease,
+  shownReleases,
+} from '@/lib/whatsNew';
 import delay from '@/lib/delay';
 
 const PROJECT_COLORS = ['red', 'blue', 'orange', 'green'];
@@ -1290,6 +1363,9 @@ const LANGUAGES = {
   cs: {
     title: 'Czech',
   },
+  tr: {
+    title: 'Türkçe',
+  },
 };
 
 function getLangInfo(locale) {
@@ -1323,6 +1399,7 @@ export default {
   components: {
     SubscriptionForm,
     TaskLogDialog,
+    WorkflowRunPanel,
     YesNoDialog,
     RestoreProjectForm,
     RestoreProjectResult,
@@ -1330,6 +1407,7 @@ export default {
     EditDialog,
     ProjectForm,
     SystemInfoDialog,
+    WhatsNewDialog,
   },
   data() {
     return {
@@ -1355,11 +1433,23 @@ export default {
       subscriptionDialog_feature: null,
       systemInfoDialog: null,
 
+      // "What's new": the dialog, the release it opens on, the release the user has seen
+      // (the per-user option whatsNew.seenVersion), and whether the dialog was already
+      // offered since the page was loaded, so that it opens on its own once at most.
+      whatsNewDialog: false,
+      whatsNewVersion: '',
+      whatsNewSeen: '',
+      whatsNewOffered: false,
+
       restoreProjectDialog: null,
       restoreProjectResult: null,
       restoreProjectResultDialog: null,
 
       taskLogDialog: null,
+      // The run panel follows `?w=<workflow>/<run>` of the route, as the task dialog follows
+      // `?t=<task>`.
+      workflowRunPanel: false,
+      workflowRun: null,
       taskId: null,
       template: null,
       darkMode: false,
@@ -1409,6 +1499,8 @@ export default {
         }
       }
 
+      this.showWorkflowRunOfRoute();
+
       if ((this.projects || []).length > 0 && this.$route.query.new_project) {
         EventBus.$emit('i-new-project', { projectType: this.$route.query.new_project });
       }
@@ -1416,6 +1508,10 @@ export default {
       if (this.unpinnedNavItems.some((item) => val.path.includes(`/${item.key}`))) {
         this.showMoreToggle = true;
       }
+
+      // An offer put off on the page the user arrived at (a task opened by a link) is made on
+      // the next page.
+      this.offerWhatsNew();
     },
 
     darkMode(val) {
@@ -1429,11 +1525,47 @@ export default {
         localStorage.removeItem('darkMode');
       }
     },
+
+    // The browser upper-cases labels by the language of the document (Turkish needs the dotted
+    // İ there), and screen readers read the page in it. A locale without messages of its own,
+    // such as tr_tr from the browser, shows the fallback language, so the document names that.
+    '$i18n.locale': {
+      handler(locale) {
+        const { availableLocales, fallbackLocale } = this.$i18n;
+        const shown = availableLocales.includes(locale) ? locale : fallbackLocale;
+        document.documentElement.lang = String(shown).replace('_', '-');
+      },
+      immediate: true,
+    },
   },
 
   computed: {
     isPro() {
       return (process.env.VUE_APP_BUILD_TYPE || '').startsWith('pro_');
+    },
+
+    // The releases the "What's new" dialog can show to this user, newest first.
+    whatsNewReleases() {
+      const info = this.systemInfo || {};
+      return shownReleases(
+        whatsNewReleasesOfBuild(),
+        info.release,
+        info.plan_tier,
+        info.whats_new_mode,
+      );
+    },
+
+    // The release the user has not seen yet, or null. A patch of the release already seen and
+    // a development build give null.
+    whatsNewPending() {
+      const info = this.systemInfo || {};
+      return pickRelease(
+        whatsNewReleasesOfBuild(),
+        info.release,
+        this.whatsNewSeen,
+        info.plan_tier,
+        info.whats_new_mode,
+      );
     },
 
     // Instance-wide rights of the signed-in user: the admin flag or an assigned global role.
@@ -1579,6 +1711,13 @@ export default {
 
       if (this.isPro && this.project.type === '' && canRead) {
         items.push({
+          key: 'hosts',
+          icon: 'mdi-server',
+          title: this.$t('hosts'),
+          to: `${base}/hosts`,
+          testId: 'sidebar-hosts',
+        });
+        items.push({
           key: 'runners',
           icon: 'mdi-cogs',
           title: this.$t('runners'),
@@ -1636,6 +1775,10 @@ export default {
     EventBus.$on('i-subscription', (e) => {
       this.subscriptionDialog_feature = e.feature;
       this.subscriptionDialog = true;
+    });
+
+    EventBus.$on('i-whats-new', () => {
+      this.openWhatsNew();
     });
 
     EventBus.$on('i-snackbar', (e) => {
@@ -1871,8 +2014,33 @@ export default {
     },
 
     async onTaskLogDialogClosed() {
-      const query = { ...this.$route.query, t: undefined };
-      await this.$router.replace({ query });
+      await this.editQuery((query) => ({ ...query, t: undefined }));
+    },
+
+    // Replaces the query of the route with what `edit` makes of it. The edits wait for one
+    // another, so each starts from the query the one before it left: the task dialog and the run
+    // panel closed in a row (Escape twice) would otherwise both start from the same query, and
+    // the second would bring back what the first had removed.
+    editQuery(edit) {
+      const previous = this.queryEdit || Promise.resolve();
+      this.queryEdit = previous
+        .catch(() => {})
+        .then(() => this.$router.replace({ query: edit(this.$route.query) }));
+      return this.queryEdit;
+    },
+
+    // Opens the run panel on the run the route names with `?w=`, closes it when it names none.
+    // The panel keeps its run while it slides away.
+    showWorkflowRunOfRoute() {
+      const run = this.projectId ? workflowRunFromQuery(this.$route.query) : null;
+      if (run != null) {
+        this.workflowRun = run;
+      }
+      this.workflowRunPanel = run != null;
+    },
+
+    async onWorkflowRunPanelClosed() {
+      await this.editQuery(queryWithoutWorkflowRun);
     },
 
     async loadData() {
@@ -1903,8 +2071,93 @@ export default {
         }
       }
 
+      // display workflow run panel if query param w specified
+      this.showWorkflowRunOfRoute();
+
       if ((this.projects || []).length > 0 && this.$route.query.new_project != null) {
         EventBus.$emit('i-new-project', { projectType: this.$route.query.new_project });
+      }
+
+      this.offerWhatsNew();
+    },
+
+    // Whether a dialog or a panel of the application is open: "What's new" never opens on its
+    // own over another one.
+    isAppDialogOpen() {
+      return [
+        this.newProjectDialog,
+        this.userDialog,
+        this.subscriptionDialog,
+        this.systemInfoDialog,
+        this.restoreProjectDialog,
+        this.restoreProjectResultDialog,
+        this.taskLogDialog,
+        this.workflowRunPanel,
+        this.whatsNewDialog,
+      ].some(Boolean);
+    },
+
+    // Opens "What's new" on its own when the server runs a release the user has not seen. It
+    // is called after the data is loaded and on every change of the route, and opens the
+    // dialog once per page load at most: an offer that cannot be made now (a sign-in page, a
+    // task opened by a link, another dialog) waits for the next page.
+    offerWhatsNew() {
+      if (this.whatsNewOffered || !this.user || !this.systemInfo) {
+        return;
+      }
+      if (this.systemInfo.whats_new_mode === WHATS_NEW_MODES.off) {
+        return;
+      }
+      const release = this.whatsNewPending;
+      if (!release) {
+        return;
+      }
+      if (!isNeutralRoute(this.$route) || this.isAppDialogOpen()) {
+        return;
+      }
+      this.whatsNewOffered = true;
+      this.openWhatsNew(release.version);
+    },
+
+    // Opens "What's new" by hand: from System Information or from the version in the user
+    // menu. Without a version it shows the newest release.
+    openWhatsNew(version) {
+      if (this.whatsNewReleases.length === 0) {
+        return;
+      }
+      this.whatsNewVersion = version || this.whatsNewReleases[0].version;
+      this.whatsNewDialog = true;
+    },
+
+    async onWhatsNewToggle(open) {
+      if (!open) {
+        await this.markWhatsNewSeen();
+      }
+    },
+
+    // Remembers on the server that the user has closed the dialog of the release they had not
+    // seen, however it was opened and closed. Closing the dialog of a release already seen
+    // writes nothing, and the stored release never goes down.
+    //
+    // The release counts as seen at once, whatever the server answers: during a rolling
+    // upgrade of a cluster the request can reach a node of the old version, which refuses the
+    // key. The user is not told (there is nothing they can do), and the dialog may open once
+    // more after the page is loaded again.
+    async markWhatsNewSeen() {
+      const release = this.whatsNewPending;
+      if (!release) {
+        return;
+      }
+      this.whatsNewSeen = release.version;
+      try {
+        await axios({
+          method: 'post',
+          url: '/api/user/options',
+          responseType: 'json',
+          data: { key: SEEN_OPTION_KEY, value: JSON.stringify(release.version) },
+        });
+      } catch {
+        // see above
       }
     },
 
@@ -1952,7 +2205,8 @@ export default {
         return;
       }
 
-      let query = {};
+      // A run of the panel belongs to the project it was opened in: another project closes it.
+      let query = queryWithoutWorkflowRun({});
 
       switch (this.$route.path) {
         case '/project/new':
@@ -2018,6 +2272,8 @@ export default {
           // do nothing
         }
       }
+
+      this.whatsNewSeen = parseSeenRelease(options[SEEN_OPTION_KEY]);
 
       if (options.lang != null) {
         const currentLang = localStorage.getItem('lang');

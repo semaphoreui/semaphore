@@ -6,6 +6,7 @@ import (
 
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/pkg/common_errors"
+	"github.com/semaphoreui/semaphore/util"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -401,4 +402,94 @@ func TestLastAdministrator_NoAdminsYet(t *testing.T) {
 	alice := createAdminTestUser(t, store, "alice", false)
 	require.NoError(t, store.UpdateUser(db.UserWithPwd{User: db.User{ID: alice.ID, Username: "alice", Name: "A", Email: "a@e.st"}}))
 	require.NoError(t, store.DeleteUser(alice.ID))
+}
+
+// setBuildVersion replaces util.Ver for one test. util.Ver is set by the linker and read by
+// util.MinorVersion; tests that use it cannot run in parallel.
+func setBuildVersion(t *testing.T, version string) {
+	t.Helper()
+	old := util.Ver
+	util.Ver = version
+	t.Cleanup(func() { util.Ver = old })
+}
+
+func TestCreateUser_MarksReleaseSeen(t *testing.T) {
+	setBuildVersion(t, "2.21.3")
+	store := InitConfigCreateTestStore()
+
+	withPassword, err := store.CreateUser(db.UserWithPwd{
+		Pwd: "verystrongpassword1",
+		User: db.User{
+			Username: "with-password",
+			Name:     "With Password",
+			Email:    "with-password@example.com",
+		},
+	})
+	require.NoError(t, err)
+
+	external, err := store.CreateUserWithoutPassword(db.User{
+		Username: "external",
+		Name:     "External",
+		Email:    "external@example.com",
+		External: true,
+	})
+	require.NoError(t, err)
+
+	for _, user := range []db.User{withPassword, external} {
+		val, err := store.GetOption(db.UserOptionKey(user.ID, db.UserOptionWhatsNewSeen))
+		require.NoError(t, err)
+		assert.Equal(t, `"2.21"`, val, "user %s", user.Username)
+	}
+}
+
+func TestCreateUser_NoReleaseNoMark(t *testing.T) {
+	for _, version := range []string{"undefined", "develop", "feat/new_features_dialog"} {
+		t.Run(version, func(t *testing.T) {
+			setBuildVersion(t, version)
+			store := InitConfigCreateTestStore()
+
+			user, err := store.CreateUserWithoutPassword(db.User{
+				Username: "jdoe",
+				Name:     "John Doe",
+				Email:    "jdoe@example.com",
+			})
+			require.NoError(t, err)
+
+			val, err := store.GetOption(db.UserOptionKey(user.ID, db.UserOptionWhatsNewSeen))
+			require.NoError(t, err)
+			assert.Empty(t, val)
+		})
+	}
+}
+
+func TestCreateUser_FailedCreateLeavesNoMark(t *testing.T) {
+	setBuildVersion(t, "2.21.3")
+	store := InitConfigCreateTestStore()
+
+	_, err := store.CreateUserWithoutPassword(db.User{Username: "no-email", Name: "No Email"})
+	require.Error(t, err)
+
+	options, err := store.GetOptions(db.RetrieveQueryParams{})
+	require.NoError(t, err)
+	for key := range options {
+		assert.NotContains(t, key, db.UserOptionWhatsNewSeen)
+	}
+}
+
+func TestImportUser_DoesNotMarkReleaseSeen(t *testing.T) {
+	setBuildVersion(t, "2.21.3")
+	store := InitConfigCreateTestStore()
+
+	user, err := store.ImportUser(db.UserWithPwd{
+		User: db.User{
+			Username: "imported",
+			Name:     "Imported",
+			Email:    "imported@example.com",
+		},
+	})
+	require.NoError(t, err)
+
+	val, err := store.GetOption(db.UserOptionKey(user.ID, db.UserOptionWhatsNewSeen))
+	require.NoError(t, err)
+	assert.Empty(t, val)
 }
