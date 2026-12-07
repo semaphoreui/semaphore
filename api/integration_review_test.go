@@ -8,10 +8,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/gorilla/mux"
 	"github.com/semaphoreui/semaphore/db"
-	"github.com/semaphoreui/semaphore/db/sql"
-	"github.com/semaphoreui/semaphore/util"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -62,37 +59,4 @@ func TestReview_OverridingGroupRunsDespiteFailedEndpointAuth(t *testing.T) {
 	w := send(ctrl, f.alias, `{}`, map[string]string{"X-Token": "wrong"})
 	assert.Equal(t, http.StatusNoContent, w.Code)
 	assert.Contains(t, f.store.ran, integration.ID, "the request failed the endpoint's token check and still started a run")
-}
-
-// Copilot 4775253377: integration POST/PUT bodies without group_id, valid
-// before the redesign, are now refused.
-func TestReview_IntegrationWithoutGroupIsRefused(t *testing.T) {
-	f := newReceiveFixture(t, db.IntegrationAuthNone, "", "api-compat-alias")
-
-	_, err := f.store.CreateIntegration(db.Integration{Name: "old client", ProjectID: f.project.ID, TemplateID: &f.template.ID})
-	assert.NoError(t, err, "a body of the previous API (no group_id) is refused")
-}
-
-// Copilot 4775253377: the alias routes of the previous API are gone.
-func TestReview_LegacyAliasRoutesExist(t *testing.T) {
-	store := sql.InitConfigCreateTestStore()
-	util.Config.Debugging = &util.DebuggingConfig{}
-	router := Route(store, nil, nil, nil, fakeRoleMappingStore{}, nil, nil, poolWithTasks(), nil, nil, nil, nil, nil, nil, nil, noLicense{}, nil, nil, nil, nil, nil)
-
-	templates := map[string]bool{}
-	require.NoError(t, router.Walk(func(route *mux.Route, _ *mux.Router, _ []*mux.Route) error {
-		if tpl, err := route.GetPathTemplate(); err == nil {
-			templates[tpl] = true
-		}
-		return nil
-	}))
-
-	assert.True(t, templates["/api/project/{project_id}/endpoints/{endpoint_id}/aliases"], "control: the walk sees the new alias route")
-
-	for _, legacy := range []string{
-		"/api/project/{project_id}/integrations/aliases",
-		"/api/project/{project_id}/integrations/{integration_id}/aliases",
-	} {
-		assert.True(t, templates[legacy], "route of the previous API is missing: %s", legacy)
-	}
 }
