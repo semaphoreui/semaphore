@@ -11,7 +11,7 @@ export default {
   incorrectUsrPwd: 'Pogrešno korisničko ime ili lozinka',
   askDeleteUser: 'Da li zaista želite da obrišete ovog korisnika?',
   askDeleteTemp: 'Da li zaista želite da obrišete ovaj šablon?',
-  askDeleteEnv: 'Da li zaista želite da obrišete ovu grupu promenljivih?',
+  askDeleteEnv: 'Da li zaista želite da obrišete ovo okruzenje?',
   askDeleteInv: 'Da li zaista želite da obrišete ovaj inventory?',
   askDeleteKey: 'Da li zaista želite da obrišete ovaj ključ?',
   askDeleteRepo: 'Da li zaista želite da obrišete ovaj repozitorijum?',
@@ -26,7 +26,8 @@ export default {
   keyFormString: 'Tekst',
   keyFormStringValue: 'Vrednost',
   value_required: 'Vrednost je obavezna',
-  keyFormStringHint: 'Koristite ovaj tip ključa za jednu tajnu vrednost bez korisničkog imena: token, API ključ ili lozinku. Ne može se koristiti kao SSH ključ, sudo kredencijal ili vault lozinka.',
+  keyFormStringHint:
+    'Koristite ovaj tip ključa za jednu tajnu vrednost bez korisničkog imena: token, API ključ ili lozinku. Ne može se koristiti kao SSH ključ, sudo kredencijal ili vault lozinka.',
   integrationAuthSecret: 'Tajna za autentifikaciju',
   incorrectUrl: 'Neispravan URL',
   username: 'Korisničko ime',
@@ -34,8 +35,8 @@ export default {
   dashboard: 'Kontrolna tabla',
   history: 'Istorija',
   activity: 'Aktivnost',
-  online: 'Na mreži',
-  offline: 'Van mreže',
+  online: 'Online',
+  offline: 'Offline',
   lastActivity: 'Poslednja aktivnost',
   settings: 'Podešavanja',
   signIn: 'Prijavi se',
@@ -55,7 +56,8 @@ export default {
   keyStore: 'Skladište ključeva',
   repositories: 'Repozitorijumi',
   hostConfig: 'Podešavanja hostova',
-  hostConfigEmpty: 'Još nema mapiranja. Dodajte jedno da biste koristili drugi kredencijal za '
+  hostConfigEmpty:
+    'Još nema mapiranja. Dodajte jedno da biste koristili drugi kredencijal za '
     + 'određeni Git host ili URL repozitorijuma, na primer za submodule ili zavisnosti rola '
     + 'koje se nalaze negde drugde.',
   hostConfigHostOrUrl: 'Host ili URL',
@@ -64,11 +66,13 @@ export default {
   hostConfigHost: 'Host',
   hostConfigUrl: 'URL',
   hostConfigHostHint: 'Ime SSH hosta, na primer github.com',
-  hostConfigUrlHint: 'URL repozitorijuma ili prefiks koji se završava sa / za celu grupu. Određeniji URL ima prednost nad opštijim.',
+  hostConfigUrlHint:
+    'URL repozitorijuma ili prefiks koji se završava sa / za celu grupu. Određeniji URL ima prednost nad opštijim.',
   hostConfigHostRequired: 'Host ili URL ne može biti prazan',
   hostConfigCredentialRequired: 'Morate izabrati kredencijal',
   hostConfigCredentialHostHint: 'Mapiranje hosta zahteva SSH ključ',
-  hostConfigCredentialUrlHint: 'SSH ključ ili korisničko ime/lozinka za autentifikaciju preko HTTPS-a',
+  hostConfigCredentialUrlHint:
+    'SSH ključ ili korisničko ime/lozinka za autentifikaciju preko HTTPS-a',
   credential: 'Kredencijal',
   addMapping: 'Dodaj mapiranje',
   editMapping: 'Izmeni mapiranje',
@@ -77,8 +81,8 @@ export default {
   darkMode: 'Tamni režim',
   team: 'Tim',
   more: 'Više',
-  pin: 'Zakači na bočnu traku',
-  unpin: 'Otkači sa bočne trake',
+  pin: 'Zakači na sidebar',
+  unpin: 'Otkači sa sidebar',
   editMenu: 'Izmeni meni',
   finishEditingMenu: 'Gotovo',
   users: 'Korisnici',
@@ -168,8 +172,7 @@ export default {
     'Kada obrišete projekat, nema povratka. Budite sigurni.',
 
   clear_cache: 'Obriši keš',
-  clear_cache_message:
-    'Briše sve keš fajlove ovog projekta. Ova radnja se ne može poništiti.',
+  clear_cache_message: 'Briše sve keš fajlove ovog projekta. Ova radnja se ne može poništiti.',
 
   name2: 'Ime *',
   title: 'Naslov *',
@@ -219,8 +222,10 @@ export default {
 
   confirmTask: 'Potvrdi',
   deleteTeamMember: 'Obriši člana tima',
-  memberNeedsRole: 'Član mora imati bar jednu ulogu. Da uklonite člana, koristite dugme za brisanje.',
-  memberKeepsMappedRoles: 'Ovaj član i dalje ima uloge iz mapiranja grupa. Administrator može da promeni mapiranja.',
+  memberNeedsRole:
+    'Član mora imati bar jednu ulogu. Da uklonite člana, koristite dugme za brisanje.',
+  memberKeepsMappedRoles:
+    'Ovaj član i dalje ima uloge iz mapiranja grupa. Administrator može da promeni mapiranja.',
   team2: 'Tim',
   newTeamMember: 'Novi član tima',
   user: 'Korisnik',
@@ -310,11 +315,14 @@ export default {
   project_name_required: 'Ime projekta je obavezno',
   repository_required: 'Repozitorijum je obavezan',
   monorepo: 'Jedan checkout za sve šablone',
-  monorepoHelp: 'Klonira ovaj repozitorijum jednom i deli ga između svih šablona, umesto kopije '
+  monorepoHelp:
+    'Klonira ovaj repozitorijum jednom i deli ga između svih šablona, umesto kopije '
     + 'po šablonu. Za repozitorijum dovoljno velik da je kopija po šablonu problem. Šabloni '
     + 'koji ga koriste ne mogu imati svoj branch, a njihovi zadaci ne mogu zameniti branch ili commit.',
-  monorepoBranchHint: 'Repozitorijum je jedan checkout koji dele svi šabloni, pa šablon ne može imati svoj branch.',
-  monorepoBranchTooltip: 'Isključeno: repozitorijum je jedan checkout koji dele svi šabloni, pa se branch podešava na repozitorijumu.',
+  monorepoBranchHint:
+    'Repozitorijum je jedan checkout koji dele svi šabloni, pa šablon ne može imati svoj branch.',
+  monorepoBranchTooltip:
+    'Isključeno: repozitorijum je jedan checkout koji dele svi šabloni, pa se branch podešava na repozitorijumu.',
   branch_required: 'Branch ili tag je obavezan',
   key_required: 'Ključ je obavezan',
   user_required: 'Korisnik je obavezan',
@@ -368,12 +376,14 @@ export default {
   integrationTargetWorkflow: 'Workflow',
   workflowToRun: 'Workflow koji se pokreće',
   integrationTargetRequired: 'Izaberite šta integracija pokreće',
-  integrationWorkflowTargetUnavailable: 'Ova integracija pokreće workflow #{id}. Workflow-i nisu dostupni u ovom izdanju, pa se cilj ovde ne može promeniti.',
+  integrationWorkflowTargetUnavailable:
+    'Ova integracija pokreće workflow #{id}. Workflow-i nisu dostupni u ovom izdanju, pa se cilj ovde ne može promeniti.',
   scheduleRunTarget: 'Pokreće',
   scheduleTargetTemplate: 'Šablon',
   scheduleTargetWorkflow: 'Workflow',
   scheduleTargetRequired: 'Izaberite šta raspored pokreće',
-  scheduleWorkflowTargetUnavailable: 'Ovaj raspored pokreće workflow #{id}. Workflow-i nisu dostupni u ovom izdanju, pa se cilj ovde ne može promeniti.',
+  scheduleWorkflowTargetUnavailable:
+    'Ovaj raspored pokreće workflow #{id}. Workflow-i nisu dostupni u ovom izdanju, pa se cilj ovde ne može promeniti.',
   AddAlias: 'Dodaj alias',
   LoadAlias: 'Učitavanje aliasa...',
   globalAlias: 'Koristi alias projekta',
@@ -419,7 +429,8 @@ export default {
   host_not_counted: 'Ne računa se',
   host_not_counted_hint: 'Nijedno pokretanje nije stiglo do ovog hosta u poslednjih mesec dana',
   host_decommission: 'Povuci iz upotrebe',
-  host_decommission_confirm: 'Ukloniti {name} iz broja licenci? Vraća se sledeći put kada zadatak stigne do njega.',
+  host_decommission_confirm:
+    'Ukloniti {name} iz broja licenci? Vraća se sledeći put kada zadatak stigne do njega.',
   host_prev_page: 'Prethodna stranica',
   host_next_page: 'Sledeća stranica',
   host_back_to_projects: 'Nazad na projekte',
@@ -449,7 +460,8 @@ export default {
   inventory_hosts_add_to_groups: 'Dodaj u grupe',
   inventory_hosts_remove_from_groups: 'Ukloni iz grupa',
   inventory_hosts_clear_selection: 'Poništi izbor',
-  inventory_hosts_add_to_groups_title: 'Dodaj {count} host u grupe | Dodaj hostove u grupe ({count})',
+  inventory_hosts_add_to_groups_title:
+    'Dodaj {count} host u grupe | Dodaj hostove u grupe ({count})',
   inventory_hosts_remove_from_groups_title:
     'Ukloni {count} host iz grupa | Ukloni hostove iz grupa ({count})',
   inventory_hosts_remove: 'Ukloni',
@@ -490,17 +502,20 @@ export default {
   inventory_sources_sync_interval: 'Interval',
   inventory_sources_minutes: 'minuta',
   inventory_sources_sync_interval_invalid: 'Od 1 do 525600 minuta',
-  inventory_sources_schedule: 'sinhronizuje svakog minuta ({count}) | sinhronizuje na svakih {count} min',
+  inventory_sources_schedule:
+    'sinhronizuje svakog minuta ({count}) | sinhronizuje na svakih {count} min',
   inventory_sources_kept: '{hosts}, {groups} zadržano iz poslednje uspešne sinhronizacije',
   inventory_source_unknown: 'Nepoznat izvor',
   inventory_source_filter: 'Izvor',
   inventory_source_all: 'Svi',
   inventory_source_manual: 'Ručno',
   inventory_source_group_locked: '{name}, njime upravlja njegov izvor',
-  inventory_source_imported: 'Uvezeno iz {name}. Ime i promenljive se ažuriraju pri svakoj sinhronizaciji.',
+  inventory_source_imported:
+    'Uvezeno iz {name}. Ime i promenljive se ažuriraju pri svakoj sinhronizaciji.',
   inventory_source_imported_group: 'Uvezeno iz {name}. Grupa se ažurira pri svakoj sinhronizaciji.',
   inventory_variables_from_source: 'Iz {name}',
-  hosts_limit_exceeded: 'Ograničenje hostova je prekoračeno: u upotrebi je {used} od {limit} hostova',
+  hosts_limit_exceeded:
+    'Ograničenje hostova je prekoračeno: u upotrebi je {used} od {limit} hostova',
   subscription_limit_exceeded: 'ograničenje je prekoračeno',
   runners: 'Runner-i',
   clusterDashboard: 'Kontrolna tabla HA klastera',
@@ -570,7 +585,8 @@ export default {
   learn_more_about_pro: 'Saznajte više',
   upgrade_to_pro: 'Nadogradi',
   contact_admin_to_upgrade: 'Obratite se administratoru da aktivira PRO mogućnosti.',
-  contact_admin_to_upgrade_enterprise: 'Obratite se administratoru da aktivira Enterprise mogućnosti.',
+  contact_admin_to_upgrade_enterprise:
+    'Obratite se administratoru da aktivira Enterprise mogućnosti.',
 
   projectRestoreResult: 'Rezultati vraćanja projekta',
   projectWithNameRestored: 'Projekat {projectName} je uspešno vraćen.',
@@ -626,7 +642,8 @@ export default {
   galaxyCustomized: 'Prilagođeno: {n}',
   galaxyRoleArgs: 'Argumenti instalacije rola',
   galaxyCollectionArgs: 'Argumenti instalacije kolekcija',
-  galaxyArgsHint: 'Dodatne ansible-galaxy opcije, na primer --pre. '
+  galaxyArgsHint:
+    'Dodatne ansible-galaxy opcije, na primer --pre. '
     + 'Vide se u listi procesa, pa tajne držite u grupama promenljivih.',
   addTag: 'Dodaj tag',
   skipTags: 'Preskoči tagove',
@@ -659,9 +676,9 @@ export default {
 
   roleScope: 'Opseg',
   builtIn: 'Ugrađena',
-  projectRoles: 'Uloge projekta',
+  projectRoles: 'Projekte uloge',
   globalRoles: 'Globalne uloge',
-  sharedRoles: 'Deljene uloge',
+  sharedRoles: 'Deljenje uloga',
   builtInRoles: 'Ugrađene uloge',
   shared: 'Deljena',
   slug: 'Slug',
@@ -692,8 +709,10 @@ export default {
   editRole: 'Izmeni ulogu',
   deleteRole: 'Obriši ulogu',
   askDeleteRole: 'Da li zaista želite da obrišete ovu ulogu?',
-  askDeleteAssignedRole: 'Ova uloga se koristi. Članovi: {members}. Projekti: {projects}. Dozvole šablona: {template_grants}. Dozvole workflow-a: {workflow_grants}. Mapiranja grupa: {mappings}. Obrisati je zajedno sa ovim dodelama? Članovi koji nemaju drugu ulogu napuštaju svoje projekte.',
-  roleInUseNeedsManageUsers: 'Ova uloga se koristi. Samo član koji može da upravlja korisnicima projekta može da je obriše zajedno sa njenim dodelama.',
+  askDeleteAssignedRole:
+    'Ova uloga se koristi. Članovi: {members}. Projekti: {projects}. Dozvole šablona: {template_grants}. Dozvole workflow-a: {workflow_grants}. Mapiranja grupa: {mappings}. Obrisati je zajedno sa ovim dodelama? Članovi koji nemaju drugu ulogu napuštaju svoje projekte.',
+  roleInUseNeedsManageUsers:
+    'Ova uloga se koristi. Samo član koji može da upravlja korisnicima projekta može da je obriše zajedno sa njenim dodelama.',
   roleUsedByMappings: 'Ulogu koriste mapiranja grupa. Administrator mora prvo da ih obriše.',
   deleteWithAssignments: 'Obriši sa dodelama',
   Roles: 'Uloge',
@@ -701,8 +720,10 @@ export default {
   editGlobalRole: 'Izmeni globalnu ulogu',
   deleteGlobalRole: 'Obriši globalnu ulogu',
   askDeleteGlobalRole: 'Da li zaista želite da obrišete ovu globalnu ulogu?',
-  askDeleteAssignedGlobalRole: 'Ova globalna uloga je dodeljena korisnicima: {members}. Obrisati je zajedno sa ovim dodelama?',
-  globalRolesHint: 'Globalna uloga daje dozvole na nivou cele instance korisnicima kojima je dodeljena. Ne daje pristup unutar projekata: pristup projektu dolazi iz članstva u projektu.',
+  askDeleteAssignedGlobalRole:
+    'Ova globalna uloga je dodeljena korisnicima: {members}. Obrisati je zajedno sa ovim dodelama?',
+  globalRolesHint:
+    'Globalna uloga daje dozvole na nivou cele instance korisnicima kojima je dodeljena. Ne daje pristup unutar projekata: pristup projektu dolazi iz članstva u projektu.',
   globalPermissions: 'Globalne dozvole',
   globalPermissionsHint: 'Šta korisnik sa ovom ulogom sme da radi na celoj instanci',
   canManageGlobalUsers: 'Može da upravlja korisnicima',
@@ -713,7 +734,8 @@ export default {
   assignGlobalRole: 'Dodeli',
   globalRole: 'Globalna uloga',
   noGlobalRolesAssigned: 'Nema dodeljenih globalnih uloga.',
-  noGlobalRolesAvailable: 'Još nema globalnih uloga. Napravite jednu na stranici Uloge, kartica Globalne uloge.',
+  noGlobalRolesAvailable:
+    'Još nema globalnih uloga. Napravite jednu na stranici Uloge, kartica Globalne uloge.',
   removeGlobalRole: 'Ukloni {role}',
   effectiveGlobalPermissions: 'Važeće globalne dozvole',
   grantedByAdministrator: 'Administrator',
@@ -723,7 +745,8 @@ export default {
   roleMappings: 'Mapiranja grupa',
   newRoleMapping: 'Novo mapiranje',
   deleteRoleMapping: 'Obriši mapiranje',
-  askDeleteRoleMapping: 'Članovi odmah gube ovu ulogu. Članovi koji nemaju drugu ulogu napuštaju projekat.',
+  askDeleteRoleMapping:
+    'Članovi odmah gube ovu ulogu. Članovi koji nemaju drugu ulogu napuštaju projekat.',
   roleMappingProvider: 'Provajder',
   roleMappingGroup: 'Grupa',
   providerNotConfigured: 'Provajder nije podešen',
@@ -817,7 +840,8 @@ export default {
   workflowNodePending: 'Na čekanju',
   workflowTaskColumn: 'Zadatak',
   workflowOutputs: 'Izlazi',
-  workflowOutputsHint: 'Vrednosti koje je ovaj zadatak proizveo za sledeće čvorove pokretanja workflow-a: JSON objekat upisan u SEMAPHORE_OUTPUTS_FILE, Ansible set_stats ili Terraform outputs. Veza ih isporučuje u promenljive upitnika sledećeg zadatka.',
+  workflowOutputsHint:
+    'Vrednosti koje je ovaj zadatak proizveo za sledeće čvorove pokretanja workflow-a: JSON objekat upisan u SEMAPHORE_OUTPUTS_FILE, Ansible set_stats ili Terraform outputs. Veza ih isporučuje u promenljive upitnika sledećeg zadatka.',
   workflowOutputsSkipped: 'Nije zabeleženo',
   workflowOutputSkipped_sensitive: 'označeno kao osetljivo',
   workflowOutputSkipped_too_large: 'vrednost je prevelika',
@@ -826,15 +850,19 @@ export default {
   workflowNodeOutputsCount: '{count} izlaz | Izlaza: {count}',
   workflowEdgeInputs: 'Ulazi',
   workflowEdgeInputsExplicit: 'Eksplicitno mapiraj ulaze',
-  workflowEdgeInputsByNameHint: 'Izlazi izvora čije ime je jednako promenljivoj upitnika šablona "{template}" isporučuju se u nju:',
-  workflowEdgeInputsByNameNone: 'Šablon "{template}" nema promenljive upitnika, pa ova veza ništa ne isporučuje.',
-  workflowEdgeInputsExplicitHint: 'Isporučuju se samo parovi ispod. Promenljiva bez ključa ne dobija ništa iz ove veze.',
+  workflowEdgeInputsByNameHint:
+    'Izlazi izvora čije ime je jednako promenljivoj upitnika šablona "{template}" isporučuju se u nju:',
+  workflowEdgeInputsByNameNone:
+    'Šablon "{template}" nema promenljive upitnika, pa ova veza ništa ne isporučuje.',
+  workflowEdgeInputsExplicitHint:
+    'Isporučuju se samo parovi ispod. Promenljiva bez ključa ne dobija ništa iz ove veze.',
   workflowEdgeInputsKey: 'Ključ izlaza',
   workflowEdgeInputsKeyInvalid: 'Slova, cifre, _ i -, bez cifre na početku',
   workflowEdgeInputsKeySkipped: 'Nije zabeleženo u poslednjem pokretanju: {reason}',
   workflowEdgeInputsMatched: 'Proizvedeno u pokretanju #{run}',
   workflowEdgeInputsHintsFrom: 'Ključevi predloženi iz pokretanja #{run}.',
-  workflowEdgeInputsNoHints: 'Još nema završenog pokretanja ove revizije — ključeve možete upisati ručno.',
+  workflowEdgeInputsNoHints:
+    'Još nema završenog pokretanja ove revizije — ključeve možete upisati ručno.',
   workflowEdgeInputsNoSourceOutputs: 'Izvor nije proizveo izlaze u pokretanju #{run}.',
   workflowSaved: 'Workflow je sačuvan',
   workflowLastRun: 'Poslednje pokretanje',
@@ -844,12 +872,14 @@ export default {
   workflowEditorPalette: 'Paleta',
   workflowPaletteTaskNode: 'Čvor zadatka',
   workflowPaletteApprovalNode: 'Čvor odobrenja',
-  workflowStartVersionHint: 'Početna vrednost za verzije pokretanja (npr. 1.0.0). Ostavite prazno da isključite.',
+  workflowStartVersionHint:
+    'Početna vrednost za verzije pokretanja (npr. 1.0.0). Ostavite prazno da isključite.',
   workflowPaletteNoteNode: 'Beleška',
   workflowNodeKindNote: 'Beleška',
   workflowNoteText: 'Tekst beleške',
   workflowNotePlaceholder: 'Dodajte belešku…',
-  workflowDragToCanvasHint: 'Prevucite čvor na platno, pa povežite čvorove prevlačenjem iz ručke čvora.',
+  workflowDragToCanvasHint:
+    'Prevucite čvor na platno, pa povežite čvorove prevlačenjem iz ručke čvora.',
   workflowToolbarZoomIn: 'Uvećaj',
   workflowToolbarZoomOut: 'Umanji',
   workflowToolbarFit: 'Resetuj zum',
@@ -880,25 +910,31 @@ export default {
   workflowUnsavedLeave: 'Imate nesačuvane izmene. Izaći bez čuvanja?',
   workflowLeaveWithoutSaving: 'Izađi',
   workflowEmptyTitle: 'Dodajte prvi čvor',
-  workflowEmptyHint: 'Prevucite ga iz palete, kliknite desnim tasterom na platno ili koristite dugme ispod.',
+  workflowEmptyHint:
+    'Prevucite ga iz palete, kliknite desnim tasterom na platno ili koristite dugme ispod.',
   workflowProblemsCount: '{count} problem | Problema: {count}',
   workflowRevisionLabel: 'rev. {number}',
-  workflowRevisionHint: 'Revizija grafa. Svako čuvanje pravi novu reviziju; pokretanja zadržavaju reviziju sa kojom su počela.',
-  workflowRunRevisionHint: 'Revizija grafa koju ovo pokretanje izvršava. Kasnije izmene workflow-a ne utiču na nju.',
+  workflowRevisionHint:
+    'Revizija grafa. Svako čuvanje pravi novu reviziju; pokretanja zadržavaju reviziju sa kojom su počela.',
+  workflowRunRevisionHint:
+    'Revizija grafa koju ovo pokretanje izvršava. Kasnije izmene workflow-a ne utiču na nju.',
   workflowActiveRunsCount: '{count} aktivno pokretanje | Aktivnih pokretanja: {count}',
-  workflowActiveRunsHint: 'Pokretanja u toku nastavljaju da izvršavaju reviziju sa kojom su počela. Čuvanje ih ne menja.',
+  workflowActiveRunsHint:
+    'Pokretanja u toku nastavljaju da izvršavaju reviziju sa kojom su počela. Čuvanje ih ne menja.',
   workflowNodeNotStarted: 'Nije pokrenut',
   workflowApprovalTimeoutShort: 'rok {time}',
   workflowApprovalNoTimeout: 'bez roka',
   workflowDelayWait: 'čekaj {time}',
   workflowParamsOverridden: 'prilagođeni parametri',
   workflowEdgeDelete: 'Obriši vezu',
-  workflowSurveyVarsHint: 'Pitaju se pri pokretanju workflow-a. Zadatak dobija promenljivu samo kroz vezivanje u panelu svog čvora; tajne ovde nisu dozvoljene.',
+  workflowSurveyVarsHint:
+    'Pitaju se pri pokretanju workflow-a. Zadatak dobija promenljivu samo kroz vezivanje u panelu svog čvora; tajne ovde nisu dozvoljene.',
   workflowNodeSurveyInputsAssign: 'Dodeli promenljivu workflow-a',
   workflowNodeSurveyInputsAssignTitle: 'Promenljive workflow-a',
   workflowNodeSurveyInputsUnbind: 'Odveži promenljivu workflow-a',
   workflowRunDialogTitle: 'Pokreni "{name}"',
-  workflowRunDialogHint: 'Workflow traži ove vrednosti pre početka. Zadatak dobija vrednost samo kroz vezivanje na svom čvoru.',
+  workflowRunDialogHint:
+    'Workflow traži ove vrednosti pre početka. Zadatak dobija vrednost samo kroz vezivanje na svom čvoru.',
   workflowRunVariables: 'Promenljive',
   workflowRerun: 'Pokreni ponovo',
   workflowRerunAll: 'Ceo workflow',
@@ -908,16 +944,21 @@ export default {
   workflowRerunNoFailed: 'Ovo pokretanje nema neuspešnih čvorova',
   workflowRerunStarted: 'Ponovno pokretanje je započeto kao #{id}',
   workflowRerunOf: 'ponovno pokretanje #{id}',
-  workflowRerunOfHint: 'Ovo pokretanje ponavlja pokretanje #{id} na istoj reviziji grafa sa istim promenljivama.',
+  workflowRerunOfHint:
+    'Ovo pokretanje ponavlja pokretanje #{id} na istoj reviziji grafa sa istim promenljivama.',
   workflowNodeCarried: 'iz pokretanja #{id}',
   workflowNodeCarriedHint: 'Nije ponovo pokrenut: rezultat je preuzet iz pokretanja #{id}.',
-  workflowNodeSurveyInputsNoWorkflowVars: 'Workflow još nema promenljive. Deklarišite ih u levom panelu editora.',
-  workflowNodeSurveyInputsBoundHint: 'Postavlja se iz promenljive workflow-a kada pokretanje počne.',
+  workflowNodeSurveyInputsNoWorkflowVars:
+    'Workflow još nema promenljive. Deklarišite ih u levom panelu editora.',
+  workflowNodeSurveyInputsBoundHint:
+    'Postavlja se iz promenljive workflow-a kada pokretanje počne.',
   workflowNodeSurveyInputsUnknown: 'Promenljiva workflow-a "{name}" više ne postoji.',
   workflowNodeSurveyInputsCount: 'Iz workflow-a: {count} | Iz workflow-a: {count}',
   workflowErrorSurveyVarDuplicate: 'Promenljiva workflow-a "{name}" je deklarisana više puta.',
-  workflowErrorSurveyInputUnknownWorkflowVar: 'Čvor #{node} čita promenljivu workflow-a "{name}", koja ne postoji.',
-  workflowErrorSurveyInputUnknownVar: 'Čvor #{node} puni promenljivu upitnika "{name}", koju njegov šablon nema.',
+  workflowErrorSurveyInputUnknownWorkflowVar:
+    'Čvor #{node} čita promenljivu workflow-a "{name}", koja ne postoji.',
+  workflowErrorSurveyInputUnknownVar:
+    'Čvor #{node} puni promenljivu upitnika "{name}", koju njegov šablon nema.',
   workflowErrorSurveyInputDuplicate: 'Čvor #{node} vezuje promenljivu upitnika "{name}" više puta.',
   workflowToolbarDelete: 'Obriši čvor',
   workflowPaletteClickHint: 'Prevucite na platno ili kliknite da dodate.',
@@ -926,10 +967,12 @@ export default {
   end: 'Kraj',
   audit_log: 'Audit log',
   audit_latest: 'Najnovije',
-  audit_searched_to: 'Nema više poklapanja među događajima od {date}. Kliknite Starije da pretražite dalje unazad.',
+  audit_searched_to:
+    'Nema više poklapanja među događajima od {date}. Kliknite Starije da pretražite dalje unazad.',
   audit_searching: 'Pretraga starijih događaja… stiglo do {date}',
   audit_searching_newer: 'Pretraga novijih događaja… stiglo do {date}',
-  audit_searched_to_newer: 'Nema više poklapanja među događajima do {date}. Kliknite Novije da pretražite dalje unapred.',
+  audit_searched_to_newer:
+    'Nema više poklapanja među događajima do {date}. Kliknite Novije da pretražite dalje unapred.',
   audit_no_older: 'Nema starijih poklapanja.',
   audit_no_newer: 'Nema novijih poklapanja.',
   audit_stop: 'Zaustavi',
@@ -1199,7 +1242,8 @@ export default {
   audit_target_task: 'Zadatak',
   audit_target_runner: 'Runner',
   noProjectsTitle: 'Još nema projekata',
-  noProjectsText: 'Niste član nijednog projekta. Zamolite Semaphore administratora da vas doda u neki.',
+  noProjectsText:
+    'Niste član nijednog projekta. Zamolite Semaphore administratora da vas doda u neki.',
   signedInAs: 'Prijavljeni ste kao {username} ({email})',
   signedInAsNoEmail: 'Prijavljeni ste kao {username}',
   helpPanelOpen: 'Pomoć za ovaj dijalog',
@@ -1209,9 +1253,12 @@ export default {
 
   agentPrompt: 'Prompt',
   agent_prompt_required: 'Prompt je obavezan',
-  agentPromptHint: 'Vrednosti iz grupa promenljivih i promenljivih upitnika mogu se ubaciti u prompt: {expressions}',
-  agentTaskPromptHint: 'Prompt izmenjen ovde koristi se kakav jeste: {expression} se zamenjuje samo u promptu šablona.',
-  agentApiKeyHint: 'API ključ dolazi iz promenljive {variable}: dodajte je u grupu promenljivih ovog šablona kao tajnu promenljivu okruženja.',
+  agentPromptHint:
+    'Vrednosti iz grupa promenljivih i promenljivih upitnika mogu se ubaciti u prompt: {expressions}',
+  agentTaskPromptHint:
+    'Prompt izmenjen ovde koristi se kakav jeste: {expression} se zamenjuje samo u promptu šablona.',
+  agentApiKeyHint:
+    'API ključ dolazi iz promenljive {variable}: dodajte je u grupu promenljivih ovog šablona kao tajnu promenljivu okruženja.',
   mcpServersOptional: 'MCP serveri (opciono)',
   mcpServers: 'MCP serveri',
   mcpAddServer: 'Dodaj server',
@@ -1223,7 +1270,8 @@ export default {
   mcpTokenWillBeRemoved: 'Biće uklonjen',
   mcpTokenRemove: 'Ukloni token',
   mcpTokenKeep: 'Zadrži token',
-  mcpServersHint: 'Udaljeni serveri preko HTTP-a ili SSE-a. Agent šalje token u Authorization zaglavlju kao bearer token. Sačuvani token se čuva šifrovan i nikad se ne prikazuje: upišite novi da ga zamenite.',
+  mcpServersHint:
+    'Udaljeni serveri preko HTTP-a ili SSE-a. Agent šalje token u Authorization zaglavlju kao bearer token. Sačuvani token se čuva šifrovan i nikad se ne prikazuje: upišite novi da ga zamenite.',
   mcp_server_name_invalid: 'Do 64 slova, cifre, - i _',
   mcp_server_name_duplicate: 'Drugi server ima ovo ime',
   mcp_server_url_required: 'URL je obavezan',
