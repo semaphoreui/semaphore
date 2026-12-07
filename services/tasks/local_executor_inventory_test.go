@@ -177,6 +177,9 @@ func (l *cmdRecordingLogger) LogCmd(cmd *exec.Cmd) func() {
 // repository") or, if tmp_path is inside another checkout, fetch that one. The
 // directory must be replaced by a fresh clone without running git in it.
 func TestCloneInventoryRepo_ReplacesDirectoryWithoutGit(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
 	setupExecutorConfig(t)
 
 	upstream := t.TempDir()
