@@ -456,7 +456,8 @@ func (c *RunnerController) UpdateRunner(w http.ResponseWriter, r *http.Request) 
 	logRecordCount := 0
 	// statusNotStored is set when a reported status could not be written. The
 	// whole report is then answered with an error: the runner keeps a job until
-	// a report is accepted, so it sends the status again.
+	// a report is accepted, so it sends the status again. The error still
+	// carries the jobs to terminate, so a reassigned job does not keep running.
 	statusNotStored := false
 
 	for _, job := range body.Jobs {
@@ -595,7 +596,8 @@ func (c *RunnerController) UpdateRunner(w http.ResponseWriter, r *http.Request) 
 	}
 
 	if statusNotStored {
-		helpers.WriteErrorStatus(w, "Failed to store the task status", http.StatusServiceUnavailable)
+		response.Error = "Failed to store the task status"
+		helpers.WriteJSON(w, http.StatusServiceUnavailable, response)
 		return
 	}
 

@@ -823,3 +823,40 @@ func TestJobPool_RegisterRejectsEmptyToken(t *testing.T) {
 		})
 	}
 }
+
+// A server that cannot store a status rejects the report with 503 but still
+// lists the jobs to terminate. The runner stops those now and keeps the rest
+// of the report, so the unstored status is sent again.
+func TestJobPool_SendProgressAppliesTerminatedJobsOfRejectedReport(t *testing.T) {
+	prevCfg := util.Config
+	t.Cleanup(func() { util.Config = prevCfg })
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = w.Write([]byte(`{"terminated_jobs":[8],"error":"Failed to store the task status"}`))
+	}))
+	t.Cleanup(srv.Close)
+
+	util.Config = &util.ConfigType{
+		WebHost: srv.URL,
+		Runner: &util.RunnerConfig{
+			Token:      "test-token",
+			Executor:   &util.ExecutorConfig{},
+			Connection: &util.RunnerConnectionConfig{},
+		},
+	}
+
+	p := NewJobPool(nil)
+	finished := newTestRunningJob(7)
+	finished.finish(task_logger.TaskSuccessStatus, nil)
+	p.addRunningJob(7, finished)
+	reassigned := newTestRunningJob(8)
+	reassigned.SetStatus(task_logger.TaskRunningStatus)
+	p.addRunningJob(8, reassigned)
+
+	assert.False(t, p.sendProgress())
+
+	assert.NotNil(t, p.getRunningJob(7), "the unstored final status is reported again")
+	assert.Nil(t, p.getRunningJob(8), "the reassigned job is stopped")
+	assert.Equal(t, task_logger.TaskStoppedStatus, reassigned.getStatus())
+}

@@ -690,18 +690,32 @@ func TestUpdateRunner_UnstoredFinalStatusIsNotAcknowledged(t *testing.T) {
 	}, &pool, "", nil)
 	pool.StateStore().SetRunning(tr)
 
+	// Task 8 was reassigned to another runner: this runner must still be told
+	// to stop it, although the report as a whole is rejected.
+	otherRunnerID := 2
+	reassigned := tasks.NewTaskRunner(db.Task{
+		ID:        8,
+		ProjectID: 1,
+		RunnerID:  &otherRunnerID,
+		Status:    task_logger.TaskRunningStatus,
+	}, &pool, "", nil)
+	pool.StateStore().SetRunning(reassigned)
+
 	req := newProgressRequest(t, store, db.Runner{ID: runnerID}, runners.RunnerProgress{
-		Jobs: []runners.JobProgress{{
-			ID:     7,
-			Status: task_logger.TaskSuccessStatus,
-		}},
+		Jobs: []runners.JobProgress{
+			{ID: 7, Status: task_logger.TaskSuccessStatus},
+			{ID: 8, Status: task_logger.TaskRunningStatus},
+		},
 	})
 	w := httptest.NewRecorder()
 
 	ctrl.UpdateRunner(w, req)
 
 	assert.Equal(t, http.StatusServiceUnavailable, w.Code)
+	res := decodeProgressResponse(t, w)
+	assert.Equal(t, []int{8}, res.TerminatedJobs)
+	assert.Equal(t, "Failed to store the task status", res.Error)
 	assert.Equal(t, task_logger.TaskRunningStatus, tr.Task.Status)
 	assert.Nil(t, tr.Task.End)
-	assert.Equal(t, 1, pool.StateStore().RunningCount(), "the task is not finalized")
+	assert.Equal(t, 2, pool.StateStore().RunningCount(), "the task is not finalized")
 }
