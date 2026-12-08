@@ -442,6 +442,7 @@ export default {
   hosts_pro_title: 'Hosts registry',
   hosts_pro_text: 'Every host your tasks have run on, in one list: its last status and task, when it was last seen, and which templates and inventories use it. Find hosts that are failing, unreachable or have not been seen for a while.',
   hosts_empty: 'No hosts found',
+  hosts_empty_inventory: 'No hosts yet. Hosts appear here after a task runs with this inventory.',
   hosts_range_of: 'of',
   hosts_not_found: 'Host not found',
   host_failed_last_10: 'Failed in last 10 runs',
