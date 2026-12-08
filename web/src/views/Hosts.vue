@@ -35,6 +35,18 @@
     />
 
     <template v-else>
+      <div
+        v-if="!projectId && nodesUsed !== null"
+        class="px-4 pt-4 text-medium-emphasis"
+        data-testid="hosts-licenseCount"
+      >
+        {{
+          nodes > 0
+            ? $t('hosts_license_count_of', { used: nodesUsed, limit: nodes })
+            : $t('hosts_license_count', { used: nodesUsed })
+        }}
+      </div>
+
       <v-alert
         v-if="limitExceeded"
         type="warning"
@@ -314,7 +326,7 @@ export default {
       searchTimer: null,
       loadSeq: 0,
       nodes: 0,
-      nodesUsed: 0,
+      nodesUsed: null,
       decommissionDialog: false,
       decommissionHost: null,
     };
@@ -467,7 +479,7 @@ export default {
         this.nodesUsed = data.nodes_used || 0;
       } catch {
         this.nodes = 0;
-        this.nodesUsed = 0;
+        this.nodesUsed = null;
       }
     },
 

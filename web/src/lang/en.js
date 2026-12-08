@@ -533,6 +533,8 @@ export default {
   inventory_source_imported_group: 'Imported from {name}. The group is updated on every sync.',
   inventory_variables_from_source: 'From {name}',
   hosts_limit_exceeded: 'Host limit exceeded: {used} of {limit} hosts in use',
+  hosts_license_count: 'Counted for the license: {used}',
+  hosts_license_count_of: 'Counted for the license: {used} of {limit}',
   subscription_limit_exceeded: 'limit exceeded',
   runners: 'Runners',
   clusterDashboard: 'HA Cluster Dashboard',
