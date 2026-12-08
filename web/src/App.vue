@@ -145,6 +145,7 @@
       :releases="whatsNewReleases"
       :version="whatsNewVersion"
       :tier="systemInfo.plan_tier || ''"
+      :features="systemInfo.features || {}"
       :mode="systemInfo.whats_new_mode || 'all'"
       :can-upgrade="canManageSystem"
       @update:model-value="onWhatsNewToggle"
@@ -1552,6 +1553,7 @@ export default {
         info.release,
         info.plan_tier,
         info.whats_new_mode,
+        info.features,
       );
     },
 
@@ -1565,6 +1567,7 @@ export default {
         this.whatsNewSeen,
         info.plan_tier,
         info.whats_new_mode,
+        info.features,
       );
     },
 
