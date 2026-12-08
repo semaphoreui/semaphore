@@ -23,11 +23,18 @@ const workflowVars = [
   { name: 'pwd', title: 'Password', type: 'secret' },
 ];
 
+const inventories = [
+  { id: 1, name: 'Static hosts', type: 'static' },
+  { id: 2, name: 'Cloud', type: 'managed' },
+  { id: 3, name: 'Hosts file', type: 'file' },
+  { id: 4, name: 'Datacenter', type: 'managed' },
+];
+
 function mountPanel(node, surveyVars = workflowVars) {
   return mount(WorkflowNodeProperties, {
     // v-model of a Vue 3 component: modelValue / update:modelValue (Vue 2: value / input)
     props: {
-      modelValue: node, templates, surveyVars, canManage: true,
+      modelValue: node, templates, inventories, surveyVars, canManage: true,
     },
     global: {
       mocks: {
@@ -109,5 +116,57 @@ describe('WorkflowNodeProperties.vue — workflow variable bindings', () => {
       const w = mountPanel({ id: 3, kind, delay_seconds: 60 });
       expect(w.findComponent(TaskParamsForm).exists()).to.equal(false);
     });
+  });
+});
+
+describe('WorkflowNodeProperties.vue — inventory sync node', () => {
+  it('offers the kind', () => {
+    const w = mountPanel(taskNode());
+    expect(w.vm.kindOptions.map((o) => o.value)).to.include('inventory_sync');
+  });
+
+  it('shows the inventory field with the managed inventories only', () => {
+    const w = mountPanel({ id: 5, kind: 'inventory_sync', inventory_id: 2 });
+    const field = w.findComponent('[data-testid="workflowNodeProps-inventoryId"]');
+    expect(field.exists()).to.equal(true);
+    expect(field.props('items').map((i) => i.id)).to.deep.equal([2, 4]);
+    expect(field.props('modelValue')).to.equal(2);
+    expect(w.find('[data-testid="workflowNodeProps-heading"]').text()).to.equal('Cloud');
+    expect(w.find('[data-testid="workflowNodeProps-templateId"]').exists()).to.equal(false);
+    expect(w.findComponent(TaskParamsForm).exists()).to.equal(false);
+  });
+
+  it('shows no inventory field for the other kinds', () => {
+    ['task', 'approval', 'delay'].forEach((kind) => {
+      const w = mountPanel({ id: 3, kind, delay_seconds: 60 });
+      expect(w.find('[data-testid="workflowNodeProps-inventoryId"]').exists()).to.equal(false);
+    });
+  });
+
+  it('emits the node with the chosen inventory', async () => {
+    const w = mountPanel({ id: 5, kind: 'inventory_sync' });
+    const field = w.findComponent('[data-testid="workflowNodeProps-inventoryId"]');
+    await field.setValue(4);
+    expect(lastEmitted(w).inventory_id).to.equal(4);
+  });
+
+  it('drops the inventory when the node becomes a task', () => {
+    const w = mountPanel({ id: 5, kind: 'inventory_sync', inventory_id: 2 });
+    w.vm.node.kind = 'task';
+    w.vm.onKindChanged();
+    expect(lastEmitted(w)).to.not.have.property('inventory_id');
+    expect(lastEmitted(w).task_params).to.deep.equal({});
+  });
+
+  it('drops the template, the params and the bindings when the node becomes a sync', () => {
+    const w = mountPanel(taskNode({
+      task_params: { limit: 'web' },
+      survey_inputs: [{ var: 'image_tag', workflow_var: 'tag' }],
+    }));
+    w.vm.node.kind = 'inventory_sync';
+    w.vm.onKindChanged();
+    expect(lastEmitted(w).template_id).to.equal(null);
+    expect(lastEmitted(w).task_params).to.equal(null);
+    expect(lastEmitted(w)).to.not.have.property('survey_inputs');
   });
 });

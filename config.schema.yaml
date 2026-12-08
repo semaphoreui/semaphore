@@ -252,13 +252,13 @@ properties:
   syslog:       { $ref: "#/$defs/SyslogConfig" }
   metrics:      { $ref: "#/$defs/MetricsConfig" }
   log:          { $ref: "#/$defs/ConfigLog" }
-  process:      { $ref: "#/$defs/ConfigProcess" }
   schedule:     { $ref: "#/$defs/ScheduleConfig" }
   debugging:    { $ref: "#/$defs/DebuggingConfig" }
   ha:           { $ref: "#/$defs/HAConfig" }
   audit:        { $ref: "#/$defs/AuditConfig" }
   subscription: { $ref: "#/$defs/SubscriptionConfig" }
   mcp:          { $ref: "#/$defs/MCPConfig" }
+  whats_new:    { $ref: "#/$defs/WhatsNewConfig" }
   dirs:         { $ref: "#/$defs/ConfigDirs" }
   runner:       { $ref: "#/$defs/RunnerConfig" }
   runners: { $ref: "#/$defs/RunnersConfig" }
@@ -610,30 +610,28 @@ $defs:
       localtime: { type: boolean }
       compress:  { type: boolean }
 
-  ConfigProcess:
-    type: object
-    properties:
-      user:           { type: string }
-      uid:            { type: integer, minimum: 0 }
-      chroot:         { type: string }
-      gid:            { type: integer, minimum: 0 }
-      no_new_privs:   { type: boolean }
-      app_namespaces: { $ref: "#/$defs/ConfigAppNamespaces" }
-
-  ConfigAppNamespaces:
-    type: object
-    description: Linux CLONE_NEW* flags applied to app runs. No-op on non-Linux.
-    properties:
-      user:  { type: boolean }
-      mount: { type: boolean }
-      pid:   { type: boolean }
-      ipc:   { type: boolean }
-      uts:   { type: boolean }
-
   ScheduleConfig:
     type: object
     properties:
       timezone: { type: string, default: UTC }
+
+  WhatsNewConfig:
+    type: object
+    description: >-
+      The "What's new" dialog the web interface shows to a user after the server
+      was upgraded to a new minor release.
+    properties:
+      mode:
+        type: string
+        enum: [all, current_plan, "off"]
+        default: all
+        description: >-
+          What the dialog does after an upgrade. "all" opens it once for every
+          user and lists the new features of every edition, with an Upgrade
+          button next to the ones the license does not include. "current_plan"
+          opens it once too, but lists only the features the license includes
+          and offers no upgrade. "off" never opens it on its own. In every mode
+          a user can open the dialog by hand.
 
   DebuggingConfig:
     type: object

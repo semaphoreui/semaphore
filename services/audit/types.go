@@ -100,6 +100,9 @@ const (
 	TargetLicense               = "license"
 	TargetProject               = "project"
 	TargetInventory             = "inventory"
+	TargetInventoryHost         = "inventory_host"
+	TargetInventoryGroup        = "inventory_group"
+	TargetInventorySource       = "inventory_source"
 	TargetRepository            = "repository"
 	TargetTemplate              = "template"
 	TargetSchedule              = "schedule"
@@ -122,6 +125,7 @@ const (
 	ComponentReconciler = "reconciler"
 	ComponentServer     = "server"
 	ComponentRetention  = "retention"
+	ComponentWorkflow   = "workflow"
 )
 
 // Equal to db.IdentityTypeLdap and db.IdentityTypeOidc.

@@ -200,6 +200,17 @@ func runService() {
 		log.WithField("redis", haRedis.Describe()).Info("HA Redis backend connected")
 	}
 
+	// The store caches runners by token in memory, which is only correct on a
+	// single node: HA nodes must share the cache so that an invalidation made
+	// by one node reaches the others.
+	if runnerCache := proHA.NewRunnerCache(haRedis); runnerCache != nil {
+		holder, ok := store.(db.RunnerCacheHolder)
+		if !ok {
+			log.Fatalf("store %T does not support a shared runner cache", store)
+		}
+		holder.SetRunnerCache(runnerCache)
+	}
+
 	appMetrics := metrics.NewMetrics()
 
 	auditService, auditErr := audit.StartService(
@@ -216,6 +227,7 @@ func runService() {
 	state := proTasks.NewTaskStateStore(haRedis)
 	terraformStore := proFactory.NewTerraformStore(store)
 	ansibleTaskRepo := proFactory.NewAnsibleTaskRepository(store)
+	hostRepo := proFactory.NewHostRepository(store)
 	workflowStore := proFactory.NewWorkflowStore(store)
 	globalRoleStore := proFactory.NewGlobalRoleStore(store)
 	roleMappingStore := proFactory.NewRoleMappingStore(store)
@@ -233,6 +245,10 @@ func runService() {
 	accessKeyService := server.NewAccessKeyService(store, encryptionService, store, store)
 	secretStorageService := server.NewSecretStorageService(store, store, accessKeyService, encryptionService)
 	secretStorageSyncScheduler := server.NewSecretStorageSyncScheduler(store, secretStorageService)
+	// The API and the schedule share the service and so its limit of syncs at once
+	inventorySourceService := server.NewInventorySourceService(store,
+		server.NewGitInventoryFetcher(store, accessKeyInstallationService, encryptionService), encryptionService)
+	inventorySourceScheduler := server.NewInventorySourceScheduler(store, store, inventorySourceService, auditService.Recorder())
 	environmentService := server.NewEnvironmentService(store, encryptionService, store)
 	runnerService := server.NewRunnerService(store)
 	subscriptionService := proServer.NewSubscriptionService(store, store, store, terraformStore)
@@ -259,7 +275,8 @@ func runService() {
 	// enqueuer), then inject the service back into the pool. The run locker is
 	// Redis-backed in HA mode (cluster-wide progression locks) and nil
 	// otherwise, which makes the service fall back to its in-process locker.
-	workflowService := proServer.NewWorkflowService(workflowStore, store, &taskPool, proHA.NewWorkflowRunLocker(haRedis))
+	workflowService := proServer.NewWorkflowService(workflowStore, store, &taskPool, proHA.NewWorkflowRunLocker(haRedis),
+		store, inventorySourceService, auditService.Recorder())
 	taskPool.SetWorkflowService(workflowService)
 	taskPool.SetTaskOutputsCollector(proTasks.NewTaskOutputsCollector())
 
@@ -269,6 +286,8 @@ func runService() {
 		accessKeyInstallationService,
 		encryptionService,
 	)
+
+	schedulePool.SetWorkflowService(workflowStore, workflowService)
 
 	defer schedulePool.Destroy()
 	defer taskPool.Stop()
@@ -298,6 +317,10 @@ func runService() {
 		schedulePool.SetDeduplicator(dedup)
 		secretStorageSyncScheduler.SetTickDeduplicator(dedup)
 	}
+
+	// The runners the pool built at creation hold the pool as it was then,
+	// without the deduplicator and the workflow engine: rebuild them.
+	schedulePool.Refresh()
 
 	// Each process holds its own in-memory cron table. Schedule CRUD handlers only
 	// call Refresh on the node that served the HTTP request, so other HA nodes
@@ -355,6 +378,9 @@ func runService() {
 	secretStorageSyncScheduler.Start()
 	defer secretStorageSyncScheduler.Stop()
 
+	inventorySourceScheduler.Start()
+	defer inventorySourceScheduler.Stop()
+
 	route := api.Route(
 		store,
 		globalRoleStore,
@@ -362,6 +388,7 @@ func runService() {
 		workflowStore,
 		roleMappingStore,
 		ansibleTaskRepo,
+		hostRepo,
 		&taskPool,
 		projectService,
 		integrationService,
@@ -373,6 +400,7 @@ func runService() {
 		subscriptionService,
 		jwtSigner,
 		runnerService,
+		inventorySourceService,
 		workflowService,
 		appMetrics,
 	)

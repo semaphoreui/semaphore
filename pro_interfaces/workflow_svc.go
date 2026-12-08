@@ -25,8 +25,32 @@ type WorkflowService interface {
 	// of the run to stop and marks the run as stopped (terminal).
 	StopWorkflowRun(projectID int, runID int, user *db.User) (db.WorkflowRun, error)
 	ResolveWorkflowApproval(projectID int, workflowID int, runID int, nodeID int, status db.WorkflowApprovalStatus, user *db.User) (db.WorkflowApproval, error)
+	// RerunWorkflowRun repeats a finished run as a new run of the same graph
+	// revision with the same survey answers; the repeated run is left as it
+	// is. With db.WorkflowRerunAll every node runs again. With
+	// db.WorkflowRerunFailed the failed nodes and everything after them run
+	// again, and the nodes that succeeded are carried over — except that an
+	// approval standing before a node that runs again is requested again. A
+	// run that is still in progress, or one with nothing to run again, is
+	// rejected with a validation error. ctx carries the audit actor.
+	RerunWorkflowRun(ctx context.Context, projectID int, workflowID int, runID int, mode db.WorkflowRerunMode, user *db.User) (db.WorkflowRun, error)
 	HandleWorkflowTaskCompletion(task db.Task) error
 	GetWorkflowRunArtifacts(projectID int, runID int, currentTaskID *int) (map[string]any, error)
+}
+
+// WorkflowInventorySyncer is the slice of the inventory source service an
+// inventory sync node needs. It is implemented by
+// *services/server.InventorySourceService. Sync must call done from another
+// goroutine: the engine calls Sync with its lock held, and done takes that lock.
+type WorkflowInventorySyncer interface {
+	Sync(source db.InventorySource, done func(db.InventorySyncResult, error)) (bool, error)
+}
+
+// WorkflowInventoryStore is the slice of Store an inventory sync node reads
+// the inventory and the state of its sources from.
+type WorkflowInventoryStore interface {
+	GetInventory(projectID int, inventoryID int) (db.Inventory, error)
+	GetInventorySources(projectID int, inventoryID int) ([]db.InventorySource, error)
 }
 
 // WorkflowTaskEnqueuer is the slice of the task pool the workflow service needs

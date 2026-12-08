@@ -16,9 +16,18 @@
     >
       <template v-slot:item.id="{ item: run }">
         <router-link
-          :to="`/project/${projectId}/workflows/${workflow.id}/runs/${run.id}`"
+          :to="workflowRunLocation($route, workflow.id, run.id)"
           data-testid="workflowRuns-rowId"
         >#{{ run.id }}</router-link>
+        <span
+          v-if="run.rerun_of_run_id"
+          class="text-medium-emphasis ml-2"
+          :title="$t(run.rerun_mode === 'failed' ? 'workflowRerunFailed' : 'workflowRerunAll')"
+          data-testid="workflowRuns-rowRerunOf"
+        >
+          <v-icon size="x-small">mdi-replay</v-icon>
+          {{ $t('workflowRerunOf', { id: run.rerun_of_run_id }) }}
+        </span>
       </template>
       <template v-slot:item.status="{ item: run }">
         <v-chip
@@ -57,6 +66,7 @@
 import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
+import { workflowRunLocation } from '@/lib/workflowRunQuery';
 
 export default {
   props: {
@@ -90,10 +100,25 @@ export default {
   },
 
   async created() {
+    EventBus.$on('i-workflow-run', this.onWorkflowRunChanged);
     await this.loadData();
   },
 
+  beforeUnmount() {
+    EventBus.$off('i-workflow-run', this.onWorkflowRunChanged);
+  },
+
   methods: {
+    workflowRunLocation,
+
+    // A run of this workflow started or changed its status in the run panel, which lies over
+    // this list.
+    async onWorkflowRunChanged(e) {
+      if (e && e.workflowId === this.workflow.id) {
+        await this.loadData();
+      }
+    },
+
     statusColor(status) {
       switch (status) {
         case 'success':

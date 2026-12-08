@@ -54,8 +54,13 @@
       <div
         class="WorkflowNodeCard__sub"
         data-testid="workflowCanvas-nodeSub"
-        :title="subtitle"
+        :title="carriedHint || subtitle"
       >{{ subtitle }}</div>
+      <div
+        v-if="run && run.error"
+        class="WorkflowNodeCard__error"
+        data-testid="workflowCanvas-nodeError"
+      >{{ run.error }}</div>
 
       <div
         v-if="showApprovalActions"
@@ -165,6 +170,10 @@ export default {
       if (!this.node.template_id) return null;
       return (this.store.templates || []).find((t) => t.id === this.node.template_id) || null;
     },
+    inventory() {
+      if (!this.node.inventory_id) return null;
+      return (this.store.inventories || []).find((i) => i.id === this.node.inventory_id) || null;
+    },
     run() {
       return (this.store.runs || {})[this.nodeId] || null;
     },
@@ -183,6 +192,7 @@ export default {
     icon() {
       if (this.kind === 'approval') return 'mdi-account-check';
       if (this.kind === 'delay') return 'mdi-timer-outline';
+      if (this.kind === 'inventory_sync') return 'mdi-sync';
       const apps = this.store.apps || {};
       if (this.app && apps[this.app] && apps[this.app].icon) {
         return `mdi-${apps[this.app].icon}`;
@@ -193,6 +203,7 @@ export default {
     tileColor() {
       if (this.kind === 'approval') return '#ab47bc';
       if (this.kind === 'delay') return '#ff9800';
+      if (this.kind === 'inventory_sync') return '#26a69a';
       const apps = this.store.apps || {};
       if (this.app && apps[this.app] && apps[this.app].color) return apps[this.app].color;
       if (this.app && APP_ICONS[this.app]) {
@@ -213,6 +224,9 @@ export default {
     title() {
       if (this.kind === 'approval') return this.$t('workflowNodeKindApproval');
       if (this.kind === 'delay') return this.$t('workflowNodeKindDelay');
+      if (this.kind === 'inventory_sync') {
+        return this.inventory ? this.inventory.name : this.$t('workflowNodeKindInventorySync');
+      }
       if (this.template) return this.template.name;
       return this.node.template_id
         ? `#${this.node.template_id}`
@@ -248,6 +262,10 @@ export default {
         parts.push(this.$t('workflowDelayWait', {
           time: formatDurationLong((this.node.delay_seconds || 0) * 1000),
         }));
+      } else if (this.kind === 'inventory_sync') {
+        // A member who cannot read inventories still has a node with an inventory
+        if (this.inventory) parts.push(this.$t('workflowNodeKindInventorySync'));
+        else if (!this.node.inventory_id) parts.push(this.$t('workflowInventorySyncNoInventory'));
       }
       if (this.node.convergence_mode === 'any') parts.push(this.$t('workflowConvergenceAny'));
       return parts.join(' · ');
@@ -262,7 +280,14 @@ export default {
       if (this.kind === 'approval' && this.status === 'pending') {
         return this.run.message || this.$t('workflowApprovalPending');
       }
-      const parts = [this.status];
+      const syncing = this.kind === 'inventory_sync' && this.status === 'waiting';
+      const parts = [syncing ? this.$t('workflowInventorySyncSyncing') : this.status];
+      if (this.carriedFromRunId) {
+        // Carried over by a failed-only re-run: where the result comes from
+        // says more than how long the node took back then.
+        parts.push(this.$t('workflowNodeCarried', { id: this.carriedFromRunId }));
+        return parts.join(' · ');
+      }
       if (this.run.start) {
         const end = this.run.end ? new Date(this.run.end).getTime() : this.now;
         parts.push(formatDurationLong(end - new Date(this.run.start).getTime()));
@@ -283,11 +308,22 @@ export default {
         return true;
       });
     },
+    // The run a failed-only re-run carried this node over from, or null when
+    // the node was executed by the run on screen.
+    carriedFromRunId() {
+      return this.run ? this.run.carriedFromRunId || null : null;
+    },
+    carriedHint() {
+      return this.carriedFromRunId
+        ? this.$t('workflowNodeCarriedHint', { id: this.carriedFromRunId })
+        : null;
+    },
     statusIcon() {
       if (!this.run) return null;
       if (this.kind === 'delay' && this.status === 'waiting') return 'mdi-timer-sand';
       switch (this.statusKind) {
-        case 'success': return 'mdi-check-circle';
+        // An outlined check: the node succeeded, but not in this run.
+        case 'success': return this.carriedFromRunId ? 'mdi-check-circle-outline' : 'mdi-check-circle';
         case 'error': return 'mdi-close-circle';
         case 'running': return 'spinner';
         case 'waiting': return this.status === 'waiting_confirmation' ? 'mdi-pause-circle' : 'mdi-clock-outline';
@@ -325,6 +361,7 @@ export default {
       return {
         'WorkflowNodeCard--running': this.isActive,
         'WorkflowNodeCard--pending': this.statusKind === 'pending',
+        'WorkflowNodeCard--carried': !!this.carriedFromRunId,
         'WorkflowNodeCard--dim': !!this.store.runs && Object.keys(this.store.runs).length > 0 && !this.run,
         'WorkflowNodeCard--clickable': this.clickable,
         'WorkflowNodeCard--problem': !!this.problem,
@@ -432,6 +469,12 @@ export default {
     animation: WorkflowNodeCardPulseAmber 1.6s ease-out infinite;
   }
 
+  // Carried over by a failed-only re-run: the node succeeded, but in an
+  // earlier run. The dashed outline sets it apart from what this run executed.
+  &--carried {
+    border-style: dashed;
+  }
+
   &__tile {
     flex: 0 0 40px;
     width: 40px;
@@ -448,6 +491,10 @@ export default {
 
     &--delay {
       background: rgba(255, 152, 0, 0.16);
+    }
+
+    &--inventory_sync {
+      background: rgba(38, 166, 154, 0.16);
     }
   }
 
@@ -477,6 +524,20 @@ export default {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  &__error {
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 15px;
+    color: var(--wf-error);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    // A long error must not cover the node below, a click on the node opens it whole
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
   }
 
   &__actions {

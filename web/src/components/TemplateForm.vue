@@ -583,6 +583,7 @@
               @change="setArgs"
               title="CLI args"
               test-id="templateForm-args"
+              data-testid="templateForm-args"
             />
 
             <RichEditor
@@ -649,6 +650,7 @@
             :arg-title="$t('limit')"
             :add-arg-title="$t('addLimit')"
             test-id="templateForm-limit"
+            data-testid="templateForm-limit"
           />
 
           <ArgsPicker
@@ -659,6 +661,7 @@
             :arg-title="$t('tag')"
             :add-arg-title="$t('addTag')"
             test-id="templateForm-tags"
+            data-testid="templateForm-tags"
           />
 
           <ArgsPicker
@@ -669,6 +672,7 @@
             :arg-title="$t('tag')"
             :add-arg-title="$t('addSkippedTag')"
             test-id="templateForm-skipTags"
+            data-testid="templateForm-skipTags"
           />
 
           <TemplateVaults
@@ -707,6 +711,33 @@
             v-if="needField('backend_filename') && features.terraform_backend"
             data-testid="templateForm-backendFilename"
           ></v-text-field>
+
+          <template v-if="needField('prompt')">
+            <!-- Required unless a task may give its own prompt (db.Template.Validate). -->
+            <v-textarea
+              v-model="item.task_params.prompt"
+              :label="fieldLabel('prompt') + (item.task_params.allow_override_prompt ? '' : ' *')"
+              :rules="[(v) => !!(v && v.trim()) || !!item.task_params.allow_override_prompt
+                || $t('agent_prompt_required')]"
+              rows="6"
+              auto-grow
+              variant="outlined"
+              density="compact"
+              :disabled="formSaving"
+              :hint="$t('agentPromptHint', { expressions: AGENT_PROMPT_EXPRESSIONS.join(', ') })"
+              persistent-hint
+              class="mb-3"
+              data-testid="templateForm-agentPrompt"
+            ></v-textarea>
+
+            <v-alert
+              type="info"
+              variant="tonal"
+              density="compact"
+              class="text-body-medium"
+              data-testid="templateForm-agentApiKeyHint"
+            >{{ $t('agentApiKeyHint', { variable: AGENT_API_KEY_VARS[app] }) }}</v-alert>
+          </template>
         </div>
 
         <h2 class="mb-4" data-testid="templateForm-appPromptsTitle">
@@ -768,6 +799,14 @@
             v-if="needField('allow_auto_approve')"
             data-testid="templateForm-allowAutoApprove"
           />
+
+          <v-checkbox
+            class="mt-0"
+            :label="fieldLabel('allow_override_prompt')"
+            v-model="item.task_params.allow_override_prompt"
+            v-if="needField('allow_override_prompt')"
+            data-testid="templateForm-allowOverridePrompt"
+          />
         </div>
 
         <CollapsibleSection
@@ -793,6 +832,7 @@
             :title="$t('galaxyRoleArgs')"
             :arg-title="$t('arg')"
             test-id="templateForm-galaxyRoleArgs"
+            data-testid="templateForm-galaxyRoleArgs"
           />
 
           <ArgsPicker
@@ -802,6 +842,7 @@
             :title="$t('galaxyCollectionArgs')"
             :arg-title="$t('arg')"
             test-id="templateForm-galaxyCollectionArgs"
+            data-testid="templateForm-galaxyCollectionArgs"
           />
 
           <template v-if="needField('allow_override_skip_galaxy_install')">
@@ -977,7 +1018,13 @@ import axios from 'axios';
 import ItemFormBase from '@/components/ItemFormBase';
 import ArgsPicker from '@/components/ArgsPicker.vue';
 import TemplateVaults from '@/components/TemplateVaults.vue';
-import { TEMPLATE_TYPE_ICONS, TEMPLATE_TYPE_TITLES } from '@/lib/constants';
+import {
+  AGENT_API_KEY_VARS,
+  AGENT_PROMPT_EXPRESSIONS,
+  APPS_WITH_OPTIONS_COLUMN,
+  TEMPLATE_TYPE_ICONS,
+  TEMPLATE_TYPE_TITLES,
+} from '@/lib/constants';
 import AppFieldsMixin from '@/components/AppFieldsMixin';
 import AppsMixin from '@/components/AppsMixin';
 import RichEditor from '@/components/RichEditor.vue';
@@ -1037,6 +1084,8 @@ export default {
       itemTypeIndex: 0,
       TEMPLATE_TYPE_ICONS,
       TEMPLATE_TYPE_TITLES,
+      AGENT_API_KEY_VARS,
+      AGENT_PROMPT_EXPRESSIONS,
       item: {
         task_params: {},
         jwt_params: { enabled: false, audience: [], ttl: '' },
@@ -1235,17 +1284,17 @@ export default {
     loaderHeight() {
       switch (this.taskType) {
         case 'build':
-          if (['', 'ansible', 'terraform', 'tofu'].includes(this.app)) {
+          if (this.needAppBlock) {
             return 626;
           }
           return 560;
         case 'deploy':
-          if (['', 'ansible', 'terraform', 'tofu'].includes(this.app)) {
+          if (this.needAppBlock) {
             return 676;
           }
           return 610;
         default:
-          if (['', 'ansible', 'terraform', 'tofu'].includes(this.app)) {
+          if (this.needAppBlock) {
             return 564;
           }
           return 514;
@@ -1263,7 +1312,7 @@ export default {
     },
 
     needAppBlock() {
-      return ['', 'ansible', 'ansible', 'tofu', 'terraform'].includes(this.app);
+      return APPS_WITH_OPTIONS_COLUMN.includes(this.app);
     },
 
     surveyVars() {
@@ -1452,13 +1501,20 @@ export default {
         this.canRead ? this.loadProjectEndpoint(`/inventory?app=${this.app}&template_id=${this.itemId}`) : [],
         this.canRead ? this.loadProjectEndpoint(`/inventory?app=${this.app}`) : [],
         this.isNew || !this.canRead ? [] : this.loadProjectEndpoint(`/templates/${this.itemId}/schedules`),
-        this.loadProjectResources('views'),
+        // a template can be assigned to a Custom view only, so the rest is not loaded
+        this.loadProjectEndpoint('/views?type=custom'),
         this.canRead ? this.loadProjectResources('environment') : [],
         this.loadProjectResources('templates'),
         this.canRead ? this.loadProjectResources('runner_tags') : [],
       ]);
 
       this.inventory = [...inventory1, ...inventory2];
+
+      // A view of another type (the built-in "All") ignores the assignment, so a
+      // stale one is dropped instead of showing as a bare id in the select.
+      if (this.item.view_id != null && !this.views.some((v) => v.id === this.item.view_id)) {
+        this.item.view_id = null;
+      }
 
       const builds = [];
       const deploys = [];

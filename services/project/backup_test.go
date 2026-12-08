@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -196,7 +197,7 @@ func TestBackup_BackupSecretStorage(t *testing.T) {
     }
   ],
   "templates": [],
-  "version": 4,
+  "version": 6,
   "views": [],
   "workflows": []
 }`, str)
@@ -335,6 +336,241 @@ func TestBackup_RestoreScheduleWithoutTaskParams(t *testing.T) {
 		}
 	}
 	assert.True(t, found, "restored schedule should be persisted")
+}
+
+func TestRestore_InventoryFromBackupBeforeHosts(t *testing.T) {
+	store := sql.InitConfigCreateTestStore()
+	user, err := store.CreateUser(db.UserWithPwd{Pwd: "3412341234123", User: db.User{Username: "u", Name: "U", Email: "u@example.com", Admin: true}})
+	require.NoError(t, err)
+	backup := &BackupFormat{}
+	require.NoError(t, backup.Unmarshal(`{
+  "meta": {"name": "Old Project"},
+  "inventories": [{"name": "old", "type": "static", "inventory": "[all]\nlocalhost"}]
+}`))
+
+	require.NoError(t, backup.Verify())
+	restored, err := backup.Restore(user, store, proFactory.NewWorkflowStore(store))
+
+	require.NoError(t, err)
+	invs, err := store.GetInventories(restored.ID, db.RetrieveQueryParams{}, []db.InventoryType{})
+	require.NoError(t, err)
+	require.Len(t, invs, 1)
+	assert.Nil(t, invs[0].Variables)
+	hosts, total, err := store.GetInventoryHosts(restored.ID, invs[0].ID, db.InventoryHostListParams{})
+	require.NoError(t, err)
+	assert.Empty(t, hosts)
+	assert.Equal(t, 0, total)
+}
+
+func TestRestore_InventoryFromBackupBeforeGroups(t *testing.T) {
+	store := sql.InitConfigCreateTestStore()
+	user, err := store.CreateUser(db.UserWithPwd{Pwd: "3412341234123", User: db.User{Username: "u", Name: "U", Email: "u@example.com", Admin: true}})
+	require.NoError(t, err)
+	backup := &BackupFormat{}
+	require.NoError(t, backup.Unmarshal(`{
+  "version": 5,
+  "meta": {"name": "Old Project"},
+  "inventories": [{"name": "old", "type": "managed", "hosts": [{"name": "web1", "enabled": true}]}]
+}`))
+
+	require.NoError(t, backup.Verify())
+	restored, err := backup.Restore(user, store, proFactory.NewWorkflowStore(store))
+
+	require.NoError(t, err)
+	invs, err := store.GetInventories(restored.ID, db.RetrieveQueryParams{}, []db.InventoryType{})
+	require.NoError(t, err)
+	require.Len(t, invs, 1)
+	hosts, _, err := store.GetInventoryHosts(restored.ID, invs[0].ID, db.InventoryHostListParams{})
+	require.NoError(t, err)
+	require.Len(t, hosts, 1)
+	assert.Empty(t, hosts[0].Groups)
+	groups, err := store.GetInventoryGroups(restored.ID, invs[0].ID)
+	require.NoError(t, err)
+	assert.Empty(t, groups)
+}
+
+func TestBackup_SkipsAChildGroupWithoutAName(t *testing.T) {
+	b := BackupDB{
+		inventories: []db.Inventory{{ID: 1, Name: "inv", Type: db.InventoryManaged}},
+		inventoryGroups: map[int][]db.InventoryGroup{1: {
+			{ID: 1, Name: "web", Children: []int{2, 3}},
+			{ID: 2, Name: "edge"},
+		}},
+	}
+
+	backup, err := b.format()
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"edge"}, backup.Inventories[0].Groups[0].Children)
+}
+
+func TestVerify_RejectsBrokenInventoryGroups(t *testing.T) {
+	tests := []struct {
+		name    string
+		invType db.InventoryType
+		hosts   []BackupInventoryHost
+		groups  []BackupInventoryGroup
+		wantErr string
+	}{
+		{"not managed", db.InventoryStatic, nil, []BackupInventoryGroup{{Name: "web"}}, `inventory "inv" is not managed but has groups`},
+		{"duplicated", db.InventoryManaged, nil, []BackupInventoryGroup{{Name: "web"}, {Name: "web"}}, `group "web" of inventory "inv" is duplicated`},
+		{"invalid", db.InventoryManaged, nil, []BackupInventoryGroup{{Name: "all"}}, `group "all" of inventory "inv" at groups[0]`},
+		{"unknown host", db.InventoryManaged, nil, []BackupInventoryGroup{{Name: "web", Hosts: []string{"db1"}}}, `group "web" of inventory "inv" names unknown host "db1"`},
+		{"unknown child", db.InventoryManaged, nil, []BackupInventoryGroup{{Name: "web", Children: []string{"edge"}}}, `group "web" of inventory "inv" names unknown child group "edge"`},
+		{"host listed twice", db.InventoryManaged, []BackupInventoryHost{{Name: "web1"}}, []BackupInventoryGroup{{Name: "web", Hosts: []string{"web1", "web1"}}}, `group "web" of inventory "inv" lists host "web1" twice`},
+		{"child listed twice", db.InventoryManaged, nil, []BackupInventoryGroup{{Name: "web", Children: []string{"edge", "edge"}}, {Name: "edge"}}, `group "web" of inventory "inv" lists child group "edge" twice`},
+		{"cycle", db.InventoryManaged, nil, []BackupInventoryGroup{{Name: "web", Children: []string{"edge"}}, {Name: "edge", Children: []string{"web"}}}, `group "web" of inventory "inv" is its own ancestor`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			backup := &BackupFormat{
+				Meta: BackupMeta{Project: db.Project{Name: "p"}},
+				Inventories: []BackupInventory{{
+					Inventory: db.Inventory{Name: "inv", Type: tt.invType},
+					Hosts:     tt.hosts,
+					Groups:    tt.groups,
+				}},
+			}
+
+			assert.ErrorContains(t, backup.Verify(), tt.wantErr)
+		})
+	}
+}
+
+// scheduledWhileHostsRestore counts the sources a scheduler tick would see while the hosts are restored
+type scheduledWhileHostsRestore struct {
+	db.Store
+	scheduled int
+}
+
+func (s *scheduledWhileHostsRestore) CreateInventoryHost(host db.InventoryHost, addGroups []int) (db.InventoryHost, error) {
+	sources, err := s.GetScheduledInventorySources()
+	if err != nil {
+		return db.InventoryHost{}, err
+	}
+	for _, source := range sources {
+		if source.ProjectID == host.ProjectID {
+			s.scheduled++
+		}
+	}
+	return s.Store.CreateInventoryHost(host, addGroups)
+}
+
+func TestBackupRestore_InventorySources(t *testing.T) {
+	store := sql.InitConfigCreateTestStore()
+	proj, err := store.CreateProject(db.Project{Name: "Sources"})
+	require.NoError(t, err)
+	key, err := store.CreateAccessKey(db.AccessKey{ProjectID: &proj.ID, Name: "none", Type: db.AccessKeyNone})
+	require.NoError(t, err)
+	repo, err := store.CreateRepository(db.Repository{ProjectID: proj.ID, SSHKeyID: key.ID, Name: "infra", GitURL: "git@example.com:infra", GitBranch: "main"})
+	require.NoError(t, err)
+	inv, err := store.CreateInventory(db.Inventory{ProjectID: proj.ID, Name: "inv", Type: db.InventoryManaged, Variables: new("owner: ops")})
+	require.NoError(t, err)
+	source, err := store.CreateInventorySource(db.InventorySource{
+		ProjectID: proj.ID, InventoryID: inv.ID, Name: "static", Type: db.InventorySourceGit,
+		RepositoryID: &repo.ID, Params: db.MapStringAnyField{"path": "inventory/hosts.yml"}, Variables: "region: eu", VariableCount: 1,
+		Status: db.InventorySourceFailed, LastError: "clone failed", SyncEnabled: true, SyncInterval: 30,
+	})
+	require.NoError(t, err)
+	_, err = store.CreateInventorySource(db.InventorySource{ProjectID: proj.ID, InventoryID: inv.ID, Name: "edge", Type: db.InventorySourceGit, RepositoryID: &repo.ID, Params: db.MapStringAnyField{"path": "edge.ini"}})
+	require.NoError(t, err)
+	_, err = store.CreateInventoryHost(db.InventoryHost{ProjectID: proj.ID, InventoryID: inv.ID, Name: "web1", Enabled: true, SourceID: &source.ID}, nil)
+	require.NoError(t, err)
+	_, err = store.CreateInventoryHost(db.InventoryHost{ProjectID: proj.ID, InventoryID: inv.ID, Name: "db1", Enabled: true}, nil)
+	require.NoError(t, err)
+	_, err = store.CreateInventoryGroup(db.InventoryGroup{ProjectID: proj.ID, InventoryID: inv.ID, Name: "web", SourceID: &source.ID}, nil)
+	require.NoError(t, err)
+	_, err = store.CreateInventoryGroup(db.InventoryGroup{ProjectID: proj.ID, InventoryID: inv.ID, Name: "db"}, nil)
+	require.NoError(t, err)
+	user, err := store.CreateUser(db.UserWithPwd{Pwd: "3412341234123", User: db.User{Username: "u", Name: "U", Email: "u@example.com", Admin: true}})
+	require.NoError(t, err)
+
+	backup, err := GetBackup(proj.ID, store, proFactory.NewWorkflowStore(store))
+	require.NoError(t, err)
+	str, err := backup.Marshal()
+	require.NoError(t, err)
+	restoredBackup := &BackupFormat{}
+	require.NoError(t, restoredBackup.Unmarshal(str))
+	restoredBackup.Meta.Name = "Sources restored"
+	require.NoError(t, restoredBackup.Verify())
+	watched := &scheduledWhileHostsRestore{Store: store}
+	restored, err := restoredBackup.Restore(user, watched, proFactory.NewWorkflowStore(store))
+
+	require.NoError(t, err)
+	assert.Zero(t, watched.scheduled)
+	assert.NotContains(t, str, "clone failed")
+	invs, err := store.GetInventories(restored.ID, db.RetrieveQueryParams{}, []db.InventoryType{})
+	require.NoError(t, err)
+	require.Len(t, invs, 1)
+	assert.Equal(t, "owner: ops", invs[0].VariablesText())
+	repos, err := store.GetRepositories(restored.ID, db.RetrieveQueryParams{})
+	require.NoError(t, err)
+	require.Len(t, repos, 1)
+	sources, err := store.GetInventorySources(restored.ID, invs[0].ID)
+	require.NoError(t, err)
+	require.Len(t, sources, 2)
+	slices.SortFunc(sources, func(a, b db.InventorySource) int { return a.ID - b.ID })
+	assert.Equal(t, "static", sources[0].Name)
+	assert.Equal(t, db.InventorySourceGit, sources[0].Type)
+	assert.Equal(t, &repos[0].ID, sources[0].RepositoryID)
+	assert.Equal(t, "inventory/hosts.yml", sources[0].Params["path"])
+	assert.Equal(t, "region: eu", sources[0].Variables)
+	assert.Equal(t, 1, sources[0].VariableCount)
+	assert.True(t, sources[0].SyncEnabled)
+	assert.Equal(t, 30, sources[0].SyncInterval)
+	assert.Empty(t, sources[0].Status)
+	assert.Empty(t, sources[0].LastError)
+	assert.Nil(t, sources[0].LastSync)
+	hosts, _, err := store.GetInventoryHosts(restored.ID, invs[0].ID, db.InventoryHostListParams{})
+	require.NoError(t, err)
+	hostOwners := map[string]*int{}
+	for _, h := range hosts {
+		hostOwners[h.Name] = h.SourceID
+	}
+	assert.Equal(t, map[string]*int{"web1": &sources[0].ID, "db1": nil}, hostOwners)
+	groups, err := store.GetInventoryGroups(restored.ID, invs[0].ID)
+	require.NoError(t, err)
+	groupOwners := map[string]*int{}
+	for _, g := range groups {
+		groupOwners[g.Name] = g.SourceID
+	}
+	assert.Equal(t, map[string]*int{"web": &sources[0].ID, "db": nil}, groupOwners)
+}
+
+func TestVerify_RejectsUnknownInventorySource(t *testing.T) {
+	static := []BackupInventorySource{{Name: "static", Type: db.InventorySourceGit, Params: db.MapStringAnyField{"path": "hosts.yml"}}}
+	tests := []struct {
+		name    string
+		invType db.InventoryType
+		sources []BackupInventorySource
+		hosts   []BackupInventoryHost
+		groups  []BackupInventoryGroup
+		wantErr string
+	}{
+		{"not managed", db.InventoryStatic, static, nil, nil, `inventory "inv" is not managed but has sources`},
+		{"duplicated", db.InventoryManaged, append(static, static...), nil, nil, `source "static" of inventory "inv" is duplicated`},
+		{"unknown repository", db.InventoryManaged, []BackupInventorySource{{Name: "static", Repository: new("infra")}}, nil, nil, `source "static" of inventory "inv" names unknown repository "infra"`},
+		{"host of an unknown source", db.InventoryManaged, static, []BackupInventoryHost{{Name: "web1", Source: new("cloud")}}, nil, `host "web1" of inventory "inv" names unknown source "cloud"`},
+		{"group of an unknown source", db.InventoryManaged, static, nil, []BackupInventoryGroup{{Name: "web", Source: new("cloud")}}, `group "web" of inventory "inv" names unknown source "cloud"`},
+		{"empty name", db.InventoryManaged, []BackupInventorySource{{Type: db.InventorySourceGit}}, nil, nil, `source "" of inventory "inv": source name must not be empty`},
+		{"empty type", db.InventoryManaged, []BackupInventorySource{{Name: "static"}}, nil, nil, `source "static" of inventory "inv": source type must not be empty`},
+		{"broken variables", db.InventoryManaged, []BackupInventorySource{{Name: "static", Type: db.InventorySourceGit, Params: db.MapStringAnyField{"path": "hosts.yml"}, Variables: "[1"}}, nil, nil, `variables of source "static" of inventory "inv"`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			backup := &BackupFormat{
+				Meta: BackupMeta{Project: db.Project{Name: "p"}},
+				Inventories: []BackupInventory{{
+					Inventory: db.Inventory{Name: "inv", Type: tt.invType},
+					Sources:   tt.sources,
+					Hosts:     tt.hosts,
+					Groups:    tt.groups,
+				}},
+			}
+
+			assert.ErrorContains(t, backup.Verify(), tt.wantErr)
+		})
+	}
 }
 
 // TestBackup_Workflow moved to pro_impl/db/sql/backup_workflow_test.go because
@@ -1079,7 +1315,7 @@ func TestVerify_RefusesOtherFormatVersions(t *testing.T) {
 	}{
 		{"no version with roles", BackupFormat{Roles: []BackupRole{{Role: db.Role{Slug: "ops", Name: "Ops"}}}}, "older version of Semaphore"},
 		{"no version with a grant", BackupFormat{Templates: []BackupTemplate{{Template: db.Template{Name: "t"}, Roles: grant}}}, "older version of Semaphore"},
-		{"newer", BackupFormat{Version: 5}, "newer version of Semaphore"},
+		{"newer", BackupFormat{Version: BackupFormatVersion + 1}, "newer version of Semaphore"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -1302,6 +1538,51 @@ func TestRestore_ReadBitByFileVersion(t *testing.T) {
 			require.NoError(t, err)
 			require.Len(t, perms, 1)
 			assert.Equal(t, tt.wantGrant, perms[0].Permissions)
+		})
+	}
+}
+
+func TestBackupInventory_VerifyRejectsBadHosts(t *testing.T) {
+	tests := []struct {
+		name  string
+		typ   db.InventoryType
+		hosts []BackupInventoryHost
+	}{
+		{"host with an invalid name", db.InventoryManaged, []BackupInventoryHost{{Name: "web[1:3]", Variables: "secret: s3cr3t"}}},
+		{"host with variables that are not a mapping", db.InventoryManaged, []BackupInventoryHost{{Name: "web1", Variables: "- s3cr3t"}}},
+		{"hosts on a static inventory", db.InventoryStatic, []BackupInventoryHost{{Name: "web1", Variables: "secret: s3cr3t"}}},
+		{"two hosts with the same name", db.InventoryManaged, []BackupInventoryHost{{Name: "web1", Variables: "secret: s3cr3t"}, {Name: "web1"}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			inv := BackupInventory{Inventory: db.Inventory{Name: "inv", Type: tt.typ}, Hosts: tt.hosts}
+
+			err := inv.Verify(&BackupFormat{Inventories: []BackupInventory{inv}})
+
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), `"inv"`)
+			assert.NotContains(t, err.Error(), "s3cr3t")
+		})
+	}
+}
+
+func TestBackupInventory_VerifyRejectsBadVariables(t *testing.T) {
+	tests := []struct {
+		name string
+		typ  db.InventoryType
+	}{
+		{"managed inventory with variables that are not a mapping", db.InventoryManaged},
+		{"variables on a static inventory", db.InventoryStatic},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			inv := BackupInventory{Inventory: db.Inventory{Name: "inv", Type: tt.typ, Variables: new("- s3cr3t")}}
+
+			err := inv.Verify(&BackupFormat{Inventories: []BackupInventory{inv}})
+
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), `"inv"`)
+			assert.NotContains(t, err.Error(), "s3cr3t")
 		})
 	}
 }

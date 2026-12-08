@@ -138,14 +138,6 @@
                 code.
               </div>
 
-              <div
-                v-else-if="isPortal && verificationMethod === 'email'"
-                class="text-center mb-4"
-                data-testid="auth-verificationHint-email"
-              >
-                Check your email for the verification code we just sent you.
-              </div>
-
               <v-otp-input
                 v-model="verificationCode"
                 length="6"
@@ -173,20 +165,6 @@
                 >
                   {{ $t('Use recovery code') }}
                 </a>
-
-                <v-btn
-                  :width="200"
-                  size="small"
-                  :disabled="verificationEmailSending"
-                  color="primary"
-                  v-if="isPortal && verificationMethod === 'email'"
-                  @click="resendEmailVerification()"
-                  data-testid="auth-resendEmail"
-                >
-                  {{
-                    verificationEmailSending ? $t('Email sending...') : $t('Resend code to email')
-                  }}
-                </v-btn>
               </div>
             </div>
 
@@ -289,40 +267,11 @@
                 </v-btn>
               </div>
 
-              <div v-else-if="isPortal" data-testid="auth-emailLogin">
-                <v-text-field
-                  v-model="email"
-                  :label="$t('Email')"
-                  :rules="[(v) => !!v || $t('email_required')]"
-                  type="email"
-                  required
-                  :disabled="signInProcess"
-                  @keyup.enter="signInWithEmail"
-                  data-testid="auth-password"
-                  variant="outlined"
-                  class="mb-0"
-                ></v-text-field>
-
-                <v-btn
-                  size="large"
-                  color="primary"
-                  @click="signInWithEmail"
-                  :disabled="signInProcess"
-                  block
-                  rounded
-                  data-testid="auth-signin-with-eamil"
-                >
-                  <v-icon start> mdi-email </v-icon>
-
-                  {{ $t('Continue with Email') }}
-                </v-btn>
-              </div>
-
               <div
                 class="auth__divider"
                 data-testid="auth-divider"
                 v-if="
-                  (loginWithPassword || ldapProviders.length > 0 || isPortal) &&
+                  (loginWithPassword || ldapProviders.length > 0) &&
                   oidcProviders.length > 0
                 "
               >
@@ -493,13 +442,10 @@ export default {
   },
 
   computed: {
-    isPortal() {
-      return process.env.VUE_APP_BUILD_TYPE === 'pro_portal';
-    },
 
     loginTabs() {
       const tabs = [];
-      if (this.loginWithPassword || this.isPortal) {
+      if (this.loginWithPassword) {
         tabs.push({ id: null, name: this.$t('signIn') });
       }
       this.ldapProviders.forEach((p) => tabs.push({ id: p.id, name: p.name, ldap: true }));

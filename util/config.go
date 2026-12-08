@@ -196,21 +196,22 @@ type RunnerK8sConfig struct {
 	// Namespace is where ephemeral task Pods are created.
 	Namespace string `json:"namespace,omitempty" default:"semaphore" env:"SEMAPHORE_RUNNER_K8S_NAMESPACE"`
 
-	// Image is the default container image used for the build container of each
-	// task Pod. Templates may override this in a future phase.
+	// Image is the image of the build container of each task Pod. A template's
+	// Executor image overrides it.
 	Image string `json:"image,omitempty" default:"semaphoreui/job:latest" env:"SEMAPHORE_RUNNER_K8S_IMAGE"`
 
-	// HelperImage is the image used for the git-clone init container (Phase 3+).
+	// HelperImage is the image of the git-clone init container that clones the repository.
 	HelperImage string `json:"helper_image,omitempty" default:"semaphoreui/helper:latest" env:"SEMAPHORE_RUNNER_K8S_HELPER_IMAGE"`
 
-	// ServiceAccount that task Pods run under. Defaults to the namespace's default SA.
+	// ServiceAccount is the service account task Pods run under. Use one without
+	// permissions and with automountServiceAccountToken disabled.
 	ServiceAccount string `json:"service_account,omitempty" default:"default" env:"SEMAPHORE_RUNNER_K8S_SERVICE_ACCOUNT"`
 
 	// PullSecrets is a comma-separated list of imagePullSecrets attached to each Pod.
 	PullSecrets string `json:"pull_secrets,omitempty" env:"SEMAPHORE_RUNNER_K8S_PULL_SECRETS"`
 
-	// PollIntervalSeconds controls how often the executor polls Pod status. Defaults
-	// to 3 seconds. Kept as a plain int (not time.Duration) for env-binding simplicity.
+	// PollIntervalSeconds is how often the executor reads the Pod status.
+	// Plain int, not time.Duration, for env-binding simplicity.
 	PollIntervalSeconds int `json:"poll_interval_seconds,omitempty" default:"3" env:"SEMAPHORE_RUNNER_K8S_POLL_INTERVAL_SECONDS"`
 
 	// CleanupGraceSeconds is the grace period when deleting Pods. Defaults to 30s.
@@ -227,17 +228,20 @@ type RunnerDockerConfig struct {
 	// socket are used.
 	Host string `json:"host,omitempty" env:"SEMAPHORE_RUNNER_DOCKER_HOST"`
 
-	// TLSVerify enables TLS certificate verification for tcp:// connections.
+	// TLSVerify is reserved and not applied yet: setting CertPath is what enables
+	// TLS with certificate verification.
 	TLSVerify bool `json:"tls_verify,omitempty" env:"SEMAPHORE_RUNNER_DOCKER_TLS_VERIFY"`
 
 	// CertPath is the directory holding ca.pem, cert.pem and key.pem for mutual TLS
 	// against a remote daemon.
 	CertPath string `json:"cert_path,omitempty" env:"SEMAPHORE_RUNNER_DOCKER_CERT_PATH"`
 
-	// Image is the default image used for the build container of each task.
+	// Image is the image of the build container of each task. A template's
+	// Executor image overrides it.
 	Image string `json:"image,omitempty" default:"semaphoreui/job:latest" env:"SEMAPHORE_RUNNER_DOCKER_IMAGE"`
 
-	// HelperImage is the image used for the transient git-clone container.
+	// HelperImage is the image of the transient git-clone container; it also seeds
+	// the per-task secrets volume.
 	HelperImage string `json:"helper_image,omitempty" default:"semaphoreui/helper:latest" env:"SEMAPHORE_RUNNER_DOCKER_HELPER_IMAGE"`
 
 	// Network is the Docker network the build container joins. Defaults to "bridge".
@@ -252,7 +256,7 @@ type RunnerDockerConfig struct {
 	// MemoryLimit, when non-empty, caps the build container memory (e.g. "2g").
 	MemoryLimit string `json:"memory_limit,omitempty" env:"SEMAPHORE_RUNNER_DOCKER_MEMORY_LIMIT"`
 
-	// PollIntervalSeconds controls how often container status is polled. Defaults to 2s.
+	// PollIntervalSeconds is not used: the executor waits for the container to exit.
 	PollIntervalSeconds int `json:"poll_interval_seconds,omitempty" default:"2" env:"SEMAPHORE_RUNNER_DOCKER_POLL_INTERVAL_SECONDS"`
 
 	// CleanupGraceSeconds is the timeout passed to docker stop. Defaults to 30s.
@@ -311,7 +315,7 @@ type TLSConfig struct {
 type TotpConfig struct {
 	Enabled       bool   `json:"enabled" env:"SEMAPHORE_TOTP_ENABLED"`
 	AllowRecovery bool   `json:"allow_recovery" env:"SEMAPHORE_TOTP_ALLOW_RECOVERY"`
-	Issuer        string `json:"app_name" env:"SEMAPHORE_TOTP_ISSUER"`
+	Issuer        string `json:"app_name" env:"SEMAPHORE_TOTP_ISSUER" default:"Semaphore"`
 }
 
 type EventLogType struct {
@@ -356,35 +360,6 @@ type MetricsConfig struct {
 	Enabled  bool   `json:"enabled" env:"SEMAPHORE_METRICS_ENABLED"`
 	Username string `json:"username,omitempty" env:"SEMAPHORE_METRICS_USERNAME"`
 	Password string `json:"password,omitempty" env:"SEMAPHORE_METRICS_PASSWORD,sensitive"`
-}
-
-type ConfigProcess struct {
-	User       string  `json:"user,omitempty" env:"SEMAPHORE_PROCESS_USER"`
-	UID        *uint32 `json:"uid,omitempty" env:"SEMAPHORE_PROCESS_UID"`
-	Chroot     string  `json:"chroot,omitempty" env:"SEMAPHORE_PROCESS_CHROOT"`
-	GID        *uint32 `json:"gid,omitempty" env:"SEMAPHORE_PROCESS_GID"`
-	NoNewPrivs bool    `json:"no_new_privs,omitempty" env:"SEMAPHORE_PROCESS_NO_NEW_PRIVS"`
-
-	// AppNamespaces controls Linux namespace isolation for child apps
-	// (ansible, terraform, shell templates). Git is never isolated —
-	// SSH agent forwarding and credential helpers need host access.
-	AppNamespaces ConfigAppNamespaces `json:"app_namespaces"`
-}
-
-// ConfigAppNamespaces mirrors the CLONE_NEW* flags applied to app runs.
-// Each flag is a standard Linux namespace and is a no-op on non-Linux.
-type ConfigAppNamespaces struct {
-	// User isolates UIDs/GIDs (CLONE_NEWUSER). Enables unprivileged use
-	// of the other namespaces.
-	User bool `json:"user,omitempty" env:"SEMAPHORE_PROCESS_APP_NS_USER"`
-	// Mount hides host mount points such as secret tmpfs (CLONE_NEWNS).
-	Mount bool `json:"mount,omitempty" env:"SEMAPHORE_PROCESS_APP_NS_MOUNT"`
-	// PID hides host processes from child apps (CLONE_NEWPID).
-	PID bool `json:"pid,omitempty" env:"SEMAPHORE_PROCESS_APP_NS_PID"`
-	// IPC isolates SysV IPC and POSIX message queues (CLONE_NEWIPC).
-	IPC bool `json:"ipc,omitempty" env:"SEMAPHORE_PROCESS_APP_NS_IPC"`
-	// UTS isolates hostname and domain (CLONE_NEWUTS).
-	UTS bool `json:"uts,omitempty" env:"SEMAPHORE_PROCESS_APP_NS_UTS"`
 }
 
 type ScheduleConfig struct {
@@ -870,8 +845,6 @@ type ConfigType struct {
 
 	Log *ConfigLog `json:"log,omitempty"`
 
-	Process *ConfigProcess `json:"process,omitempty"`
-
 	Schedule *ScheduleConfig `json:"schedule,omitempty"`
 
 	Debugging *DebuggingConfig `json:"debugging,omitempty"`
@@ -885,6 +858,8 @@ type ConfigType struct {
 	// MCP is a ceiling set by the file or the environment only: db:"-" keeps
 	// settings stored in the database from turning the endpoint on.
 	MCP *MCPConfig `json:"mcp,omitempty" db:"-"`
+
+	WhatsNew *WhatsNewConfig `json:"whats_new,omitempty"`
 
 	Dirs *ConfigDirs `json:"dirs,omitempty"`
 
@@ -1110,6 +1085,12 @@ func ConfigInit(configPath string, noConfigFile bool) (usedConfigPath *string) {
 		usedConfigPath = loadConfigFile(configPath)
 	}
 
+	// Refuse to start on the removed `process` settings: ignoring them would
+	// silently run tasks with the privileges of the Semaphore process.
+	if err := checkRemovedProcessSettings(usedConfigPath); err != nil {
+		exitOnConfigError("Configuration error: " + err.Error() + ".")
+	}
+
 	loadConfigEnvironment()
 	loadConfigDefaults()
 
@@ -1119,12 +1100,6 @@ func ConfigInit(configPath string, noConfigFile bool) (usedConfigPath *string) {
 
 	//fmt.Println("Validating config")
 	validateConfig()
-
-	if Config.Process.NoNewPrivs {
-		if err := SetNoNewPrivs(); err != nil {
-			panic(fmt.Errorf("failed to set no_new_privs: %w", err))
-		}
-	}
 
 	var encryption []byte
 
@@ -2071,6 +2046,10 @@ func validateConfig() {
 		panic(err)
 	}
 
+	if err := Config.WhatsNew.Validate(); err != nil {
+		panic(err)
+	}
+
 	if err := validateAccessKeyEncryption(Config.AccessKeyEncryption); err != nil {
 		panic(err)
 	}
@@ -2484,6 +2463,8 @@ var appCommands = map[string]string{
 	"tofu":       "tofu",
 	"terragrunt": "terragrunt",
 	"bash":       "bash",
+	"claude":     "claude",
+	"codex":      "codex",
 }
 
 var appPriorities = map[string]int{
@@ -2494,6 +2475,8 @@ var appPriorities = map[string]int{
 	"bash":       700,
 	"powershell": 600,
 	"python":     500,
+	"claude":     450,
+	"codex":      440,
 }
 
 func LookupDefaultApps() {

@@ -214,8 +214,11 @@ type TemplateInventoryMetadata struct {
 	InventoryID int `json:"inventory_id"`
 }
 
+// ScheduleMetadata names what the schedule starts: exactly one of
+// TemplateID and WorkflowID is set.
 type ScheduleMetadata struct {
-	TemplateID int `json:"template_id"`
+	TemplateID int `json:"template_id,omitempty"`
+	WorkflowID int `json:"workflow_id,omitempty"`
 }
 
 // IntegrationMetadata names what the integration starts: exactly one of
@@ -232,6 +235,21 @@ type IntegrationPartMetadata struct {
 
 type HostConfigMetadata struct {
 	Type string `json:"type"`
+}
+
+// InventoryMetadata names the inventory type. For an mcp inventory it also
+// counts its MCP servers after the save and the token changes the save made;
+// never a URL or a token. For a managed inventory it names the top-level
+// variable keys the save changed; never their values.
+type InventoryMetadata struct {
+	Type             string   `json:"type"`
+	McpServers       int      `json:"mcp_servers,omitempty"`
+	TokensCreated    int      `json:"tokens_created,omitempty"`
+	TokensUpdated    int      `json:"tokens_updated,omitempty"`
+	TokensDeleted    int      `json:"tokens_deleted,omitempty"`
+	AddedVariables   []string `json:"added_variables,omitempty"`
+	RemovedVariables []string `json:"removed_variables,omitempty"`
+	ChangedVariables []string `json:"changed_variables,omitempty"`
 }
 
 type EnvironmentMetadata struct {
@@ -284,4 +302,106 @@ type WorkflowApprovalMetadata struct {
 
 type RunnerRegisterMetadata struct {
 	Token string `json:"token"`
+}
+
+// InventoryVariablesMetadata names the top-level variable keys that changed, never their values.
+// It is not the metadata of an event by itself: InventoryMetadata and InventoryHostMetadata carry its fields.
+type InventoryVariablesMetadata struct {
+	AddedVariables   []string `json:"added_variables,omitempty"`
+	RemovedVariables []string `json:"removed_variables,omitempty"`
+	ChangedVariables []string `json:"changed_variables,omitempty"`
+}
+
+type InventoryHostMetadata struct {
+	InventoryID   int    `json:"inventory_id"`
+	InventoryName string `json:"inventory_name"`
+	// Field names only: name, description, variables.
+	ChangedFields    []string `json:"changed_fields,omitempty"`
+	OldName          string   `json:"old_name,omitempty"`
+	AddedVariables   []string `json:"added_variables,omitempty"`
+	RemovedVariables []string `json:"removed_variables,omitempty"`
+	ChangedVariables []string `json:"changed_variables,omitempty"`
+	// Names of the groups a deleted host was in.
+	Groups []string `json:"groups,omitempty"`
+	// A list too long for one record is split, part runs from 1 to parts.
+	Part  int `json:"part,omitempty"`
+	Parts int `json:"parts,omitempty"`
+}
+
+type InventoryGroupMetadata struct {
+	InventoryID   int    `json:"inventory_id"`
+	InventoryName string `json:"inventory_name"`
+	// Field names only: name, description, variables.
+	ChangedFields    []string `json:"changed_fields,omitempty"`
+	OldName          string   `json:"old_name,omitempty"`
+	AddedVariables   []string `json:"added_variables,omitempty"`
+	RemovedVariables []string `json:"removed_variables,omitempty"`
+	ChangedVariables []string `json:"changed_variables,omitempty"`
+	// Names of the hosts whose link changed.
+	Hosts []string `json:"hosts,omitempty"`
+	// Names of the child groups whose link changed, or of all children of a deleted group.
+	Children []string `json:"children,omitempty"`
+	// Names of the groups a deleted group was a direct child of.
+	Parents []string `json:"parents,omitempty"`
+	// Direct hosts of a deleted group are only counted, there may be thousands.
+	HostCount int `json:"host_count,omitempty"`
+	// A list too long for one record is split, part runs from 1 to parts.
+	Part  int `json:"part,omitempty"`
+	Parts int `json:"parts,omitempty"`
+}
+
+type InventorySourceMetadata struct {
+	InventoryID   int    `json:"inventory_id"`
+	InventoryName string `json:"inventory_name"`
+	Type          string `json:"type"`
+	// Name of the repository, empty for a source without one.
+	Repository string `json:"repository,omitempty"`
+	// Settings of the type, the path for git. Secrets are not among them.
+	Params       map[string]any `json:"params,omitempty"`
+	SyncEnabled  bool           `json:"sync_enabled"`
+	SyncInterval int            `json:"sync_interval,omitempty"`
+	// Hosts and groups a deleted source took with it, only counted as there may be thousands.
+	Hosts  int `json:"hosts,omitempty"`
+	Groups int `json:"groups,omitempty"`
+}
+
+// InventorySourceSyncMetadata counts what a sync changed, adopted rows are also counted as changed.
+type InventorySourceSyncMetadata struct {
+	InventoryID   int    `json:"inventory_id"`
+	InventoryName string `json:"inventory_name"`
+	HostsAdded    int    `json:"hosts_added"`
+	HostsChanged  int    `json:"hosts_changed"`
+	HostsRemoved  int    `json:"hosts_removed"`
+	GroupsAdded   int    `json:"groups_added"`
+	GroupsChanged int    `json:"groups_changed"`
+	GroupsRemoved int    `json:"groups_removed"`
+	Adopted       int    `json:"adopted"`
+	Skipped       int    `json:"skipped"`
+	// VariablesChanged is true when the variables of the source changed
+	VariablesChanged bool `json:"variables_changed"`
+	// WorkflowID and WorkflowRunID name the workflow run whose node started the sync
+	WorkflowID    int `json:"workflow_id,omitempty"`
+	WorkflowRunID int `json:"workflow_run_id,omitempty"`
+}
+
+// NewInventorySourceSyncEvent describes what one sync of a source changed.
+func NewInventorySourceSyncEvent(inventory db.Inventory, source db.InventorySource, result db.InventorySyncResult) Event {
+	return Event{
+		Kind:      ResourceInventorySourceSync,
+		Target:    ResourceTarget(TargetInventorySource, source.ID, source.Name),
+		ProjectID: inventory.ProjectID,
+		Metadata: InventorySourceSyncMetadata{
+			InventoryID:      inventory.ID,
+			InventoryName:    inventory.Name,
+			HostsAdded:       result.HostsAdded,
+			HostsChanged:     result.HostsChanged,
+			HostsRemoved:     result.HostsRemoved,
+			GroupsAdded:      result.GroupsAdded,
+			GroupsChanged:    result.GroupsChanged,
+			GroupsRemoved:    result.GroupsRemoved,
+			Adopted:          result.Adopted,
+			Skipped:          result.SkippedCount,
+			VariablesChanged: result.VariablesChanged,
+		},
+	}
 }

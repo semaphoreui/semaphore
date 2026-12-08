@@ -2,10 +2,12 @@
   <div
     data-testid="user-root"
     :data-state="formError ? 'error' : ((item == null || formSaving) ? 'loading' : 'ready')"
+    v-if="item"
   >
     <EditDialog
       v-model="passwordDialog"
       test-id="changePasswordDialog"
+      help-doc="change-password"
       save-button-text="Save"
       :title="$t('changePassword')"
       v-if="item"
