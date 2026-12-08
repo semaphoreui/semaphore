@@ -26,5 +26,13 @@ type Features struct {
 	DockerExecutor              bool `json:"docker_executor"`
 	K8sExecutor                 bool `json:"k8s_executor"`
 	AuditLogFilters             bool `json:"audit_log_filters"`
-	Hosts                       bool `json:"hosts"`
+	// Hosts opens the hosts registry: the hosts the tasks ran on, per project and for the whole
+	// instance. In a Pro plan only Pro users have it; in Enterprise everyone. Without it the API
+	// refuses to list or show hosts; the hosts are still recorded.
+	Hosts bool `json:"hosts"`
+	// IntegrationHistory lets project members read the history of integration (webhook) calls.
+	// In a Pro plan only Pro users have it; in Enterprise everyone. Without it the API refuses
+	// to list or show calls; the calls are still recorded, so the history is there once the user
+	// gets the feature.
+	IntegrationHistory bool `json:"integration_history"`
 }

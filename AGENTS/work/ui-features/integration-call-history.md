@@ -7,6 +7,33 @@ its history must survive.
 
 Status (2026-10-21): implemented on branch `prod-10-logs-for-intergrations`, not yet in a PR.
 
+## ⚠️ 2026-11-28: after the Endpoint redesign (`feat/redesign_integrations`, migration `2.21.14`)
+
+The receiver no longer resolves an alias to integrations: an alias names an Endpoint, the endpoint
+has integration groups, a group has integrations. Where a line below says `GetIntegrationsByAlias`,
+`db/sql/integration_alias.go` or `verifyIntegrationAuth`, read it as history — on that branch:
+
+- **Which calls are recorded.** The alias resolves through `GetEndpointByAlias`; an unknown alias is
+  still not recorded. Every integration of every group of the endpoint gets one row per call.
+- **Auth belongs to the group, not the integration.** A group that refuses the request records the
+  refusal (`unauthorized`, or `error` when its secret cannot be loaded) once per integration of the
+  group, so the per-integration cap of unauthorized rows still bounds them. A group without
+  integrations is neither authorized nor recorded.
+- **An endpoint that reaches no integration** records one row without an integration: `skipped`
+  ("The endpoint has no integrations") when the request passes the endpoint's own auth,
+  otherwise the refusal. That refusal has no integration id, so nothing prunes it — the retention
+  task covers it.
+- **The body is kept only for a call that passed authorization** (`unverified` / `verified` in
+  `ReceiveIntegration`), the fallback row included.
+- **Zero matchers match.** A former project-alias integration without matchers used to be
+  `skipped`; now it runs (decision `JOURNAL@7058F54F30` of `TASK@E8777E34DE`).
+- Secrets are compared in constant time (`verifyAuth`), which closes the `!=` item under "Open".
+  The alias is not written to the log, `recordCall` included.
+- SQLite rebuilds `project__integration` in `2.21.14`; the calls keep their `integration_id`
+  through the upgrade and the rollback (`TestMigration_2_21_14_KeepsIntegrationCallHistory`).
+- UI: the page has three tabs — Integrations, Endpoints, History. The History filter lists
+  integrations of the API, which the interface now calls runs.
+
 ## Decisions and why
 
 - **Its own table, not `audit_event`.** A webhook endpoint is public and high-volume; the audit log

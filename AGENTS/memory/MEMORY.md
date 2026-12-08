@@ -140,6 +140,15 @@ only when the task touches that topic. Keep this file under 150 lines.
   quotes ignored: `!unsafe "2026.08"` is a float, `"00123"` the int 83. Tag only strings holding a
   Jinja2 delimiter or a `#jinja2:` header (`isPossiblyTemplate`, `services/tasks/extra_vars_file.go`);
   check a generated extra-vars file with the real loader, not yaml.v3 (`extra_vars_ansible_test.go`).
+- `.dredd/hooks` is a dot-directory: `go build ./...` and `go vet ./...` skip it, so a Store interface
+  change leaves the hooks broken silently — vet it explicitly (`go vet ./.dredd/hooks/`).
+- `db/migration` imports `services/export`, so `go build ./db/...` compiles the exporters: a schema
+  change in `db/` must adapt `services/export/*.go` in the same step or the db packages do not build.
+- Store tests run on SQLite only (`InitConfigCreateTestStoreAt`). A migration that moves data was
+  verified on MySQL/Postgres (2026-10-31) with throwaway containers (`mysql:8.4` on 33306,
+  `postgres:16` on 55432, user/pass `semaphore`/`p455w0rd`) and a one-off `package main` under a
+  `_`-prefixed dir in `AGENTS/tmp/` that sets `util.Config` and calls `db.Migrate`/`db.Rollback`;
+  Postgres needs `Options: {"sslmode": "disable"}`, MySQL refuses a `db.Task` without `Created`.
 - Never take `RowsAffected() == 0` for "row not found": the MySQL DSN has no `clientFoundRows`, so
   an UPDATE that changes nothing reports 0 for a row that exists (SQLite and PostgreSQL count
   matched rows, so SQLite unit tests do not catch it). Look the row up in the same transaction.
@@ -175,6 +184,8 @@ only when the task touches that topic. Keep this file under 150 lines.
 - pro_impl `services/tasks/k8s`: the three `TestStreamPodLogsLive_*` tests hang in the fake clientset's
   `GetLogs` (client-go v0.36.2; same on a clean HEAD, 2026-11-12) — run the package with
   `-skip TestStreamPodLogsLive` and test log handling through `pumpContainerLogs`.
+- Tabs that link to separate pages go through `web/src/components/PageTabs.vue`, never a bare
+  `<v-tabs>`: a `v-tabs` mounted anew on each page force-selects its first tab and slides from it.
 
 ## Topic files
 

@@ -380,10 +380,6 @@ export default {
     isLoaded() {
       return this.item && this.inventory && this.environment && this.repositories;
     },
-
-    isPro() {
-      return (process.env.VUE_APP_BUILD_TYPE || '').startsWith('pro_');
-    },
   },
 
   watch: {
@@ -450,7 +446,9 @@ export default {
         })
       ).data;
 
-      if (this.itemRefs.integrations.length > 0) {
+      if ((this.itemRefs.integrations || []).length > 0
+        || (this.itemRefs.integration_groups || []).length > 0
+        || (this.itemRefs.endpoints || []).length > 0) {
         this.itemRefsDialog = true;
         return;
       }

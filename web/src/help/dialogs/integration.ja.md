@@ -2,15 +2,21 @@
 form: src/components/IntegrationForm.vue, src/components/TaskParamsForm.vue
 ---
 
-# 統合を編集
+# 実行を編集
 
-統合は、別のサービスが Semaphore の Webhook の URL を呼び出したとき (GitHub のプッシュイベントなど) に、タスクテンプレートまたはワークフローを開始します。URL はエイリアスで、`/api/integrations/` とランダムなコードからなります。プロジェクトのエイリアスは 統合 ページにあり、1 つの統合のエイリアスはその統合のページにあります。そのページには、マッチャーと、統合がリクエストから取り出す値もあります。
+実行とは、他のサービスが Semaphore の webhook URL を呼び出したとき（たとえば GitHub の push
+イベント）にインテグレーションが開始するものです。タスクテンプレートのタスク、または workflow を開始します。URL
+とリクエストの検証は実行ではなく、インテグレーションのエンドポイントに属します。実行のページには、そのマッチャーとリクエストから取り出す値があります。
 
-## Name {#integrationForm-name}
+## 名前 {#integrationForm-name}
 
 統合 ページに表示される統合の名前です。統合が開始したタスクは、監査ログでその統合によるものとして記録されます。このフィールドは必須です。
 
-## Runs {#integrationForm-targetToggle}
+## インテグレーション {#integrationForm-groupId}
+
+実行が属するインテグレーションです。実行は、そのインテグレーションのエンドポイントに届き、認可を通過したリクエストで開始されます。このフィールドは必須です。
+
+## ターゲット {#integrationForm-targetToggle}
 
 サーバーがワークフローをサポートしている場合に表示されます。
 
@@ -18,13 +24,13 @@ form: src/components/IntegrationForm.vue, src/components/TaskParamsForm.vue
 
 ## Workflow to run {#integrationForm-workflowId}
 
-**Runs** が **Workflow** の場合に表示されます。
+**ターゲット** が **Workflow** の場合に表示されます。
 
 リクエストが開始するワークフローです。統合がリクエストから取り出すすべての値は、同じ名前のワークフローの調査変数への回答としてワークフローに渡されます。ワークフローの統合には Pro エディションが必要です。Pro エディションがない場合、このフィールドは無効になり、サーバーは変更を拒否します。
 
-## Task Template to run {#integrationForm-templateId}
+## 実行するタスクテンプレート {#integrationForm-templateId}
 
-**Runs** が **Template** の場合に表示されます。
+**ターゲット** が **Template** の場合に表示されます。
 
 リクエストがタスクを開始するタスクテンプレートです。このフィールドは必須です。テンプレートを選択すると、そのタスクのパラメーターが下に表示されます。
 
@@ -74,28 +80,3 @@ form: src/components/IntegrationForm.vue, src/components/TaskParamsForm.vue
 - **Destroy**: プランと適用によってリソースが破棄されます。
 - **Auto Approve**: テンプレートが自動承認を許可している場合、プランは確認なしで適用されます。これがない場合、タスクは誰かが Semaphore で確認するまで待機します。
 - **Upgrade** と **Reconfigure**: `init` が `-upgrade` と `-reconfigure` 付きで実行されます。
-
-## Auth method {#integrationForm-authMethod}
-
-リクエストが想定したサービスから来たことを Semaphore が確認する方法です。確認に失敗したリクエストは何も開始せず、Webhook は他のリクエストと同じように応答します。
-
-- **None**: 確認しません。URL を知っている人なら誰でもタスクを開始できます。
-- **GitHub Webhooks**: `X-Hub-Signature-256` ヘッダーに、GitHub が送るとおり、シークレットで作成したボディの HMAC-SHA256 署名が含まれている必要があります。
-- **Bitbucket Webhooks**: Bitbucket が送るとおり、`X-Hub-Signature` ヘッダーに対して同じ確認を行います。
-- **Token**: **Auth header** に指定したヘッダーに、シークレットそのものが含まれている必要があります。
-- **HMAC** と **HMAC (SHA-512)**: **Auth header** に指定したヘッダーに、シークレットで作成したボディの HMAC-SHA256 または HMAC-SHA512 が、小文字の 16 進数で、`sha256=` のような接頭辞なしで含まれている必要があります。
-- **BasicAuth**: リクエストの `Authorization` ヘッダーに、**認証シークレット** のキーのログインとパスワードが含まれている必要があります。
-
-## Auth header {#integrationForm-authHeader}
-
-**Auth method** が **Token**、**HMAC**、**HMAC (SHA-512)** の場合に表示されます。
-
-トークンまたは署名を運ぶリクエストヘッダーの名前です。例: `X-Webhook-Token`。名前の大文字と小文字は区別されません。そのヘッダーのないリクエストは拒否されます。
-
-## 認証シークレット {#integrationForm-authSecretId}
-
-**Auth method** が **None** 以外の場合に表示されます。
-
-リクエストの確認に使われる、キーのストアのキーです。**BasicAuth** には **パスワードでログイン** タイプのキーのみが使えます。その他の方法には **文字列** タイプのキーも使えます。確認にはその値、または **パスワードでログイン** のキーのパスワードが使われます。
-
-このフィールドは **None** 以外のすべての方法で必要です。キーがない場合、またはシークレットが空の場合、すべてのリクエストが拒否されます。

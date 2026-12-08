@@ -4,14 +4,12 @@ form: src/components/IntegrationMatcherForm.vue
 
 # Edit Matcher
 
-Um correspondente é uma condição sobre a requisição recebida. Os correspondentes decidem qual
-integração uma requisição ao alias do projeto inicia, de modo que uma única URL pode atender a
-várias integrações: uma integração é executada apenas quando todos os seus correspondentes são
-satisfeitos. Eles são usados apenas quando **Usar alias do projeto** está ativado na integração;
-com ele ativado, a integração só é alcançada pelo alias do projeto.
+Um correspondente é uma condição sobre a requisição recebida. Uma requisição que passa pela
+autorização da integração inicia uma execução apenas quando todos os correspondentes da execução são
+satisfeitos, de modo que uma única URL de endpoint pode atender a várias execuções.
 
-Uma integração encontrada pelo alias do projeto sem nenhum correspondente nunca é executada:
-adicione pelo menos um.
+Uma execução sem correspondentes nunca inicia. Para que ela inicie em cada requisição que sua
+integração deixa passar, adicione um correspondente com **Match on** definido como **Always**.
 
 ## Name {#integrationMatcherForm-name}
 
@@ -24,6 +22,8 @@ A parte da requisição que o correspondente lê:
 
 - **Header**: o valor de um cabeçalho da requisição.
 - **Body**: o corpo da requisição.
+- **Always**: qualquer requisição. O correspondente não lê nada; use-o para uma execução que inicia
+  em cada requisição que sua integração deixa passar.
 
 ## Body Data Format {#integrationMatcherForm-bodyDataType}
 
@@ -36,6 +36,8 @@ Como o corpo é lido:
 
 ## Key {#integrationMatcherForm-key}
 
+Não é exibido quando **Match on** é **Always**.
+
 O que ler da requisição. O campo é obrigatório.
 
 - Para **Header**: o nome do cabeçalho, por exemplo `X-GitHub-Event`. Maiúsculas e minúsculas não
@@ -46,6 +48,8 @@ O que ler da requisição. O campo é obrigatório.
 
 ## Comparison Method {#integrationMatcherForm-method}
 
+Não é exibido quando **Match on** é **Always**.
+
 Como o valor lido da requisição é comparado com **Value**:
 
 - **==**: os dois são iguais.
@@ -54,6 +58,8 @@ Como o valor lido da requisição é comparado com **Value**:
 - **Contains**: o valor lido da requisição contém **Value**.
 
 ## Value {#integrationMatcherForm-value}
+
+Não é exibido quando **Match on** é **Always**.
 
 O texto com que comparar, por exemplo `push` ou `refs/heads/main`. A comparação é exata e
 diferencia maiúsculas de minúsculas. Um número ou um booleano do corpo JSON é comparado na sua
