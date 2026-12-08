@@ -599,7 +599,6 @@ export default {
   status_confirming: 'Onay bekleniyor',
   status_running: 'Çalışıyor',
 
-  api_tokens: "API token'ları",
   tokenName: 'Token adı',
 
   // Terraform/OpenTofu/Terragrunt

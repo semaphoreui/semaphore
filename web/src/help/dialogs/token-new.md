@@ -8,6 +8,15 @@ An API token lets a script or another service call the Semaphore API as you, wit
 rights as your account. Send it in the `Authorization` header of a request: `Bearer` and the
 token. The token is shown once, right after it is created: copy it then.
 
+## Type {#token-type}
+
+**API** — a token for scripts and services that call the Semaphore API. **MCP** — a token for an
+AI agent that connects to the built-in MCP server; the API accepts it as well. Both act with the
+rights of your account.
+
+**MCP** cannot be chosen while the MCP server is not available to you: the hint under the field
+says why.
+
 ## Token Name {#token-name}
 
 Optional. A name that tells the token apart in the list of tokens, for example the name of the

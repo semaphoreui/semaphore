@@ -8,6 +8,15 @@ Token API pozwala skryptowi lub innej usłudze wywoływać API Semaphore w twoim
 samymi uprawnieniami jak twoje konto. Wyślij go w nagłówku `Authorization` żądania: `Bearer` i
 token. Token jest wyświetlany raz, zaraz po utworzeniu: skopiuj go wtedy.
 
+## Type {#token-type}
+
+**API** — token dla skryptów i usług, które wywołują API Semaphore. **MCP** — token dla agenta AI,
+który łączy się z wbudowanym serwerem MCP; API również go przyjmuje. Oba działają z uprawnieniami
+Twojego konta.
+
+Typu **MCP** nie można wybrać, dopóki serwer MCP jest dla Ciebie niedostępny: podpowiedź pod
+polem wyjaśnia dlaczego.
+
 ## Token Name {#token-name}
 
 Opcjonalne. Nazwa, która odróżnia token na liście tokenów, na przykład nazwa skryptu, który go

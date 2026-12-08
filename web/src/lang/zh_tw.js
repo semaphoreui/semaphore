@@ -335,8 +335,6 @@ export default {
   status_failed: '失敗',
   status_stopped: '已停止',
 
-  api_tokens: 'API Token',
-
   // Terraform/OpenTofu/Terragrunt
   auto_approve: '自動核准',
   auto_destroy: '允許銷毀',

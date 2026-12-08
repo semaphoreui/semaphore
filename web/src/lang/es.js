@@ -328,8 +328,6 @@ export default {
   status_failed: 'Fallido',
   status_stopped: 'Detenido',
 
-  api_tokens: 'Tokens de API',
-
   // Terraform/OpenTofu
   auto_approve: 'Aprobación automática',
 

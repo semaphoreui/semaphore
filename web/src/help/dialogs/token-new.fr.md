@@ -9,6 +9,15 @@ avec les mêmes droits que votre compte. Envoyez-le dans l'en-tête `Authorizati
 `Bearer` suivi du jeton. Le jeton n'est affiché qu'une fois, juste après sa création : copiez-le à
 ce moment-là.
 
+## Type {#token-type}
+
+**API** — un jeton pour les scripts et les services qui appellent l'API Semaphore. **MCP** — un
+jeton pour un agent IA qui se connecte au serveur MCP intégré ; l'API l'accepte aussi. Les deux
+agissent avec les droits de votre compte.
+
+Le type **MCP** ne peut pas être choisi tant que le serveur MCP ne vous est pas disponible :
+l'indication sous le champ en donne la raison.
+
 ## Token Name {#token-name}
 
 Optionnel. Un nom qui distingue le jeton dans la liste des jetons, par exemple le nom du script qui

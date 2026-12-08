@@ -376,7 +376,6 @@ export default {
   status_success: 'Úspěšné',
   status_failed: 'Neúspěšné',
   status_stopped: 'Zastaveno',
-  api_tokens: 'API tokeny',
   tokenName: 'Název tokenu',
 
   // Terraform/OpenTofu/Terragrunt

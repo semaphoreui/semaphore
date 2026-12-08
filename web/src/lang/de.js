@@ -342,8 +342,6 @@ export default {
   status_failed: 'Fehlgeschlagen',
   status_stopped: 'Gestoppt',
 
-  api_tokens: 'API-Tokens',
-
   // Terraform/OpenTofu/Terragrunt
   auto_approve: 'Auto-Akzeptieren',
   auto_destroy: 'Löschen erlauben',

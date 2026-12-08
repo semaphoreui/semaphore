@@ -8,6 +8,14 @@ API token umožňuje skriptu nebo jiné službě volat API Semaphore vaším jm�
 oprávněními, jaká má váš účet. Pošlete ho v hlavičce `Authorization` požadavku: `Bearer` a token.
 Token se zobrazí jen jednou, hned po vytvoření: tehdy si ho zkopírujte.
 
+## Type {#token-type}
+
+**API** — token pro skripty a služby, které volají API Semaphore. **MCP** — token pro AI agenta,
+který se připojuje k vestavěnému MCP serveru; API ho přijímá také. Oba jednají s oprávněními
+vašeho účtu.
+
+Typ **MCP** nelze zvolit, dokud vám MCP server není dostupný: nápověda pod polem uvádí proč.
+
 ## Název tokenu {#token-name}
 
 Volitelné. Název, který token odliší v seznamu tokenů, například název skriptu, který ho používá.

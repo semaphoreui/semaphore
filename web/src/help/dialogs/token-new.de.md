@@ -9,6 +9,15 @@ aufrufen, mit denselben Rechten wie Ihr Konto. Senden Sie es im Header `Authoriz
 Anfrage: `Bearer` und das Token. Das Token wird einmal angezeigt, direkt nach seiner Erstellung:
 Kopieren Sie es dann.
 
+## Type {#token-type}
+
+**API** — ein Token für Skripte und Dienste, die die Semaphore-API aufrufen. **MCP** — ein Token
+für einen KI-Agenten, der sich mit dem integrierten MCP-Server verbindet; die API nimmt es
+ebenfalls an. Beide handeln mit den Rechten Ihres Kontos.
+
+Den Typ **MCP** können Sie nicht wählen, solange Ihnen der MCP-Server nicht zur Verfügung steht:
+Der Grund steht im Hinweis unter dem Feld.
+
 ## Token Name {#token-name}
 
 Optional. Ein Name, der das Token in der Liste der Tokens unterscheidbar macht, zum Beispiel der

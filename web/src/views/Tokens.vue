@@ -27,6 +27,18 @@
           />
         </v-card-title>
         <v-card-text class="pb-0 pt-4">
+          <v-select
+            v-model="newTokenType"
+            :items="tokenTypes"
+            :label="$t('tokenType')"
+            :hint="mcpUnavailable"
+            :persistent-hint="!!mcpUnavailable"
+            variant="outlined"
+            density="compact"
+            class="mb-4"
+            data-testid="token-type"
+          />
+
           <v-text-field
             v-model="newTokenName"
             :label="$t('tokenName')"
@@ -78,40 +90,10 @@
       </v-card>
     </HelpDialog>
 
-    <v-toolbar v-if="!embedded" flat>
-      <v-btn icon variant="text" class="mr-4" @click="returnToProjects()" data-testid="tokens-back">
-        <v-icon>mdi-arrow-left</v-icon>
-      </v-btn>
-      <v-toolbar-title
-        class="flex-0-1"
-        data-testid="tokens-title"
-      >{{ $t('api_tokens') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
-
-      <a
-        :href="`${systemInfo?.web_host || ''}/swagger/index.html`"
-        class="mr-6"
-        target="_blank"
-        data-testid="tokens-apiReference"
-      >
-        {{ $t('API Reference') }}
-      </a>
-
-      <v-btn
-        color="primary"
-        variant="elevated"
-        @click="newToken()"
-        data-testid="tokens-new"
-      >{{ $t('New Token') }}</v-btn>
-    </v-toolbar>
-
-    <v-divider v-if="!embedded" />
-
-    <slot />
-
     <v-data-table
       :headers="headers"
       :items="items"
+      item-value="key"
       class="mt-4 FixedPageSizeTable TokensTable"
       :items-per-page-options="[20]"
       :items-per-page="20"
@@ -147,6 +129,10 @@
 
       <template v-slot:item.name="{ item }">
         {{ item.name || '—' }}
+      </template>
+
+      <template v-slot:item.type="{ item }">
+        <v-chip size="small" label data-testid="tokens-rowType">{{ typeTitle(item.type) }}</v-chip>
       </template>
 
       <template v-slot:item.created="{ item }">
@@ -203,7 +189,7 @@
             icon
             variant="text"
             class="mr-1"
-            @click="deleteItem(item.id)"
+            @click="deleteToken(item)"
             data-testid="tokens-rowDelete"
           >
             <v-icon>mdi-delete</v-icon>
@@ -243,12 +229,20 @@
 }
 </style>
 <script>
-import EventBus from '@/event-bus';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import axios from 'axios';
 import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
 import HelpButton from '@/components/HelpButton.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
+
+// The kinds of user tokens: each has its own routes and never lists or revokes the tokens of the
+// other. The REST API takes both, the MCP endpoints only MCP tokens.
+const TOKEN_TYPES = [
+  { value: 'api', title: 'API', url: '/api/user/tokens' },
+  { value: 'mcp', title: 'MCP', url: '/api/user/mcp-tokens' },
+];
+
+const tokensUrl = (type) => TOKEN_TYPES.find((t) => t.value === type).url;
 
 export default {
   mixins: [ItemListPageBase],
@@ -260,25 +254,25 @@ export default {
   },
 
   props: {
-    systemInfo: Object,
-    // The kind of user token the page manages: REST API tokens or MCP tokens.
-    // Each kind has its own routes and never sees the tokens of the other.
-    kind: {
+    // Why the user may not issue an MCP token now; empty while they may. The page that shows the
+    // list draws the toolbar and opens the new token dialog with newToken().
+    mcpUnavailable: {
       type: String,
-      default: 'api',
-      validator: (value) => ['api', 'mcp'].includes(value),
+      default: '',
     },
-    // A page that shows the list inside its own layout draws the toolbar
-    // itself and opens the new token dialog with newToken().
-    embedded: Boolean,
-    // Draw nothing while the user has no tokens: a page that lets them only
-    // revoke the tokens they still hold has no list to show without any.
-    hideEmpty: Boolean,
   },
 
   computed: {
     shown() {
-      return this.items != null && !(this.hideEmpty && this.items.length === 0);
+      return this.items != null;
+    },
+
+    tokenTypes() {
+      return TOKEN_TYPES.map((t) => ({
+        title: t.title,
+        value: t.value,
+        props: { disabled: t.value === 'mcp' && !!this.mcpUnavailable },
+      }));
     },
 
     expiryOptions() {
@@ -294,6 +288,9 @@ export default {
 
   data() {
     return {
+      newTokenType: 'api',
+      // The type of the token itemId names, for its revoke route.
+      itemType: null,
       newTokenName: '',
       newTokenDialog: false,
       creatingToken: false,
@@ -327,7 +324,27 @@ export default {
       });
     },
 
+    typeTitle(type) {
+      return TOKEN_TYPES.find((t) => t.value === type)?.title || type;
+    },
+
+    // Both kinds in one list, newest first; key tells apart tokens of two kinds whose shown
+    // prefixes are the same.
+    async loadItems() {
+      const lists = await Promise.all(TOKEN_TYPES.map(async ({ value, url }) => {
+        const tokens = (await axios({ method: 'get', url, responseType: 'json' })).data || [];
+        return tokens.map((token) => ({ ...token, type: value, key: `${value}-${token.id}` }));
+      }));
+      this.items = lists.flat().sort((a, b) => new Date(b.created) - new Date(a.created));
+    },
+
+    deleteToken(item) {
+      this.itemType = item.type;
+      return this.deleteItem(item.id);
+    },
+
     newToken() {
+      this.newTokenType = 'api';
       this.newTokenName = '';
       this.expiresInDays = 0;
       this.customExpiresAt = null;
@@ -347,12 +364,13 @@ export default {
         expiresAt = d.toISOString();
       }
 
+      const type = this.newTokenType;
       this.creatingToken = true;
       try {
         const res = (
           await axios({
             method: 'post',
-            url: this.getItemsUrl(),
+            url: tokensUrl(type),
             responseType: 'json',
             data: {
               expires_at: expiresAt,
@@ -362,7 +380,7 @@ export default {
         ).data;
         await this.loadItems();
 
-        const i = this.items.findIndex((item) => res.id.startsWith(item.id));
+        const i = this.items.findIndex((item) => item.type === type && res.id.startsWith(item.id));
         if (i !== -1) {
           this.items.splice(i, 1, {
             ...this.items[i],
@@ -386,6 +404,10 @@ export default {
           key: 'id',
         },
         {
+          title: this.$t('tokenType'),
+          key: 'type',
+        },
+        {
           title: this.$t('created'),
           key: 'created',
         },
@@ -406,20 +428,12 @@ export default {
       ];
     },
 
-    async returnToProjects() {
-      EventBus.$emit('i-open-last-project');
-    },
-
-    getItemsUrl() {
-      return this.kind === 'mcp' ? '/api/user/mcp-tokens' : '/api/user/tokens';
-    },
-
     getSingleItemUrl() {
-      return `${this.getItemsUrl()}/${this.itemId}`;
+      return `${tokensUrl(this.itemType)}/${this.itemId}`;
     },
 
     getEventName() {
-      return this.kind === 'mcp' ? 'i-mcp-token' : 'i-token';
+      return 'i-token';
     },
   },
 };

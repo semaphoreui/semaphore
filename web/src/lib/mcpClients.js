@@ -4,11 +4,8 @@
 // the legacy SSE transport, which the server does not speak. Checked against
 // the clients' documentation in October 2026.
 //
-// The connection may also turn tool groups on with extra headers (see
-// mcpConnectionHeaders); every config and command below carries them next to
-// Authorization, in the form that client takes. The project and the admin sets
-// (MCP_SETS) are two servers for a client and differ only in the URL, the
-// server name and the headers; one MCP token signs in to both.
+// The project and the admin sets (MCP_SETS) are two servers for a client and
+// differ only in the URL and the server name; one MCP token signs in to both.
 
 export const TOKEN_PLACEHOLDER = '<MCP_TOKEN>';
 
@@ -19,39 +16,22 @@ const ref = (name) => ['$', '{', name, '}'].join('');
 
 const bearer = `Bearer ${TOKEN_PLACEHOLDER}`;
 
-// The headers that turn a tool group on for one connection. The server reads a
-// missing header as off, so a group that is off sends no header at all.
-export const MCP_RUN_HEADER = 'X-Semaphore-MCP-Run';
-export const MCP_WRITE_HEADER = 'X-Semaphore-MCP-Write';
-export const MCP_DESTROY_HEADER = 'X-Semaphore-MCP-Destroy';
-
-// The two sets of MCP tools, each its own MCP server for a client: the path of its endpoint, the
-// server name in the client configs, and its tool groups in the order of the page — the header
-// that turns a group on for a connection and the server setting that allows it at all.
+// The two sets of MCP tools, each its own MCP server for a client: the path of its endpoint and
+// the server name in the client configs.
 export const MCP_SETS = {
   project: {
     id: 'project',
     path: 'api/mcp/project',
     serverName: 'semaphore',
-    groups: [
-      { key: 'write', header: MCP_WRITE_HEADER, setting: 'allow_write' },
-      { key: 'destroy', header: MCP_DESTROY_HEADER, setting: 'allow_destroy' },
-      { key: 'run', header: MCP_RUN_HEADER, setting: 'allow_run' },
-    ],
   },
   admin: {
     id: 'admin',
     path: 'api/mcp/admin',
     serverName: 'semaphore-admin',
-    groups: [
-      { key: 'write', header: MCP_WRITE_HEADER, setting: 'admin_allow_write' },
-      { key: 'destroy', header: MCP_DESTROY_HEADER, setting: 'admin_allow_destroy' },
-    ],
   },
 };
 
-// GET /api/mcp/tools: the tools a connection to a set gets, with the flags of its switched-on
-// groups (the group key of MCP_SETS, value "on"), as the headers would ask for them.
+// GET /api/mcp/tools?set=…: the tools a connection to a set gets.
 export const MCP_TOOLS_URL = '/api/mcp/tools';
 
 // The icons of the tools by what they do; a tool of no known kind gets the wrench.
@@ -78,12 +58,6 @@ export function mcpToolIcon(name) {
   return prefixed ? prefixed[1] : 'mdi-wrench-outline';
 }
 
-/** The lang keys of the reasons GET /api/mcp/tools gives for a tool that is not available. */
-export const MCP_TOOL_REASONS = {
-  setting: 'mcp_tool_off',
-  connection: 'mcp_tool_off',
-};
-
 /** The lang keys of the global permissions, by the catalog ID GET /api/mcp/tools names. */
 export const MCP_PERMISSION_LABELS = {
   'global.users.manage': 'canManageGlobalUsers',
@@ -99,44 +73,20 @@ export function mcpToolSummary(description) {
   return end < 0 ? text : text.slice(0, end + 1);
 }
 
-/**
- * The extra headers of a connection to `set`: `on` — { group key: bool } → { header: 'on' }, in
- * the order of the set's groups.
- */
-export function mcpConnectionHeaders(set, on = {}) {
-  const headers = {};
-  set.groups.forEach((group) => {
-    if (on[group.key]) {
-      headers[group.header] = 'on';
-    }
-  });
-  return headers;
-}
-
 // Each client: id, name, and snippets — { title, lang, code }; note is optional.
-// options.headers — the extra headers of the connection (mcpConnectionHeaders);
 // options.serverName — the name the client knows the server by, one per set.
 export function mcpClients(url, {
-  headers: extra = {},
   serverName: name = MCP_SETS.project.serverName,
 } = {}) {
-  const extraEntries = Object.entries(extra);
-  // The headers of a JSON config: Authorization first, then the extra ones.
-  const withExtra = (authorization) => ({ Authorization: authorization, ...extra });
-  // The --header flags of a command line after the Authorization one.
-  const headerFlags = extraEntries.map(([header, value]) => ` --header "${header}: ${value}"`).join('');
+  const headers = (authorization) => ({ Authorization: authorization });
   const urlAndHeaders = () => ({
     mcpServers: {
       [name]: {
         url,
-        headers: withExtra(bearer),
+        headers: headers(bearer),
       },
     },
   });
-  const codexHeaders = extraEntries.length === 0 ? ''
-    : `\nhttp_headers = { ${extraEntries.map(([header, value]) => `"${header}" = "${value}"`).join(', ')} }`;
-  const otherHeaders = [`"Authorization: ${bearer}"`]
-    .concat(extraEntries.map(([header, value]) => `"${header}: ${value}"`)).join(', ');
 
   return [
     {
@@ -146,7 +96,7 @@ export function mcpClients(url, {
         {
           title: 'Command',
           lang: 'bash',
-          code: `claude mcp add --transport http --scope user ${name} ${url} --header "Authorization: ${bearer}"${headerFlags}`,
+          code: `claude mcp add --transport http --scope user ${name} ${url} --header "Authorization: ${bearer}"`,
         },
         {
           title: '.mcp.json in the project root',
@@ -156,7 +106,7 @@ export function mcpClients(url, {
               [name]: {
                 type: 'http',
                 url,
-                headers: withExtra(`Bearer ${ref('SEMAPHORE_MCP_TOKEN')}`),
+                headers: headers(`Bearer ${ref('SEMAPHORE_MCP_TOKEN')}`),
               },
             },
           }),
@@ -187,7 +137,7 @@ export function mcpClients(url, {
               [name]: {
                 type: 'http',
                 url,
-                headers: withExtra(bearer),
+                headers: headers(bearer),
               },
             },
           }),
@@ -208,7 +158,7 @@ export function mcpClients(url, {
               [name]: {
                 type: 'http',
                 url,
-                headers: withExtra(`Bearer ${ref(`input:${name}-token`)}`),
+                headers: headers(`Bearer ${ref(`input:${name}-token`)}`),
               },
             },
           }),
@@ -228,12 +178,10 @@ export function mcpClients(url, {
         {
           title: '~/.codex/config.toml',
           lang: 'toml',
-          code: `[mcp_servers.${name}]\nurl = "${url}"\nbearer_token_env_var = "SEMAPHORE_MCP_TOKEN"${codexHeaders}`,
+          code: `[mcp_servers.${name}]\nurl = "${url}"\nbearer_token_env_var = "SEMAPHORE_MCP_TOKEN"`,
         },
       ],
-      note: extraEntries.length === 0
-        ? 'The Codex CLI, the IDE extension and ChatGPT desktop share ~/.codex/config.toml. Codex takes the token from bearer_token_env_var, not from a header.'
-        : 'The Codex CLI, the IDE extension and ChatGPT desktop share ~/.codex/config.toml. Codex takes the token from bearer_token_env_var; codex mcp add has no option for other headers, so add the http_headers line to config.toml after the command.',
+      note: 'The Codex CLI, the IDE extension and ChatGPT desktop share ~/.codex/config.toml. Codex takes the token from bearer_token_env_var, not from a header.',
     },
     {
       id: 'gemini',
@@ -242,7 +190,7 @@ export function mcpClients(url, {
         {
           title: 'Command',
           lang: 'bash',
-          code: `gemini mcp add --transport http --scope user --header "Authorization: ${bearer}"${headerFlags} ${name} ${url}`,
+          code: `gemini mcp add --transport http --scope user --header "Authorization: ${bearer}" ${name} ${url}`,
         },
         {
           title: '~/.gemini/settings.json',
@@ -251,7 +199,7 @@ export function mcpClients(url, {
             mcpServers: {
               [name]: {
                 httpUrl: url,
-                headers: withExtra(bearer),
+                headers: headers(bearer),
               },
             },
           }),
@@ -294,7 +242,7 @@ export function mcpClients(url, {
             context_servers: {
               [name]: {
                 url,
-                headers: withExtra(bearer),
+                headers: headers(bearer),
               },
             },
           }),
@@ -309,7 +257,7 @@ export function mcpClients(url, {
         {
           title: 'Command',
           lang: 'bash',
-          code: `cline mcp add ${name} ${url} --transport http --header "Authorization: ${bearer}"${headerFlags} --yes`,
+          code: `cline mcp add ${name} ${url} --transport http --header "Authorization: ${bearer}" --yes`,
         },
         {
           title: 'cline_mcp_settings.json (Cline → MCP Servers → Configure)',
@@ -319,7 +267,7 @@ export function mcpClients(url, {
               [name]: {
                 type: 'streamableHttp',
                 url,
-                headers: withExtra(bearer),
+                headers: headers(bearer),
                 disabled: false,
               },
             },
@@ -346,7 +294,6 @@ export function mcpClients(url, {
             '    requestOptions:',
             '      headers:',
             `        Authorization: ${bearer}`,
-            ...extraEntries.map(([header, value]) => `        ${header}: ${value}`),
           ].join('\n'),
         },
       ],
@@ -364,8 +311,7 @@ export function mcpClients(url, {
               [name]: {
                 command: 'npx',
                 args: ['-y', 'mcp-remote', url, '--transport', 'http-only',
-                  '--header', `Authorization:${ref('SEMAPHORE_AUTH')}`,
-                  ...extraEntries.flatMap(([header, value]) => ['--header', `${header}:${value}`])],
+                  '--header', `Authorization:${ref('SEMAPHORE_AUTH')}`],
                 env: { SEMAPHORE_AUTH: bearer },
               },
             },
@@ -381,12 +327,10 @@ export function mcpClients(url, {
         {
           title: 'Command',
           lang: 'bash',
-          code: `npx @modelcontextprotocol/inspector --cli ${url} --transport http --header "Authorization: ${bearer}"${headerFlags} --method tools/list`,
+          code: `npx @modelcontextprotocol/inspector --cli ${url} --transport http --header "Authorization: ${bearer}" --method tools/list`,
         },
       ],
-      note: extraEntries.length === 0
-        ? 'In the Inspector UI choose the Streamable HTTP transport and add the Authorization header.'
-        : 'In the Inspector UI choose the Streamable HTTP transport and add the Authorization header and the headers of the command.',
+      note: 'In the Inspector UI choose the Streamable HTTP transport and add the Authorization header.',
     },
     {
       id: 'other',
@@ -400,13 +344,13 @@ export function mcpClients(url, {
               [name]: {
                 type: 'streamable-http',
                 url,
-                headers: withExtra(bearer),
+                headers: headers(bearer),
               },
             },
           }),
         },
       ],
-      note: `Any client that supports the Streamable HTTP transport and custom headers works: URL ${url}, ${extraEntries.length === 0 ? 'header' : 'headers'} ${otherHeaders}. The server does not support the legacy SSE transport or OAuth.`,
+      note: `Any client that supports the Streamable HTTP transport and custom headers works: URL ${url}, header "Authorization: ${bearer}". The server does not support the legacy SSE transport or OAuth.`,
     },
   ];
 }

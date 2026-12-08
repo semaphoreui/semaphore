@@ -9,6 +9,15 @@ aynı haklarla çağırmasını sağlar. Token'ı bir isteğin `Authorization` b
 `Bearer` ve ardından token. Token yalnızca bir kez, oluşturulduktan hemen sonra gösterilir: o
 anda kopyalayın.
 
+## Type {#token-type}
+
+**API** — Semaphore API'sini çağıran betikler ve servisler için bir token. **MCP** — yerleşik MCP
+sunucusuna bağlanan bir yapay zekâ ajanı için bir token; API de onu kabul eder. İkisi de
+hesabınızın haklarıyla çalışır.
+
+MCP sunucusu sizin için kullanılabilir değilken **MCP** türü seçilemez: nedeni alanın altındaki
+ipucunda yazar.
+
 ## Token adı {#token-name}
 
 İsteğe bağlıdır. Token'ı token listesinde ayırt etmeye yarayan bir ad, örneğin onu kullanan

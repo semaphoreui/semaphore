@@ -328,8 +328,6 @@ export default {
   status_failed: 'Échoué',
   status_stopped: 'Arrêté',
 
-  api_tokens: 'Jetons API',
-
   // Terraform/OpenTofu
   auto_approve: 'Approbation automatique',
 

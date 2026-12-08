@@ -328,8 +328,6 @@ export default {
   status_failed: '失败',
   status_stopped: '已停止',
 
-  api_tokens: 'API 令牌',
-
   // Terraform/OpenTofu
   auto_approve: '自动批准',
 

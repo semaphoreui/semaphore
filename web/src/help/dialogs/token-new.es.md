@@ -9,6 +9,15 @@ los mismos derechos que su cuenta. Envíelo en el encabezado `Authorization` de 
 `Bearer` y el token. El token se muestra una sola vez, justo después de crearlo: cópielo en ese
 momento.
 
+## Type {#token-type}
+
+**API** — un token para scripts y servicios que llaman a la API de Semaphore. **MCP** — un token
+para un agente de IA que se conecta al servidor MCP integrado; la API también lo acepta. Ambos
+actúan con los permisos de su cuenta.
+
+No puede elegir el tipo **MCP** mientras el servidor MCP no esté disponible para usted: la
+indicación bajo el campo explica el motivo.
+
 ## Token Name {#token-name}
 
 Opcional. Un nombre que distingue el token en la lista de tokens, por ejemplo el nombre del script

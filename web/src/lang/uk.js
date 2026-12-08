@@ -333,8 +333,6 @@ export default {
   status_failed: 'Помилка',
   status_stopped: 'Зупинено',
 
-  api_tokens: 'API-токени',
-
   auto_approve: 'Автоматичне підтвердження',
   auto_destroy: 'Дозволити знищення',
   terraform_override_backend: 'Перезапис параметрів бекенду',
