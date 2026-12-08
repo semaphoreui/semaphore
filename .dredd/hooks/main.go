@@ -23,6 +23,10 @@ var skipTests = []string{
 	// A call is only ever recorded by a real webhook request; there is no API to create
 	// one to fetch. Covered by TestGetIntegrationCall in api/projects.
 	"integration > /api/project/{project_id}/integrations/calls/{call_id} > Get one integration call with its request body > 200 > application/json",
+	// The stand has no hosts, so a single host cannot be read or decommissioned.
+	"project > /api/project/{project_id}/hosts/{host_id} > Get a host of the project (PRO) > 200 > application/json",
+	"/api/hosts/{host_id} > Get a host (PRO) > 200 > application/json",
+	"/api/hosts/{host_id}/decommission > Decommission the host (PRO) > 204 > application/json",
 }
 
 // Dredd expects that you have already set up the database and run all migrations before it begins.
@@ -253,16 +257,13 @@ func main() {
 		})
 	}
 
-	// The hosts registry needs a PRO plan the Dredd stand does not have: a PRO server answers 403, the community one [] for the lists and 404 for a host.
+	// The hosts registry is off in the community build.
 	if !hostsEnabled() {
 		for _, v := range []string{
 			"project > /api/project/{project_id}/hosts > Get hosts of the project (PRO) > 200 > application/json",
-			"project > /api/project/{project_id}/hosts/{host_id} > Get a host of the project (PRO) > 200 > application/json",
 			"project > /api/project/{project_id}/hosts/{host_id}/tasks > Get project tasks of the host (PRO) > 200 > application/json",
 			"/api/hosts > Get hosts of all projects (PRO) > 200 > application/json",
-			"/api/hosts/{host_id} > Get a host (PRO) > 200 > application/json",
 			"/api/hosts/{host_id}/tasks > Get tasks of the host (PRO) > 200 > application/json",
-			"/api/hosts/{host_id}/decommission > Decommission the host (PRO) > 204 > application/json",
 		} {
 			h.Before(v, skipTest)
 		}
