@@ -120,7 +120,6 @@ func Route(
 	scheduleController := projects.NewScheduleController(subscriptionService)
 	userController := NewUserController(subscriptionService)
 	mcpTokenController := newMCPTokenController(util.MCPEnabled(), subscriptionService)
-	mcpSettingsController := newMCPSettingsController(store)
 	usersController := NewUsersController(subscriptionService)
 	subscriptionController := proApi.NewSubscriptionController(store, store, store, terraformStore, hostRepo)
 	projectRunnerController := proProjects.NewProjectRunnerController(subscriptionService, runnerService)
@@ -168,7 +167,7 @@ func Route(
 	// stays outside the shared /api groups (JSON responses, session and API-token auth).
 	// Its tools call the REST API through r with the token of the MCP request.
 	// Each tool set has its own endpoint, mounted with an exact path, so the REST
-	// routes /api/mcp/settings and /api/mcp/tools next to them never reach an MCP handler.
+	// route /api/mcp/tools next to them never reaches an MCP handler.
 	mcpController := proApi.NewMCPController(mcpConfig(webPath), store, globalRoleStore, subscriptionService, r)
 	r.Path(webPath + "api/mcp/project").Handler(mcpController.ProjectHandler())
 	r.Path(webPath + "api/mcp/admin").Handler(mcpController.AdminHandler())
@@ -238,11 +237,9 @@ func Route(
 
 	authenticatedAPI.Path("/apps").HandlerFunc(getApps).Methods("GET", "HEAD")
 
-	// The server-wide MCP settings: every signed-in user reads them (the connection tab needs them),
-	// only systemAPI writes them. The MCP endpoints above match their exact paths only.
-	authenticatedAPI.Path("/mcp/settings").HandlerFunc(mcpSettingsController.Get).Methods("GET", "HEAD")
 	// The tools a connection of the signed-in user would get, for the connection tabs; the MCP
-	// controller answers it, as it alone knows the tool sets.
+	// controller answers it, as it alone knows the tool sets. The MCP endpoints above match their
+	// exact paths only.
 	authenticatedAPI.Path("/mcp/tools").Handler(mcpController.ToolsHandler()).Methods("GET", "HEAD")
 
 	tokenAPI := authenticatedAPI.PathPrefix("/user").Subrouter()
@@ -266,7 +263,6 @@ func Route(
 	systemAPI.Use(globalPermissionMiddleware(db.CanManageGlobalSystem))
 	systemAPI.Path("/options").HandlerFunc(getOptions).Methods("GET", "HEAD")
 	systemAPI.Path("/options").HandlerFunc(setOption).Methods("POST")
-	systemAPI.Path("/mcp/settings").HandlerFunc(mcpSettingsController.Set).Methods("PUT")
 	systemAPI.Path("/admin/info").HandlerFunc(getAdminInfo).Methods("GET", "HEAD")
 
 	systemAPI.Path("/cluster").HandlerFunc(getClusterStatus).Methods("GET", "HEAD")

@@ -20,9 +20,8 @@ type MCPController interface {
 
 // MCPConfig is what the built-in MCP server takes from the server
 // configuration when it is built. The configuration does not change while the
-// server runs; what may change and must apply at once on every node — the MCP
-// settings, the license, a user's permissions — the server reads on every
-// request instead.
+// server runs; what may change and must apply at once on every node — the
+// license, a user's permissions — the server reads on every request instead.
 type MCPConfig struct {
 	// Enabled switches the MCP endpoints on; off, they answer 501.
 	Enabled bool
