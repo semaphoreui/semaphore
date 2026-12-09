@@ -71,6 +71,7 @@ func newHTTPClient() *http.Client {
 			ResponseHeaderTimeout: timeout,
 			IdleConnTimeout:       90 * time.Second,
 			ExpectContinueTimeout: time.Second,
+			Proxy:                 http.ProxyFromEnvironment,
 		},
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
 			return errors.New("runner API redirects are not allowed")
