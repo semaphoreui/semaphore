@@ -252,12 +252,14 @@ describe('lib/mcpClients', () => {
     const commands = mcpClients(url).flatMap((c) => c.snippets.filter((s) => s.lang === 'bash')
       .map((s) => [c.id, s.code]));
     expect(commands.map(([id]) => id)).to.deep.equal(['claude-code', 'codex', 'gemini', 'cline', 'inspector']);
+    // One line: pasted without bracketed paste, a second line would go into read as the token,
+    // and the token pasted next would run as a command and stay in the history.
     commands.forEach(([id, code]) => {
-      const lines = code.split('\n');
+      expect(code, id).to.not.contain('\n');
       expect(code, id).to.not.contain('<MCP_TOKEN>');
-      expect(lines[0], id).to.match(/^read -rs SEMAPHORE_MCP_TOKEN/);
+      expect(code, id).to.match(/^read -rs SEMAPHORE_MCP_TOKEN && /);
       if (id !== 'codex') {
-        expect(lines[1], id).to.contain('"Authorization: Bearer $SEMAPHORE_MCP_TOKEN"');
+        expect(code, id).to.contain('"Authorization: Bearer $SEMAPHORE_MCP_TOKEN"');
       }
     });
     expect(byId('codex').snippets[0].code).to.contain('--bearer-token-env-var SEMAPHORE_MCP_TOKEN');
@@ -742,6 +744,32 @@ describe('ApiAndMcp.vue tokens and banners', () => {
     await settle();
     expect(button().attributes('disabled')).to.equal(undefined);
     expect(state()).to.equal('ready');
+  });
+
+  it('takes the state of an MCP tab from its tool list or banner, not from the token list', async () => {
+    let answer;
+    http.respond((config) => (config.url === '/api/mcp/tools'
+      ? new Promise((resolve) => { answer = resolve; }) : []));
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }],
+    });
+    await router.push('/tokens/mcp/project');
+    const wrapper = mount(ApiAndMcp, {
+      props: { user: { admin: true }, systemInfo: mcpOn },
+      global: { plugins: [router, i18n] },
+    });
+    wrappers.push(wrapper);
+    await settle();
+    const state = (w) => w.find('[data-testid="api-and-mcp-page"]').attributes('data-state');
+    expect(state(wrapper), 'the tools are loading').to.equal('loading');
+    answer({ tools: [] });
+    await settle();
+    expect(state(wrapper), 'opened straight on the tab, the token list never loads').to.equal('ready');
+
+    const banner = await mountWith({ features: {}, mcp: { enabled: true } }, [], { admin: true }, '/tokens/mcp/project');
+    expect(has(banner, 'mcp-only-pro')).to.equal(true);
+    expect(state(banner)).to.equal('ready');
   });
 
   it('links the API reference without a doubled slash and names the back button', async () => {

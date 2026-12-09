@@ -372,12 +372,20 @@ export default {
       return `${(this.systemInfo?.web_host || '').replace(/\/+$/, '')}/swagger/index.html`;
     },
 
-    // The state of the page is the state of the token list it loads.
+    // The state of the page is the state of what its tab loads: the token list on the tokens tab,
+    // the tool list on an MCP tab.
     pageState() {
-      if (this.tokensLoadError) {
-        return 'error';
+      if (this.tab === 'tokens') {
+        if (this.tokensLoadError) {
+          return 'error';
+        }
+        return this.tokensReady ? 'ready' : 'loading';
       }
-      return this.tokensReady ? 'ready' : 'loading';
+      // An MCP tab loads its tool list, or shows a banner and loads nothing.
+      if (!this.available) {
+        return 'ready';
+      }
+      return ['loading', 'error'].includes(this.toolsState) ? this.toolsState : 'ready';
     },
 
     toolsState() {

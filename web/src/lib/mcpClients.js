@@ -17,9 +17,10 @@ const ref = (name) => ['$', '{', name, '}'].join('');
 const bearer = `Bearer ${TOKEN_PLACEHOLDER}`;
 
 // The commands take the token from a shell variable, never as text: a token written in a
-// command stays in the shell history. read -rs asks for it without echo.
+// command stays in the shell history. read -rs asks for it without echo. One line: pasted into a
+// shell without bracketed paste, a second line would go into read as the token.
 const TOKEN_VAR = 'SEMAPHORE_MCP_TOKEN';
-const readToken = `read -rs ${TOKEN_VAR}`;
+const readToken = `read -rs ${TOKEN_VAR} && `;
 const shellBearer = `Bearer $${TOKEN_VAR}`;
 const readNote = 'The command first waits for the token: paste it and press Enter. It is not shown and stays out of the shell history.';
 
@@ -103,7 +104,7 @@ export function mcpClients(url, {
         {
           title: 'Command',
           lang: 'bash',
-          code: `${readToken}\nclaude mcp add --transport http --scope user ${name} ${url} --header "Authorization: ${shellBearer}"`,
+          code: `${readToken}claude mcp add --transport http --scope user ${name} ${url} --header "Authorization: ${shellBearer}"`,
         },
         {
           title: '.mcp.json in the project root',
@@ -180,7 +181,7 @@ export function mcpClients(url, {
         {
           title: 'Command',
           lang: 'bash',
-          code: `${readToken} && export ${TOKEN_VAR}\ncodex mcp add ${name} --url ${url} --bearer-token-env-var ${TOKEN_VAR}`,
+          code: `${readToken}export ${TOKEN_VAR} && codex mcp add ${name} --url ${url} --bearer-token-env-var ${TOKEN_VAR}`,
         },
         {
           title: '~/.codex/config.toml',
@@ -197,7 +198,7 @@ export function mcpClients(url, {
         {
           title: 'Command',
           lang: 'bash',
-          code: `${readToken}\ngemini mcp add --transport http --scope user --header "Authorization: ${shellBearer}" ${name} ${url}`,
+          code: `${readToken}gemini mcp add --transport http --scope user --header "Authorization: ${shellBearer}" ${name} ${url}`,
         },
         {
           title: '~/.gemini/settings.json',
@@ -264,7 +265,7 @@ export function mcpClients(url, {
         {
           title: 'Command',
           lang: 'bash',
-          code: `${readToken}\ncline mcp add ${name} ${url} --transport http --header "Authorization: ${shellBearer}" --yes`,
+          code: `${readToken}cline mcp add ${name} ${url} --transport http --header "Authorization: ${shellBearer}" --yes`,
         },
         {
           title: 'cline_mcp_settings.json (Cline → MCP Servers → Configure)',
@@ -334,7 +335,7 @@ export function mcpClients(url, {
         {
           title: 'Command',
           lang: 'bash',
-          code: `${readToken}\nnpx @modelcontextprotocol/inspector --cli ${url} --transport http --header "Authorization: ${shellBearer}" --method tools/list`,
+          code: `${readToken}npx @modelcontextprotocol/inspector --cli ${url} --transport http --header "Authorization: ${shellBearer}" --method tools/list`,
         },
       ],
       note: `${readNote} In the Inspector UI choose the Streamable HTTP transport and add the Authorization header.`,
