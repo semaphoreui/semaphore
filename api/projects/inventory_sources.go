@@ -29,6 +29,8 @@ type inventorySourceRequest struct {
 	RepositoryID *int                   `json:"repository_id"`
 	KeyID        *int                   `json:"key_id"`
 	Params       db.MapStringAnyField   `json:"params"`
+	SyncEnabled  bool                   `json:"sync_enabled"`
+	SyncInterval int                    `json:"sync_interval"`
 }
 
 // settings returns the params of the request, the path of a git source without the spaces around it
@@ -55,6 +57,8 @@ func recordInventorySource(r *http.Request, action helpers.EventLogType, verb st
 		Type:          string(source.Type),
 		Repository:    repository,
 		Params:        source.Params,
+		SyncEnabled:   source.SyncEnabled,
+		SyncInterval:  source.SyncInterval,
 	}
 	if kind == audit.ResourceInventorySourceDelete {
 		metadata.Hosts, metadata.Groups = source.HostCount, source.GroupCount
@@ -131,6 +135,8 @@ func (c *InventorySourceController) AddInventorySource(w http.ResponseWriter, r 
 		RepositoryID: body.RepositoryID,
 		KeyID:        body.KeyID,
 		Params:       body.settings(),
+		SyncEnabled:  body.SyncEnabled,
+		SyncInterval: body.SyncInterval,
 	}
 
 	repository, ok := c.validSource(w, r, source)
@@ -170,7 +176,7 @@ func (c *InventorySourceController) GetInventorySource(w http.ResponseWriter, r 
 	helpers.WriteJSON(w, http.StatusOK, c.service.Present(source))
 }
 
-// UpdateInventorySource changes the name, the repository and the path of a source, its type stays
+// UpdateInventorySource changes the name, the repository, the path and the schedule of a source, its type stays
 func (c *InventorySourceController) UpdateInventorySource(w http.ResponseWriter, r *http.Request) {
 	inventory, ok := managedInventory(w, r)
 	if !ok {
@@ -197,6 +203,8 @@ func (c *InventorySourceController) UpdateInventorySource(w http.ResponseWriter,
 	source.RepositoryID = body.RepositoryID
 	source.KeyID = body.KeyID
 	source.Params = body.settings()
+	source.SyncEnabled = body.SyncEnabled
+	source.SyncInterval = body.SyncInterval
 
 	repository, ok := c.validSource(w, r, source)
 	if !ok {
@@ -276,24 +284,7 @@ func (c *InventorySourceController) SyncInventorySource(w http.ResponseWriter, r
 		if err != nil || !result.Changed() {
 			return
 		}
-		recorder.Record(ctx, audit.Event{
-			Kind:      audit.ResourceInventorySourceSync,
-			Target:    audit.ResourceTarget(audit.TargetInventorySource, source.ID, source.Name),
-			ProjectID: inventory.ProjectID,
-			Metadata: audit.InventorySourceSyncMetadata{
-				InventoryID:      inventory.ID,
-				InventoryName:    inventory.Name,
-				HostsAdded:       result.HostsAdded,
-				HostsChanged:     result.HostsChanged,
-				HostsRemoved:     result.HostsRemoved,
-				GroupsAdded:      result.GroupsAdded,
-				GroupsChanged:    result.GroupsChanged,
-				GroupsRemoved:    result.GroupsRemoved,
-				Adopted:          result.Adopted,
-				Skipped:          result.SkippedCount,
-				VariablesChanged: result.VariablesChanged,
-			},
-		})
+		recorder.Record(ctx, audit.NewInventorySourceSyncEvent(inventory, source, result))
 	}
 
 	started, err := c.service.Sync(source, done)

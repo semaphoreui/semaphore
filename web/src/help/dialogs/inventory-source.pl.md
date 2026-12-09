@@ -19,3 +19,11 @@ Repozytorium projektu, z którego czytany jest plik. Pole jest wymagane. Używan
 Ścieżka pliku inwentarza w repozytorium, na przykład `inventory/prod.yml`, albo katalogu z plikami inwentarza. Pole jest wymagane.
 
 Pliki są czytane jako statyczny YAML lub INI, skrypty i pliki konfiguracji wtyczek są odrzucane. W katalogu każdy plik, którego Ansible nie pomija, musi być poprawnym inwentarzem, inaczej synchronizacja się nie udaje i nic się nie zmienia. Ansible pomija w katalogu niektóre rozszerzenia, na przykład `.cfg`, `.md` i `.txt`. Repozytorium z dowiązaniem prowadzącym poza nie jest odrzucane.
+
+## Synchronizacja według harmonogramu {#inventorySourceForm-syncEnabled}
+
+Źródło synchronizuje się bez naciskania Sync. Wyłącz, aby wstrzymać harmonogram, interwał zostanie zachowany.
+
+## Interwał {#inventorySourceForm-syncInterval}
+
+Liczba minut od końca jednej synchronizacji do następnej, od 1 do 525600. Ręczna synchronizacja zaczyna odliczanie od nowa. Nieudana synchronizacja jest powtarzana po upływie interwału.

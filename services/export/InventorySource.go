@@ -71,12 +71,14 @@ func (e *InventorySourceExporter) restoreValue(val EntityObject[db.InventorySour
 	old := val.value
 
 	// The sync state stays behind, the next sync fills it
+	// The schedule is turned on after the groups, a scheduled sync must not start before the hosts are restored
 	source := db.InventorySource{
 		Name:          old.Name,
 		Type:          old.Type,
 		Params:        old.Params,
 		Variables:     old.Variables,
 		VariableCount: old.VariableCount,
+		SyncInterval:  old.SyncInterval,
 	}
 
 	source.InventoryID, err = exporter.getNewKeyInt(Inventory, val.scope, old.InventoryID)

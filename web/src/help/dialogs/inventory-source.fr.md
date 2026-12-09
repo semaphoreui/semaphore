@@ -19,3 +19,11 @@ Le dépôt du projet dans lequel le fichier est lu. Le champ est obligatoire. Sa
 Le chemin d'un fichier d'inventaire dans le dépôt, par exemple `inventory/prod.yml`, ou d'un répertoire de fichiers d'inventaire. Le champ est obligatoire.
 
 Les fichiers sont lus comme du YAML ou de l'INI statique, les scripts et les fichiers de configuration de plugins sont refusés. Dans un répertoire, chaque fichier qu'Ansible n'ignore pas doit être un inventaire valide, sinon la synchronisation échoue et rien ne change. Ansible ignore certaines extensions dans un répertoire, par exemple `.cfg`, `.md` et `.txt`. Un dépôt contenant un lien qui mène hors de lui est refusé.
+
+## Synchroniser selon une planification {#inventorySourceForm-syncEnabled}
+
+La source est synchronisée sans cliquer sur Sync. Désactivez l'option pour suspendre la planification, l'intervalle est conservé.
+
+## Intervalle {#inventorySourceForm-syncInterval}
+
+Minutes entre la fin d'une synchronisation et la suivante, de 1 à 525600. Une synchronisation manuelle relance l'intervalle. Une synchronisation échouée est retentée après l'intervalle.

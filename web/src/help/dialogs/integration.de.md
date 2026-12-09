@@ -2,20 +2,24 @@
 form: src/components/IntegrationForm.vue, src/components/TaskParamsForm.vue
 ---
 
-# Integration bearbeiten
+# Lauf bearbeiten
 
-Eine Integration startet eine Task-Vorlage oder einen Workflow, wenn ein anderer Dienst eine
-Webhook-URL von Semaphore aufruft, etwa bei einem Push-Ereignis von GitHub. Die URL ist ein Alias,
-`/api/integrations/` und ein zufälliger Code: Die Aliase des Projekts stehen auf der Seite
-Integrationen, die Aliase einer einzelnen Integration auf deren eigener Seite. Diese
-Seite enthält auch die Matcher und die Werte, die die Integration aus der Anfrage entnimmt.
+Ein Lauf ist das, was eine Integration startet, wenn ein anderer Dienst eine Webhook-URL von
+Semaphore aufruft, etwa bei einem Push-Ereignis von GitHub: eine Aufgabe einer Task-Vorlage oder
+einen Workflow. Die URL und die Prüfung der Anfrage gehören zum Endpunkt der Integration, nicht zum
+Lauf. Die Seite eines Laufs enthält seine Matcher und die Werte, die er aus der Anfrage übernimmt.
 
 ## Name {#integrationForm-name}
 
 Der Name, unter dem die Integration auf der Seite Integrationen aufgeführt wird. Tasks, die die
 Integration startet, werden ihr im Audit-Log zugeschrieben. Das Feld ist ein Pflichtfeld.
 
-## Runs {#integrationForm-targetToggle}
+## Integration {#integrationForm-groupId}
+
+Die Integration, zu der der Lauf gehört. Der Lauf startet bei Anfragen, die den Endpunkt dieser
+Integration erreichen und ihre Autorisierung bestehen. Das Feld ist erforderlich.
+
+## Ziel {#integrationForm-targetToggle}
 
 Wird angezeigt, wenn der Server Workflows unterstützt.
 
@@ -25,16 +29,16 @@ darunter.
 
 ## Workflow to run {#integrationForm-workflowId}
 
-Wird angezeigt, wenn **Runs** auf **Workflow** steht.
+Wird angezeigt, wenn **Ziel** auf **Workflow** steht.
 
 Der Workflow, den eine Anfrage startet. Jeder Wert, den die Integration aus der Anfrage entnimmt,
 wird dem Workflow als Antwort auf seine Survey-Variable mit demselben Namen übergeben.
 Workflow-Integrationen erfordern die Pro-Edition: Ohne sie ist das Feld deaktiviert, und der
 Server lehnt die Änderung ab.
 
-## Task Template to run {#integrationForm-templateId}
+## Auszuführende Task-Vorlage {#integrationForm-templateId}
 
-Wird angezeigt, wenn **Runs** auf **Template** steht.
+Wird angezeigt, wenn **Ziel** auf **Template** steht.
 
 Die Task-Vorlage, von der eine Anfrage einen Task startet. Das Feld ist ein Pflichtfeld. Sobald
 eine Vorlage ausgewählt ist, erscheinen die Parameter ihrer Tasks darunter.
@@ -98,41 +102,3 @@ Wird angezeigt, wenn die Vorlage Terraform, OpenTofu oder Terragrunt ausführt.
 - **Auto Approve**: Der Plan wird ohne Bestätigung angewendet, wenn die Vorlage automatisches
   Akzeptieren erlaubt. Ohne diese Option wartet ein Task, bis jemand ihn in Semaphore bestätigt.
 - **Upgrade** und **Reconfigure**: `init` läuft mit `-upgrade` und `-reconfigure`.
-
-## Auth method {#integrationForm-authMethod}
-
-Wie Semaphore prüft, dass eine Anfrage von dem erwarteten Dienst kommt. Eine Anfrage, die die
-Prüfung nicht besteht, startet nichts, und der Webhook beantwortet sie genauso wie jede andere
-Anfrage.
-
-- **None**: keine Prüfung. Jeder, der die URL kennt, kann den Task starten.
-- **GitHub Webhooks**: Der Header `X-Hub-Signature-256` muss die mit dem Secret erstellte
-  HMAC-SHA256-Signatur des Bodys enthalten, so wie GitHub sie sendet.
-- **Bitbucket Webhooks**: dieselbe Prüfung des Headers `X-Hub-Signature`, so wie Bitbucket ihn
-  sendet.
-- **Token**: Der in **Auth header** angegebene Header muss das Secret selbst enthalten.
-- **HMAC** und **HMAC (SHA-512)**: Der in **Auth header** angegebene Header muss den mit dem
-  Secret erstellten HMAC-SHA256 oder HMAC-SHA512 des Bodys enthalten, in hexadezimalen
-  Kleinbuchstaben, ohne ein Präfix wie `sha256=`.
-- **BasicAuth**: Die Anfrage muss den Login und das Passwort des Schlüssels aus
-  **Auth-Secret** in ihrem Header `Authorization` mitführen.
-
-## Auth header {#integrationForm-authHeader}
-
-Wird angezeigt, wenn **Auth method** auf **Token**, **HMAC** oder **HMAC (SHA-512)** steht.
-
-Der Name des Request-Headers, der das Token oder die Signatur enthält, zum Beispiel
-`X-Webhook-Token`. Groß- und Kleinschreibung des Namens spielen keine Rolle. Eine Anfrage ohne
-diesen Header wird abgelehnt.
-
-## Auth-Secret {#integrationForm-authSecretId}
-
-Wird angezeigt, wenn **Auth method** nicht auf **None** steht.
-
-Der Schlüssel aus dem Schlüsselspeicher, gegen den die Anfrage geprüft wird. Für **BasicAuth**
-passt nur ein Schlüssel vom Typ **Login mit Passwort**. Für die anderen Methoden passt auch ein
-Schlüssel vom Typ **Zeichenkette**: Die Prüfung verwendet seinen Wert oder das Passwort eines
-Schlüssels vom Typ **Login mit Passwort**.
-
-Das Feld wird von jeder Methode außer **None** benötigt: Ohne Schlüssel oder mit einem leeren
-Secret wird jede Anfrage abgelehnt.

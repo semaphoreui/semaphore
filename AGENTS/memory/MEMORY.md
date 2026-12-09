@@ -24,6 +24,10 @@ only when the task touches that topic. Keep this file under 150 lines.
 - A new API endpoint or route is the owner's call, even when a frontend task seems to need one —
   ask first, and look for a way to carry the ids in the URL instead (2026-11-17: `workflow_runs/{id}`
   added for the `?w=` run panel was called a mistake and reverted; `w=<workflow>/<run>` replaced it).
+- A swipe in the web UI is checked in a browser with a gesture the browser takes from a device
+  (CDP `Input.synthesizeScrollGesture`: `mouse` is a trackpad, `touch` a finger), never with
+  Playwright's `mouse.wheel` — that is a notch of a mouse wheel, which Chrome smooths and snaps
+  after each. Three rounds of the What's new slider were judged on the wrong events (2026-12-01).
 
 ## Gotchas
 
@@ -44,6 +48,8 @@ only when the task touches that topic. Keep this file under 150 lines.
 - The docs clone's `main` may be generated from code ahead of `develop` (2026-10-25: it had the
   `ha.redis_sentinel.*` rows develop lacks) — after `task docs:gen`, diff `docs/reference/configuration.md`
   and keep only the rows your change produced, or you un-document another branch's feature.
+  2026-12-01: docs `main` has the two-column layout of `docs/config_reference_two_columns`, so
+  `docs:gen` from develop rewrites all 250 rows — restore the page and add your rows by hand.
 - Anything the Vue build emits to `api/public` is `go:embed`-ed into the binary and served by
   `serveFile()`; ship static content that way, not through a new Go handler. Use relative paths
   (`publicPath: './'`) — `serveFile()` rewrites `<base href>` from `util.WebHostURL`.
@@ -81,9 +87,10 @@ only when the task touches that topic. Keep this file under 150 lines.
 - Workbench MCP: every session starts unbound and can silently lose the binding mid-session —
   re-run `workspace_use` on the first "not bound" error.
 - Workbench MCP: `task_update` refuses to change context/constraints/criteria of a human-created
-  task (only type, priority, group/parent change) — propose a brief via `note_add(type="decision")`.
+  task (only type, priority, group/parent change) — propose a brief via `journal_add(type="decision")`.
 - Workbench MCP: body limits refuse instead of trimming — task plan accepts ≥5 300 chars, a task note ≥9 000 (limit 65 536 per the tool, seen 2026-10-15);
   stages exist only on `extended` tasks and have their own bodies, so move detail there.
+  Exceptions: task `result` refuses past 2 048, and `stage_close` evidence is cut silently near 1 000 (seen 2026-12-01) — put the proof first.
 - Subagents on the Fable model hit 403 twice during the docs audit and had to be rerun on Opus.
 - `GOWORK=off go test ./api/` hangs locally in `TestGlobalRoutes_TableCoversTheRouter` (probe of
   `GET /api/info`, spins in `GetSystemInfo`; same on a clean HEAD, 2026-10-19) — run the package
@@ -133,6 +140,15 @@ only when the task touches that topic. Keep this file under 150 lines.
   quotes ignored: `!unsafe "2026.08"` is a float, `"00123"` the int 83. Tag only strings holding a
   Jinja2 delimiter or a `#jinja2:` header (`isPossiblyTemplate`, `services/tasks/extra_vars_file.go`);
   check a generated extra-vars file with the real loader, not yaml.v3 (`extra_vars_ansible_test.go`).
+- `.dredd/hooks` is a dot-directory: `go build ./...` and `go vet ./...` skip it, so a Store interface
+  change leaves the hooks broken silently — vet it explicitly (`go vet ./.dredd/hooks/`).
+- `db/migration` imports `services/export`, so `go build ./db/...` compiles the exporters: a schema
+  change in `db/` must adapt `services/export/*.go` in the same step or the db packages do not build.
+- Store tests run on SQLite only (`InitConfigCreateTestStoreAt`). A migration that moves data was
+  verified on MySQL/Postgres (2026-10-31) with throwaway containers (`mysql:8.4` on 33306,
+  `postgres:16` on 55432, user/pass `semaphore`/`p455w0rd`) and a one-off `package main` under a
+  `_`-prefixed dir in `AGENTS/tmp/` that sets `util.Config` and calls `db.Migrate`/`db.Rollback`;
+  Postgres needs `Options: {"sslmode": "disable"}`, MySQL refuses a `db.Task` without `Created`.
 - Never take `RowsAffected() == 0` for "row not found": the MySQL DSN has no `clientFoundRows`, so
   an UPDATE that changes nothing reports 0 for a row that exists (SQLite and PostgreSQL count
   matched rows, so SQLite unit tests do not catch it). Look the row up in the same transaction.
@@ -168,6 +184,8 @@ only when the task touches that topic. Keep this file under 150 lines.
 - pro_impl `services/tasks/k8s`: the three `TestStreamPodLogsLive_*` tests hang in the fake clientset's
   `GetLogs` (client-go v0.36.2; same on a clean HEAD, 2026-11-12) — run the package with
   `-skip TestStreamPodLogsLive` and test log handling through `pumpContainerLogs`.
+- Tabs that link to separate pages go through `web/src/components/PageTabs.vue`, never a bare
+  `<v-tabs>`: a `v-tabs` mounted anew on each page force-selects its first tab and slides from it.
 
 ## Topic files
 

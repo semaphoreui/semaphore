@@ -22,7 +22,7 @@ func TestMigration_2_21_0_McpServersApplyAndRollback(t *testing.T) {
 	target := "2.21.0"
 	require.NoError(t, db.Migrate(store, &target))
 
-	// Raw SQL: CreateInventory writes proxy_id, which appears only in 2.21.11.
+	// Raw SQL: CreateInventory writes proxy_id, which appears only in 2.21.15.
 	invID, err := store.insert("id", "insert into project__inventory (project_id, name, type, inventory) values (?, ?, ?, '')",
 		project.ID, "mcp", db.InventoryMcp)
 	require.NoError(t, err)

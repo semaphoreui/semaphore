@@ -57,6 +57,7 @@
       <v-text-field
         v-model="item.key"
         data-testid="integrationMatcherForm-key"
+        v-if="item.match_type !== 'always'"
         label="Key *"
         :rules="[v => !!v || 'Key is required']"
         variant="outlined"
@@ -67,6 +68,7 @@
       <v-select
         v-model="item.method"
         data-testid="integrationMatcherForm-method"
+        v-if="item.match_type !== 'always'"
         label="Comparison Method *"
         :items="methods"
         item-value="id"
@@ -80,6 +82,7 @@
       <v-text-field
         v-model="item.value"
         data-testid="integrationMatcherForm-value"
+        v-if="item.match_type !== 'always'"
         label="Value *"
         :rules="[v => !!v || 'Value is required']"
         variant="outlined"
@@ -107,6 +110,10 @@ export default {
       }, {
         id: 'header',
         text: 'Header',
+      }, {
+        // Accepts every request: a run without matchers never starts.
+        id: 'always',
+        text: 'Always',
       }],
       bodyDataFormats: [{
         id: 'json',

@@ -90,7 +90,25 @@ func main() {
 	h.Before("project > /api/project/{project_id}/invites/{invite_id} > Update project invitation status > 204 > application/json", capabilityWrapper("invite"))
 	h.Before("project > /api/project/{project_id}/invites/{invite_id} > Delete project invitation > 204 > application/json", capabilityWrapper("invite"))
 
+	h.Before("integration > /api/project/{project_id}/endpoints > get all endpoints > 200 > application/json", capabilityWrapper("endpoint"))
+	h.Before("integration > /api/project/{project_id}/endpoints/{endpoint_id} > Get Endpoint > 200 > application/json", capabilityWrapper("endpoint"))
+	h.Before("integration > /api/project/{project_id}/endpoints/{endpoint_id} > Update Endpoint > 204 > application/json", capabilityWrapper("endpoint"))
+	h.Before("integration > /api/project/{project_id}/endpoints/{endpoint_id} > Remove endpoint > 204 > application/json", capabilityWrapper("endpoint"))
+	h.Before("integration > /api/project/{project_id}/endpoints/{endpoint_id}/refs > Get integration groups using the endpoint > 200 > application/json", capabilityWrapper("endpoint"))
+	h.Before("integration > /api/project/{project_id}/endpoints/{endpoint_id}/aliases > Get all aliases of the endpoint > 200 > application/json", capabilityWrapper("endpoint"))
+	h.Before("integration > /api/project/{project_id}/endpoints/{endpoint_id}/aliases > Create a new alias for the endpoint > 200 > application/json", capabilityWrapper("endpoint"))
+	h.Before("integration > /api/project/{project_id}/endpoints/{endpoint_id}/aliases/{alias_id} > Remove endpoint alias > 204 > application/json", capabilityWrapper("endpoint_alias"))
+
+	h.Before("integration > /api/project/{project_id}/integration_groups > get all integration groups > 200 > application/json", capabilityWrapper("integration_group"))
+	h.Before("integration > /api/project/{project_id}/integration_groups > create a new integration group > 201 > application/json", capabilityWrapper("endpoint"))
+	h.Before("integration > /api/project/{project_id}/integration_groups/{group_id} > Get Integration Group > 200 > application/json", capabilityWrapper("integration_group"))
+	h.Before("integration > /api/project/{project_id}/integration_groups/{group_id} > Update Integration Group > 204 > application/json", capabilityWrapper("integration_group"))
+	h.Before("integration > /api/project/{project_id}/integration_groups/{group_id} > Remove integration group with its integrations > 204 > application/json", capabilityWrapper("integration_group"))
+	h.Before("integration > /api/project/{project_id}/integration_groups/{group_id}/refs > Get integrations of the group > 200 > application/json", capabilityWrapper("integration_group"))
+	h.Before("integration > /api/project/{project_id}/integration_groups/{group_id}/integrations > Get integrations of the group in full > 200 > application/json", capabilityWrapper("integration_group"))
+
 	h.Before("integration > /api/project/{project_id}/integrations > get all integrations > 200 > application/json", capabilityWrapper("integration"))
+	h.Before("integration > /api/project/{project_id}/integrations > create a new integration > 201 > application/json", capabilityWrapper("integration"))
 	h.Before("integration > /api/project/{project_id}/integrations/{integration_id} > Get Integration > 200 > application/json", capabilityWrapper("integration"))
 	h.Before("integration > /api/project/{project_id}/integrations/{integration_id} > Update Integration > 204 > application/json", capabilityWrapper("integration"))
 	h.Before("integration > /api/project/{project_id}/integrations/{integration_id} > Remove integration > 204 > application/json", capabilityWrapper("integration"))
@@ -103,8 +121,6 @@ func main() {
 	h.Before("integration > /api/project/{project_id}/integrations/{integration_id}/matchers > Get Integration Matcher linked to integration extractor > 200 > application/json", capabilityWrapper("integration"))
 	h.Before("integration > /api/project/{project_id}/integrations/{integration_id}/matchers > Add Integration Matcher > 204 > application/json", capabilityWrapper("integration"))
 	h.Before("integration > /api/project/{project_id}/integrations/{integration_id}/matchers/{matcher_id} > Updates Integration Matcher > 204 > application/json", capabilityWrapper("integrationmatcher"))
-	h.Before("integration > /api/project/{project_id}/integrations/aliases/{alias_id} > Remove integration alias > 204 > application/json", capabilityWrapper("project_alias"))
-	h.Before("integration > /api/project/{project_id}/integrations/{integration_id}/aliases/{alias_id} > Remove integration alias > 204 > application/json", capabilityWrapper("integration_alias"))
 
 	h.Before("key-store > /api/project/{project_id}/keys > Add access key > 201 > application/json", capabilityWrapper("access_key"))
 	h.Before("key-store > /api/project/{project_id}/keys/{key_id} > Updates access key > 204 > application/json", capabilityWrapper("access_key"))
@@ -254,6 +270,11 @@ func main() {
 		} {
 			h.Before(v, skipTest)
 		}
+	}
+
+	// The integration call history needs a PRO plan the Dredd stand does not have: both the community and the PRO server answer 403.
+	if !integrationHistoryEnabled() {
+		h.Before("integration > /api/project/{project_id}/integrations/calls > Get the integration call history of the project, newest first > 200 > application/json", skipTest)
 	}
 
 	if isProBuild() {

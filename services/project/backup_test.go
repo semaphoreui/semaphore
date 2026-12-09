@@ -162,9 +162,10 @@ func TestBackup_BackupSecretStorage(t *testing.T) {
 	}
 
 	assert.Equal(t, `{
+  "endpoints": [],
   "environments": [],
   "host_configs": [],
-  "integration_aliases": [],
+  "integration_groups": [],
   "integrations": [],
   "inventories": [],
   "keys": [
@@ -198,7 +199,7 @@ func TestBackup_BackupSecretStorage(t *testing.T) {
     }
   ],
   "templates": [],
-  "version": 6,
+  "version": 7,
   "views": [],
   "workflows": []
 }`, str)
@@ -438,6 +439,25 @@ func TestVerify_RejectsBrokenInventoryGroups(t *testing.T) {
 	}
 }
 
+// scheduledWhileHostsRestore counts the sources a scheduler tick would see while the hosts are restored
+type scheduledWhileHostsRestore struct {
+	db.Store
+	scheduled int
+}
+
+func (s *scheduledWhileHostsRestore) CreateInventoryHost(host db.InventoryHost, addGroups []int) (db.InventoryHost, error) {
+	sources, err := s.GetScheduledInventorySources()
+	if err != nil {
+		return db.InventoryHost{}, err
+	}
+	for _, source := range sources {
+		if source.ProjectID == host.ProjectID {
+			s.scheduled++
+		}
+	}
+	return s.Store.CreateInventoryHost(host, addGroups)
+}
+
 func TestBackupRestore_InventorySources(t *testing.T) {
 	store := sql.InitConfigCreateTestStore()
 	proj, err := store.CreateProject(db.Project{Name: "Sources"})
@@ -451,7 +471,7 @@ func TestBackupRestore_InventorySources(t *testing.T) {
 	source, err := store.CreateInventorySource(db.InventorySource{
 		ProjectID: proj.ID, InventoryID: inv.ID, Name: "static", Type: db.InventorySourceGit,
 		RepositoryID: &repo.ID, Params: db.MapStringAnyField{"path": "inventory/hosts.yml"}, Variables: "region: eu", VariableCount: 1,
-		Status: db.InventorySourceFailed, LastError: "clone failed",
+		Status: db.InventorySourceFailed, LastError: "clone failed", SyncEnabled: true, SyncInterval: 30,
 	})
 	require.NoError(t, err)
 	_, err = store.CreateInventorySource(db.InventorySource{ProjectID: proj.ID, InventoryID: inv.ID, Name: "edge", Type: db.InventorySourceGit, RepositoryID: &repo.ID, Params: db.MapStringAnyField{"path": "edge.ini"}})
@@ -475,9 +495,11 @@ func TestBackupRestore_InventorySources(t *testing.T) {
 	require.NoError(t, restoredBackup.Unmarshal(str))
 	restoredBackup.Meta.Name = "Sources restored"
 	require.NoError(t, restoredBackup.Verify())
-	restored, err := restoredBackup.Restore(user, store, proFactory.NewWorkflowStore(store))
+	watched := &scheduledWhileHostsRestore{Store: store}
+	restored, err := restoredBackup.Restore(user, watched, proFactory.NewWorkflowStore(store))
 
 	require.NoError(t, err)
+	assert.Zero(t, watched.scheduled)
 	assert.NotContains(t, str, "clone failed")
 	invs, err := store.GetInventories(restored.ID, db.RetrieveQueryParams{}, []db.InventoryType{})
 	require.NoError(t, err)
@@ -496,6 +518,8 @@ func TestBackupRestore_InventorySources(t *testing.T) {
 	assert.Equal(t, "inventory/hosts.yml", sources[0].Params["path"])
 	assert.Equal(t, "region: eu", sources[0].Variables)
 	assert.Equal(t, 1, sources[0].VariableCount)
+	assert.True(t, sources[0].SyncEnabled)
+	assert.Equal(t, 30, sources[0].SyncInterval)
 	assert.Empty(t, sources[0].Status)
 	assert.Empty(t, sources[0].LastError)
 	assert.Nil(t, sources[0].LastSync)
@@ -866,8 +890,22 @@ func TestBackup_IntegrationTargets(t *testing.T) {
 	require.NoError(t, err)
 	tpl, err := store.CreateTemplate(db.Template{Name: "Deploy", Playbook: "deploy.yml", ProjectID: proj.ID, RepositoryID: repo.ID})
 	require.NoError(t, err)
+	hookKey, err := store.CreateAccessKey(db.AccessKey{Name: "hook secret", ProjectID: &proj.ID, Type: db.AccessKeyString, String: "s3cret"})
+	require.NoError(t, err)
+	endpoint, err := store.CreateEndpoint(db.Endpoint{
+		Name: "GitHub", Description: "pushes", ProjectID: proj.ID,
+		IntegrationAuth: db.IntegrationAuth{AuthMethod: db.IntegrationAuthGitHub, AuthSecretID: &hookKey.ID},
+	})
+	require.NoError(t, err)
+	_, err = store.CreateEndpointAlias(db.EndpointAlias{Alias: "github-alias", ProjectID: proj.ID, EndpointID: endpoint.ID})
+	require.NoError(t, err)
+	group, err := store.CreateIntegrationGroup(db.IntegrationGroup{
+		Name: "deploys", ProjectID: proj.ID, EndpointID: endpoint.ID, AuthOverride: true,
+		IntegrationAuth: db.IntegrationAuth{AuthMethod: db.IntegrationAuthToken, AuthHeader: "X-Token", AuthSecretID: &hookKey.ID},
+	})
+	require.NoError(t, err)
 
-	_, err = store.CreateIntegration(db.Integration{Name: "template hook", ProjectID: proj.ID, TemplateID: &tpl.ID})
+	_, err = store.CreateIntegration(db.Integration{Name: "template hook", ProjectID: proj.ID, GroupID: group.ID, TemplateID: &tpl.ID})
 	require.NoError(t, err)
 
 	_, err = store.Sql().Exec(store.PrepareQuery(
@@ -877,11 +915,20 @@ func TestBackup_IntegrationTargets(t *testing.T) {
 		"select id from project__workflow_template where project_id = ? and name = ?"), proj.ID, "WF")
 	require.NoError(t, err)
 	wfID := int(workflowID)
-	_, err = store.CreateIntegration(db.Integration{Name: "workflow hook", ProjectID: proj.ID, WorkflowID: &wfID})
+	_, err = store.CreateIntegration(db.Integration{Name: "workflow hook", ProjectID: proj.ID, GroupID: group.ID, WorkflowID: &wfID})
 	require.NoError(t, err)
 
 	backup, err := GetBackup(proj.ID, store, proFactory.NewWorkflowStore(store))
 	require.NoError(t, err)
+	require.Len(t, backup.Endpoints, 1)
+	assert.Equal(t, []string{"github-alias"}, backup.Endpoints[0].Aliases)
+	require.NotNil(t, backup.Endpoints[0].AuthSecretName)
+	assert.Equal(t, "hook secret", *backup.Endpoints[0].AuthSecretName)
+	require.Len(t, backup.IntegrationGroups, 1)
+	assert.Equal(t, "GitHub", backup.IntegrationGroups[0].Endpoint)
+	assert.True(t, backup.IntegrationGroups[0].AuthOverride)
+	require.NotNil(t, backup.Integration[0].Group)
+	assert.Equal(t, "deploys", *backup.Integration[0].Group)
 	// With the open-source workflow store the backup carries no workflows and
 	// the workflow hook is left out; with the Pro store (workspace build) it is
 	// exported by the workflow's name. Either way it is never an empty entry.
@@ -900,6 +947,9 @@ func TestBackup_IntegrationTargets(t *testing.T) {
 	str, err := backup.Marshal()
 	require.NoError(t, err)
 	assert.Contains(t, string(str), `"template": "Deploy"`)
+	assert.Contains(t, string(str), `"group": "deploys"`)
+	assert.NotContains(t, string(str), `"searchable"`, "legacy fields are read, never written")
+	assert.NotContains(t, string(str), `"integration_aliases"`)
 
 	restoredBackup := &BackupFormat{}
 	require.NoError(t, restoredBackup.Unmarshal(str))
@@ -924,6 +974,37 @@ func TestBackup_IntegrationTargets(t *testing.T) {
 	require.NotNil(t, restored[0].TemplateID)
 	assert.Equal(t, restoredTemplates[0].ID, *restored[0].TemplateID)
 	assert.Nil(t, restored[0].WorkflowID)
+
+	restoredEndpoints, err := store.GetEndpoints(restoredProj.ID, db.RetrieveQueryParams{})
+	require.NoError(t, err)
+	require.Len(t, restoredEndpoints, 1)
+	restoredEndpoint := restoredEndpoints[0]
+	assert.Equal(t, "GitHub", restoredEndpoint.Name)
+	assert.Equal(t, db.IntegrationAuthMethod(db.IntegrationAuthGitHub), restoredEndpoint.AuthMethod)
+	// The alias is unique across the instance and the source project still
+	// holds it, so the restored endpoint goes without it.
+	sourceEndpoint, err := store.GetEndpointByAlias("github-alias")
+	require.NoError(t, err)
+	assert.Equal(t, proj.ID, sourceEndpoint.ProjectID)
+	restoredAliases, err := store.GetEndpointAliases(restoredProj.ID, restoredEndpoint.ID)
+	require.NoError(t, err)
+	assert.Empty(t, restoredAliases)
+	restoredKeys, err := store.GetAccessKeys(restoredProj.ID, db.GetAccessKeyOptions{}, db.RetrieveQueryParams{})
+	require.NoError(t, err)
+	var restoredKeyID int
+	for _, k := range restoredKeys {
+		if k.Name == "hook secret" {
+			restoredKeyID = k.ID
+		}
+	}
+	require.NotNil(t, restoredEndpoint.AuthSecretID)
+	assert.Equal(t, restoredKeyID, *restoredEndpoint.AuthSecretID, "the key is re-linked by name")
+	restoredGroup, err := store.GetIntegrationGroup(restoredProj.ID, restored[0].GroupID)
+	require.NoError(t, err)
+	assert.Equal(t, "deploys", restoredGroup.Name)
+	assert.Equal(t, restoredEndpoint.ID, restoredGroup.EndpointID)
+	assert.True(t, restoredGroup.AuthOverride)
+	assert.Equal(t, "X-Token", restoredGroup.AuthHeader)
 }
 
 // Verify refuses an integration whose target is missing, doubled or unknown
@@ -931,10 +1012,13 @@ func TestBackup_IntegrationTargets(t *testing.T) {
 func TestRestore_IntegrationVerify(t *testing.T) {
 	templateName := "Deploy"
 	workflowName := "WF"
+	groupName := "hooks"
 	base := func() *BackupFormat {
 		return &BackupFormat{
-			Templates: []BackupTemplate{{Template: db.Template{Name: templateName}}},
-			Workflows: []BackupWorkflow{{WorkflowTemplate: db.WorkflowTemplate{Name: workflowName}}},
+			Templates:         []BackupTemplate{{Template: db.Template{Name: templateName}}},
+			Workflows:         []BackupWorkflow{{WorkflowTemplate: db.WorkflowTemplate{Name: workflowName}}},
+			Endpoints:         []BackupEndpoint{{Endpoint: db.Endpoint{Name: "hooks"}}},
+			IntegrationGroups: []BackupIntegrationGroup{{IntegrationGroup: db.IntegrationGroup{Name: groupName}, Endpoint: "hooks"}},
 		}
 	}
 
@@ -943,12 +1027,14 @@ func TestRestore_IntegrationVerify(t *testing.T) {
 		integration BackupIntegration
 		wantErr     string
 	}{
-		{"template target", BackupIntegration{Template: &templateName}, ""},
-		{"workflow target", BackupIntegration{Workflow: &workflowName}, ""},
-		{"both", BackupIntegration{Template: &templateName, Workflow: &workflowName}, "either a template or a workflow"},
-		{"none", BackupIntegration{}, "neither a template nor a workflow"},
-		{"unknown template", BackupIntegration{Template: new("missing")}, "template does not exist"},
-		{"unknown workflow", BackupIntegration{Workflow: new("missing")}, "workflow does not exist"},
+		{"template target", BackupIntegration{Group: &groupName, Template: &templateName}, ""},
+		{"workflow target", BackupIntegration{Group: &groupName, Workflow: &workflowName}, ""},
+		{"both", BackupIntegration{Group: &groupName, Template: &templateName, Workflow: &workflowName}, "either a template or a workflow"},
+		{"none", BackupIntegration{Group: &groupName}, "neither a template nor a workflow"},
+		{"unknown template", BackupIntegration{Group: &groupName, Template: new("missing")}, "template does not exist"},
+		{"unknown workflow", BackupIntegration{Group: &groupName, Workflow: new("missing")}, "workflow does not exist"},
+		{"no group", BackupIntegration{Template: &templateName}, "integration has no group"},
+		{"unknown group", BackupIntegration{Group: new("missing"), Template: &templateName}, "integration group does not exist"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -1563,6 +1649,60 @@ func TestBackupInventory_VerifyRejectsBadVariables(t *testing.T) {
 			assert.NotContains(t, err.Error(), "s3cr3t")
 		})
 	}
+}
+
+// endpointsReadEarlier answers GetEndpoints as it was before the endpoint was
+// created: GetBackup reads endpoints, groups and integrations in separate
+// queries, and another request created all three in between.
+type endpointsReadEarlier struct {
+	db.Store
+}
+
+func (s endpointsReadEarlier) GetEndpoints(projectID int, params db.RetrieveQueryParams) ([]db.Endpoint, error) {
+	return []db.Endpoint{}, nil
+}
+
+// A group whose endpoint the backup did not read is left out, and its
+// integrations with it: the backup names no group it does not contain and
+// restores.
+func TestGetBackup_LeavesOutTheIntegrationsOfAGroupLeftOut(t *testing.T) {
+	previousConfig := util.Config
+	t.Cleanup(func() { util.Config = previousConfig })
+	util.Config = &util.ConfigType{TmpPath: "/tmp"}
+	store := sql.InitConfigCreateTestStore()
+
+	proj, err := store.CreateProject(db.Project{Name: "p"})
+	require.NoError(t, err)
+	key, err := store.CreateAccessKey(db.AccessKey{ProjectID: &proj.ID, Type: db.AccessKeyNone})
+	require.NoError(t, err)
+	repo, err := store.CreateRepository(db.Repository{ProjectID: proj.ID, SSHKeyID: key.ID, Name: "Repo", GitURL: "git@example.com:test/test", GitBranch: "master"})
+	require.NoError(t, err)
+	tpl, err := store.CreateTemplate(db.Template{Name: "Deploy", Playbook: "deploy.yml", ProjectID: proj.ID, RepositoryID: repo.ID})
+	require.NoError(t, err)
+	endpoint, err := store.CreateEndpoint(db.Endpoint{Name: "hooks", ProjectID: proj.ID})
+	require.NoError(t, err)
+	group, err := store.CreateIntegrationGroup(db.IntegrationGroup{Name: "deploys", ProjectID: proj.ID, EndpointID: endpoint.ID})
+	require.NoError(t, err)
+	_, err = store.CreateIntegration(db.Integration{Name: "hook", ProjectID: proj.ID, GroupID: group.ID, TemplateID: &tpl.ID})
+	require.NoError(t, err)
+
+	backup, err := GetBackup(proj.ID, endpointsReadEarlier{Store: store}, proFactory.NewWorkflowStore(store))
+	require.NoError(t, err)
+
+	assert.Empty(t, backup.Endpoints)
+	assert.Empty(t, backup.IntegrationGroups, "the group's endpoint is not in the backup")
+	assert.Empty(t, backup.Integration, "the integration's group is not in the backup")
+	assert.Len(t, backup.Templates, 1, "the rest of the project is written")
+
+	str, err := backup.Marshal()
+	require.NoError(t, err)
+	restored := &BackupFormat{}
+	require.NoError(t, restored.Unmarshal(str))
+	restored.Meta.Name = "p restored"
+	user, err := store.CreateUser(db.UserWithPwd{Pwd: "3412341234123", User: db.User{Username: "u", Name: "U", Email: "u@example.com", Admin: true}})
+	require.NoError(t, err)
+	_, err = restored.Restore(user, store, proFactory.NewWorkflowStore(store))
+	assert.NoError(t, err)
 }
 
 // TestBackupProject_Proxy checks that a proxy and the inventory referencing it

@@ -221,16 +221,36 @@ type ScheduleMetadata struct {
 	WorkflowID int `json:"workflow_id,omitempty"`
 }
 
-// IntegrationMetadata names what the integration starts: exactly one of
-// TemplateID and WorkflowID is set.
+// IntegrationMetadata names the integration's group and what it starts:
+// exactly one of TemplateID and WorkflowID is set.
 type IntegrationMetadata struct {
-	TemplateID int    `json:"template_id,omitempty"`
-	WorkflowID int    `json:"workflow_id,omitempty"`
-	AuthMethod string `json:"auth_method"`
+	GroupID    int `json:"group_id"`
+	TemplateID int `json:"template_id,omitempty"`
+	WorkflowID int `json:"workflow_id,omitempty"`
 }
 
 type IntegrationPartMetadata struct {
 	IntegrationID int `json:"integration_id,omitempty"`
+}
+
+// EndpointMetadata says how an endpoint checks the webhooks it receives;
+// auth_method=none lets anyone with a URL start its integrations.
+type EndpointMetadata struct {
+	AuthMethod string `json:"auth_method"`
+}
+
+// EndpointPartMetadata names the endpoint an alias belongs to. The alias
+// value itself is a bearer secret and is never recorded.
+type EndpointPartMetadata struct {
+	EndpointID int `json:"endpoint_id,omitempty"`
+}
+
+// IntegrationGroupMetadata names the endpoint a group runs from and the auth
+// it checks: the endpoint's, or its own when AuthOverride is set.
+type IntegrationGroupMetadata struct {
+	EndpointID   int    `json:"endpoint_id"`
+	AuthOverride bool   `json:"auth_override"`
+	AuthMethod   string `json:"auth_method,omitempty"`
 }
 
 type HostConfigMetadata struct {
@@ -357,7 +377,9 @@ type InventorySourceMetadata struct {
 	// Name of the repository, empty for a source without one.
 	Repository string `json:"repository,omitempty"`
 	// Settings of the type, the path for git. Secrets are not among them.
-	Params map[string]any `json:"params,omitempty"`
+	Params       map[string]any `json:"params,omitempty"`
+	SyncEnabled  bool           `json:"sync_enabled"`
+	SyncInterval int            `json:"sync_interval,omitempty"`
 	// Hosts and groups a deleted source took with it, only counted as there may be thousands.
 	Hosts  int `json:"hosts,omitempty"`
 	Groups int `json:"groups,omitempty"`
@@ -377,4 +399,29 @@ type InventorySourceSyncMetadata struct {
 	Skipped       int    `json:"skipped"`
 	// VariablesChanged is true when the variables of the source changed
 	VariablesChanged bool `json:"variables_changed"`
+	// WorkflowID and WorkflowRunID name the workflow run whose node started the sync
+	WorkflowID    int `json:"workflow_id,omitempty"`
+	WorkflowRunID int `json:"workflow_run_id,omitempty"`
+}
+
+// NewInventorySourceSyncEvent describes what one sync of a source changed.
+func NewInventorySourceSyncEvent(inventory db.Inventory, source db.InventorySource, result db.InventorySyncResult) Event {
+	return Event{
+		Kind:      ResourceInventorySourceSync,
+		Target:    ResourceTarget(TargetInventorySource, source.ID, source.Name),
+		ProjectID: inventory.ProjectID,
+		Metadata: InventorySourceSyncMetadata{
+			InventoryID:      inventory.ID,
+			InventoryName:    inventory.Name,
+			HostsAdded:       result.HostsAdded,
+			HostsChanged:     result.HostsChanged,
+			HostsRemoved:     result.HostsRemoved,
+			GroupsAdded:      result.GroupsAdded,
+			GroupsChanged:    result.GroupsChanged,
+			GroupsRemoved:    result.GroupsRemoved,
+			Adopted:          result.Adopted,
+			Skipped:          result.SkippedCount,
+			VariablesChanged: result.VariablesChanged,
+		},
+	}
 }

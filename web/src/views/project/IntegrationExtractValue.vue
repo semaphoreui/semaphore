@@ -44,25 +44,23 @@
       @yes="deleteItem(itemId)"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="integrationValue-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title
-        class="flex-0-1"
-        data-testid="integrationValue-title"
-      >ExtractValue</v-toolbar-title>
-      <v-spacer></v-spacer>
-      <v-btn
-        v-if="can(USER_PERMISSIONS.manageProjectResources)"
-        color="primary"
-        variant="elevated"
-        @click="editItem('new')"
-        data-testid="integrationValue-new"
+    <div class="PagePanel">
+      <div class="PagePanel__main">
+        <h3>ExtractValue</h3>
+        <v-spacer></v-spacer>
+        <v-btn
+            v-if="can(USER_PERMISSIONS.manageProjectResources)"
+            color="primary"
+            variant="elevated"
+            @click="editItem('new')"
+            data-testid="integrationValue-new"
         >New Extracted Value</v-btn
-      >
-    </v-toolbar>
+        >
+      </div>
+    </div>
+
+    <v-divider />
+
     <!-- A dash for the range of an empty table, as the footer of Vuetify 2 wrote it. -->
     <v-data-table
       :headers="headers"

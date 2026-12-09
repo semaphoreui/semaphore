@@ -112,6 +112,18 @@ func (b *BackupDB) makeUniqueNames() {
 		item.Title = name
 	})
 
+	makeUniqueNames(b.endpoints, func(item *db.Endpoint) string {
+		return item.Name
+	}, func(item *db.Endpoint, name string) {
+		item.Name = name
+	})
+
+	makeUniqueNames(b.integrationGroups, func(item *db.IntegrationGroup) string {
+		return item.Name
+	}, func(item *db.IntegrationGroup, name string) {
+		item.Name = name
+	})
+
 	makeUniqueNames(b.integrations, func(item *db.Integration) string {
 		return item.Name
 	}, func(item *db.Integration, name string) {
@@ -254,7 +266,20 @@ func (b *BackupDB) load(projectID int, store db.Store, workflowStore db.Workflow
 		return
 	}
 
-	b.integrationProjAliases, err = store.GetIntegrationAliases(projectID, nil)
+	b.endpoints, err = store.GetEndpoints(projectID, db.RetrieveQueryParams{})
+	if err != nil {
+		return
+	}
+
+	b.endpointAliases = make(map[int][]db.EndpointAlias)
+	for _, o := range b.endpoints {
+		b.endpointAliases[o.ID], err = store.GetEndpointAliases(projectID, o.ID)
+		if err != nil {
+			return
+		}
+	}
+
+	b.integrationGroups, err = store.GetIntegrationGroups(projectID, db.RetrieveQueryParams{})
 	if err != nil {
 		return
 	}
@@ -264,15 +289,9 @@ func (b *BackupDB) load(projectID int, store db.Store, workflowStore db.Workflow
 		return
 	}
 
-	b.integrationAliases = make(map[int][]db.IntegrationAlias)
 	b.integrationMatchers = make(map[int][]db.IntegrationMatcher)
 	b.integrationExtractValues = make(map[int][]db.IntegrationExtractValue)
 	for _, o := range b.integrations {
-
-		b.integrationAliases[o.ID], err = store.GetIntegrationAliases(projectID, &o.ID)
-		if err != nil {
-			return
-		}
 		b.integrationMatchers[o.ID], err = store.GetIntegrationMatchers(projectID, db.RetrieveQueryParams{}, o.ID)
 		if err != nil {
 			return
@@ -413,7 +432,7 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 			if src.KeyID != nil {
 				key, _ = findNameByID[db.AccessKey](*src.KeyID, b.keys)
 			}
-			sources = append(sources, BackupInventorySource{Name: src.Name, Type: src.Type, Repository: repository, Key: key, Params: src.Params, Variables: src.Variables})
+			sources = append(sources, BackupInventorySource{Name: src.Name, Type: src.Type, Repository: repository, Key: key, Params: src.Params, Variables: src.Variables, SyncEnabled: src.SyncEnabled, SyncInterval: src.SyncInterval})
 			sourceNames[src.ID] = &src.Name
 		}
 		var hosts []BackupInventoryHost
@@ -567,14 +586,47 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 		}
 	}
 
-	integrations := make([]BackupIntegration, 0, len(b.integrations))
-	for _, o := range b.integrations {
-
-		var aliases []string
-
-		for _, a := range b.integrationAliases[o.ID] {
+	endpoints := make([]BackupEndpoint, 0, len(b.endpoints))
+	for _, o := range b.endpoints {
+		aliases := make([]string, 0, len(b.endpointAliases[o.ID]))
+		for _, a := range b.endpointAliases[o.ID] {
 			aliases = append(aliases, a.Alias)
 		}
+
+		var keyName *string
+		if o.AuthSecretID != nil {
+			keyName, _ = findNameByID[db.AccessKey](*o.AuthSecretID, b.keys)
+		}
+
+		endpoints = append(endpoints, BackupEndpoint{Endpoint: o, Aliases: aliases, AuthSecretName: keyName})
+	}
+
+	// The tables are read in separate queries, so a group may name an endpoint
+	// the backup did not read. Such a group is left out, and with it its
+	// integrations: a backup never names a group it does not contain.
+	integrationGroups := make([]BackupIntegrationGroup, 0, len(b.integrationGroups))
+	writtenGroups := make(map[int]bool, len(b.integrationGroups))
+	for _, o := range b.integrationGroups {
+		endpointName, _ := findNameByID[db.Endpoint](o.EndpointID, b.endpoints)
+		if endpointName == nil {
+			continue
+		}
+		writtenGroups[o.ID] = true
+
+		var keyName *string
+		if o.AuthSecretID != nil {
+			keyName, _ = findNameByID[db.AccessKey](*o.AuthSecretID, b.keys)
+		}
+
+		integrationGroups = append(integrationGroups, BackupIntegrationGroup{IntegrationGroup: o, Endpoint: *endpointName, AuthSecretName: keyName})
+	}
+
+	integrations := make([]BackupIntegration, 0, len(b.integrations))
+	for _, o := range b.integrations {
+		if !writtenGroups[o.GroupID] {
+			continue
+		}
+		groupName, _ := findNameByID[db.IntegrationGroup](o.GroupID, b.integrationGroups)
 
 		// The target is stored by name. An integration whose target is not in
 		// the backup (a workflow in a build without workflows) is left out
@@ -590,20 +642,13 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 			continue
 		}
 
-		var keyName *string
-
-		if o.AuthSecretID != nil {
-			keyName, _ = findNameByID[db.AccessKey](*o.AuthSecretID, b.keys)
-		}
-
 		integration := BackupIntegration{
 			Integration:   o,
-			Aliases:       aliases,
+			Group:         groupName,
 			Matchers:      b.integrationMatchers[o.ID],
 			ExtractValues: b.integrationExtractValues[o.ID],
 			Template:      tplName,
 			Workflow:      workflowName,
-			AuthSecret:    keyName,
 		}
 
 		if o.TaskParams != nil && o.TaskParams.InventoryID != nil {
@@ -611,12 +656,6 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 		}
 
 		integrations = append(integrations, integration)
-	}
-
-	var integrationAliases []string
-
-	for _, alias := range b.integrationProjAliases {
-		integrationAliases = append(integrationAliases, alias.Alias)
 	}
 
 	runners := make([]BackupRunner, len(b.runners))
@@ -635,6 +674,9 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 			}
 			if n.TemplateID != 0 {
 				node.Template, _ = findNameByID[db.Template](n.TemplateID, b.templates)
+			}
+			if n.InventoryID != nil {
+				node.Inventory, _ = findNameByID[db.Inventory](*n.InventoryID, b.inventories)
 			}
 			if n.TaskParams != nil && n.TaskParams.InventoryID != nil {
 				node.TaskParams.InventoryName, _ = findNameByID[db.Inventory](*n.TaskParams.InventoryID, b.inventories)
@@ -658,21 +700,22 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 		Meta: BackupMeta{
 			b.meta,
 		},
-		Inventories:        inventories,
-		Proxies:            proxies,
-		Environments:       environments,
-		Views:              views,
-		Repositories:       repositories,
-		HostConfigs:        hostConfigs,
-		Keys:               keys,
-		Templates:          templates,
-		Integration:        integrations,
-		IntegrationAliases: integrationAliases,
-		Schedules:          schedules,
-		SecretStorages:     secretStorages,
-		Roles:              roles,
-		Runners:            runners,
-		Workflows:          workflows,
+		Inventories:       inventories,
+		Proxies:           proxies,
+		Environments:      environments,
+		Views:             views,
+		Repositories:      repositories,
+		HostConfigs:       hostConfigs,
+		Keys:              keys,
+		Templates:         templates,
+		Endpoints:         endpoints,
+		IntegrationGroups: integrationGroups,
+		Integration:       integrations,
+		Schedules:         schedules,
+		SecretStorages:    secretStorages,
+		Roles:             roles,
+		Runners:           runners,
+		Workflows:         workflows,
 	}, nil
 }
 
