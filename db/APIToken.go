@@ -7,8 +7,8 @@ import (
 	"time"
 )
 
-// APITokenType says where a user token is accepted and on which routes it is
-// listed, issued and revoked.
+// APITokenType says where a user token is accepted. Every type is listed,
+// issued and revoked on the same routes.
 type APITokenType string
 
 const (
@@ -17,7 +17,19 @@ const (
 	// APITokenTypeMCP is accepted by the MCP endpoint and the REST API: MCP
 	// tools call the REST API with the token of the MCP request.
 	APITokenTypeMCP APITokenType = "mcp"
+	// APITokenTypeAny is a lookup filter that matches tokens of every type.
+	// It is never stored: CreateAPIToken refuses it.
+	APITokenTypeAny APITokenType = ""
 )
+
+// IsValid reports whether t is a type a token can be stored with.
+func (t APITokenType) IsValid() bool {
+	switch t {
+	case APITokenTypeAPI, APITokenTypeMCP:
+		return true
+	}
+	return false
+}
 
 // APIToken is given to a user to allow API access
 type APIToken struct {
@@ -27,9 +39,9 @@ type APIToken struct {
 	ExpiresAt *time.Time `db:"expires_at" json:"expires_at,omitempty"`
 	UserID    int        `db:"user_id" json:"user_id"`
 	Name      string     `db:"name" json:"name"`
-	// Type is read from the row; each token route serves one type, so it is
-	// not sent to clients.
-	Type APITokenType `db:"type" json:"-"`
+	// Type says where the token is accepted; the routes list tokens of every
+	// type together, so clients tell them apart by it.
+	Type APITokenType `db:"type" json:"type"`
 }
 
 // NewUserTokenID returns a new random value for a user token of any type.

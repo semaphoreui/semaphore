@@ -4,16 +4,23 @@ form: src/views/Tokens.vue
 
 # New Token
 
-API 토큰을 사용하면 스크립트나 다른 서비스가 계정과 같은 권한으로 사용자를 대신하여 Semaphore API를 호출할 수
-있습니다. 요청의 `Authorization` 헤더에 `Bearer`와 토큰을 넣어 보내세요. 토큰은 만든 직후 한 번만 표시되므로,
-그때 복사하세요.
+토큰을 사용하면 스크립트, 서비스 또는 AI 에이전트가 계정과 같은 권한으로 사용자를 대신하여 Semaphore에서
+작업할 수 있습니다. 토큰은 두 종류이며 **유형** 필드에서 선택합니다. Semaphore REST API를 호출하는 스크립트와
+서비스용 API 토큰, 그리고 `/api/mcp/project` 또는 `/api/mcp/admin`에서 내장 MCP 서버에 연결하는 MCP
+클라이언트(AI 에이전트)용 MCP 토큰입니다. 요청의 `Authorization` 헤더에 `Bearer`와 토큰을 넣어 보내세요.
 
-## Type {#token-type}
+전체 토큰은 만든 직후 한 번만 표시되므로, 그때 복사하세요. 이후 토큰 목록에는 앞의 몇 글자만 표시됩니다.
 
-**API** — Semaphore API를 호출하는 스크립트와 서비스용 토큰입니다. **MCP** — 내장 MCP 서버에 연결하는
-AI 에이전트용 토큰이며 API에서도 사용할 수 있습니다. 둘 다 계정의 권한으로 동작합니다.
+## 유형 {#token-type}
 
-MCP 서버를 사용할 수 없는 동안에는 **MCP**를 선택할 수 없습니다. 이유는 필드 아래의 힌트에 표시됩니다.
+**API** — Semaphore REST API를 호출하는 스크립트와 서비스용 토큰입니다. **MCP** — 내장 MCP 서버에
+연결하는 MCP 클라이언트(AI 에이전트)용 토큰이며 REST API에서도 사용할 수 있습니다. 둘 다 계정의 권한으로
+동작합니다.
+
+MCP 클라이언트에는 MCP 토큰이 필요합니다. MCP 엔드포인트는 API 토큰을 거부합니다.
+
+관리자가 MCP 서버를 켰고 PRO 시트 또는 Enterprise 라이선스가 있으면 **MCP**를 선택할 수 있습니다. 그전에는
+선택할 수 없으며, 이유는 필드 아래의 힌트에 표시됩니다.
 
 ## Token Name {#token-name}
 

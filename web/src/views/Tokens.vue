@@ -27,6 +27,17 @@
           />
         </v-card-title>
         <v-card-text class="pb-0 pt-4">
+          <v-alert
+            v-if="createError"
+            type="error"
+            variant="tonal"
+            density="compact"
+            class="mb-4"
+            data-testid="tokensNewDialog-error"
+          >
+            {{ createError }}
+          </v-alert>
+
           <v-select
             v-model="newTokenType"
             :items="tokenTypes"
@@ -234,15 +245,16 @@ import axios from 'axios';
 import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
 import HelpButton from '@/components/HelpButton.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
+import { getErrorMessage } from '@/lib/error';
 
-// The kinds of user tokens: each has its own routes and never lists or revokes the tokens of the
-// other. The REST API takes both, the MCP endpoints only MCP tokens.
+// The kinds of user tokens; one set of routes lists, issues and revokes both, and every token
+// says its type. The REST API takes both, the MCP endpoints only MCP tokens.
 const TOKEN_TYPES = [
-  { value: 'api', title: 'API', url: '/api/user/tokens' },
-  { value: 'mcp', title: 'MCP', url: '/api/user/mcp-tokens' },
+  { value: 'api', title: 'API' },
+  { value: 'mcp', title: 'MCP' },
 ];
 
-const tokensUrl = (type) => TOKEN_TYPES.find((t) => t.value === type).url;
+const TOKENS_URL = '/api/user/tokens';
 
 export default {
   mixins: [ItemListPageBase],
@@ -259,6 +271,19 @@ export default {
     mcpUnavailable: {
       type: String,
       default: '',
+    },
+  },
+
+  // ready: whether the list is loaded, so the page lets the user add a token only once they see
+  // what they hold. load-error: why the list could not be read, null once it was.
+  emits: ['ready', 'load-error'],
+
+  watch: {
+    shown: {
+      handler(value) {
+        this.$emit('ready', value);
+      },
+      immediate: true,
     },
   },
 
@@ -294,6 +319,8 @@ export default {
       newTokenName: '',
       newTokenDialog: false,
       creatingToken: false,
+      // Why the server refused the token, shown in the dialog.
+      createError: null,
       expiresInDays: 0,
       customExpiresAt: null,
     };
@@ -328,14 +355,17 @@ export default {
       return TOKEN_TYPES.find((t) => t.value === type)?.title || type;
     },
 
-    // Both kinds in one list, newest first; key tells apart tokens of two kinds whose shown
-    // prefixes are the same.
+    // Both kinds in one list, newest first as the server sends them; key tells apart tokens of
+    // two kinds whose shown prefixes are the same. A failure is reported to the page, not thrown:
+    // the list read before stays.
     async loadItems() {
-      const lists = await Promise.all(TOKEN_TYPES.map(async ({ value, url }) => {
-        const tokens = (await axios({ method: 'get', url, responseType: 'json' })).data || [];
-        return tokens.map((token) => ({ ...token, type: value, key: `${value}-${token.id}` }));
-      }));
-      this.items = lists.flat().sort((a, b) => new Date(b.created) - new Date(a.created));
+      try {
+        const tokens = (await axios({ method: 'get', url: TOKENS_URL, responseType: 'json' })).data || [];
+        this.items = tokens.map((token) => ({ ...token, key: `${token.type}-${token.id}` }));
+        this.$emit('load-error', null);
+      } catch (err) {
+        this.$emit('load-error', getErrorMessage(err));
+      }
     },
 
     deleteToken(item) {
@@ -348,6 +378,7 @@ export default {
       this.newTokenName = '';
       this.expiresInDays = 0;
       this.customExpiresAt = null;
+      this.createError = null;
       this.newTokenDialog = true;
     },
 
@@ -365,31 +396,45 @@ export default {
       }
 
       const type = this.newTokenType;
+      this.createError = null;
       this.creatingToken = true;
+      let res;
       try {
-        const res = (
+        res = (
           await axios({
             method: 'post',
-            url: tokensUrl(type),
+            url: TOKENS_URL,
             responseType: 'json',
             data: {
+              type,
               expires_at: expiresAt,
               name: this.newTokenName,
             },
           })
         ).data;
-        await this.loadItems();
-
-        const i = this.items.findIndex((item) => item.type === type && res.id.startsWith(item.id));
-        if (i !== -1) {
-          this.items.splice(i, 1, {
-            ...this.items[i],
-            token_id: res.id,
-          });
-        }
-        this.newTokenDialog = false;
+      } catch (err) {
+        // The dialog stays open with the reason, such as MCP switched off or no Pro seat.
+        this.createError = getErrorMessage(err);
+        return;
       } finally {
         this.creatingToken = false;
+      }
+      this.newTokenDialog = false;
+
+      // The value is shown once: the token goes into the list even when the list cannot be read
+      // again, or the user would create another one.
+      await this.loadItems();
+      const i = this.items.findIndex((item) => item.type === type && res.id.startsWith(item.id));
+      if (i !== -1) {
+        this.items.splice(i, 1, {
+          ...this.items[i],
+          token_id: res.id,
+        });
+      } else {
+        const id = res.id.slice(0, 8);
+        this.items = [{
+          ...res, id, key: `${res.type}-${id}`, token_id: res.id,
+        }, ...this.items];
       }
     },
 
@@ -428,8 +473,9 @@ export default {
       ];
     },
 
+    // The type limits the revoke to the row's kind: two tokens of two kinds may share a prefix.
     getSingleItemUrl() {
-      return `${tokensUrl(this.itemType)}/${this.itemId}`;
+      return `${TOKENS_URL}/${this.itemId}?type=${this.itemType}`;
     },
 
     getEventName() {

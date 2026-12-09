@@ -16,6 +16,13 @@ const ref = (name) => ['$', '{', name, '}'].join('');
 
 const bearer = `Bearer ${TOKEN_PLACEHOLDER}`;
 
+// The commands take the token from a shell variable, never as text: a token written in a
+// command stays in the shell history. read -rs asks for it without echo.
+const TOKEN_VAR = 'SEMAPHORE_MCP_TOKEN';
+const readToken = `read -rs ${TOKEN_VAR}`;
+const shellBearer = `Bearer $${TOKEN_VAR}`;
+const readNote = 'The command first waits for the token: paste it and press Enter. It is not shown and stays out of the shell history.';
+
 // The two sets of MCP tools, each its own MCP server for a client: the path of its endpoint and
 // the server name in the client configs.
 export const MCP_SETS = {
@@ -96,7 +103,7 @@ export function mcpClients(url, {
         {
           title: 'Command',
           lang: 'bash',
-          code: `claude mcp add --transport http --scope user ${name} ${url} --header "Authorization: ${bearer}"`,
+          code: `${readToken}\nclaude mcp add --transport http --scope user ${name} ${url} --header "Authorization: ${shellBearer}"`,
         },
         {
           title: '.mcp.json in the project root',
@@ -106,13 +113,13 @@ export function mcpClients(url, {
               [name]: {
                 type: 'http',
                 url,
-                headers: headers(`Bearer ${ref('SEMAPHORE_MCP_TOKEN')}`),
+                headers: headers(`Bearer ${ref(TOKEN_VAR)}`),
               },
             },
           }),
         },
       ],
-      note: `"type": "http" is required in .mcp.json. ${ref('SEMAPHORE_MCP_TOKEN')} is read from the environment.`,
+      note: `${readNote} "type": "http" is required in .mcp.json. ${ref(TOKEN_VAR)} is read from the environment.`,
     },
     {
       id: 'cursor',
@@ -173,15 +180,15 @@ export function mcpClients(url, {
         {
           title: 'Command',
           lang: 'bash',
-          code: `export SEMAPHORE_MCP_TOKEN=${TOKEN_PLACEHOLDER}\ncodex mcp add ${name} --url ${url} --bearer-token-env-var SEMAPHORE_MCP_TOKEN`,
+          code: `${readToken} && export ${TOKEN_VAR}\ncodex mcp add ${name} --url ${url} --bearer-token-env-var ${TOKEN_VAR}`,
         },
         {
           title: '~/.codex/config.toml',
           lang: 'toml',
-          code: `[mcp_servers.${name}]\nurl = "${url}"\nbearer_token_env_var = "SEMAPHORE_MCP_TOKEN"`,
+          code: `[mcp_servers.${name}]\nurl = "${url}"\nbearer_token_env_var = "${TOKEN_VAR}"`,
         },
       ],
-      note: 'The Codex CLI, the IDE extension and ChatGPT desktop share ~/.codex/config.toml. Codex takes the token from bearer_token_env_var, not from a header.',
+      note: `${readNote} The Codex CLI, the IDE extension and ChatGPT desktop share ~/.codex/config.toml. Codex takes the token from bearer_token_env_var, not from a header, each time it starts: ${TOKEN_VAR} must be set where Codex runs.`,
     },
     {
       id: 'gemini',
@@ -190,7 +197,7 @@ export function mcpClients(url, {
         {
           title: 'Command',
           lang: 'bash',
-          code: `gemini mcp add --transport http --scope user --header "Authorization: ${bearer}" ${name} ${url}`,
+          code: `${readToken}\ngemini mcp add --transport http --scope user --header "Authorization: ${shellBearer}" ${name} ${url}`,
         },
         {
           title: '~/.gemini/settings.json',
@@ -205,7 +212,7 @@ export function mcpClients(url, {
           }),
         },
       ],
-      note: 'Use "httpUrl": Gemini CLI reads a plain "url" as the legacy SSE transport.',
+      note: `${readNote} Use "httpUrl": Gemini CLI reads a plain "url" as the legacy SSE transport.`,
     },
     {
       id: 'devin',
@@ -257,7 +264,7 @@ export function mcpClients(url, {
         {
           title: 'Command',
           lang: 'bash',
-          code: `cline mcp add ${name} ${url} --transport http --header "Authorization: ${bearer}" --yes`,
+          code: `${readToken}\ncline mcp add ${name} ${url} --transport http --header "Authorization: ${shellBearer}" --yes`,
         },
         {
           title: 'cline_mcp_settings.json (Cline → MCP Servers → Configure)',
@@ -274,7 +281,7 @@ export function mcpClients(url, {
           }),
         },
       ],
-      note: 'Keep "type": "streamableHttp": without it Cline uses the legacy SSE transport.',
+      note: `${readNote} Keep "type": "streamableHttp": without it Cline uses the legacy SSE transport.`,
     },
     {
       id: 'continue',
@@ -327,10 +334,10 @@ export function mcpClients(url, {
         {
           title: 'Command',
           lang: 'bash',
-          code: `npx @modelcontextprotocol/inspector --cli ${url} --transport http --header "Authorization: ${bearer}" --method tools/list`,
+          code: `${readToken}\nnpx @modelcontextprotocol/inspector --cli ${url} --transport http --header "Authorization: ${shellBearer}" --method tools/list`,
         },
       ],
-      note: 'In the Inspector UI choose the Streamable HTTP transport and add the Authorization header.',
+      note: `${readNote} In the Inspector UI choose the Streamable HTTP transport and add the Authorization header.`,
     },
     {
       id: 'other',

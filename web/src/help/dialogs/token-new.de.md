@@ -4,19 +4,27 @@ form: src/views/Tokens.vue
 
 # New Token
 
-Ein API-Token lässt ein Skript oder einen anderen Dienst die Semaphore-API in Ihrem Namen
-aufrufen, mit denselben Rechten wie Ihr Konto. Senden Sie es im Header `Authorization` einer
-Anfrage: `Bearer` und das Token. Das Token wird einmal angezeigt, direkt nach seiner Erstellung:
-Kopieren Sie es dann.
+Mit einem Token arbeitet ein Skript, ein Dienst oder ein KI-Agent in Semaphore in Ihrem Namen,
+mit denselben Rechten wie Ihr Konto. Es gibt zwei Arten, die Sie im Feld **Typ** wählen: ein
+API-Token für Skripte und Dienste, die die REST-API von Semaphore aufrufen, und ein MCP-Token für
+einen MCP-Client — einen KI-Agenten —, der sich mit dem integrierten MCP-Server unter
+`/api/mcp/project` oder `/api/mcp/admin` verbindet. Senden Sie das Token im Header
+`Authorization` einer Anfrage: `Bearer` und das Token.
 
-## Type {#token-type}
+Das vollständige Token wird einmal angezeigt, direkt nach seiner Erstellung: Kopieren Sie es dann.
+Später zeigt die Liste der Tokens nur seine ersten Zeichen.
 
-**API** — ein Token für Skripte und Dienste, die die Semaphore-API aufrufen. **MCP** — ein Token
-für einen KI-Agenten, der sich mit dem integrierten MCP-Server verbindet; die API nimmt es
-ebenfalls an. Beide handeln mit den Rechten Ihres Kontos.
+## Typ {#token-type}
 
-Den Typ **MCP** können Sie nicht wählen, solange Ihnen der MCP-Server nicht zur Verfügung steht:
-Der Grund steht im Hinweis unter dem Feld.
+**API** — ein Token für Skripte und Dienste, die die REST-API von Semaphore aufrufen. **MCP** —
+ein Token für einen MCP-Client, also einen KI-Agenten, der sich mit dem integrierten MCP-Server
+verbindet; die REST-API nimmt es ebenfalls an. Beide handeln mit den Rechten Ihres Kontos.
+
+Ein MCP-Client braucht ein MCP-Token: Die MCP-Endpunkte lehnen ein API-Token ab.
+
+Den Typ **MCP** können Sie wählen, wenn ein Administrator den MCP-Server eingeschaltet hat und Sie
+einen PRO-Platz oder eine Enterprise-Lizenz haben. Bis dahin ist er nicht wählbar: Der Grund steht
+im Hinweis unter dem Feld.
 
 ## Token Name {#token-name}
 

@@ -4,18 +4,27 @@ form: src/views/Tokens.vue
 
 # New Token
 
-Um token de API permite que um script ou outro serviço chame a API do Semaphore em seu nome, com
-os mesmos direitos da sua conta. Envie-o no cabeçalho `Authorization` de uma requisição: `Bearer`
-e o token. O token é exibido uma única vez, logo depois de ser criado: copie-o nesse momento.
+Um token permite que um script, um serviço ou um agente de IA trabalhe no Semaphore em seu nome,
+com os mesmos direitos da sua conta. Há dois tipos, escolhidos no campo **Tipo**: um token de API
+para scripts e serviços que chamam a API REST do Semaphore, e um token MCP para um cliente MCP —
+um agente de IA — que se conecta ao servidor MCP integrado em `/api/mcp/project` ou
+`/api/mcp/admin`. Envie o token no cabeçalho `Authorization` de uma requisição: `Bearer` e o
+token.
 
-## Type {#token-type}
+O token completo é exibido uma única vez, logo depois de ser criado: copie-o nesse momento. Depois,
+a lista de tokens mostra apenas os primeiros caracteres dele.
 
-**API** — um token para scripts e serviços que chamam a API do Semaphore. **MCP** — um token para
-um agente de IA que se conecta ao servidor MCP integrado; a API também o aceita. Ambos agem com as
-permissões da sua conta.
+## Tipo {#token-type}
 
-Você não pode escolher o tipo **MCP** enquanto o servidor MCP não estiver disponível para você: a
-dica abaixo do campo informa o motivo.
+**API** — um token para scripts e serviços que chamam a API REST do Semaphore. **MCP** — um token
+para um cliente MCP, ou seja, um agente de IA que se conecta ao servidor MCP integrado; a API REST
+também o aceita. Ambos agem com as permissões da sua conta.
+
+Um cliente MCP precisa de um token MCP: os endpoints MCP recusam um token de API.
+
+Você pode escolher o tipo **MCP** quando um administrador tiver ativado o servidor MCP e você tiver
+uma vaga PRO ou uma licença Enterprise. Até lá ele não pode ser escolhido: a dica abaixo do campo
+informa o motivo.
 
 ## Token Name {#token-name}
 

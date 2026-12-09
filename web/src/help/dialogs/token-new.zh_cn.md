@@ -4,15 +4,22 @@ form: src/views/Tokens.vue
 
 # New Token
 
-API 令牌让脚本或其他服务能够以您的身份调用 Semaphore API，并拥有与您的账户相同的权限。请在请求的
-`Authorization` 标头中发送它：`Bearer` 加上令牌。令牌只在创建后立即显示一次：请在那时复制它。
+令牌让脚本、服务或 AI 代理能够以您的身份在 Semaphore 中工作，并拥有与您的账户相同的权限。令牌分两种，
+在 **类型** 字段中选择：API 令牌供调用 Semaphore REST API 的脚本和服务使用；MCP 令牌供 MCP 客户端（即
+AI 代理）使用，它通过 `/api/mcp/project` 或 `/api/mcp/admin` 连接内置的 MCP 服务器。请在请求的
+`Authorization` 标头中发送令牌：`Bearer` 加上令牌。
 
-## Type {#token-type}
+完整的令牌只在创建后立即显示一次：请在那时复制它。之后令牌列表中只显示它的前几个字符。
 
-**API** — 供调用 Semaphore API 的脚本和服务使用的令牌。**MCP** — 供连接内置 MCP 服务器的 AI 代理使用的
-令牌，API 也接受它。两者都以您账户的权限执行操作。
+## 类型 {#token-type}
 
-在您无法使用 MCP 服务器时，不能选择 **MCP** 类型：字段下方的提示会说明原因。
+**API** — 供调用 Semaphore REST API 的脚本和服务使用的令牌。**MCP** — 供 MCP 客户端（即连接内置 MCP
+服务器的 AI 代理）使用的令牌，REST API 也接受它。两者都以您账户的权限执行操作。
+
+MCP 客户端需要 MCP 令牌：MCP 端点会拒绝 API 令牌。
+
+当管理员已启用 MCP 服务器，并且您拥有 PRO 席位或 Enterprise 许可证时，才能选择 **MCP** 类型。在此之前无法
+选择：字段下方的提示会说明原因。
 
 ## Token Name {#token-name}
 

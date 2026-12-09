@@ -547,11 +547,13 @@ type SessionManager interface {
 }
 
 // TokenManager handles token-related operations. Methods that take a token
-// type see the tokens of that type only: a token of another type is not found.
-// GetAPIToken and DeleteAPIToken take the exact token, of any type.
+// type see the tokens of that type only, or of every type when the type is
+// APITokenTypeAny. GetAPIToken and DeleteAPIToken take the exact token, of any type.
 type TokenManager interface {
+	// GetAPITokens lists the user's tokens, newest first.
 	GetAPITokens(userID int, tokenType APITokenType) ([]APIToken, error)
-	// CreateAPIToken stores the token with the given type, whatever token.Type holds.
+	// CreateAPIToken stores the token with the given type, whatever token.Type
+	// holds; a type that is not valid is refused.
 	CreateAPIToken(tokenType APITokenType, token APIToken) (APIToken, error)
 	GetAPIToken(tokenID string) (APIToken, error)
 	ExpireAPIToken(userID int, tokenID string) error

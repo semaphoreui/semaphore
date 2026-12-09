@@ -4,18 +4,49 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-gorp/gorp/v3"
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
+// The statements each dialect receives after prepareMigration, the way the migrator sends them.
 func TestMigration_2_21_13_SQL(t *testing.T) {
-	for _, dialect := range []string{"sqlite", "mysql", "postgres"} {
-		t.Run(dialect, func(t *testing.T) {
-			apply := strings.Join(getVersionSQL(dialect, "v2.21.13.sql", false), "\n")
-			assert.Contains(t, apply, "not null default 'api'")
-			rollback := strings.Join(getVersionSQL(dialect, "v2.21.13.err.sql", false), "\n")
-			assert.Contains(t, rollback, "drop")
+	tests := []struct {
+		dialect  string
+		gorp     gorp.Dialect
+		apply    string
+		rollback string
+	}{
+		{"sqlite", gorp.SqliteDialect{},
+			"alter table `user__token` add `type` varchar(16) not null default 'api'",
+			"alter table `user__token` drop `type`"},
+		{"mysql", gorp.MySQLDialect{},
+			"alter table `user__token` add `type` varchar(16) not null default 'api'",
+			"alter table `user__token` drop `type`"},
+		{"postgres", gorp.PostgresDialect{},
+			`alter table "user__token" add "type" varchar(16) not null default 'api'`,
+			`alter table "user__token" drop "type"`},
+	}
+	statements := func(d *SqlDb, dialect, name string) (out []string) {
+		for _, q := range getVersionSQL(dialect, name, false) {
+			var lines []string
+			for line := range strings.SplitSeq(d.prepareMigration(q), "\n") {
+				if !strings.HasPrefix(line, "--") {
+					lines = append(lines, line)
+				}
+			}
+			if s := strings.TrimRight(strings.Join(lines, "\n"), ";"); s != "" {
+				out = append(out, s)
+			}
+		}
+		return
+	}
+	for _, tt := range tests {
+		t.Run(tt.dialect, func(t *testing.T) {
+			d := &SqlDb{connection: SqlDbConnection{sql: &gorp.DbMap{Dialect: tt.gorp}}}
+			assert.Equal(t, []string{tt.apply}, statements(d, tt.dialect, "v2.21.13.sql"))
+			assert.Equal(t, []string{tt.rollback}, statements(d, tt.dialect, "v2.21.13.err.sql"))
 		})
 	}
 }

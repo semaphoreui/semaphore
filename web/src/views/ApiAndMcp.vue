@@ -1,7 +1,14 @@
 <template>
-  <div data-testid="api-and-mcp-page">
+  <div data-testid="api-and-mcp-page" :data-state="pageState">
     <v-toolbar flat>
-      <v-btn icon variant="text" class="mr-4" @click="returnToProjects()" data-testid="tokens-back">
+      <v-btn
+        icon
+        variant="text"
+        class="mr-4"
+        :aria-label="$t('host_back_to_projects')"
+        @click="returnToProjects()"
+        data-testid="tokens-back"
+      >
         <v-icon>mdi-arrow-left</v-icon>
       </v-btn>
       <v-toolbar-title class="flex-0-1" data-testid="tokens-title">
@@ -10,7 +17,7 @@
       <v-spacer />
 
       <a
-        :href="`${systemInfo?.web_host || ''}/swagger/index.html`"
+        :href="apiReference"
         class="mr-6"
         target="_blank"
         data-testid="tokens-apiReference"
@@ -18,10 +25,12 @@
         {{ $t('API Reference') }}
       </a>
 
+      <!-- A new token once the user sees the tokens they hold. -->
       <v-btn
         v-if="tab === 'tokens'"
         variant="elevated"
         color="primary"
+        :disabled="!tokensReady"
         data-testid="tokens-new"
         @click="$refs.tokens.newToken()"
       >
@@ -45,12 +54,25 @@
 
     <!-- The REST API accepts MCP tokens whatever the license, so the list shows the MCP tokens the
          user holds even while MCP is not available, for revoking. -->
+    <v-alert
+      v-if="tab === 'tokens' && tokensLoadError"
+      type="error"
+      variant="tonal"
+      density="compact"
+      class="ma-4"
+      data-testid="tokens-loadError"
+    >
+      {{ $t('tokens_load_error') }}: {{ tokensLoadError }}
+    </v-alert>
+
     <Tokens
       v-if="tab === 'tokens'"
       ref="tokens"
       v-bind="$attrs"
       :user="user"
       :mcp-unavailable="mcpUnavailable"
+      @ready="tokensReady = $event"
+      @load-error="tokensLoadError = $event"
     />
 
     <template v-else-if="available">
@@ -109,7 +131,7 @@
         <!-- Every tool of the set; those tools/list of this connection would not show — admin
              tools without the global permission they need — are greyed out with the reason. -->
         <v-divider class="mt-8 mb-6" />
-        <div data-testid="mcp-tools">
+        <div data-testid="mcp-tools" :data-state="toolsState">
           <div class="text-title-medium mb-1" data-testid="mcp-tools-title">
             {{ $t('mcp_tools_title') }}
           </div>
@@ -344,6 +366,30 @@ export default {
       }
     },
 
+    // The API reference is served at the root of web_host, without the slash a web_host may end
+    // with; without web_host, at the root of the page's origin.
+    apiReference() {
+      return `${(this.systemInfo?.web_host || '').replace(/\/+$/, '')}/swagger/index.html`;
+    },
+
+    // The state of the page is the state of the token list it loads.
+    pageState() {
+      if (this.tokensLoadError) {
+        return 'error';
+      }
+      return this.tokensReady ? 'ready' : 'loading';
+    },
+
+    toolsState() {
+      if (this.toolsLoading) {
+        return 'loading';
+      }
+      if (this.toolsError) {
+        return 'error';
+      }
+      return this.tools?.length ? 'ready' : 'empty';
+    },
+
     // The query of the tool list of the tab's connection: its set; null on a tab without a
     // connection.
     toolsQuery() {
@@ -370,10 +416,12 @@ export default {
       return isPlainRemoteHttp(this.endpoint);
     },
 
-    // The tab is the address; a restricted tab falls back to the tokens for anyone else.
+    // The tab is the address, a trailing slash aside; a restricted tab falls back to the tokens
+    // for anyone else.
     tab: {
       get() {
-        const tab = Object.keys(TAB_PATHS).find((t) => TAB_PATHS[t] === this.$route.path) || 'tokens';
+        const path = this.$route.path.replace(/\/+$/, '');
+        const tab = Object.keys(TAB_PATHS).find((t) => TAB_PATHS[t] === path) || 'tokens';
         return RESTRICTED_TABS[tab] && !this[RESTRICTED_TABS[tab]] ? 'tokens' : tab;
       },
       set(value) {
@@ -394,6 +442,9 @@ export default {
       toolsError: null,
       // The number of the last tool list request: an answer to an older one is dropped.
       toolsRequest: 0,
+      // Whether the token list is loaded, and why it could not be read.
+      tokensReady: false,
+      tokensLoadError: null,
     };
   },
 
@@ -403,6 +454,19 @@ export default {
         this.loadTools();
       },
       immediate: true,
+    },
+
+    // The address follows the tab it shows: the tokens for a tab the user may not open, and
+    // no trailing slash. Not before the user is known: the admin tab depends on them.
+    '$route.path': {
+      handler() {
+        this.syncAddress();
+      },
+      immediate: true,
+    },
+
+    user() {
+      this.syncAddress();
     },
   },
 
@@ -419,6 +483,8 @@ export default {
         this.toolsError = null;
         return;
       }
+      // The tools of the other set never stand under this one's connection.
+      this.tools = null;
       this.toolsLoading = true;
       this.toolsError = null;
       try {
@@ -440,6 +506,17 @@ export default {
         if (request === this.toolsRequest) {
           this.toolsLoading = false;
         }
+      }
+    },
+
+    syncAddress() {
+      if (!this.user) {
+        return;
+      }
+      const path = TAB_PATHS[this.tab];
+      if (this.$route.path !== path) {
+        // force: the router takes a path with a trailing slash for the same place, and skips it.
+        this.$router.replace({ path, force: true });
       }
     },
 

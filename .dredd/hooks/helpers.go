@@ -488,11 +488,7 @@ func addWorkflowApproval() *db.WorkflowApproval {
 
 // Token Handling
 func addToken(tok string, user int) {
-	addTokenOfType(tok, user, db.APITokenTypeAPI)
-}
-
-func addTokenOfType(tok string, user int, tokenType db.APITokenType) {
-	_, err := store.CreateAPIToken(tokenType, db.APIToken{
+	_, err := store.CreateAPIToken(db.APITokenTypeAPI, db.APIToken{
 		ID:      tok,
 		Created: tz.Now(),
 		UserID:  user,

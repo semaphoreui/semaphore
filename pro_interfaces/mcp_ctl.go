@@ -11,8 +11,8 @@ type MCPController interface {
 	ProjectHandler() http.Handler
 	// AdminHandler serves the tool set for the administration of the server, at /api/mcp/admin.
 	AdminHandler() http.Handler
-	// ToolsHandler serves GET /api/mcp/tools, a REST route behind the session or
-	// API-token sign-in: the tools a connection of the signed-in user to a set
+	// ToolsHandler serves GET /api/mcp/tools, a REST route behind the REST sign-in
+	// (a session, an API token or an MCP token): the tools a connection of the signed-in user to a set
 	// would get. A build without MCP and a server with MCP switched off answer
 	// 501 Not Implemented.
 	ToolsHandler() http.Handler

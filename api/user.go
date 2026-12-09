@@ -1,16 +1,11 @@
 package api
 
 import (
-	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
-	"time"
 
-	"github.com/gorilla/mux"
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
-	"github.com/semaphoreui/semaphore/pkg/tz"
 	"github.com/semaphoreui/semaphore/pro_interfaces"
 	"github.com/semaphoreui/semaphore/services/audit"
 	"github.com/semaphoreui/semaphore/util"
@@ -117,126 +112,4 @@ func linkLdapIdentity(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusNoContent)
-}
-
-func getAPITokens(w http.ResponseWriter, r *http.Request) {
-	listUserTokens(w, r, db.APITokenTypeAPI)
-}
-
-func createAPIToken(w http.ResponseWriter, r *http.Request) {
-	issueUserToken(w, r, db.APITokenTypeAPI)
-}
-
-func deleteAPIToken(w http.ResponseWriter, r *http.Request) {
-	if _, ok := revokeUserTokens(w, r, db.APITokenTypeAPI); ok {
-		w.WriteHeader(http.StatusNoContent)
-	}
-}
-
-// The handlers below serve the user's own tokens of one type, REST API or MCP:
-// each type has its own routes and never lists or revokes tokens of the other.
-
-func userTokenTarget(tokenType db.APITokenType, token db.APIToken) *audit.Target {
-	targetType := audit.TargetAPIToken
-	if tokenType == db.APITokenTypeMCP {
-		targetType = audit.TargetMCPToken
-	}
-	return &audit.Target{Type: targetType, ID: audit.TokenFingerprint(token.ID), Name: token.Name}
-}
-
-func listUserTokens(w http.ResponseWriter, r *http.Request, tokenType db.APITokenType) {
-	user := helpers.GetFromContext(r, "user").(*db.User)
-
-	tokens, err := helpers.Store(r).GetAPITokens(user.ID, tokenType)
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return
-	}
-
-	for i := range tokens {
-		if len(tokens[i].ID) >= 8 {
-			tokens[i].ID = tokens[i].ID[:8]
-		}
-		// If ID is shorter than 8 chars, leave it as-is
-	}
-
-	helpers.WriteJSON(w, http.StatusOK, tokens)
-}
-
-func issueUserToken(w http.ResponseWriter, r *http.Request, tokenType db.APITokenType) {
-	user := helpers.GetFromContext(r, "user").(*db.User)
-
-	var body struct {
-		Name      string     `json:"name"`
-		ExpiresAt *time.Time `json:"expires_at"`
-	}
-	if r.ContentLength > 0 {
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil && err != io.EOF {
-			w.WriteHeader(http.StatusBadRequest)
-			return
-		}
-	}
-	if body.ExpiresAt != nil && !body.ExpiresAt.After(tz.Now()) {
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	}
-
-	tokenID, err := db.NewUserTokenID()
-	if err != nil {
-		helpers.WriteError(w, err)
-		return
-	}
-
-	token, err := helpers.Store(r).CreateAPIToken(tokenType, db.APIToken{
-		ID:        tokenID,
-		UserID:    user.ID,
-		Expired:   false,
-		ExpiresAt: body.ExpiresAt,
-		Name:      body.Name,
-	})
-	if err != nil {
-		panic(err)
-	}
-
-	helpers.Audit(r).Record(r.Context(), audit.Event{
-		Kind:   audit.IAMAPITokenCreate,
-		Target: userTokenTarget(tokenType, token),
-	})
-
-	helpers.WriteJSON(w, http.StatusCreated, token)
-}
-
-// revokeUserTokens revokes the user's tokens of the type whose id starts with
-// the prefix in the route and reports how many it revoked. When it fails it has
-// answered the request itself and reports false.
-func revokeUserTokens(w http.ResponseWriter, r *http.Request, tokenType db.APITokenType) (int, bool) {
-	user := helpers.GetFromContext(r, "user").(*db.User)
-
-	tokenID := mux.Vars(r)["token_id"]
-
-	tokens, err := helpers.Store(r).GetAPITokensByPrefix(user.ID, tokenID, tokenType)
-	if err != nil {
-		helpers.WriteError(w, err)
-		return 0, false
-	}
-
-	revoked := 0
-	for _, token := range tokens {
-		err = helpers.Store(r).DeleteAPIToken(user.ID, token.ID)
-		// Another request deleted it between the lookup and here.
-		if errors.Is(err, db.ErrNotFound) {
-			continue
-		}
-		if err != nil {
-			helpers.WriteError(w, err)
-			return 0, false
-		}
-		helpers.Audit(r).Record(r.Context(), audit.Event{
-			Kind:   audit.IAMAPITokenDelete,
-			Target: userTokenTarget(tokenType, token),
-		})
-		revoked++
-	}
-
-	return revoked, true
 }

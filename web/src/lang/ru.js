@@ -340,6 +340,7 @@ export default {
 
   api_and_mcp: 'API и MCP',
   api_and_mcp_tokens: 'Токены',
+  tokens_load_error: 'Не удалось загрузить токены',
   mcp_token_needs_pro: 'MCP-токены доступны только пользователям PRO',
   mcp_token_needs_pro_seat: 'Для MCP-токенов нужно PRO-место',
   mcp_token_switched_off: 'MCP сервер отключён администратором',
@@ -358,6 +359,7 @@ export default {
   mcp_tools_load_error: 'Не удалось загрузить инструменты этого подключения',
   mcp_tool_needs_permission: 'Нет права: {permission}',
   mcp_plain_http_warning: 'Подключение не использует SSL-сертификат, передаваемая информация не зашифрована.',
+  tokenType: 'Тип',
 
   // Terraform/OpenTofu
   auto_approve: 'Авто одобрение',

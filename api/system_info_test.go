@@ -160,3 +160,39 @@ func TestGetSystemInfo_WhatsNewMode(t *testing.T) {
 		})
 	}
 }
+
+func TestGetSystemInfo_MCPEnabled(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		mcp  *util.MCPConfig
+		want bool
+	}{
+		{"no section", nil, false},
+		{"off", &util.MCPConfig{Enabled: false}, false},
+		{"on", &util.MCPConfig{Enabled: true}, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			store := sql.InitConfigCreateTestStore()
+			util.Config.Mfa = &util.MultifactorAuthConfig{Totp: &util.TotpConfig{}, Email: &util.EmailAuthConfig{}}
+			util.Config.Schedule = &util.ScheduleConfig{}
+			util.Config.JWT = &util.JWTConfig{}
+			util.Config.MCP = tt.mcp
+
+			r := httptest.NewRequest(http.MethodGet, "/api/info", nil)
+			r = helpers.SetContextValue(r, "store", store)
+			r = helpers.SetContextValue(r, "user", &db.User{ID: 1})
+			w := httptest.NewRecorder()
+
+			NewSystemInfoController(fixedLicense{err: db.ErrNotFound}).GetSystemInfo(w, r)
+
+			require.Equal(t, http.StatusOK, w.Code)
+			var info struct {
+				MCP struct {
+					Enabled bool `json:"enabled"`
+				} `json:"mcp"`
+			}
+			require.NoError(t, json.Unmarshal(w.Body.Bytes(), &info))
+			assert.Equal(t, tt.want, info.MCP.Enabled)
+		})
+	}
+}

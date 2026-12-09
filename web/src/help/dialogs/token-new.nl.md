@@ -4,19 +4,27 @@ form: src/views/Tokens.vue
 
 # New Token
 
-Met een API-token kan een script of een andere dienst de Semaphore-API aanroepen als u, met
-dezelfde rechten als uw account. Stuur het mee in de header `Authorization` van een verzoek:
-`Bearer` en het token. Het token wordt één keer getoond, direct nadat het is aangemaakt: kopieer
-het dan.
+Met een token werkt een script, een dienst of een AI-agent in Semaphore als u, met dezelfde
+rechten als uw account. Er zijn twee soorten, te kiezen in het veld **Type**: een API-token voor
+scripts en diensten die de REST-API van Semaphore aanroepen, en een MCP-token voor een MCP-client —
+een AI-agent — die verbinding maakt met de ingebouwde MCP-server op `/api/mcp/project` of
+`/api/mcp/admin`. Stuur het token mee in de header `Authorization` van een verzoek: `Bearer` en het
+token.
+
+Het volledige token wordt één keer getoond, direct nadat het is aangemaakt: kopieer het dan. Daarna
+toont de lijst met tokens alleen de eerste tekens ervan.
 
 ## Type {#token-type}
 
-**API** — een token voor scripts en diensten die de Semaphore-API aanroepen. **MCP** — een token
-voor een AI-agent die verbinding maakt met de ingebouwde MCP-server; de API accepteert het ook.
-Beide werken met de rechten van uw account.
+**API** — een token voor scripts en diensten die de REST-API van Semaphore aanroepen. **MCP** — een
+token voor een MCP-client, dat wil zeggen een AI-agent die verbinding maakt met de ingebouwde
+MCP-server; de REST-API accepteert het ook. Beide werken met de rechten van uw account.
 
-Het type **MCP** kunt u niet kiezen zolang de MCP-server niet voor u beschikbaar is: de hint onder
-het veld vertelt waarom.
+Een MCP-client heeft een MCP-token nodig: de MCP-endpoints weigeren een API-token.
+
+Het type **MCP** kunt u kiezen wanneer een beheerder de MCP-server heeft ingeschakeld en u een
+PRO-plaats of een Enterprise-licentie hebt. Tot dan is het niet te kiezen: de hint onder het veld
+vertelt waarom.
 
 ## Token Name {#token-name}
 

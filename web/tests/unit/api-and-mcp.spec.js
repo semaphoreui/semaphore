@@ -68,6 +68,8 @@ describe('ApiAndMcp.vue', () => {
     expect(at('/tokens/mcp/admin')).to.equal('admin');
     expect(at('/tokens/mcp/admin', false), 'no global permission').to.equal('tokens');
     expect(at('/tokens/mcp/project', false)).to.equal('project');
+    expect(at('/tokens/mcp/project/'), 'a trailing slash').to.equal('project');
+    expect(at('/tokens/'), 'a trailing slash').to.equal('tokens');
 
     const pushed = [];
     const ctx = (path) => ({ $route: { path }, $router: { push: (p) => pushed.push(p) } });
@@ -162,10 +164,10 @@ describe('Tokens.vue both kinds', () => {
     Tokens = (await import('@/views/Tokens.vue')).default;
   });
 
-  it('revokes a token on the route of its kind', () => {
+  it('revokes a token of its kind only', () => {
     const single = (itemType) => Tokens.methods.getSingleItemUrl.call({ itemType, itemId: 'abcdefgh' });
-    expect(single('api')).to.equal('/api/user/tokens/abcdefgh');
-    expect(single('mcp')).to.equal('/api/user/mcp-tokens/abcdefgh');
+    expect(single('api')).to.equal('/api/user/tokens/abcdefgh?type=api');
+    expect(single('mcp')).to.equal('/api/user/tokens/abcdefgh?type=mcp');
     expect(Tokens.methods.getEventName.call({})).to.equal('i-token');
   });
 
@@ -244,6 +246,21 @@ describe('lib/mcpClients', () => {
       ['other', 0, server]].forEach(([id, i, path]) => {
       expect(headersOf(id, i, path), `${id} ${i}`).to.deep.equal({ Authorization: 'Bearer <MCP_TOKEN>' });
     });
+  });
+
+  it('keeps the token out of the commands: the shell reads it into a variable without echo', () => {
+    const commands = mcpClients(url).flatMap((c) => c.snippets.filter((s) => s.lang === 'bash')
+      .map((s) => [c.id, s.code]));
+    expect(commands.map(([id]) => id)).to.deep.equal(['claude-code', 'codex', 'gemini', 'cline', 'inspector']);
+    commands.forEach(([id, code]) => {
+      const lines = code.split('\n');
+      expect(code, id).to.not.contain('<MCP_TOKEN>');
+      expect(lines[0], id).to.match(/^read -rs SEMAPHORE_MCP_TOKEN/);
+      if (id !== 'codex') {
+        expect(lines[1], id).to.contain('"Authorization: Bearer $SEMAPHORE_MCP_TOKEN"');
+      }
+    });
+    expect(byId('codex').snippets[0].code).to.contain('--bearer-token-env-var SEMAPHORE_MCP_TOKEN');
   });
 
   describe('tool list', () => {
@@ -380,11 +397,11 @@ describe('ApiAndMcp.vue connection tabs', () => {
     const wrapper = await mountAt('/tokens/mcp/admin');
     expect(wrapper.find('[data-testid="mcp-connect-admin"]').exists()).to.equal(true);
     expect(wrapper.find('[data-testid="mcp-intro"]').text()).to.contain('administering the server');
-    expect(wrapper.find('[data-testid="mcp-endpoint"]').exists(), 'the address is in the snippets only').to.equal(false);
     expect(codes(wrapper)[0]).to.contain('--scope user semaphore-admin https://semaphore.example.com/api/mcp/admin');
     expect(codes(wrapper).join('\n')).to.not.contain('X-Semaphore-MCP');
-    expect(wrapper.find('[data-testid="mcp-connection-tools"]').exists(), 'no switches').to.equal(false);
-    expect(wrapper.find('[data-testid="mcp-tab-settings"]').exists(), 'no settings tab').to.equal(false);
+    expect(wrapper.find('[data-testid="mcp-connect-admin"] input[type="checkbox"]').exists(), 'no switches').to.equal(false);
+    expect(wrapper.findAll('[data-testid="api-and-mcp-tabs"] .v-tab').map((w) => w.attributes('value')), 'no settings tab')
+      .to.deep.equal(['tokens', 'project', 'admin']);
   });
 
   it('shows the project set at /api/mcp/project without the admin lines', async () => {
@@ -553,14 +570,39 @@ describe('ApiAndMcp.vue tool list', () => {
     expect(names(wrapper)).to.deep.equal(['list_admin']);
   });
 
+  // The admin set never shows the project tools under its connection while its own load.
+  it('drops the tools of the former set at once when the tab changes', async () => {
+    let answerAdmin;
+    const wrapper = await mountAt('/tokens/mcp/project', (config) => (config.params.set === 'admin'
+      ? new Promise((resolve) => { answerAdmin = resolve; })
+      : { tools: [tool('list_projects')] }));
+    expect(names(wrapper)).to.deep.equal(['list_projects']);
+    await wrapper.vm.$router.push('/tokens/mcp/admin');
+    await settle();
+    expect(names(wrapper), 'nothing of the project set while the admin set loads').to.deep.equal([]);
+    answerAdmin({ tools: [tool('list_users')] });
+    await settle();
+    expect(names(wrapper)).to.deep.equal(['list_users']);
+  });
+
   it('shows the progress line while the list loads', async () => {
     let answer;
     const wrapper = await mountAt('/tokens/mcp/project', () => new Promise((resolve) => { answer = resolve; }));
+    const state = () => wrapper.find('[data-testid="mcp-tools"]').attributes('data-state');
     expect(wrapper.find('[data-testid="mcp-tools-loading"]').exists()).to.equal(true);
+    expect(state()).to.equal('loading');
     answer({ tools: [tool('list_projects')] });
     await settle();
     expect(wrapper.find('[data-testid="mcp-tools-loading"]').exists()).to.equal(false);
     expect(names(wrapper)).to.deep.equal(['list_projects']);
+    expect(state()).to.equal('ready');
+  });
+
+  it('marks the tool list empty or failed', async () => {
+    const empty = await mountAt('/tokens/mcp/project', () => ({ tools: [] }));
+    expect(empty.find('[data-testid="mcp-tools"]').attributes('data-state')).to.equal('empty');
+    const failed = await mountAt('/tokens/mcp/project', () => { throw httpError(500, { error: 'down' }); });
+    expect(failed.find('[data-testid="mcp-tools"]').attributes('data-state')).to.equal('error');
   });
 });
 
@@ -582,10 +624,9 @@ describe('ApiAndMcp.vue tokens and banners', () => {
     wrappers.splice(0).forEach((w) => w.unmount());
   });
 
-  // tokens answers the token lists by URL:
-  // { '/api/user/tokens': [...], '/api/user/mcp-tokens': [...] }.
-  async function mountWith(systemInfo, tokens = {}, user = { admin: true }, path = '/tokens') {
-    http.respond((config) => tokens[config.url] || []);
+  // tokens is the list GET /api/user/tokens answers, as the server orders it: newest first.
+  async function mountWith(systemInfo, tokens = [], user = { admin: true }, path = '/tokens') {
+    http.respond((config) => (config.url === '/api/user/tokens' ? tokens : []));
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }],
@@ -601,13 +642,19 @@ describe('ApiAndMcp.vue tokens and banners', () => {
   }
 
   const has = (wrapper, id) => wrapper.find(`[data-testid="${id}"]`).exists();
-  const apiToken = { id: 'apitoken', name: 'ci', created: '2026-11-01T10:00:00Z' };
-  const mcpToken = { id: 'mcptoken', name: 'agent', created: '2026-11-20T10:00:00Z' };
+  const apiToken = {
+    id: 'apitoken', name: 'ci', type: 'api', created: '2026-11-01T10:00:00Z',
+  };
+  const mcpToken = {
+    id: 'mcptoken', name: 'agent', type: 'mcp', created: '2026-11-20T10:00:00Z',
+  };
   const mcpOn = { features: { mcp: true }, mcp: { enabled: true } };
+  const settle = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
-  it('lists the API and MCP tokens in one table, newest first, with their type', async () => {
-    const wrapper = await mountWith(mcpOn, { '/api/user/tokens': [apiToken], '/api/user/mcp-tokens': [mcpToken] });
-    expect(http.requests.map((r) => r.url)).to.include.members(['/api/user/tokens', '/api/user/mcp-tokens']);
+  it('lists the API and MCP tokens from one route in one table, with their type', async () => {
+    const wrapper = await mountWith(mcpOn, [mcpToken, apiToken]);
+    const gets = http.requests.filter((r) => r.method === 'get').map((r) => r.url);
+    expect(gets).to.deep.equal(['/api/user/tokens'], 'one list for every kind');
     expect(wrapper.find('[data-testid="tokens-title"]').text()).to.equal('API and MCP');
     expect(has(wrapper, 'api-and-mcp-tab-tokens')).to.equal(true);
     expect(has(wrapper, 'tokens-new')).to.equal(true);
@@ -615,18 +662,43 @@ describe('ApiAndMcp.vue tokens and banners', () => {
     expect(wrapper.findAll('[data-testid="tokens-rowType"]').map((w) => w.text())).to.deep.equal(['MCP', 'API']);
   });
 
-  it('revokes each token on the route of its kind', async () => {
-    const wrapper = await mountWith(mcpOn, { '/api/user/tokens': [apiToken], '/api/user/mcp-tokens': [mcpToken] });
+  it('revokes each token of its kind only', async () => {
+    const wrapper = await mountWith(mcpOn, [mcpToken, apiToken]);
     const deletes = () => http.requests.filter((r) => r.method === 'delete').map((r) => r.url);
     const row = (i) => wrapper.findAll('[data-testid="tokens-rowDelete"]')[i];
     await row(0).trigger('click');
-    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    await settle();
     await row(1).trigger('click');
-    expect(deletes()).to.deep.equal(['/api/user/mcp-tokens/mcptoken', '/api/user/tokens/apitoken']);
+    expect(deletes()).to.deep.equal(['/api/user/tokens/mcptoken?type=mcp', '/api/user/tokens/apitoken?type=api']);
+  });
+
+  it('creates a token of the chosen kind on the one route and shows its value', async () => {
+    const wrapper = await mountWith(mcpOn, []);
+    const issued = {
+      id: 'mcptoken-full-value', name: 'agent', type: 'mcp', created: '2026-11-21T10:00:00Z',
+    };
+    http.respond((config) => {
+      if (config.method === 'post') return issued;
+      return config.url === '/api/user/tokens' ? [{ ...issued, id: 'mcptoken' }] : [];
+    });
+    const tokens = wrapper.findComponent({ name: 'Tokens' });
+    tokens.vm.newToken();
+    tokens.vm.newTokenType = 'mcp';
+    tokens.vm.newTokenName = 'agent';
+    await tokens.vm.createToken();
+    await settle();
+
+    const post = http.requests.find((r) => r.method === 'post');
+    expect(post.url).to.equal('/api/user/tokens');
+    expect(post.data).to.deep.equal({ type: 'mcp', expires_at: null, name: 'agent' });
+    // The new row holds the full value, hidden until the user asks to see it.
+    expect(has(wrapper, 'tokens-rowToken')).to.equal(false);
+    await wrapper.find('[data-testid="tokens-rowShow"]').trigger('click');
+    expect(wrapper.find('[data-testid="tokens-rowToken"]').text()).to.equal('mcptoken-full-value');
   });
 
   it('lists the MCP tokens left for revoking without a license, and shows the upgrade on the MCP tabs', async () => {
-    const tokens = { '/api/user/mcp-tokens': [mcpToken] };
+    const tokens = [mcpToken];
     const list = await mountWith({ features: {}, mcp: { enabled: true } }, tokens);
     expect(has(list, 'api-and-mcp-tabs'), 'the tabs are always there').to.equal(true);
     expect(has(list, 'tokens-rowDelete')).to.equal(true);
@@ -646,6 +718,169 @@ describe('ApiAndMcp.vue tokens and banners', () => {
     }, {}, { admin: true }, '/tokens/mcp/project');
     expect(has(wrapper, 'mcp-needs-pro-seat')).to.equal(true);
     expect(has(wrapper, 'mcp-assign-pro-seat')).to.equal(true);
+  });
+
+  it('lets the user add a token only once the list is loaded', async () => {
+    let answer;
+    http.respond(() => new Promise((resolve) => { answer = resolve; }));
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }],
+    });
+    await router.push('/tokens');
+    const wrapper = mount(ApiAndMcp, {
+      props: { user: { admin: true }, systemInfo: mcpOn },
+      global: { plugins: [router, i18n] },
+    });
+    wrappers.push(wrapper);
+    await settle();
+    const button = () => wrapper.find('[data-testid="tokens-new"]');
+    const state = () => wrapper.find('[data-testid="api-and-mcp-page"]').attributes('data-state');
+    expect(button().attributes('disabled'), 'the list is not there yet').to.not.equal(undefined);
+    expect(state()).to.equal('loading');
+    answer([apiToken]);
+    await settle();
+    expect(button().attributes('disabled')).to.equal(undefined);
+    expect(state()).to.equal('ready');
+  });
+
+  it('links the API reference without a doubled slash and names the back button', async () => {
+    const wrapper = await mountWith({ ...mcpOn, web_host: 'https://semaphore.example.com/' });
+    expect(wrapper.find('[data-testid="tokens-apiReference"]').attributes('href'))
+      .to.equal('https://semaphore.example.com/swagger/index.html');
+    expect(wrapper.find('[data-testid="tokens-back"]').attributes('aria-label')).to.equal('Back to projects');
+    const noHost = await mountWith(mcpOn);
+    expect(noHost.find('[data-testid="tokens-apiReference"]').attributes('href')).to.equal('/swagger/index.html');
+  });
+
+  it('says why the list could not be read, and offers no new token without it', async () => {
+    const { httpError } = await import('./helpers/axiosMock');
+    const loaded = await mountWith(mcpOn, [apiToken]);
+    expect(has(loaded, 'tokens-loadError')).to.equal(false);
+
+    http.respond(() => { throw httpError(500, { error: 'database is down' }); });
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }],
+    });
+    await router.push('/tokens');
+    const broken = mount(ApiAndMcp, {
+      props: { user: { admin: true }, systemInfo: mcpOn },
+      global: { plugins: [router, i18n] },
+    });
+    wrappers.push(broken);
+    await settle();
+    expect(broken.find('[data-testid="tokens-loadError"]').text())
+      .to.equal('Could not load the tokens: database is down');
+    expect(broken.find('[data-testid="api-and-mcp-page"]').attributes('data-state')).to.equal('error');
+    expect(broken.find('[data-testid="tokens-new"]').attributes('disabled')).to.not.equal(undefined);
+  });
+
+  it('keeps the dialog open with the reason when the server refuses the token', async () => {
+    const { httpError } = await import('./helpers/axiosMock');
+    const wrapper = await mountWith(mcpOn, []);
+    http.respond((config) => {
+      if (config.method === 'post') {
+        throw httpError(403, { error: 'The MCP server needs a Pro seat' });
+      }
+      return [];
+    });
+    const tokens = wrapper.findComponent({ name: 'Tokens' });
+    tokens.vm.newToken();
+    tokens.vm.newTokenType = 'mcp';
+    await tokens.vm.createToken();
+    await settle();
+
+    expect(tokens.vm.newTokenDialog, 'the dialog stays open').to.equal(true);
+    expect(tokens.vm.createError).to.equal('The MCP server needs a Pro seat');
+    expect(tokens.vm.creatingToken).to.equal(false);
+    tokens.vm.newToken();
+    expect(tokens.vm.createError, 'a new dialog starts clean').to.equal(null);
+  });
+
+  // Created, the token is shown once: also when the list cannot be read again after it.
+  it('shows the created token when the list cannot be read again', async () => {
+    const { httpError } = await import('./helpers/axiosMock');
+    const wrapper = await mountWith(mcpOn, [apiToken]);
+    const issued = {
+      id: 'mcptoken-full-value', name: 'agent', type: 'mcp', created: '2026-11-21T10:00:00Z',
+    };
+    http.respond((config) => {
+      if (config.method === 'post') return issued;
+      throw httpError(500, { error: 'database is down' });
+    });
+    const tokens = wrapper.findComponent({ name: 'Tokens' });
+    tokens.vm.newToken();
+    tokens.vm.newTokenType = 'mcp';
+    await tokens.vm.createToken();
+    await settle();
+
+    expect(tokens.vm.newTokenDialog).to.equal(false);
+    expect(wrapper.findAll('[data-testid="tokens-rowType"]').map((w) => w.text()), 'the new one, then the old')
+      .to.deep.equal(['MCP', 'API']);
+    await wrapper.find('[data-testid="tokens-rowShow"]').trigger('click');
+    expect(wrapper.find('[data-testid="tokens-rowToken"]').text()).to.equal('mcptoken-full-value');
+    expect(wrapper.find('[data-testid="tokens-loadError"]').text()).to.contain('database is down');
+  });
+
+  it('shows the admin tab only to a user who may open it', async () => {
+    const admin = await mountWith(mcpOn, [], { admin: true });
+    expect(has(admin, 'mcp-tab-admin')).to.equal(true);
+    const auditor = await mountWith(mcpOn, [], { admin: false, global_permissions: 8 });
+    expect(has(auditor, 'mcp-tab-admin'), 'any global permission').to.equal(true);
+    const plain = await mountWith(mcpOn, [], { admin: false, global_permissions: 0 });
+    expect(has(plain, 'mcp-tab-admin')).to.equal(false);
+    expect(has(plain, 'mcp-tab-project')).to.equal(true);
+  });
+
+  it('opens the new token dialog with the API type, whatever was chosen last', async () => {
+    const wrapper = await mountWith(mcpOn, []);
+    const tokens = wrapper.findComponent({ name: 'Tokens' });
+    tokens.vm.newToken();
+    tokens.vm.newTokenType = 'mcp';
+    tokens.vm.newTokenDialog = false;
+    tokens.vm.newToken();
+    expect(tokens.vm.newTokenType).to.equal('api');
+  });
+
+  it('puts the created value into the row of its own type when two rows share the prefix', async () => {
+    const wrapper = await mountWith(mcpOn, []);
+    http.respond((config) => {
+      if (config.method === 'post') {
+        return {
+          id: 'abcdef-mcp-full-value', name: 'agent', type: 'mcp', created: '2026-11-21T10:00:00Z',
+        };
+      }
+      return config.url === '/api/user/tokens' ? [
+        { ...apiToken, id: 'abcdef' },
+        { ...mcpToken, id: 'abcdef' },
+      ] : [];
+    });
+    const tokens = wrapper.findComponent({ name: 'Tokens' });
+    tokens.vm.newToken();
+    tokens.vm.newTokenType = 'mcp';
+    tokens.vm.newTokenName = 'agent';
+    await tokens.vm.createToken();
+    await settle();
+
+    expect(tokens.vm.items.map((item) => [item.type, item.token_id])).to.deep.equal([
+      ['api', undefined],
+      ['mcp', 'abcdef-mcp-full-value'],
+    ]);
+  });
+
+  it('moves a user who may not open the admin tab to the tokens, at the address too', async () => {
+    const wrapper = await mountWith(mcpOn, [], { admin: false, global_permissions: 0 }, '/tokens/mcp/admin');
+    await settle();
+    expect(wrapper.vm.$route.path).to.equal('/tokens');
+    expect(has(wrapper, 'tokens-page')).to.equal(true);
+  });
+
+  it('drops a trailing slash of the address', async () => {
+    const wrapper = await mountWith(mcpOn, [], { admin: true }, '/tokens/mcp/project/');
+    await settle();
+    expect(wrapper.vm.$route.path).to.equal('/tokens/mcp/project');
+    expect(has(wrapper, 'mcp-connect-project')).to.equal(true);
   });
 
   it('says MCP is switched off on the MCP tabs', async () => {

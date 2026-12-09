@@ -606,6 +606,7 @@ export default {
 
   api_and_mcp: 'API and MCP',
   api_and_mcp_tokens: 'Tokens',
+  tokens_load_error: 'Could not load the tokens',
   mcp_token_needs_pro: 'MCP tokens are only available for PRO users',
   mcp_token_needs_pro_seat: 'MCP tokens need a PRO seat',
   mcp_token_switched_off: 'The MCP server is switched off by an administrator',

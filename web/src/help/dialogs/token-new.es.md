@@ -4,19 +4,27 @@ form: src/views/Tokens.vue
 
 # New Token
 
-Un token de API permite que un script u otro servicio llame a la API de Semaphore en su nombre, con
-los mismos derechos que su cuenta. Envíelo en el encabezado `Authorization` de una solicitud:
-`Bearer` y el token. El token se muestra una sola vez, justo después de crearlo: cópielo en ese
-momento.
+Un token permite que un script, un servicio o un agente de IA trabaje en Semaphore en su nombre,
+con los mismos derechos que su cuenta. Hay dos clases, que se eligen en el campo **Tipo**: un token
+de API para scripts y servicios que llaman a la API REST de Semaphore, y un token MCP para un
+cliente MCP —un agente de IA— que se conecta al servidor MCP integrado en `/api/mcp/project` o
+`/api/mcp/admin`. Envíe el token en el encabezado `Authorization` de una solicitud: `Bearer` y el
+token.
 
-## Type {#token-type}
+El token completo se muestra una sola vez, justo después de crearlo: cópielo en ese momento. Más
+tarde la lista de tokens solo muestra sus primeros caracteres.
 
-**API** — un token para scripts y servicios que llaman a la API de Semaphore. **MCP** — un token
-para un agente de IA que se conecta al servidor MCP integrado; la API también lo acepta. Ambos
-actúan con los permisos de su cuenta.
+## Tipo {#token-type}
 
-No puede elegir el tipo **MCP** mientras el servidor MCP no esté disponible para usted: la
-indicación bajo el campo explica el motivo.
+**API** — un token para scripts y servicios que llaman a la API REST de Semaphore. **MCP** — un
+token para un cliente MCP, es decir, un agente de IA que se conecta al servidor MCP integrado; la
+API REST también lo acepta. Ambos actúan con los permisos de su cuenta.
+
+Un cliente MCP necesita un token MCP: los endpoints MCP rechazan un token de API.
+
+Puede elegir el tipo **MCP** cuando un administrador ha activado el servidor MCP y usted tiene una
+plaza PRO o una licencia Enterprise. Hasta entonces no se puede elegir: la indicación bajo el campo
+explica el motivo.
 
 ## Token Name {#token-name}
 

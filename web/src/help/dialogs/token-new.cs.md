@@ -4,17 +4,25 @@ form: src/views/Tokens.vue
 
 # New Token
 
-API token umožňuje skriptu nebo jiné službě volat API Semaphore vaším jménem, se stejnými
-oprávněními, jaká má váš účet. Pošlete ho v hlavičce `Authorization` požadavku: `Bearer` a token.
-Token se zobrazí jen jednou, hned po vytvoření: tehdy si ho zkopírujte.
+Token umožňuje skriptu, službě nebo AI agentovi pracovat v Semaphore vaším jménem, se stejnými
+oprávněními, jaká má váš účet. Existují dva druhy, které se volí v poli **Typ**: API token pro
+skripty a služby, které volají REST API Semaphore, a MCP token pro MCP klienta (AI agenta), který
+se připojuje k vestavěnému MCP serveru na adrese `/api/mcp/project` nebo `/api/mcp/admin`. Pošlete
+token v hlavičce `Authorization` požadavku: `Bearer` a token.
 
-## Type {#token-type}
+Celý token se zobrazí jen jednou, hned po vytvoření: tehdy si ho zkopírujte. Později seznam tokenů
+ukazuje jen jeho první znaky.
 
-**API** — token pro skripty a služby, které volají API Semaphore. **MCP** — token pro AI agenta,
-který se připojuje k vestavěnému MCP serveru; API ho přijímá také. Oba jednají s oprávněními
-vašeho účtu.
+## Typ {#token-type}
 
-Typ **MCP** nelze zvolit, dokud vám MCP server není dostupný: nápověda pod polem uvádí proč.
+**API** — token pro skripty a služby, které volají REST API Semaphore. **MCP** — token pro MCP
+klienta, tedy AI agenta, který se připojuje k vestavěnému MCP serveru; REST API ho přijímá také.
+Oba jednají s oprávněními vašeho účtu.
+
+MCP klient potřebuje MCP token: adresy MCP API token odmítají.
+
+Typ **MCP** lze zvolit, když administrátor zapnul MCP server a vy máte místo PRO nebo licenci
+Enterprise. Do té doby ho zvolit nelze: nápověda pod polem uvádí proč.
 
 ## Název tokenu {#token-name}
 

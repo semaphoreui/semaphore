@@ -4,19 +4,27 @@ form: src/views/Tokens.vue
 
 # New Token
 
-Un jeton API permet à un script ou à un autre service d'appeler l'API de Semaphore en votre nom,
-avec les mêmes droits que votre compte. Envoyez-le dans l'en-tête `Authorization` d'une requête :
-`Bearer` suivi du jeton. Le jeton n'est affiché qu'une fois, juste après sa création : copiez-le à
-ce moment-là.
+Un jeton permet à un script, à un service ou à un agent IA de travailler dans Semaphore en votre
+nom, avec les mêmes droits que votre compte. Il en existe deux sortes, à choisir dans le champ
+**Type** : un jeton API pour les scripts et les services qui appellent l'API REST de Semaphore, et
+un jeton MCP pour un client MCP — un agent IA — qui se connecte au serveur MCP intégré à l'adresse
+`/api/mcp/project` ou `/api/mcp/admin`. Envoyez le jeton dans l'en-tête `Authorization` d'une
+requête : `Bearer` suivi du jeton.
+
+Le jeton complet n'est affiché qu'une fois, juste après sa création : copiez-le à ce moment-là.
+Ensuite, la liste des jetons n'en montre que les premiers caractères.
 
 ## Type {#token-type}
 
-**API** — un jeton pour les scripts et les services qui appellent l'API Semaphore. **MCP** — un
-jeton pour un agent IA qui se connecte au serveur MCP intégré ; l'API l'accepte aussi. Les deux
-agissent avec les droits de votre compte.
+**API** — un jeton pour les scripts et les services qui appellent l'API REST de Semaphore.
+**MCP** — un jeton pour un client MCP, c'est-à-dire un agent IA qui se connecte au serveur MCP
+intégré ; l'API REST l'accepte aussi. Les deux agissent avec les droits de votre compte.
 
-Le type **MCP** ne peut pas être choisi tant que le serveur MCP ne vous est pas disponible :
-l'indication sous le champ en donne la raison.
+Un client MCP a besoin d'un jeton MCP : les points de terminaison MCP refusent un jeton API.
+
+Le type **MCP** peut être choisi lorsqu'un administrateur a activé le serveur MCP et que vous avez
+une place PRO ou une licence Enterprise. D'ici là, il ne peut pas être choisi : l'indication sous
+le champ en donne la raison.
 
 ## Token Name {#token-name}
 
