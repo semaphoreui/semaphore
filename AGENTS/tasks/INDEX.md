@@ -11,22 +11,23 @@ setup and is also recorded in `agent-primary.md`; keep the two in sync.
 
 | Code | Title |
 | --- | --- |
-| `WORKSPACE@16484a7f90` | Semaphore UI |
+| `WORKSPACE@16484A7F90` | Semaphore UI |
 
 ## Rules
 
 - At the start of every session, before any other task call, bind the workspace:
 
   ```
-  mcp__workbench__workspace_use(workspace_code="WORKSPACE@16484a7f90")
+  mcp__workbench__workspace_use(workspace_code="WORKSPACE@16484A7F90")
   ```
 
   then `mcp__workbench__tasks_list` for open work.
 - Before starting work: check whether it was done or started before — `tasks_list` with
-  `status="any"` and a `query`, then `task_get` / `notes_list` on a match.
+  `status="any"` and a `query`, then `task_get` / `journal_list` on a match.
 - Get a skill with `skills_list` / `skill_get` when its guidance is needed.
-- Run the work in the MCP: `task_create` → `task_status` → plan via `body_set` after reading the
-  code → `stage_add` / `stage_close` with evidence → `note_add` for decisions, findings and facts.
+- Run the work in the MCP: `task_create` → `task_status` → plan via `content_set` (field `plan`)
+  after reading the code → `stage_add` / `stage_close` with evidence → `journal_add` for decisions,
+  findings and facts; `task_note_add` for a document written at the task.
 - A plan is part of its task, never a separate document: the approach and the files go in the
   task body, the steps go in stages. Work that needs steps with their own evidence is an
   `extended` task.

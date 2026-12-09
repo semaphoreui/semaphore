@@ -28,7 +28,8 @@ type SqlDbConnection struct {
 }
 
 type SqlDb struct {
-	connection SqlDbConnection
+	connection  SqlDbConnection
+	runnerCache db.RunnerCache
 }
 
 func (d *SqlDb) Sql() *gorp.DbMap {
@@ -143,7 +144,6 @@ func InitConfigCreateTestStoreAt(targetVersion *string) *SqlDb {
 			Events: &util.EventLogType{},
 			Tasks:  &util.TaskLogType{},
 		},
-		Process: &util.ConfigProcess{},
 		Runners: &util.RunnersConfig{},
 		Apps: map[string]util.App{
 			"ansible": {},
@@ -402,7 +402,14 @@ func CreateDb(dialect string) *SqlDb {
 		connection: SqlDbConnection{
 			dialect: dialect,
 		},
+		runnerCache: newMemoryRunnerCache(),
 	}
+}
+
+// SetRunnerCache replaces the in-memory runner cache, which is only correct
+// on a single node. Call it before the store serves requests.
+func (d *SqlDb) SetRunnerCache(cache db.RunnerCache) {
+	d.runnerCache = cache
 }
 
 func (d *SqlDbConnection) GetDialect() string {
@@ -491,6 +498,58 @@ func requireDeletedRow(res sql.Result, err error) error {
 		return db.ErrNotFound
 	}
 	return nil
+}
+
+// updateProjectObject runs an UPDATE of one row of a project and returns
+// db.ErrNotFound when the project has no such row. The row count of the
+// UPDATE cannot tell: MySQL counts changed rows unless clientFoundRows is set,
+// so saving an object without changing it reports 0 for a row that exists.
+// When nothing was changed the row is looked up, in the same transaction, so
+// the answer is about the row the UPDATE saw.
+func (d *SqlDb) updateProjectObject(props db.ObjectProps, projectID int, objectID int, query string, args ...any) error {
+	tx, err := d.Sql().Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() //nolint:errcheck
+
+	res, err := d.execTx(tx, query, args...)
+	if err = validateMutationResult(res, err); err != nil {
+		return err
+	}
+
+	changed, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if changed == 0 {
+		count, err := tx.SelectInt(
+			d.PrepareQuery("select count(1) from "+props.TableName+" where project_id=? and `id`=?"),
+			projectID,
+			objectID)
+		if err != nil {
+			return err
+		}
+
+		if count == 0 {
+			return db.ErrNotFound
+		}
+	}
+
+	return tx.Commit()
+}
+
+// forUpdate is the clause that makes a SELECT in a transaction lock the rows
+// it reads until the transaction ends, so what was read still holds when the
+// transaction writes. SQLite has no such clause and needs none: its pool has
+// one connection, so an open transaction keeps every other statement waiting.
+func (d *SqlDb) forUpdate() string {
+	if d.GetDialect() == util.DbDriverSQLite {
+		return ""
+	}
+
+	return " for update"
 }
 
 func (d *SqlDb) PrepareQuery(query string) string {
@@ -670,7 +729,7 @@ func (d *SqlDb) getObjectRefs(projectID int, objectProps db.ObjectProps, objectI
 		return
 	}
 
-	refs.Integrations, err = d.getObjectRefsFrom(projectID, objectProps, objectID, db.IntegrationAliasProps)
+	refs.Integrations, err = d.getObjectRefsFrom(projectID, objectProps, objectID, db.IntegrationProps)
 	if err != nil {
 		return
 	}
@@ -680,11 +739,34 @@ func (d *SqlDb) getObjectRefs(projectID int, objectProps db.ObjectProps, objectI
 		return
 	}
 
+	// Endpoints and integration groups verify webhooks with a key through
+	// auth_secret_id, a column the key_id suffix convention does not cover.
+	refs.Endpoints = make([]db.ObjectReferrer, 0)
+	refs.IntegrationGroups = make([]db.ObjectReferrer, 0)
+	if objectProps.Type == db.AccessKeyProps.Type {
+		refs.Endpoints, err = d.getObjectRefsByColumn(projectID, db.EndpointProps, "auth_secret_id", objectID)
+		if err != nil {
+			return
+		}
+
+		refs.IntegrationGroups, err = d.getObjectRefsByColumn(projectID, db.IntegrationGroupProps, "auth_secret_id", objectID)
+		if err != nil {
+			return
+		}
+	}
+
 	// A host config refers to a key through ssh_key_id. Without this, deleting
 	// the key reports no reference and the mapping disappears with it.
 	refs.HostConfigs, err = d.getObjectRefsFrom(projectID, objectProps, objectID, db.HostConfigProps)
 	if err != nil {
 		return
+	}
+
+	refs.InventorySources = make([]db.ObjectReferrer, 0)
+
+	// Sources go with their inventory, so only a repository and an access key are held by them.
+	if objectProps.Type == db.RepositoryProps.Type || objectProps.Type == db.AccessKeyProps.Type {
+		refs.InventorySources, err = d.getObjectRefsFrom(projectID, objectProps, objectID, db.InventorySourceProps)
 	}
 
 	return
@@ -728,7 +810,7 @@ func (d *SqlDb) getObjectRefsFrom(
 
 	if referringObjectProps.Type == db.ScheduleProps.Type {
 		var referringSchedules []db.Schedule
-		_, err = d.selectAll(&referringSchedules, "select template_id id from project__schedule where project_id = ? and ("+cond+")", vals...)
+		_, err = d.selectAll(&referringSchedules, "select template_id id from project__schedule where project_id = ? and template_id is not null and ("+cond+")", vals...)
 		if err != nil {
 			return
 		}
@@ -761,6 +843,36 @@ func (d *SqlDb) getObjectRefsFrom(
 		id := int(referringObjects.Elem().Index(i).FieldByName("ID").Int())
 		name := referringObjects.Elem().Index(i).FieldByName("Name").String()
 		referringObjs = append(referringObjs, db.ObjectReferrer{ID: id, Name: name})
+	}
+
+	return
+}
+
+// getObjectRefsByColumn lists the rows of a project-owned table whose given
+// column holds objectID, for references the ReferringColumnSuffix convention
+// cannot express.
+func (d *SqlDb) getObjectRefsByColumn(
+	projectID int,
+	referringObjectProps db.ObjectProps,
+	column string,
+	objectID int,
+) (referringObjs []db.ObjectReferrer, err error) {
+	referringObjs = make([]db.ObjectReferrer, 0)
+
+	var rows []struct {
+		ID   int    `db:"id"`
+		Name string `db:"name"`
+	}
+	_, err = d.selectAll(&rows,
+		"select id, name from "+referringObjectProps.TableName+" where project_id = ? and "+column+" = ?",
+		projectID,
+		objectID)
+	if err != nil {
+		return
+	}
+
+	for _, row := range rows {
+		referringObjs = append(referringObjs, db.ObjectReferrer{ID: row.ID, Name: row.Name})
 	}
 
 	return
@@ -1027,6 +1139,11 @@ func (d *SqlDb) GetTaskStats(projectID int, templateID *int, unit db.TaskStatUni
 
 	if templateID != nil {
 		q = q.Where("template_id=?", *templateID)
+	}
+
+	if filtered(filter.Viewer) {
+		where, args := visibleTasksWhere(projectID, filter.Viewer.UserID)
+		q = q.Where(where, args...)
 	}
 
 	if filter.UserID != nil {

@@ -1,31 +1,28 @@
 <template>
-  <div>
-    <v-tabs class="pl-4">
-      <v-tab
-        key="keys"
-        :to="`/project/${projectId}/keys`"
-        data-testid="keystore-keys"
-      >
-        Keys
-      </v-tab>
-
-      <v-tab
-        key="storages"
-        :to="`/project/${projectId}/secret_storages`"
-        data-testid="keystore-storages"
-      >
-        Storages
-      </v-tab>
-    </v-tabs>
+  <div data-testid="keystore-menu">
+    <PageTabs class="pl-4" :tabs="tabs" />
     <v-divider style="margin-top: -1px;" />
   </div>
 </template>
 
 <script>
+import PageTabs from '@/components/PageTabs.vue';
+
 export default {
+  components: { PageTabs },
 
   props: {
     projectId: Number,
+  },
+
+  computed: {
+    tabs() {
+      const path = `/project/${this.projectId}`;
+      return [
+        { to: `${path}/keys`, title: 'Keys', testId: 'keystore-keys' },
+        { to: `${path}/secret_storages`, title: 'Storages', testId: 'keystore-storages' },
+      ];
+    },
   },
 
 };

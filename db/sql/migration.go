@@ -247,6 +247,8 @@ func (d *SqlDb) ApplyMigration(migration db.Migration) error {
 		err = migration_2_18_4{db: d}.PreApply(tx)
 	case "2.20.4":
 		err = migration_2_20_4{db: d}.PreApply(tx)
+	case "2.21.14":
+		err = migration_2_21_14{db: d}.PreApply(tx)
 	}
 
 	if err != nil {
@@ -285,6 +287,8 @@ func (d *SqlDb) ApplyMigration(migration db.Migration) error {
 		err = migration_2_19_11{db: d}.PostApply(tx)
 	case "2.20.8":
 		err = migration_2_20_8{db: d}.PostApply(tx)
+	case "2.20.12":
+		err = migration_2_20_12{db: d}.PostApply(tx)
 	}
 
 	if err != nil {
@@ -307,13 +311,18 @@ func (d *SqlDb) ApplyMigration(migration db.Migration) error {
 // are referenced by other tables' foreign keys and therefore must be applied
 // (and rolled back) with FK enforcement disabled on the connection.
 func sqliteNeedsFkOff(dialect string, version string) bool {
-	return dialect == util.DbDriverSQLite && version == "2.19.14"
+	switch version {
+	case "2.19.14", "2.20.14", "2.21.3", "2.21.14":
+		return dialect == util.DbDriverSQLite
+	default:
+		return false
+	}
 }
 
-// TryRollbackMigration attempts to rollback the database to an earlier version if a rollback exists
-func (d *SqlDb) TryRollbackMigration(version db.Migration) {
-	var err error
-
+// TryRollbackMigration attempts to rollback the database to an earlier version if a rollback exists.
+// The error says why the version is still applied: a refused or a failed rollback changes nothing
+// on a database with transactional DDL, and the caller must not go on to earlier versions.
+func (d *SqlDb) TryRollbackMigration(version db.Migration) (err error) {
 	if sqliteNeedsFkOff(d.GetDialect(), version.Version) {
 		if _, err = d.exec("PRAGMA foreign_keys = OFF"); err != nil {
 			log.WithFields(log.Fields{
@@ -355,6 +364,10 @@ func (d *SqlDb) TryRollbackMigration(version db.Migration) {
 	switch version.Version {
 	case "2.16.8":
 		err = migration_2_16_8{db: d}.PreRollback(tx)
+	case "2.20.12":
+		err = migration_2_20_12{db: d}.PreRollback(tx)
+	case "2.21.14":
+		err = migration_2_21_14{db: d}.PreRollback(tx)
 	}
 
 	if err != nil {
@@ -376,4 +389,6 @@ func (d *SqlDb) TryRollbackMigration(version db.Migration) {
 	}
 
 	_, err = d.execTx(tx, "delete from migrations where version=?", version.Version)
+
+	return
 }

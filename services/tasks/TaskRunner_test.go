@@ -1,6 +1,7 @@
 package tasks
 
 import (
+	"errors"
 	"os"
 	"path"
 	"strings"
@@ -185,6 +186,79 @@ func TestTaskRunnerRun_FinalizesKilledJobThatReturnsNil(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, task_logger.TaskStoppedStatus, persisted.Status)
 	assert.NotNil(t, persisted.End)
+}
+
+// A workflow run may be progressed by any HA node as soon as the terminal
+// status is in the database, so the outputs must be stored before it.
+func TestTaskRunnerRun_StoresOutputsBeforeSuccess(t *testing.T) {
+	fixture := newTaskRunnerRunFixture(t)
+	taskRunner := TaskRunner{
+		Task:         fixture.task,
+		Template:     fixture.template,
+		pool:         &fixture.pool,
+		keyInstaller: fixture.keyInstaller,
+	}
+	document := `{"values":{"image_tag":"1.4.2"}}`
+	app := &outputsApp{run: func() error {
+		taskRunner.SetStatus(task_logger.TaskRunningStatus)
+		return nil
+	}}
+	taskRunner.job = &LocalExecutor{
+		Task:           taskRunner.Task,
+		Template:       taskRunner.Template,
+		Logger:         &taskRunner,
+		App:            app,
+		prepared:       true,
+		outputsCapture: &outputsCaptureFake{document: &document},
+	}
+
+	var storedAtSuccess *string
+	taskRunner.AddStatusListener(func(status task_logger.TaskStatus) {
+		if status != task_logger.TaskSuccessStatus {
+			return
+		}
+		persisted, err := fixture.store.GetTaskByID(fixture.task.ID)
+		require.NoError(t, err)
+		storedAtSuccess = persisted.Artifacts
+	})
+
+	taskRunner.run()
+
+	assert.Equal(t, task_logger.TaskSuccessStatus, taskRunner.Task.Status)
+	require.NotNil(t, storedAtSuccess)
+	assert.Equal(t, document, *storedAtSuccess)
+	require.NotNil(t, taskRunner.Task.Artifacts)
+	assert.Equal(t, document, *taskRunner.Task.Artifacts)
+}
+
+func TestTaskRunnerRun_FailsOnInvalidOutputs(t *testing.T) {
+	fixture := newTaskRunnerRunFixture(t)
+	taskRunner := TaskRunner{
+		Task:         fixture.task,
+		Template:     fixture.template,
+		pool:         &fixture.pool,
+		keyInstaller: fixture.keyInstaller,
+	}
+	app := &outputsApp{run: func() error {
+		taskRunner.SetStatus(task_logger.TaskRunningStatus)
+		return nil
+	}}
+	taskRunner.job = &LocalExecutor{
+		Task:           taskRunner.Task,
+		Template:       taskRunner.Template,
+		Logger:         &taskRunner,
+		App:            app,
+		prepared:       true,
+		outputsCapture: &outputsCaptureFake{err: errors.New("invalid outputs")},
+	}
+
+	taskRunner.run()
+
+	assert.Equal(t, task_logger.TaskFailStatus, taskRunner.Task.Status)
+	persisted, err := fixture.store.GetTaskByID(fixture.task.ID)
+	require.NoError(t, err)
+	assert.Equal(t, task_logger.TaskFailStatus, persisted.Status)
+	assert.Nil(t, persisted.Artifacts)
 }
 
 func TestTaskRunnerRun(t *testing.T) {
@@ -555,6 +629,8 @@ func TestPopulateDetailsInventory1(t *testing.T) {
 	require.NoError(t, err)
 }
 
+// The extra vars travel in a YAML file (see extra_vars_file_test.go); these
+// tests pin the rest of the command line.
 func TestTaskGetPlaybookArgs(t *testing.T) {
 	util.Config = &util.ConfigType{
 		TmpPath: "/tmp",
@@ -598,7 +674,8 @@ func TestTaskGetPlaybookArgs(t *testing.T) {
 	args, _, err := tsk.job.(*LocalExecutor).getPlaybookArgs("", nil)
 	require.NoError(t, err)
 
-	assert.Equal(t, "--inventory /tmp/project_0/inventory_0 --extra-vars {\"semaphore_vars\":{\"task_details\":{\"commit_hash\":null,\"commit_message\":\"\",\"id\":0,\"inventory_id\":0,\"inventory_name\":\"\",\"repository_id\":0,\"repository_name\":\"\",\"url\":null,\"username\":\"\"}}} /tmp/project_0/repository_0_template_0_da39a3ee5e6b4b0d3255bfef95601890/test.yml", strings.Join(args, " "))
+	defer tsk.job.(*LocalExecutor).Cleanup()
+	assert.Regexp(t, `^--inventory /tmp/project_0/inventory_0_task_0 --extra-vars @/tmp/project_0/task_0_extra_vars_[^ ]+\.yml /tmp/project_0/repository_0_template_0_da39a3ee5e6b4b0d3255bfef95601890/test.yml$`, strings.Join(args, " "))
 }
 
 func TestTaskGetPlaybookArgs2(t *testing.T) {
@@ -648,7 +725,8 @@ func TestTaskGetPlaybookArgs2(t *testing.T) {
 	args, _, err := tsk.job.(*LocalExecutor).getPlaybookArgs("", nil)
 	require.NoError(t, err)
 
-	assert.Equal(t, "--inventory /tmp/project_0/inventory_0 --extra-vars {\"semaphore_vars\":{\"task_details\":{\"commit_hash\":null,\"commit_message\":\"\",\"id\":0,\"inventory_id\":0,\"inventory_name\":\"\",\"repository_id\":0,\"repository_name\":\"\",\"url\":null,\"username\":\"\"}}} /tmp/project_0/repository_0_template_0_da39a3ee5e6b4b0d3255bfef95601890/test.yml", strings.Join(args, " "))
+	defer tsk.job.(*LocalExecutor).Cleanup()
+	assert.Regexp(t, `^--inventory /tmp/project_0/inventory_0_task_0 --extra-vars @/tmp/project_0/task_0_extra_vars_[^ ]+\.yml /tmp/project_0/repository_0_template_0_da39a3ee5e6b4b0d3255bfef95601890/test.yml$`, strings.Join(args, " "))
 }
 
 func TestTaskGetPlaybookArgs3(t *testing.T) {
@@ -699,7 +777,8 @@ func TestTaskGetPlaybookArgs3(t *testing.T) {
 	args, _, err := tsk.job.(*LocalExecutor).getPlaybookArgs("", nil)
 	require.NoError(t, err)
 
-	assert.Equal(t, "--inventory /tmp/project_0/inventory_0 --extra-vars {\"semaphore_vars\":{\"task_details\":{\"commit_hash\":null,\"commit_message\":\"\",\"id\":0,\"inventory_id\":0,\"inventory_name\":\"\",\"repository_id\":0,\"repository_name\":\"\",\"url\":null,\"username\":\"\"}}} /tmp/project_0/repository_0_template_0_da39a3ee5e6b4b0d3255bfef95601890/test.yml", strings.Join(args, " "))
+	defer tsk.job.(*LocalExecutor).Cleanup()
+	assert.Regexp(t, `^--inventory /tmp/project_0/inventory_0_task_0 --extra-vars @/tmp/project_0/task_0_extra_vars_[^ ]+\.yml /tmp/project_0/repository_0_template_0_da39a3ee5e6b4b0d3255bfef95601890/test.yml$`, strings.Join(args, " "))
 }
 
 func TestCheckTmpDir(t *testing.T) {
@@ -769,7 +848,35 @@ func TestTaskRunner_populateWorkflowDetails(t *testing.T) {
 
 		require.NotNil(t, tr.Task.WorkflowTemplateID)
 		assert.Equal(t, 7, *tr.Task.WorkflowTemplateID)
+		assert.Nil(t, tr.Task.WorkflowVersion)
 		assert.Equal(t, 1, repo.calls)
+	})
+
+	t.Run("resolves the version of the run", func(t *testing.T) {
+		version := "1.4.0"
+		repo := &fakeWorkflowRepo{run: db.WorkflowRun{ID: runID, ProjectID: 3, WorkflowTemplateID: 7, Version: &version}}
+		tr := TaskRunner{
+			Task: db.Task{ID: 1, ProjectID: 3, WorkflowRunID: &runID},
+			pool: &TaskPool{workflowRepo: repo},
+		}
+
+		require.NoError(t, tr.populateWorkflowDetails())
+
+		require.NotNil(t, tr.Task.WorkflowVersion)
+		assert.Equal(t, "1.4.0", *tr.Task.WorkflowVersion)
+	})
+
+	t.Run("ignores an empty version of the run", func(t *testing.T) {
+		version := ""
+		repo := &fakeWorkflowRepo{run: db.WorkflowRun{ID: runID, ProjectID: 3, WorkflowTemplateID: 7, Version: &version}}
+		tr := TaskRunner{
+			Task: db.Task{ID: 1, ProjectID: 3, WorkflowRunID: &runID},
+			pool: &TaskPool{workflowRepo: repo},
+		}
+
+		require.NoError(t, tr.populateWorkflowDetails())
+
+		assert.Nil(t, tr.Task.WorkflowVersion)
 	})
 
 	t.Run("skips tasks outside a workflow", func(t *testing.T) {
@@ -807,4 +914,110 @@ func TestTaskRunner_populateWorkflowDetails(t *testing.T) {
 
 		assert.Nil(t, tr.Task.WorkflowTemplateID)
 	})
+}
+
+type managedInventoryServiceMock struct {
+	inventory db.Inventory
+}
+
+func (s *managedInventoryServiceMock) GetInventory(projectID int, inventoryID int) (db.Inventory, error) {
+	return s.inventory, nil
+}
+
+func TestPopulateDetails_ManagedInventory(t *testing.T) {
+	store := sql.InitConfigCreateTestStore()
+
+	proj, err := store.CreateProject(db.Project{})
+	require.NoError(t, err)
+	key, err := store.CreateAccessKey(db.AccessKey{ProjectID: &proj.ID, Type: db.AccessKeyNone})
+	require.NoError(t, err)
+	repo, err := store.CreateRepository(db.Repository{
+		ProjectID: proj.ID,
+		SSHKeyID:  key.ID,
+		Name:      "Test",
+		GitURL:    "git@example.com:test/test",
+		GitBranch: "master",
+	})
+	require.NoError(t, err)
+	inv, err := store.CreateInventory(db.Inventory{ProjectID: proj.ID, Name: "managed", Type: db.InventoryManaged})
+	require.NoError(t, err)
+	_, err = store.CreateInventoryHost(db.InventoryHost{ProjectID: proj.ID, InventoryID: inv.ID, Name: "web-on", Enabled: true}, nil)
+	require.NoError(t, err)
+	_, err = store.CreateInventoryHost(db.InventoryHost{ProjectID: proj.ID, InventoryID: inv.ID, Name: "web-off", Enabled: false}, nil)
+	require.NoError(t, err)
+	tpl, err := store.CreateTemplate(db.Template{
+		Name:         "Test",
+		Playbook:     "test.yml",
+		ProjectID:    proj.ID,
+		RepositoryID: repo.ID,
+		InventoryID:  &inv.ID,
+	})
+	require.NoError(t, err)
+
+	pool := TaskPool{
+		store:             store,
+		inventoryService:  &managedInventoryServiceMock{inventory: inv},
+		encryptionService: &EncryptionServiceMock{},
+	}
+	tsk := TaskRunner{
+		pool: &pool,
+		Task: db.Task{TemplateID: tpl.ID, ProjectID: proj.ID},
+	}
+	tsk.job = &LocalExecutor{Task: tsk.Task, Logger: &tsk}
+
+	err = tsk.populateDetails()
+
+	require.NoError(t, err)
+	assert.Equal(t, db.InventoryStaticYaml, tsk.Inventory.Type)
+	assert.Contains(t, tsk.Inventory.Inventory, "web-on")
+	assert.NotContains(t, tsk.Inventory.Inventory, "web-off")
+	assert.Nil(t, tsk.Inventory.Variables)
+	stored, err := store.GetInventory(proj.ID, inv.ID)
+	require.NoError(t, err)
+	assert.Equal(t, db.InventoryManaged, stored.Type)
+}
+
+func TestPopulateDetails_InvalidManagedInventoryReturnsError(t *testing.T) {
+	store := sql.InitConfigCreateTestStore()
+
+	proj, err := store.CreateProject(db.Project{})
+	require.NoError(t, err)
+	key, err := store.CreateAccessKey(db.AccessKey{ProjectID: &proj.ID, Type: db.AccessKeyNone})
+	require.NoError(t, err)
+	repo, err := store.CreateRepository(db.Repository{
+		ProjectID: proj.ID,
+		SSHKeyID:  key.ID,
+		Name:      "Test",
+		GitURL:    "git@example.com:test/test",
+		GitBranch: "master",
+	})
+	require.NoError(t, err)
+	inv, err := store.CreateInventory(db.Inventory{ProjectID: proj.ID, Name: "managed", Type: db.InventoryManaged})
+	require.NoError(t, err)
+	tpl, err := store.CreateTemplate(db.Template{
+		Name:         "Test",
+		Playbook:     "test.yml",
+		ProjectID:    proj.ID,
+		RepositoryID: repo.ID,
+		InventoryID:  &inv.ID,
+	})
+	require.NoError(t, err)
+	inv.Variables = new("[not a mapping")
+
+	pool := TaskPool{
+		store:             store,
+		inventoryService:  &managedInventoryServiceMock{inventory: inv},
+		encryptionService: &EncryptionServiceMock{},
+		logger:            make(chan logRecord, 1),
+	}
+	tsk := TaskRunner{
+		pool: &pool,
+		Task: db.Task{TemplateID: tpl.ID, ProjectID: proj.ID},
+	}
+	tsk.job = &LocalExecutor{Task: tsk.Task, Logger: &tsk}
+
+	assert.NotPanics(t, func() {
+		err = tsk.populateDetails()
+	})
+	assert.ErrorContains(t, err, "inventory variables: ")
 }

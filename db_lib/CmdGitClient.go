@@ -1,11 +1,14 @@
 package db_lib
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/semaphoreui/semaphore/pkg/ssh"
 
@@ -20,22 +23,29 @@ type CmdGitClient struct {
 }
 
 func (c CmdGitClient) makeCmd(
+	ctx context.Context,
 	r GitRepository,
 	targetDir GitRepositoryDirType,
 	installation ssh.AccessKeyInstallation,
 	args ...string,
 ) *exec.Cmd {
-	cmd := exec.Command("git") //nolint:gosec
+	cmd := exec.CommandContext(ctx, "git") //nolint:gosec
+	if !r.Deadline.IsZero() {
+		// git leaves the transfer to helper processes, which outlive it when only git is killed
+		cmd.SysProcAttr = appSysProcAttr()
+		cmd.Cancel = func() error { return killCommandTree(cmd) }
+		cmd.WaitDelay = 10 * time.Second
+	}
 
-	cmd.Env = append(getEnvironmentVars(), installation.GetGitEnvWithHostConfigs(r.HostConfigs)...)
+	cmd.Env = append(BaseEnvironmentVars(), installation.GetGitEnvWithHostConfigs(r.HostConfigs)...)
 
 	// Unlike the app runners, git gets HOME only when nothing has set it already,
-	// and never gets an empty one: getHomeDir returns "" for an out-of-range
+	// and never gets an empty one: GetHomeDir returns "" for an out-of-range
 	// home_dir_mode, and `HOME=` would hide the user's ~/.gitconfig and credential
 	// helper, which is the difference between a working and a failing clone. An
 	// explicit env_vars: {"HOME": ""} is treated the same way, for the same reason.
 	if !hasNonEmptyEnvVar(cmd.Env, "HOME") {
-		if homeDir := getHomeDir(r.Repository, r.TemplateID); homeDir != "" {
+		if homeDir := GetHomeDir(r.Repository, r.TemplateID); homeDir != "" {
 			cmd.Env = append(cmd.Env, fmt.Sprintf("HOME=%s", homeDir))
 		} else if h := os.Getenv("HOME"); h != "" {
 			cmd.Env = append(cmd.Env, fmt.Sprintf("HOME=%s", h))
@@ -69,8 +79,6 @@ func (c CmdGitClient) makeCmd(
 
 	cmd.Args = append(cmd.Args, args...)
 
-	cmd.SysProcAttr = util.Config.GetSysProcAttr()
-
 	return cmd
 }
 
@@ -84,7 +92,10 @@ func (c CmdGitClient) run(r GitRepository, targetDir GitRepositoryDirType, args 
 
 	defer keyInstallation.Destroy() //nolint: errcheck
 
-	cmd := c.makeCmd(r, targetDir, keyInstallation, args...)
+	ctx, cancel := r.deadlineContext()
+	defer cancel()
+
+	cmd := c.makeCmd(ctx, r, targetDir, keyInstallation, args...)
 
 	finishLog := r.Logger.LogCmd(cmd)
 	defer finishLog()
@@ -100,7 +111,10 @@ func (c CmdGitClient) output(r GitRepository, targetDir GitRepositoryDirType, ar
 
 	defer keyInstallation.Destroy() //nolint: errcheck
 
-	bytes, err := c.makeCmd(r, targetDir, keyInstallation, args...).Output()
+	ctx, cancel := r.deadlineContext()
+	defer cancel()
+
+	bytes, err := c.makeCmd(ctx, r, targetDir, keyInstallation, args...).Output()
 	if err != nil {
 		return
 	}
@@ -113,6 +127,13 @@ func gitSubmoduleJobs() int {
 		return util.Config.GitSubmoduleJobs
 	}
 	return 1
+}
+
+// isShallowCheckout reports whether the checkout directory is a shallow clone,
+// which git marks with a .git/shallow file.
+func isShallowCheckout(r GitRepository) bool {
+	_, err := os.Stat(path.Join(r.GetFullPath(), ".git", "shallow"))
+	return err == nil
 }
 
 func (c CmdGitClient) Clone(r GitRepository) error {
@@ -129,20 +150,29 @@ func (c CmdGitClient) Clone(r GitRepository) error {
 	if err := os.MkdirAll(targetPath, 0755); err != nil {
 		return err
 	}
-	if err := util.ChownDir(targetPath); err != nil {
-		return err
-	}
 
-	return c.run(r, GitRepositoryTmpPath,
+	args := []string{
 		"clone",
 		"--recursive",
 		"--jobs",
 		strconv.Itoa(gitSubmoduleJobs()),
 		"--branch",
 		r.Repository.GitBranch,
+	}
+
+	// Submodules are left at full depth on purpose: --shallow-submodules
+	// fetches the recorded submodule commit by hash, which not every git
+	// server allows, and a failed submodule fails the whole clone.
+	if r.ShallowClone {
+		args = append(args, "--depth", "1")
+	}
+
+	args = append(args,
 		"--end-of-options",
 		r.Repository.GetGitURL(true),
 		dirName)
+
+	return c.run(r, GitRepositoryTmpPath, args...)
 }
 
 func (c CmdGitClient) Pull(r GitRepository) error {
@@ -163,6 +193,19 @@ func (c CmdGitClient) Pull(r GitRepository) error {
 
 func (c CmdGitClient) Checkout(r GitRepository, target string) error {
 	r.Logger.Log("Checkout repository to " + target)
+
+	// A shallow checkout holds only the tip of the branch, so a commit a task
+	// asks for is usually missing locally. Fetch it by hash first, still at
+	// depth 1. The fetch is best effort: the commit may already be local, and
+	// when the server refuses a fetch by hash the checkout below reports the
+	// missing commit itself. The check is on the checkout, not the flag: an
+	// existing shallow clone stays shallow whatever the caller asks for now.
+	if isShallowCheckout(r) {
+		if err := c.run(r, GitRepositoryFullPath,
+			"fetch", "--depth", "1", "origin", "--end-of-options", target); err != nil {
+			r.Logger.Log("Fetching commit " + target + " failed, trying to check out the local copy")
+		}
+	}
 
 	return c.run(r, GitRepositoryFullPath, "checkout", "--end-of-options", target)
 }

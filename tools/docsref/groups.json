@@ -134,6 +134,13 @@
       ]
     },
     {
+      "title": "Interface",
+      "intro": "What the web interface shows on its own. See [What's new dialog](/admin-guide/whats-new).",
+      "prefixes": [
+        "whats_new."
+      ]
+    },
+    {
       "title": "Subscription",
       "intro": "Activating Pro or Enterprise. See [License](/admin-guide/license).",
       "prefixes": [
@@ -170,6 +177,6 @@
     "log.": "pro",
     "syslog.": "pro",
     "runner.executor.docker.": "pro",
-    "runner.executor.k8s.": "pro"
+    "runner.executor.k8s.": "enterprise"
   }
 }

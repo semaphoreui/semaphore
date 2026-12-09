@@ -15,7 +15,7 @@ func (d *WorkflowStoreImpl) GetWorkflowRunTasks(projectID int, runID int, params
 	return
 }
 
-func (d *WorkflowStoreImpl) GetWorkflowTemplates(projectID int, params db.RetrieveQueryParams) (res []db.WorkflowTemplate, err error) {
+func (d *WorkflowStoreImpl) GetWorkflowTemplates(projectID int, viewer *db.Viewer, params db.RetrieveQueryParams) (res []db.WorkflowTemplate, err error) {
 	return
 }
 
@@ -60,6 +60,14 @@ func (d *WorkflowStoreImpl) GetActiveWorkflowRuns() (res []db.WorkflowRun, err e
 }
 
 func (d *WorkflowStoreImpl) CreateWorkflowRun(run db.WorkflowRun) (res db.WorkflowRun, err error) {
+	return
+}
+
+func (d *WorkflowStoreImpl) CreateWorkflowRerun(run db.WorkflowRun, carries []db.WorkflowRunCarry) (res db.WorkflowRun, err error) {
+	return
+}
+
+func (d *WorkflowStoreImpl) GetWorkflowRunCarries(projectID int, runID int) (res []db.WorkflowRunCarry, err error) {
 	return
 }
 
@@ -116,5 +124,25 @@ func (d *WorkflowStoreImpl) ResolveWorkflowDelayIfWaiting(delay db.WorkflowDelay
 }
 
 func (d *WorkflowStoreImpl) GetExpiredWorkflowDelays() (res []db.WorkflowDelay, err error) {
+	return
+}
+
+func (d *WorkflowStoreImpl) GetWorkflowSyncs(projectID int, runID int) (res []db.WorkflowSync, err error) {
+	return
+}
+
+func (d *WorkflowStoreImpl) GetWorkflowSync(projectID int, runID int, nodeID int) (res db.WorkflowSync, err error) {
+	return
+}
+
+func (d *WorkflowStoreImpl) CreateWorkflowSync(sync db.WorkflowSync) (res db.WorkflowSync, err error) {
+	return
+}
+
+func (d *WorkflowStoreImpl) ResolveWorkflowSyncIfWaiting(sync db.WorkflowSync) (ok bool, err error) {
+	return
+}
+
+func (d *WorkflowStoreImpl) GetWaitingWorkflowSyncs() (res []db.WorkflowSync, err error) {
 	return
 }

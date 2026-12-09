@@ -1,11 +1,17 @@
 package project
 
 import (
+	"encoding/json"
 	"fmt"
 	"reflect"
 
 	"github.com/semaphoreui/semaphore/db"
 )
+
+// surveyDefaultValueType keeps its values in untagged fields and defines the
+// JSON shape itself (a string or a list of strings), so the backup goes
+// through its JSON codec instead of walking its fields.
+var surveyDefaultValueType = reflect.TypeOf(db.SurveyVarDefaultValue{})
 
 func marshalValue(v reflect.Value) (any, error) {
 	// Handle pointers
@@ -14,6 +20,18 @@ func marshalValue(v reflect.Value) (any, error) {
 			return nil, nil
 		}
 		return marshalValue(v.Elem())
+	}
+
+	if v.Type() == surveyDefaultValueType {
+		raw, err := json.Marshal(v.Interface())
+		if err != nil {
+			return nil, err
+		}
+		var out any
+		if err = json.Unmarshal(raw, &out); err != nil {
+			return nil, err
+		}
+		return out, nil
 	}
 
 	// Handle structs
@@ -40,9 +58,9 @@ func marshalValue(v reflect.Value) (any, error) {
 				continue
 			}
 
-			tag := fieldType.Tag.Get("backup")
-			if tag == "-" {
-				continue // Skip fields with backup:"-"
+			tag, legacy := backupTag(fieldType)
+			if tag == "-" || legacy {
+				continue // Skip fields with backup:"-" and legacy fields, which are only read
 			}
 
 			// Check if the field should be backed up
@@ -190,6 +208,17 @@ func unmarshalValueWithBackupTags(data any, v reflect.Value) error {
 		return unmarshalValueWithBackupTags(data, v.Elem())
 	}
 
+	if v.Type() == surveyDefaultValueType {
+		raw, err := json.Marshal(data)
+		if err != nil {
+			return err
+		}
+		if !v.CanAddr() {
+			return fmt.Errorf("cannot set survey default value")
+		}
+		return v.Addr().Interface().(json.Unmarshaler).UnmarshalJSON(raw)
+	}
+
 	// Handle structs
 	if v.Kind() == reflect.Struct {
 		// Data should be a map
@@ -267,17 +296,17 @@ func unmarshalStructWithBackupTags(data map[string]any, v reflect.Value) error {
 			continue
 		}
 
-		// Skip fields with backup:"-"
-		backupTag := fieldType.Tag.Get("backup")
+		// Skip fields with backup:"-"; a legacy field is read like any other.
+		tag, _ := backupTag(fieldType)
 
-		if backupTag == "-" {
+		if tag == "-" {
 			continue
 		}
 
 		// Determine the JSON key to use
 		var jsonKey string
-		if backupTag != "" {
-			jsonKey = backupTag
+		if tag != "" {
+			jsonKey = tag
 		} else {
 			dbTag := fieldType.Tag.Get("db")
 			if dbTag != "" && dbTag != "-" {

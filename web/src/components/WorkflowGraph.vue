@@ -3,12 +3,14 @@
     class="WorkflowGraph"
     :class="{
       'WorkflowGraph--editable': editable,
-      'WorkflowGraph--dark': $vuetify.theme.dark,
+      'WorkflowGraph--dark': $vuetify.theme.current.dark,
     }"
   >
     <div
       ref="canvas"
       class="WorkflowGraph__canvas"
+      data-testid="workflowCanvas-canvas"
+      :data-state="!built ? 'loading' : (isEmpty ? 'empty' : 'ready')"
       @drop="onDrop"
       @dragover.prevent
     ></div>
@@ -18,7 +20,7 @@
       start() (and again after every clear()), so the condition pills pan and
       zoom together with the nodes. Coordinates are canvas-space.
     -->
-    <div ref="overlay" class="WorkflowGraph__overlay">
+    <div ref="overlay" class="WorkflowGraph__overlay" data-testid="workflowCanvas-edges">
       <svg class="WorkflowGraph__defs" width="0" height="0" aria-hidden="true">
         <defs>
           <marker
@@ -57,23 +59,38 @@
 
     <v-btn
       v-if="editable"
-      fab
-      small
-      depressed
+      icon
+      size="small"
+      variant="flat"
       color="primary"
+      width="40"
+      height="40"
       class="WorkflowGraph__fab"
+      data-testid="workflowCanvas-quickAdd"
       :title="$t('workflowQuickAdd')"
       @click="openQuickAddAtCenter()"
     >
       <v-icon>mdi-plus</v-icon>
     </v-btn>
 
-    <div v-if="editable && isEmpty" class="WorkflowGraph__empty">
+    <div v-if="editable && isEmpty" class="WorkflowGraph__empty" data-testid="workflowCanvas-empty">
       <v-icon size="40" class="WorkflowGraph__emptyIcon">mdi-sitemap-outline</v-icon>
-      <div class="text-subtitle-1">{{ $t('workflowEmptyTitle') }}</div>
-      <div class="text-body-2 text--secondary mb-3">{{ $t('workflowEmptyHint') }}</div>
-      <v-btn color="primary" depressed small @click="openQuickAddAtCenter()">
-        <v-icon left small>mdi-plus</v-icon>
+      <div
+        class="WorkflowGraph__emptyTitle"
+        data-testid="workflowCanvas-emptyTitle"
+      >{{ $t('workflowEmptyTitle') }}</div>
+      <div
+        class="text-body-medium text-medium-emphasis mb-3"
+        data-testid="workflowCanvas-emptyHint"
+      >{{ $t('workflowEmptyHint') }}</div>
+      <v-btn
+        color="primary"
+        variant="flat"
+        size="small"
+        data-testid="workflowCanvas-emptyAdd"
+        @click="openQuickAddAtCenter()"
+      >
+        <v-icon start size="small">mdi-plus</v-icon>
         {{ $t('workflowQuickAdd') }}
       </v-btn>
     </div>
@@ -90,7 +107,7 @@
 </template>
 
 <script>
-import Vue from 'vue';
+import { h, markRaw, render } from 'vue';
 import Drawflow from 'drawflow';
 import 'drawflow/dist/drawflow.min.css';
 import WorkflowNodeCard from '@/components/workflow/WorkflowNodeCard.vue';
@@ -117,8 +134,6 @@ const AUTO_FIT_WINDOW_MS = 1500;
 const KEY_PAN_STEP = 40;
 const KEY_PAN_STEP_FAST = 200;
 
-const NodeCard = Vue.extend(WorkflowNodeCard);
-
 export default {
   components: { WorkflowEdgeLabel, WorkflowCanvasControls, WorkflowQuickAddMenu },
   mixins: [AppsMixin],
@@ -129,6 +144,7 @@ export default {
     edges: { type: Array, default: () => [] },
     // Templates list to resolve template names / app icons for node cards.
     templates: { type: Array, default: () => [] },
+    inventories: { type: Array, default: () => [] },
     // editable=false renders a read-only run view (pan/zoom only).
     editable: { type: Boolean, default: false },
     // Run view: nodeId -> { status, start, end, resumeAt, taskId, message }.
@@ -139,11 +155,23 @@ export default {
     canResolveApprovals: { type: Boolean, default: false },
   },
 
+  emits: [
+    'node-selected',
+    'node-click',
+    'resolve-approval',
+    'change',
+    'connection-selected',
+    'blocked',
+  ],
+
   data() {
     return {
       editor: null,
       // condition keyed by `${sourceNodeId}->${destNodeId}`
       conditions: {},
+      // { input_mode, input_mappings } keyed like conditions, only for edges
+      // that map inputs explicitly (by_name is the default and stores nothing)
+      inputs: {},
       // guards re-entrancy while we mutate Drawflow programmatically
       syncing: false,
       built: false,
@@ -157,6 +185,7 @@ export default {
       store: {
         nodes: {},
         templates: [],
+        inventories: [],
         runs: {},
         problems: {},
         apps: null,
@@ -184,6 +213,10 @@ export default {
     templates: {
       immediate: true,
       handler(list) { this.store.templates = list || []; },
+    },
+    inventories: {
+      immediate: true,
+      handler(list) { this.store.inventories = list || []; },
     },
     nodeRuns: {
       immediate: true,
@@ -217,7 +250,9 @@ export default {
   },
 
   mounted() {
-    const editor = new Drawflow(this.$refs.canvas);
+    // Drawflow stays outside reactivity: a reactive proxy would wrap every
+    // call and every mouse handler of the library.
+    const editor = markRaw(new Drawflow(this.$refs.canvas));
     editor.reroute = false;
     editor.curvature = 0.35;
     editor.zoom_min = ZOOM_MIN;
@@ -284,7 +319,7 @@ export default {
     this.buildCanvas();
   },
 
-  beforeDestroy() {
+  beforeUnmount() {
     const canvas = this.$refs.canvas;
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
@@ -317,6 +352,7 @@ export default {
         this.editor.clear();
         this.attachOverlay();
         this.conditions = {};
+        this.inputs = {};
         this.edgeLabels = [];
         this.store.nodes = {};
         const dfIdByNodeId = {};
@@ -342,6 +378,12 @@ export default {
           this.editor.addConnection(src, dst, 'output_1', 'input_1');
           const key = this.condKey(edge.source_node_id, edge.destination_node_id);
           this.conditions[key] = edge.condition || CONDITION_DEFAULT;
+          if (edge.input_mode === 'explicit') {
+            this.inputs[key] = {
+              input_mode: 'explicit',
+              input_mappings: edge.input_mappings || [],
+            };
+          }
         });
         this.built = true;
       } finally {
@@ -385,7 +427,7 @@ export default {
         false,
       );
       this.nodeIdByDf[dfId] = node.id;
-      this.$set(this.store.nodes, node.id, this.stripPosition(node));
+      this.store.nodes[node.id] = this.stripPosition(node);
       this.mountCard(dfId, node.id);
       return dfId;
     },
@@ -393,23 +435,31 @@ export default {
     mountCard(dfId, nodeId) {
       const el = this.$refs.canvas.querySelector(`#node-${dfId} .WorkflowGraph__mount`);
       if (!el) return;
-      const vm = new NodeCard({
-        parent: this,
-        propsData: { store: this.store, nodeId, editable: this.editable },
+      // The card is rendered into Drawflow's node element with the context of this app
+      // (Vuetify, i18n, router); `cards` keeps the element to unmount it.
+      const vnode = h(WorkflowNodeCard, {
+        store: this.store,
+        nodeId,
+        editable: this.editable,
+        onQuickAdd: () => this.openQuickAddFromNode(nodeId),
+        onSelect: () => this.$emit('node-click', nodeId),
+        onActivate: () => {
+          if (this.editable) this.selectNode(nodeId);
+          else this.$emit('node-click', nodeId);
+        },
+        onResolveApproval: (status) => this.$emit('resolve-approval', { nodeId, status }),
       });
-      vm.$on('quick-add', () => this.openQuickAddFromNode(nodeId));
-      vm.$on('select', () => this.$emit('node-click', nodeId));
-      vm.$on('activate', () => {
-        if (this.editable) this.selectNode(nodeId);
-        else this.$emit('node-click', nodeId);
-      });
-      vm.$on('resolve-approval', (status) => this.$emit('resolve-approval', { nodeId, status }));
-      vm.$mount(el);
-      this.cards[dfId] = vm;
+      vnode.appContext = this.$.appContext;
+      render(vnode, el);
+      this.cards[dfId] = el;
+    },
+
+    unmountCard(el) {
+      render(null, el);
     },
 
     destroyCards() {
-      Object.keys(this.cards).forEach((dfId) => this.cards[dfId].$destroy());
+      Object.keys(this.cards).forEach((dfId) => this.unmountCard(this.cards[dfId]));
       this.cards = {};
       this.nodeIdByDf = {};
     },
@@ -437,10 +487,12 @@ export default {
         outputs.forEach((conn) => {
           const destNodeId = data[conn.node] ? data[conn.node].data.nodeId : null;
           if (destNodeId == null) return;
+          const key = this.condKey(nodeId, destNodeId);
           edges.push({
             source_node_id: nodeId,
             destination_node_id: destNodeId,
-            condition: this.conditions[this.condKey(nodeId, destNodeId)] || CONDITION_DEFAULT,
+            condition: this.conditions[key] || CONDITION_DEFAULT,
+            ...(this.inputs[key] || {}),
           });
         });
       });
@@ -464,7 +516,7 @@ export default {
           kind,
           convergence_mode: 'all',
           template_id: extra.template_id || null,
-          // Approval and delay nodes must not carry task params (backend validation).
+          // Only a task node may carry task params (backend validation).
           task_params: kind === 'task' ? {} : null,
           delay_seconds: kind === 'delay' ? 60 : undefined,
         };
@@ -487,7 +539,7 @@ export default {
       const dfId = this.dfIdOf(nodeId);
       if (dfId == null) return;
       this.editor.updateNodeDataFromId(dfId, { nodeId, node: this.stripPosition(node) });
-      this.$set(this.store.nodes, nodeId, this.stripPosition(node));
+      this.store.nodes[nodeId] = this.stripPosition(node);
       const wrapper = this.$refs.canvas.querySelector(`#node-${dfId}`);
       if (wrapper) {
         const selected = wrapper.classList.contains('selected');
@@ -499,6 +551,32 @@ export default {
     setCondition(sourceNodeId, destNodeId, condition) {
       this.conditions[this.condKey(sourceNodeId, destNodeId)] = condition;
       this.emitChange();
+    },
+
+    // How the edge feeds the destination's survey variables: null / by_name
+    // drops the explicit configuration, an explicit mode keeps its mappings.
+    setInputs(sourceNodeId, destNodeId, inputs) {
+      this.storeInputs(sourceNodeId, destNodeId, inputs);
+      this.emitChange();
+    },
+
+    // Condition and inputs of one edge in a single change (one undo step).
+    setEdge(sourceNodeId, destNodeId, edge) {
+      this.conditions[this.condKey(sourceNodeId, destNodeId)] = edge.condition || CONDITION_DEFAULT;
+      this.storeInputs(sourceNodeId, destNodeId, edge);
+      this.emitChange();
+    },
+
+    storeInputs(sourceNodeId, destNodeId, inputs) {
+      const key = this.condKey(sourceNodeId, destNodeId);
+      if (inputs && inputs.input_mode === 'explicit') {
+        this.inputs[key] = {
+          input_mode: 'explicit',
+          input_mappings: (inputs.input_mappings || []).map((m) => ({ var: m.var, key: m.key })),
+        };
+      } else {
+        delete this.inputs[key];
+      }
     },
 
     removeSelectedNode(nodeId) {
@@ -809,18 +887,21 @@ export default {
     // ---- Drawflow event handlers ---------------------------------------------
 
     onNodeRemoved(dfId) {
-      const vm = this.cards[dfId];
-      if (vm) {
-        vm.$destroy();
+      const el = this.cards[dfId];
+      if (el) {
+        this.unmountCard(el);
         delete this.cards[dfId];
       }
       const nodeId = this.nodeIdByDf[dfId];
       delete this.nodeIdByDf[dfId];
       if (nodeId != null) {
-        this.$delete(this.store.nodes, nodeId);
+        delete this.store.nodes[nodeId];
         Object.keys(this.conditions).forEach((key) => {
           const [s, d] = key.split('->').map(Number);
-          if (s === nodeId || d === nodeId) delete this.conditions[key];
+          if (s === nodeId || d === nodeId) {
+            delete this.conditions[key];
+            delete this.inputs[key];
+          }
         });
       }
       this.emitChange();
@@ -855,16 +936,19 @@ export default {
       const source = this.nodeIdOf(e.output_id);
       const dest = this.nodeIdOf(e.input_id);
       delete this.conditions[this.condKey(source, dest)];
+      delete this.inputs[this.condKey(source, dest)];
       this.emitChange();
     },
 
     onConnectionSelected(e) {
       const source = this.nodeIdOf(e.output_id);
       const dest = this.nodeIdOf(e.input_id);
+      const key = this.condKey(source, dest);
       this.$emit('connection-selected', {
         source_node_id: source,
         destination_node_id: dest,
-        condition: this.conditions[this.condKey(source, dest)] || CONDITION_DEFAULT,
+        condition: this.conditions[key] || CONDITION_DEFAULT,
+        ...(this.inputs[key] || {}),
       });
     },
 
@@ -922,9 +1006,11 @@ export default {
           const state = this.editable
             ? null : edgeRunState(edge, this.store.runs, this.store.nodes);
 
+          const explicit = !!this.inputs[key];
           CONDITIONS.forEach((c) => svg.classList.remove(`WorkflowGraph__conn--${c}`));
           EDGE_STATES.forEach((s) => svg.classList.remove(`WorkflowGraph__conn--${s}`));
           svg.classList.add(`WorkflowGraph__conn--${condition}`);
+          svg.classList.toggle('WorkflowGraph__conn--explicit', explicit);
           if (state) svg.classList.add(`WorkflowGraph__conn--${state}`);
 
           const path = svg.querySelector('path.main-path');
@@ -938,7 +1024,7 @@ export default {
             return;
           }
           labels.push({
-            key, source, dest, condition, x: point.x, y: point.y, state,
+            key, source, dest, condition, x: point.x, y: point.y, state, explicit,
           });
         });
       });
@@ -1002,12 +1088,13 @@ export default {
 </script>
 
 <style lang="scss">
-@import '~@/components/workflow/palette';
+@use 'workflow/palette' as *;
 
 .WorkflowGraph {
   --wf-surface: #{$wf-surface};
   --wf-text: #{$wf-text};
   --wf-text2: #{$wf-text2};
+  --wf-icon: #{$wf-icon};
   --wf-divider: #{$wf-divider};
   --wf-divider-strong: #{$wf-divider-strong};
   --wf-dot: #{$wf-dot};
@@ -1034,6 +1121,7 @@ export default {
     --wf-surface: #{$wf-surface-dark};
     --wf-text: #{$wf-text-dark};
     --wf-text2: #{$wf-text2-dark};
+    --wf-icon: #{$wf-icon-dark};
     --wf-divider: #{$wf-divider-dark};
     --wf-divider-strong: #{$wf-divider-strong-dark};
     --wf-dot: #{$wf-dot-dark};
@@ -1099,11 +1187,30 @@ export default {
     .v-btn {
       pointer-events: auto;
     }
+
+    // `<v-icon left small>` of Vuetify 2: a 16 px glyph in an 18 px box, 4 px out to the left and
+    // 8 px to the text.
+    .v-btn .v-icon--start {
+      --v-icon-size-multiplier: 1;
+      width: 18px;
+      height: 18px;
+      margin-inline: -4px 8px;
+    }
   }
 
   &__emptyIcon {
     opacity: 0.5;
     margin-bottom: 4px;
+    color: var(--wf-icon);
+  }
+
+  // `text-subtitle-1` of Vuetify 2 (the template's class before the rename; Vuetify 4 has no
+  // 16 px class with a 28 px line).
+  &__emptyTitle {
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.75rem;
+    letter-spacing: .009375em;
   }
 
   // ---- Drawflow overrides ----------------------------------------------------

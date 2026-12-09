@@ -35,6 +35,11 @@ type Repository struct {
 	GitBranch string `db:"git_branch" json:"git_branch" binding:"required"`
 	SSHKeyID  int    `db:"ssh_key_id" json:"ssh_key_id" binding:"required" backup:"-"`
 
+	// Monorepo makes every template share one checkout of this repository
+	// instead of cloning it per template. Meant for a repository large enough
+	// that a copy per template is a problem.
+	Monorepo bool `db:"monorepo" json:"monorepo"`
+
 	SSHKey AccessKey `db:"-" json:"-" backup:"-"`
 }
 
@@ -79,7 +84,14 @@ func branchDirName(branch string) string {
 
 // GetCheckoutDirName returns the checkout directory name for this template and
 // branch. Different branches must not share a working tree while tasks run.
+//
+// A monorepo leaves the template out, so every template of the project works in
+// the same checkout. The branch stays in either case.
 func (r Repository) GetCheckoutDirName(templateID int) string {
+	if r.Monorepo {
+		return r.getDirNamePrefix() + branchDirName(r.GitBranch)
+	}
+
 	return r.GetDirName(templateID) + "_" + branchDirName(r.GitBranch)
 }
 
@@ -103,9 +115,15 @@ func (r Repository) GetInternalPath(templateID int) string {
 // directory (e.g. repository_15_template_114_main_1a2b3c4d).
 func (r Repository) GetFullPath(templateID int) string {
 	if r.GetType() == RepositoryLocal {
-		return r.GetGitURL(false)
+		return r.GetLocalPath()
 	}
 	return path.Join(util.Config.GetProjectTmpDir(r.ProjectID), r.GetCheckoutDirName(templateID))
+}
+
+// GetLocalPath returns the directory of a local repository. It is taken from the
+// field, not from GetGitURL, so nothing built from it can carry credentials.
+func (r Repository) GetLocalPath() string {
+	return util.NormalizeLocalFilesystemPath(r.GitURL)
 }
 
 // GetGitURL returns the URL git is invoked with. With embedCredentials set,

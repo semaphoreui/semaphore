@@ -12,9 +12,12 @@ import (
 
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/db_lib"
+	"github.com/semaphoreui/semaphore/pkg/agentprompt"
 	"github.com/semaphoreui/semaphore/pkg/ssh"
 	"github.com/semaphoreui/semaphore/pkg/task_logger"
+	"github.com/semaphoreui/semaphore/pro_interfaces"
 	"github.com/semaphoreui/semaphore/util"
+	log "github.com/sirupsen/logrus"
 )
 
 type LocalExecutor struct {
@@ -29,9 +32,13 @@ type LocalExecutor struct {
 
 	App db_lib.LocalApp
 
-	// mu protects terminationRequested and stopCh.
+	// mu protects terminationRequested, stopCh and status.
 	mu                   sync.Mutex
 	terminationRequested bool
+	// status is the last status passed through SetStatus. Run reads it to tell
+	// a successful run from one that ended without an error but not
+	// successfully (a rejected Terraform plan).
+	status task_logger.TaskStatus
 	// stopCh carries cancellation and remains non-nil after Run is invoked to
 	// enforce the LocalExecutor's single-use lifecycle.
 	stopCh chan struct{}
@@ -54,19 +61,41 @@ type LocalExecutor struct {
 	// (runner). Must be non-nil when Prepare is called for a git repository.
 	RepoLock *KeyLock
 
-	WorkflowArtifacts map[string]any
+	// OutputsCollector captures the outputs of a workflow task. Nil in the
+	// open-source build and for callers that do not capture outputs.
+	OutputsCollector pro_interfaces.TaskOutputsCollector
+	outputsCapture   pro_interfaces.TaskOutputsCapture
+	// outputs is the document to store on the task, set by Run when the task
+	// succeeded and produced outputs.
+	outputs *string
+
+	hostsCapture *hostsCapture
+	// hosts is the host stats document of an Ansible task, set by Run.
+	hosts *string
+
+	// extraVarsFile is the YAML file the extra vars of an Ansible task are
+	// passed through, secretVarsFile the vault-encrypted one holding the
+	// secrets among them (see extra_vars_file.go); both removed by Cleanup.
+	// secretVaultID and secretVaultPassword are the one-off vault the
+	// secrets file is encrypted with; the password only ever reaches the
+	// stdin of ansible-playbook.
+	extraVarsFile       string
+	secretVarsFile      string
+	secretVaultID       string
+	secretVaultPassword string
 
 	// Prepared state — populated by Prepare(), consumed by Run(). Lifted out of Run()
 	// local variables so the lifecycle phases (Prepare / underlying App.Run / Cleanup)
 	// can be invoked independently by callers that want phased execution (e.g. the
 	// upcoming KubernetesExecutor, which will call Prepare to compute args/env on the
 	// runner host and then dispatch them into a Pod).
-	preparedEnv       []string
-	preparedArgsMap   map[string][]string
-	preparedInputs    map[string]string
-	preparedParams    any
-	preparedTplParams any
-	prepared          bool
+	preparedEnv          []string
+	preparedArgsMap      map[string][]string
+	preparedInputs       map[string]string
+	preparedParams       any
+	preparedPromptValues agentprompt.Values
+	preparedTplParams    any
+	prepared             bool
 }
 
 func (t *LocalExecutor) IsKilled() bool {
@@ -100,6 +129,10 @@ func (t *LocalExecutor) Log(msg string) {
 }
 
 func (t *LocalExecutor) SetStatus(status task_logger.TaskStatus) {
+	t.mu.Lock()
+	t.status = status
+	t.mu.Unlock()
+
 	t.Logger.SetStatus(status)
 }
 
@@ -186,22 +219,6 @@ func (t *LocalExecutor) getEnvironmentExtraVars(username string, incomingVersion
 	vars := make(map[string]any)
 	vars["task_details"] = t.getTaskDetails(username, incomingVersion)
 	extraVars["semaphore_vars"] = vars
-
-	return
-}
-
-func (t *LocalExecutor) getEnvironmentExtraVarsJSON(username string, incomingVersion *string) (str string, err error) {
-	extraVars, err := t.getEnvironmentExtraVars(username, incomingVersion)
-	if err != nil {
-		return
-	}
-
-	ev, err := json.Marshal(extraVars)
-	if err != nil {
-		return
-	}
-
-	str = string(ev)
 
 	return
 }
@@ -302,6 +319,10 @@ func taskIdentityEnv(task db.Task) (env []string) {
 
 	if task.WorkflowTemplateID != nil {
 		env = append(env, fmt.Sprintf("SEMAPHORE_WORKFLOW_ID=%d", *task.WorkflowTemplateID))
+	}
+
+	if task.WorkflowVersion != nil && *task.WorkflowVersion != "" {
+		env = append(env, fmt.Sprintf("SEMAPHORE_WORKFLOW_VERSION=%s", *task.WorkflowVersion))
 	}
 
 	if workflowUrl := task.GetWorkflowUrl(); workflowUrl != nil {
@@ -573,19 +594,31 @@ func (t *LocalExecutor) getPlaybookArgs(username string, incomingVersion *string
 		}
 	}
 
-	extraVars, err := t.getEnvironmentExtraVarsJSON(username, incomingVersion)
+	// Every extra var goes through a YAML file with !unsafe tags: Ansible never
+	// evaluates an expression inside a value, and no value shows up on the
+	// command line. The secrets go in a second file, encrypted with a one-off
+	// vault password that Ansible asks for on its prompt and gets on stdin,
+	// the same way the template's vault passwords are answered above. The
+	// secrets file comes last: the last --extra-vars wins in Ansible, so a
+	// secret overrides a variable of the group with the same name.
+	files, err := t.writeExtraVarsFiles(username, incomingVersion)
 	if err != nil {
-		t.Log(err.Error())
-		t.Log("Could not remove command environment, if existent it will be passed to --extra-vars. This is not fatal but be aware of side effects")
-	} else if extraVars != "" {
-		args = append(args, "--extra-vars", extraVars)
+		t.Log("Failed to write the extra vars files: " + err.Error())
+		return nil, nil, err
 	}
-
-	for _, secret := range t.Environment.Secrets {
-		if secret.Type != db.EnvironmentSecretVar {
-			continue
-		}
-		args = append(args, "--extra-vars", fmt.Sprintf("%s=%s", secret.Name, secret.Secret))
+	if files.Vault != "" {
+		prompt := fmt.Sprintf("Vault password (%s):", files.VaultID)
+		args = append(args, fmt.Sprintf("--vault-id=%s@prompt", files.VaultID))
+		inputs[prompt] = files.VaultPassword
+		t.extraVarsLog().WithFields(log.Fields{
+			"vault_id":        files.VaultID,
+			"prompt":          prompt,
+			"template_vaults": len(t.vaultFileInstallations),
+		}).Debug("Secret extra vars vault added to the ansible-playbook arguments, password answered on the prompt")
+	}
+	args = append(args, "--extra-vars", "@"+files.Open)
+	if files.Vault != "" {
+		args = append(args, "--extra-vars", "@"+files.Vault)
 	}
 
 	templateArgs, taskArgs, err := t.getCLIArgs()
@@ -683,6 +716,16 @@ func (t *LocalExecutor) resolveInventoryFile() (string, error) {
 	}
 }
 
+// getAgentArgs returns the extra CLI arguments of an agent run: the
+// template's, then the task's when the template allows them.
+func (t *LocalExecutor) getAgentArgs() ([]string, error) {
+	templateArgs, taskArgs, err := t.getCLIArgs()
+	if err != nil {
+		return nil, err
+	}
+	return append(templateArgs, taskArgs...), nil
+}
+
 func (t *LocalExecutor) getCLIArgs() (templateArgs []string, taskArgs []string, err error) {
 
 	if t.Template.Arguments != nil {
@@ -760,6 +803,8 @@ func (t *LocalExecutor) getTemplateParams() (any, error) {
 		params = &db.AnsibleTemplateParams{}
 	case db.AppTerraform, db.AppTofu, db.AppTerragrunt:
 		params = &db.TerraformTemplateParams{}
+	case db.AppCodex, db.AppClaude:
+		params = &db.AgentTemplateParams{}
 	default:
 		return nil, nil
 	}
@@ -774,6 +819,8 @@ func (t *LocalExecutor) getParams() (params any, err error) {
 		params = &db.AnsibleTaskParams{}
 	case db.AppTerraform, db.AppTofu, db.AppTerragrunt:
 		params = &db.TerraformTaskParams{}
+	case db.AppCodex, db.AppClaude:
+		params = &db.AgentTaskParams{}
 	default:
 		params = &db.DefaultTaskParams{}
 	}
@@ -812,14 +859,199 @@ func (t *LocalExecutor) Run(username string, incomingVersion *string, alias stri
 		return err
 	}
 
-	return t.App.Run(db_lib.LocalAppRunningArgs{
-		CliArgs:         t.preparedArgsMap,
-		EnvironmentVars: t.preparedEnv,
-		Inputs:          t.preparedInputs,
-		TaskParams:      t.preparedParams,
-		TemplateParams:  t.preparedTplParams,
-		StopCh:          t.stopCh,
+	err := t.App.Run(db_lib.LocalAppRunningArgs{
+		CliArgs:           t.preparedArgsMap,
+		EnvironmentVars:   t.preparedEnv,
+		Inputs:            t.preparedInputs,
+		TaskParams:        t.preparedParams,
+		TemplateParams:    t.preparedTplParams,
+		AgentPromptValues: t.preparedPromptValues,
+		StopCh:            t.stopCh,
 	})
+	// A failed playbook still reaches its stats, so they are read regardless.
+	t.collectHosts()
+	if err != nil {
+		return err
+	}
+
+	return t.collectOutputs()
+}
+
+// Outputs returns the outputs document of the task, or nil when the task has
+// none. It is available once Run has returned without an error; the caller
+// stores it before it marks the task successful.
+func (t *LocalExecutor) Outputs() *string {
+	return t.outputs
+}
+
+// Hosts returns the host stats document of an Ansible task, or nil when the
+// playbook did not reach its stats.
+func (t *LocalExecutor) Hosts() *string {
+	return t.hosts
+}
+
+// beginHosts creates the host stats file of an Ansible task and returns the
+// environment variables that load the callback plugin writing it. A failure
+// only loses the stats: the task runs without them.
+func (t *LocalExecutor) beginHosts(env []string) []string {
+	if t.Template.App != db.AppAnsible {
+		return nil
+	}
+
+	capture, err := beginHostsCapture(util.Config.GetProjectTmpDir(t.Template.ProjectID), t.Task.ID)
+	if err != nil {
+		t.Log("Host stats will not be captured: " + err.Error())
+		return nil
+	}
+
+	dir, err := capture.CallbackDir()
+	if err != nil {
+		capture.Close()
+		t.Log("Host stats will not be captured: " + err.Error())
+		return nil
+	}
+
+	t.hostsCapture = capture
+
+	return append(capture.Env(), ansibleCallbackPluginsEnv+"="+t.ansibleCallbackPlugins(env, dir))
+}
+
+// collectHosts reads the host stats after the app has finished. A broken
+// document never fails the task: nothing downstream depends on it.
+func (t *LocalExecutor) collectHosts() {
+	if t.hostsCapture == nil || t.IsKilled() {
+		return
+	}
+
+	document, err := t.hostsCapture.Read()
+	if err != nil {
+		t.Log("Host stats were not captured: " + err.Error())
+		return
+	}
+
+	t.hosts = document
+}
+
+// beginOutputs creates the outputs file of a workflow task and returns the
+// environment variables that tell the task process about it. Tasks outside a
+// workflow run have no outputs.
+func (t *LocalExecutor) beginOutputs(env []string) (res []string, err error) {
+	if t.OutputsCollector == nil || t.Task.WorkflowRunID == nil {
+		return
+	}
+
+	t.outputsCapture, err = t.OutputsCollector.Begin(util.Config.GetProjectTmpDir(t.Template.ProjectID), t.Task.ID)
+	if err != nil {
+		return
+	}
+
+	res = t.outputsCapture.Env()
+
+	if t.Template.App == db.AppAnsible {
+		var dir string
+		dir, err = t.outputsCapture.AnsibleCallbackDir()
+		if err != nil {
+			return
+		}
+		res = append(res, ansibleCallbackPluginsEnv+"="+t.ansibleCallbackPlugins(env, dir))
+	}
+
+	return
+}
+
+const ansibleCallbackPluginsEnv = "ANSIBLE_CALLBACK_PLUGINS"
+
+// ansibleCallbackPlugins returns the ANSIBLE_CALLBACK_PLUGINS value that adds
+// dir to the callback plugin path. The variable replaces Ansible's whole path
+// and beats ansible.cfg, so the value keeps what the task would have had
+// without it: the value set for the task, callback_plugins of its ansible.cfg,
+// or else Ansible's default path.
+func (t *LocalExecutor) ansibleCallbackPlugins(env []string, dir string) string {
+	current := ""
+	for _, e := range env {
+		if v, ok := strings.CutPrefix(e, ansibleCallbackPluginsEnv+"="); ok {
+			current = v
+		}
+	}
+	if current == "" {
+		current = db_lib.BaseEnvironmentVar(ansibleCallbackPluginsEnv)
+	}
+	if current == "" {
+		current = t.ansibleConfigCallbackPlugins(env)
+	}
+	if current == "" {
+		// ANSIBLE_HOME as the process gets it: the base value, the one of makeCmd, then the task's own
+		ansibleHome := "~/.ansible"
+		if v := db_lib.BaseEnvironmentVar("ANSIBLE_HOME"); v != "" {
+			ansibleHome = v
+		}
+		if util.Config.HomeDirMode == util.HomeDirModeTemplateDir {
+			ansibleHome = filepath.Join(t.Repository.GetHomePath(t.Template.ID), ".ansible")
+		}
+		for _, e := range env {
+			if v, ok := strings.CutPrefix(e, "ANSIBLE_HOME="); ok && v != "" {
+				ansibleHome = v
+			}
+		}
+		current = filepath.Join(ansibleHome, "plugins", "callback") +
+			string(os.PathListSeparator) + "/usr/share/ansible/plugins/callback"
+	}
+
+	return current + string(os.PathListSeparator) + dir
+}
+
+// ansibleConfigCallbackPlugins returns the callback plugin path Ansible itself
+// reports for the task. It returns "" when Ansible can not be asked, as with
+// a version whose ansible-config has no JSON output.
+func (t *LocalExecutor) ansibleConfigCallbackPlugins(env []string) string {
+	app, ok := t.App.(*db_lib.AnsibleApp)
+	if !ok || app.Playbook == nil {
+		return ""
+	}
+
+	paths, err := app.Playbook.CallbackPluginPaths(env)
+	if err != nil {
+		log.WithError(err).WithField("task_id", t.Task.ID).Debug("ansible-config did not report the callback plugin path")
+		return ""
+	}
+
+	return strings.Join(paths, string(os.PathListSeparator))
+}
+
+func (t *LocalExecutor) collectOutputs() error {
+	if t.outputsCapture == nil || t.IsKilled() {
+		return nil
+	}
+
+	t.mu.Lock()
+	status := t.status
+	t.mu.Unlock()
+	if status != task_logger.TaskRunningStatus {
+		return nil
+	}
+
+	var terraformOutputs []byte
+	if tfApp, ok := t.App.(*db_lib.TerraformApp); ok {
+		var err error
+		terraformOutputs, err = tfApp.Outputs(t.preparedEnv)
+		if err != nil {
+			t.Log("Terraform outputs were not captured: " + err.Error())
+		}
+	}
+
+	document, notes, err := t.outputsCapture.Collect(terraformOutputs)
+	if err != nil {
+		t.Log("Invalid task outputs: " + err.Error())
+		return fmt.Errorf("task outputs: %w", err)
+	}
+
+	for _, note := range notes {
+		t.Log(note)
+	}
+
+	t.outputs = document
+
+	return nil
 }
 
 // Prepare resolves everything the executor needs to start the underlying app: environment
@@ -942,6 +1174,20 @@ func (t *LocalExecutor) Prepare(username string, incomingVersion *string, alias 
 		argsMap = map[string][]string{"default": args}
 	case db.AppTerraform, db.AppTofu, db.AppTerragrunt:
 		// Already got args earlier for Terraform
+	case db.AppCodex, db.AppClaude:
+		// Only the template and task arguments: unlike a script, an agent gets
+		// no secrets or extra vars on its command line, where ps shows them.
+		args, err = t.getAgentArgs()
+		if err != nil {
+			t.Log(err.Error())
+			return
+		}
+		t.preparedPromptValues, err = db_lib.NewAgentPromptValues(t.Environment, t.Secret, t.Template.SurveyVars)
+		if err != nil {
+			t.Log("Failed to read the variables of the prompt: " + err.Error())
+			return
+		}
+		argsMap = map[string][]string{"default": args}
 	default:
 		args, err = t.getShellArgs(username, incomingVersion)
 		if err != nil {
@@ -968,6 +1214,15 @@ func (t *LocalExecutor) Prepare(username string, incomingVersion *string, alias 
 	}
 
 	environmentVariables = append(environmentVariables, t.hostConfigEnv()...)
+
+	outputsEnv, err := t.beginOutputs(environmentVariables)
+	if err != nil {
+		t.Log("Failed to prepare task outputs: " + err.Error())
+		return
+	}
+	environmentVariables = append(environmentVariables, outputsEnv...)
+
+	environmentVariables = append(environmentVariables, t.beginHosts(environmentVariables)...)
 
 	environmentVariables = append(environmentVariables, taskIdentityEnv(t.Task)...)
 
@@ -1004,6 +1259,13 @@ func (t *LocalExecutor) Prepare(username string, incomingVersion *string, alias 
 func (t *LocalExecutor) Cleanup() {
 	t.destroyKeys()
 	t.destroyInventoryFile()
+	t.destroyExtraVarsFiles()
+	if t.outputsCapture != nil {
+		t.outputsCapture.Close()
+	}
+	if t.hostsCapture != nil {
+		t.hostsCapture.Close()
+	}
 	if t.App != nil {
 		t.App.Clear()
 	}
@@ -1033,7 +1295,15 @@ func resolveGitBranch(repoBranch string, template db.Template, task db.Task) str
 
 // withEffectiveBranch settles the branch before the App is built, so the App
 // and Git operations use the same branch-specific checkout directory.
+//
+// A monorepo is one checkout shared by every template on the repository's own
+// branch, so the template's branch and the task's branch are ignored there even
+// if a template still carries them from before the repository became a monorepo.
 func withEffectiveBranch(repository db.Repository, template db.Template, task db.Task) db.Repository {
+	if repository.Monorepo {
+		return repository
+	}
+
 	repository.GitBranch = resolveGitBranch(repository.GitBranch, template, task)
 	return repository
 }
@@ -1052,14 +1322,10 @@ func (t *LocalExecutor) prepareRun(installingArgs db_lib.LocalAppInstallingArgs)
 			t.Log("Creating task home dir failed: " + err.Error())
 			return err
 		}
-		if err := util.ChownDir(t.Repository.GetHomePath(t.Template.ID)); err != nil {
-			t.Log("Chowning task home dir failed: " + err.Error())
-			return err
-		}
 	}
 
 	if t.Repository.GetType() == db.RepositoryLocal {
-		localPath := t.Repository.GetGitURL(false)
+		localPath := t.Repository.GetLocalPath()
 		if _, err := os.Stat(localPath); err != nil {
 			t.Log("Failed in finding static repository: " + err.Error())
 			return err
@@ -1108,14 +1374,10 @@ func (t *LocalExecutor) prepareRunTerraform(tfApp *db_lib.TerraformApp, installi
 			t.Log("Creating task home dir failed: " + err.Error())
 			return err
 		}
-		if err := util.ChownDir(t.Repository.GetHomePath(t.Template.ID)); err != nil {
-			t.Log("Chowning task home dir failed: " + err.Error())
-			return err
-		}
 	}
 
 	if t.Repository.GetType() == db.RepositoryLocal {
-		localPath := t.Repository.GetGitURL(false)
+		localPath := t.Repository.GetLocalPath()
 		if _, err := os.Stat(localPath); err != nil {
 			t.Log("Failed in finding static repository: " + err.Error())
 			return err
@@ -1203,8 +1465,10 @@ func (t *LocalExecutor) checkoutRepository() error {
 		return err
 	}
 
-	if t.Task.CommitHash != nil {
-		// checkout to commit if it is provided for TaskRunner
+	// Checkout the commit the task asks for. A monorepo stays on the head of
+	// its branch: the checkout is shared, and a task-supplied commit is ignored
+	// the same way as a task-supplied branch.
+	if t.Task.CommitHash != nil && !t.Repository.Monorepo {
 		return repo.Checkout(*t.Task.CommitHash)
 	}
 

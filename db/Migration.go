@@ -144,6 +144,26 @@ func GetMigrations(dialect string) []Migration {
 		{Version: "2.20.8"},
 		{Version: "2.20.9"},
 		{Version: "2.20.10"},
+		{Version: "2.20.11"},
+		{Version: "2.20.12"},
+		{Version: "2.20.13"},
+		{Version: "2.20.14"},
+		{Version: "2.20.16"},
+		{Version: "2.20.17"},
+		{Version: "2.20.18"},
+		{Version: "2.20.19"},
+		{Version: "2.20.20"},
+		{Version: "2.21.0"},
+		{Version: "2.21.3"},
+		{Version: "2.21.5"},
+		{Version: "2.21.6"},
+		{Version: "2.21.7"},
+		{Version: "2.21.8"},
+		{Version: "2.21.9"},
+		{Version: "2.21.10"},
+		{Version: "2.21.11"},
+		{Version: "2.21.12"},
+		{Version: "2.21.14"},
 	}
 
 	return append(initScripts, commonScripts...)
@@ -257,7 +277,11 @@ func Rollback(d Store, targetVersion string) error {
 			continue
 		}
 
-		d.TryRollbackMigration(version)
+		// A version that is still applied ends the undo: rolling back the
+		// versions below it would leave the database between two versions.
+		if err = d.TryRollbackMigration(version); err != nil {
+			return fmt.Errorf("migration %s was not rolled back: %w", version.HumanoidVersion(), err)
+		}
 
 		didRun = true
 	}
@@ -290,7 +314,9 @@ func Migrate(d Store, targetVersion *string) error {
 		fmt.Printf("Executing migration %s (at %v)...\n", version.HumanoidVersion(), tz.Now())
 		if err := d.ApplyMigration(version); err != nil {
 			fmt.Printf("Rolling back %s (time: %v)...\n", version.HumanoidVersion(), tz.Now())
-			d.TryRollbackMigration(version)
+			// The migration's own error is the one to report; why the cleanup
+			// did not finish is already in the log.
+			_ = d.TryRollbackMigration(version)
 			return err
 		}
 	}

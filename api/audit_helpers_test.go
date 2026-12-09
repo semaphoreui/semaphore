@@ -41,7 +41,14 @@ func setupSessionTest(t *testing.T) *sql.SqlDb {
 		util.Cookie = cookie
 	})
 	store := sql.InitConfigCreateTestStore()
-	util.Config.Mfa = &util.MultifactorAuthConfig{Totp: &util.TotpConfig{Enabled: true, AllowRecovery: true}}
+	util.Config.Auth = &util.AuthConfig{}
+	// Built by hand, the config gets none of the `default` struct tags the config loader applies,
+	// so it sets the issuer that TotpConfig.Issuer defaults to.
+	util.Config.Mfa = &util.MultifactorAuthConfig{Totp: &util.TotpConfig{
+		Enabled:       true,
+		AllowRecovery: true,
+		Issuer:        "Semaphore",
+	}}
 	util.Cookie = securecookie.New(securecookie.GenerateRandomKey(32), nil)
 	return store
 }

@@ -3,6 +3,7 @@ package api
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
@@ -17,8 +18,16 @@ type SystemInfoController struct {
 }
 
 type SystemInfo struct {
-	Version           string                  `json:"version"`
-	Ansible           string                  `json:"ansible"`
+	Version string `json:"version"`
+	// Release is the release of this build as "major.minor", or "" for a development build
+	// whose version is not a release. The interface compares it with the release a user has
+	// seen to decide whether to open the "What's new" dialog; a patch does not change it.
+	Release string `json:"release"`
+	// PlanTier is the edition the active license unlocks: "pro", "enterprise", or "" when
+	// there is no active license.
+	PlanTier string `json:"plan_tier"`
+	// WhatsNewMode is the whats_new.mode setting: "all", "current_plan" or "off".
+	WhatsNewMode      string                  `json:"whats_new_mode"`
 	WebHost           string                  `json:"web_host"`
 	UseRemoteRunner   bool                    `json:"use_remote_runner"`
 	AuthMethods       LoginAuthMethods        `json:"auth_methods"`
@@ -37,6 +46,20 @@ type SystemInfo struct {
 type SystemInfoJWT struct {
 	Enabled bool   `json:"enabled"`
 	MaxTTL  string `json:"max_ttl,omitempty"`
+}
+
+// planTier reduces the name of a license plan to the edition it unlocks: "enterprise" for an
+// Enterprise plan, "pro" for any other plan, "" for no plan. The interface needs the edition
+// and not the plan name to decide which features to offer an upgrade for.
+func planTier(plan string) string {
+	switch {
+	case plan == "":
+		return ""
+	case strings.HasPrefix(plan, "enterprise_"):
+		return "enterprise"
+	default:
+		return "pro"
+	}
 }
 
 func NewSystemInfoController(subscriptionService pro_interfaces.SubscriptionService) *SystemInfoController {
@@ -66,7 +89,7 @@ func (c *SystemInfoController) GetSystemInfo(w http.ResponseWriter, r *http.Requ
 		timezone = "UTC"
 	}
 
-	roles, err := helpers.Store(r).GetGlobalRoles()
+	roles, err := helpers.Store(r).GetSharedRoles()
 	if err != nil {
 		log.WithFields(log.Fields{
 			"context": "system_info",
@@ -97,9 +120,14 @@ func (c *SystemInfoController) GetSystemInfo(w http.ResponseWriter, r *http.Requ
 		}
 	}
 
+	// A development build has no release: the field stays empty and the dialog stays closed.
+	release, _ := util.MinorVersion()
+
 	body := SystemInfo{
 		Version:           util.Version(),
-		Ansible:           util.AnsibleVersion(),
+		Release:           release,
+		PlanTier:          planTier(plan),
+		WhatsNewMode:      string(util.Config.WhatsNew.EffectiveMode()),
 		WebHost:           util.Config.WebHost,
 		UseRemoteRunner:   util.Config.IsUseRemoteRunner(),
 		AuthMethods:       authMethods,

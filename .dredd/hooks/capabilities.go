@@ -19,6 +19,8 @@ var userKey *db.AccessKey
 var task *db.Task
 var schedule *db.Schedule
 var view *db.View
+var endpoint *db.Endpoint
+var integrationGroup *db.IntegrationGroup
 var integration *db.Integration
 var integrationextractvalue *db.IntegrationExtractValue
 var integrationmatch *db.IntegrationMatcher
@@ -28,43 +30,60 @@ var globalRunner *db.Runner
 var workflow *db.WorkflowTemplate
 var workflowRun *db.WorkflowRun
 var workflowApproval *db.WorkflowApproval
+var globalRole *db.GlobalRole
+var globalRoleAssignment *db.GlobalRoleAssignment
 
 // Runtime created simple ID values for some items we need to reference in other objects
 var repoID int
 var hostConfigID int
 var inventoryID int
+var inventoryHostID int
+var inventoryGroupID int
+var inventorySourceID int
 var environmentID int
 var templateID int
+var endpointID int
+var integrationGroupID int
 var integrationID int
 var integrationExtractValueID int
 var integrationMatchID int
-var integrationAliasID int
+var endpointAliasID int
 var workflowID int
 var workflowRunID int
 var workflowNodeID int
+var permID int
 
 var capabilities = map[string][]string{
-	"user":                    {},
-	"project":                 {"user"},
-	"repository":              {"access_key"},
-	"host_config":             {"access_key"},
-	"inventory":               {"repository"},
-	"environment":             {"repository"},
-	"template":                {"repository", "inventory", "environment", "view"},
-	"task":                    {"template"},
-	"schedule":                {"template"},
-	"view":                    {},
-	"integration":             {"project", "template"},
+	"user":             {},
+	"project":          {"user"},
+	"repository":       {"access_key"},
+	"host_config":      {"access_key"},
+	"inventory":        {"repository"},
+	"inventory_host":   {"repository"},
+	"inventory_group":  {"inventory_host"},
+	"inventory_source": {"repository"},
+	"environment":      {"repository"},
+	"template":         {"repository", "inventory", "environment", "view"},
+	"task":             {"template"},
+	"schedule":         {"template"},
+	"view":             {},
+	// The generated body carries auth_secret_id, which alterRequestBody points at userKey.
+	"endpoint":                {"project", "access_key"},
+	"endpoint_alias":          {"endpoint"},
+	"integration_group":       {"endpoint"},
+	"integration":             {"project", "template", "integration_group"},
 	"integrationextractvalue": {"integration"},
 	"integrationmatcher":      {"integration"},
-	"project_alias":           {"integration"},
-	"integration_alias":       {"integration"},
 	"invite":                  {"user", "project"},
 	"runner":                  {"project"},
 	"global_runner":           {},
 	"workflow":                {"template"},
 	"workflow_run":            {"workflow"},
+	"workflow_run_finished":   {"workflow"},
 	"workflow_approval":       {"workflow_run"},
+	"template_perm":           {"template"},
+	"workflow_perm":           {"workflow"},
+	"global_role":             {"user"},
 }
 
 func capabilityWrapper(cap string) func(t *trans.Transaction) {
@@ -142,6 +161,48 @@ func resolveCapability(caps []string, resolved []string, uid string) {
 			})
 			printError(err)
 			inventoryID = res.ID
+		case "inventory_host":
+			res, err := store.CreateInventory(db.Inventory{
+				ProjectID: userProject.ID,
+				Name:      "ITM-" + uid,
+				Type:      db.InventoryManaged,
+			})
+			printError(err)
+			inventoryID = res.ID
+			host, err := store.CreateInventoryHost(db.InventoryHost{
+				ProjectID:   userProject.ID,
+				InventoryID: res.ID,
+				Name:        "ith-" + uid + ".example.org",
+				Enabled:     true,
+			}, nil)
+			printError(err)
+			inventoryHostID = host.ID
+		case "inventory_group":
+			group, err := store.CreateInventoryGroup(db.InventoryGroup{
+				ProjectID:   userProject.ID,
+				InventoryID: inventoryID,
+				Name:        "itg_" + uid,
+			}, nil)
+			printError(err)
+			inventoryGroupID = group.ID
+		case "inventory_source":
+			res, err := store.CreateInventory(db.Inventory{
+				ProjectID: userProject.ID,
+				Name:      "ITS-" + uid,
+				Type:      db.InventoryManaged,
+			})
+			printError(err)
+			inventoryID = res.ID
+			source, err := store.CreateInventorySource(db.InventorySource{
+				ProjectID:    userProject.ID,
+				InventoryID:  res.ID,
+				Name:         "its-" + uid,
+				Type:         db.InventorySourceGit,
+				RepositoryID: &repoID,
+				Params:       db.MapStringAnyField{"path": "hosts.yml"},
+			})
+			printError(err)
+			inventorySourceID = source.ID
 		case "environment":
 			pwd := "test-pass"
 			env := "{}"
@@ -185,13 +246,23 @@ func resolveCapability(caps []string, resolved []string, uid string) {
 				ViewID:                  &view.ID,
 				App:                     db.AppAnsible,
 				GitBranch:               &branch,
-				SurveyVars:              []db.SurveyVar{},
+				// A non-required survey variable, so a workflow node can bind it to a
+				// workflow variable (survey_inputs) without blocking task creation.
+				SurveyVars: []db.SurveyVar{{Name: "dredd_var", Title: "Dredd var"}},
 			})
 
 			printError(err)
 			templateID = res.ID
 		case "task":
 			task = addTask()
+		case "endpoint":
+			endpoint = addEndpoint()
+			endpointID = endpoint.ID
+		case "endpoint_alias":
+			endpointAliasID = addEndpointAlias(endpointID).ID
+		case "integration_group":
+			integrationGroup = addIntegrationGroup()
+			integrationGroupID = integrationGroup.ID
 		case "integration":
 			integration = addIntegration()
 			integrationID = integration.ID
@@ -201,10 +272,6 @@ func resolveCapability(caps []string, resolved []string, uid string) {
 		case "integrationmatcher":
 			integrationmatch = addIntegrationMatcher()
 			integrationMatchID = integrationmatch.ID
-		case "project_alias":
-			integrationAliasID = addIntegrationAlias(nil).ID
-		case "integration_alias":
-			integrationAliasID = addIntegrationAlias(&integration.ID).ID
 		case "runner":
 			runner = addRunner()
 		case "global_runner":
@@ -215,9 +282,19 @@ func resolveCapability(caps []string, resolved []string, uid string) {
 		case "workflow_run":
 			workflowRun = addWorkflowRun()
 			workflowRunID = workflowRun.ID
+		case "workflow_run_finished":
+			workflowRun = addWorkflowRunWithStatus(db.WorkflowRunFailed)
+			workflowRunID = workflowRun.ID
 		case "workflow_approval":
 			workflowApproval = addWorkflowApproval()
 			workflowNodeID = workflowApproval.WorkflowNodeID
+		case "template_perm":
+			permID = addTemplatePerm()
+		case "workflow_perm":
+			permID = addWorkflowPerm()
+		case "global_role":
+			globalRole = addGlobalRole()
+			globalRoleAssignment = addGlobalRoleAssignment(userPathTestUser.ID, globalRole.ID)
 		default:
 			panic("unknown capability " + v)
 		}
@@ -247,8 +324,8 @@ var pathSubPatterns = []func() string{
 	func() string { return strconv.Itoa(integration.ID) },
 	func() string { return strconv.Itoa(integrationextractvalue.ID) },
 	func() string { return strconv.Itoa(integrationmatch.ID) },
-	func() string { return strconv.Itoa(invite.ID) },          // invite_id, x-example: 14
-	func() string { return strconv.Itoa(integrationAliasID) }, // alias_id, x-example: 15
+	func() string { return strconv.Itoa(invite.ID) },       // invite_id, x-example: 14
+	func() string { return strconv.Itoa(endpointAliasID) }, // alias_id, x-example: 15
 	func() string {
 		if runner == nil {
 			return "0"
@@ -278,6 +355,25 @@ var pathSubPatterns = []func() string{
 		}
 		return strconv.Itoa(workflow.RevisionID)
 	}, // revision_id, x-example: 22
+	func() string {
+		if globalRoleAssignment == nil {
+			return "0"
+		}
+		return strconv.Itoa(globalRoleAssignment.ID)
+	}, // assignment_id, x-example: 23
+	func() string {
+		if globalRole == nil {
+			return "0"
+		}
+		return strconv.Itoa(globalRole.ID)
+	}, // global role_id, x-example: 24
+	func() string { return strconv.Itoa(permID) },             // perm_id, x-example: 25
+	func() string { return "0" },                              // host_id, x-example: 26, the stand has no hosts
+	func() string { return strconv.Itoa(inventoryHostID) },    // inventory_host_id, x-example: 27
+	func() string { return strconv.Itoa(inventoryGroupID) },   // inventory_group_id, x-example: 28
+	func() string { return strconv.Itoa(inventorySourceID) },  // inventory_source_id, x-example: 29
+	func() string { return strconv.Itoa(endpointID) },         // endpoint_id, x-example: 30
+	func() string { return strconv.Itoa(integrationGroupID) }, // group_id, x-example: 31
 }
 
 // alterRequestPath with the above slice of functions
@@ -326,6 +422,9 @@ func alterRequestBody(t *trans.Transaction) {
 	bodyFieldProcessor("repository_id", repoID, &request)
 	bodyFieldProcessor("template_id", templateID, &request)
 	bodyFieldProcessor("build_template_id", nil, &request)
+	// An integration runs either a template or a workflow; the generated body
+	// carries both ids, so the workflow one is cleared.
+	bodyFieldProcessor("workflow_id", nil, &request)
 	if task != nil {
 		bodyFieldProcessor("task_id", task.ID, &request)
 	}
@@ -336,6 +435,12 @@ func alterRequestBody(t *trans.Transaction) {
 		bodyFieldProcessor("view_id", view.ID, &request)
 	}
 
+	if endpoint != nil {
+		bodyFieldProcessor("endpoint_id", endpoint.ID, &request)
+	}
+	if integrationGroup != nil {
+		bodyFieldProcessor("group_id", integrationGroup.ID, &request)
+	}
 	if integration != nil {
 		bodyFieldProcessor("integration_id", integration.ID, &request)
 	}
@@ -358,7 +463,8 @@ func alterRequestBody(t *trans.Transaction) {
 			}
 			request["id"] = objectID
 
-		} else {
+		} else if !regexp.MustCompile(`/\d+/\w+$`).MatchString(t.FullPath) {
+			// A PUT of one field of an object, like /inventory/1/variables, carries no id
 			panic("Unexpected PUT request " + t.FullPath)
 		}
 	}
