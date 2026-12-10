@@ -725,19 +725,20 @@ func TestGetAgentArgs_NoSecretsOnCommandLine(t *testing.T) {
 
 // The API stores a vault name as given, so a client can save "". Ansible takes
 // --vault-id=@prompt for the default vault and asks "Vault password (default):",
-// so an empty name has to be answered as the default vault.
+// so the password of a vault with an empty name has to answer that prompt.
 func TestGetPlaybookArgs_EmptyVaultNameIsDefault(t *testing.T) {
 	empty := ""
 	prod := "prod"
 
 	tests := []struct {
-		name     string
-		vault    *string
-		expected string
+		name    string
+		vault   *string
+		vaultID string
+		prompt  string
 	}{
-		{"no name", nil, "default"},
-		{"empty name", &empty, "default"},
-		{"named vault", &prod, "prod"},
+		{"no name", nil, "default", "default"},
+		{"empty name", &empty, "", "default"},
+		{"named vault", &prod, "prod", "prod"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -757,9 +758,40 @@ func TestGetPlaybookArgs_EmptyVaultNameIsDefault(t *testing.T) {
 			require.NoError(t, err)
 			defer executor.Cleanup()
 
-			assert.Contains(t, args, "--vault-id="+tt.expected+"@prompt")
-			assert.NotContains(t, args, "--vault-id=@prompt")
-			assert.Equal(t, "vault-pass", inputs["Vault password ("+tt.expected+"):"])
+			assert.Contains(t, args, "--vault-id="+tt.vaultID+"@prompt")
+			assert.Equal(t, "vault-pass", inputs["Vault password ("+tt.prompt+"):"])
 		})
 	}
+}
+
+// A vault with an empty name and one without a name are both the default vault
+// for Ansible, but each keeps its own --vault-id option.
+func TestGetPlaybookArgs_EmptyAndUnnamedVaults(t *testing.T) {
+	empty := ""
+	script := "vault-client.py"
+	executor := newExtraVarsExecutor(t)
+	executor.KeyInstaller = ssh.KeyInstaller{}
+	executor.Template.Vaults = []db.TemplateVault{
+		{
+			Type: db.TemplateVaultPassword,
+			Vault: &db.AccessKey{
+				Type:          db.AccessKeyLoginPassword,
+				LoginPassword: db.LoginPassword{Password: "vault-pass"},
+			},
+		},
+		{
+			Name:   &empty,
+			Type:   db.TemplateVaultScript,
+			Script: &script,
+		},
+	}
+
+	require.NoError(t, executor.installVaultKeyFiles())
+	args, inputs, err := executor.getPlaybookArgs("denis", nil)
+	require.NoError(t, err)
+	defer executor.Cleanup()
+
+	assert.Contains(t, args, "--vault-id=default@prompt")
+	assert.Contains(t, args, "--vault-id=@vault-client.py")
+	assert.Equal(t, "vault-pass", inputs["Vault password (default):"])
 }
