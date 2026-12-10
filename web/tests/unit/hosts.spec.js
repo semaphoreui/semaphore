@@ -67,7 +67,6 @@ describe('Hosts.vue', () => {
     expect(wrapper.find('[data-testid="hosts-rowInventories"]').exists()).to.equal(false);
   });
 
-<<<<<<< HEAD
   describe('the license count', () => {
     const countText = () => wrapper.get('[data-testid="hosts-licenseCount"]').text();
 
