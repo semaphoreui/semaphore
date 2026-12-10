@@ -1499,11 +1499,11 @@ func (t *LocalExecutor) installVaultKeyFiles() (err error) {
 	}
 
 	for _, vault := range t.Template.Vaults {
-		var name string
-		if vault.Name != nil {
+		// An empty name is the default vault too: Ansible prompts for
+		// --vault-id=@prompt as "Vault password (default):".
+		name := "default"
+		if vault.Name != nil && *vault.Name != "" {
 			name = *vault.Name
-		} else {
-			name = "default"
 		}
 
 		var install ssh.AccessKeyInstallation

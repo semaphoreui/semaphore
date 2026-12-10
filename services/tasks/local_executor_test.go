@@ -722,3 +722,44 @@ func TestGetAgentArgs_NoSecretsOnCommandLine(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"--model", "m1", "--verbose"}, args)
 }
+
+// The API stores a vault name as given, so a client can save "". Ansible takes
+// --vault-id=@prompt for the default vault and asks "Vault password (default):",
+// so an empty name has to be answered as the default vault.
+func TestGetPlaybookArgs_EmptyVaultNameIsDefault(t *testing.T) {
+	empty := ""
+	prod := "prod"
+
+	tests := []struct {
+		name     string
+		vault    *string
+		expected string
+	}{
+		{"no name", nil, "default"},
+		{"empty name", &empty, "default"},
+		{"named vault", &prod, "prod"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			executor := newExtraVarsExecutor(t)
+			executor.KeyInstaller = ssh.KeyInstaller{}
+			executor.Template.Vaults = []db.TemplateVault{{
+				Name: tt.vault,
+				Type: db.TemplateVaultPassword,
+				Vault: &db.AccessKey{
+					Type:          db.AccessKeyLoginPassword,
+					LoginPassword: db.LoginPassword{Password: "vault-pass"},
+				},
+			}}
+
+			require.NoError(t, executor.installVaultKeyFiles())
+			args, inputs, err := executor.getPlaybookArgs("denis", nil)
+			require.NoError(t, err)
+			defer executor.Cleanup()
+
+			assert.Contains(t, args, "--vault-id="+tt.expected+"@prompt")
+			assert.NotContains(t, args, "--vault-id=@prompt")
+			assert.Equal(t, "vault-pass", inputs["Vault password ("+tt.expected+"):"])
+		})
+	}
+}
