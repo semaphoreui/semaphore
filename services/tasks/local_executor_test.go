@@ -54,20 +54,24 @@ func TestResolvePlaybookFile_CollectionPlaybook(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(repoRoot, "deploy.web.prod.yml"), []byte("---\n"), 0o644))
 
 	tests := []struct {
-		name     string
-		playbook string
-		expected string
+		name             string
+		templatePlaybook string
+		taskPlaybook     string
+		expected         string
 	}{
-		{"file", "site.yml", filepath.Join(repoRoot, "site.yml")},
-		{"file in a subdirectory", "playbooks/site.yml", filepath.Join(repoRoot, "playbooks", "site.yml")},
-		{"collection playbook", "my_namespace.my_collection.site", "my_namespace.my_collection.site"},
-		{"collection playbook with extension", "my_namespace.my_collection.site.yml", "my_namespace.my_collection.site.yml"},
-		{"repository file named like a collection playbook", "deploy.web.prod.yml", filepath.Join(repoRoot, "deploy.web.prod.yml")},
+		{"file", "site.yml", "", filepath.Join(repoRoot, "site.yml")},
+		{"file in a subdirectory", "playbooks/site.yml", "", filepath.Join(repoRoot, "playbooks", "site.yml")},
+		{"collection playbook", "my_namespace.my_collection.site", "", "my_namespace.my_collection.site"},
+		{"collection playbook with extension", "my_namespace.my_collection.site.yml", "", "my_namespace.my_collection.site.yml"},
+		{"repository file named like a collection playbook", "deploy.web.prod.yml", "", filepath.Join(repoRoot, "deploy.web.prod.yml")},
+		{"collection playbook of the template repeated by the task", "my_namespace.my_collection.site", "my_namespace.my_collection.site", "my_namespace.my_collection.site"},
+		{"collection playbook set by the task", "site.yml", "my_namespace.my_collection.site", filepath.Join(repoRoot, "my_namespace.my_collection.site")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			executor := LocalExecutor{
-				Template:   db.Template{Playbook: tt.playbook},
+				Task:       db.Task{Playbook: tt.taskPlaybook},
+				Template:   db.Template{Playbook: tt.templatePlaybook},
 				Repository: db.Repository{GitURL: repoRoot},
 			}
 

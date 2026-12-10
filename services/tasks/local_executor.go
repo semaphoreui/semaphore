@@ -703,8 +703,9 @@ func (t *LocalExecutor) resolvePlaybookFile() string {
 
 	// Ansible looks a collection playbook up in the installed collections only
 	// when it gets the bare name, so the name is kept unless the repository has
-	// a file with that name.
-	if isCollectionPlaybook(playbook) {
+	// a file with that name. Only the template's playbook may name one: a
+	// playbook set by the task stays limited to the repository's files.
+	if playbook == t.Template.Playbook && isCollectionPlaybook(playbook) {
 		if _, err := os.Stat(file); os.IsNotExist(err) {
 			return playbook
 		}
