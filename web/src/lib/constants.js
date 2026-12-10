@@ -35,6 +35,7 @@ export const GLOBAL_PERMISSIONS = {
   manageRoles: 2,
   manageSystem: 4,
   readAudit: 8,
+  manageSubscription: 16,
 };
 
 export const USER_ROLES = [{
@@ -59,12 +60,14 @@ export const MATCHER_TYPE_TITLES = {
   '': 'Matcher',
   body: 'Body',
   header: 'Header',
+  always: 'Always',
 };
 
 export const MATCHER_TYPE_ICONS = {
   '': 'Matcher',
   body: 'mdi-page-layout-body',
   header: 'mdi-web',
+  always: 'mdi-asterisk',
 };
 
 export const EXTRACT_VALUE_TYPE_TITLES = {
@@ -465,6 +468,11 @@ export const ROLE_PERMISSIONS = {
     permission: GLOBAL_PERMISSIONS.readAudit,
     label: 'canReadGlobalAudit',
     color: 'green',
+    textColor: 'white',
+  }, {
+    permission: GLOBAL_PERMISSIONS.manageSubscription,
+    label: 'canManageGlobalSubscription',
+    color: 'pink',
     textColor: 'white',
   }],
 };

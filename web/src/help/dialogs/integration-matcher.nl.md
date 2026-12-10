@@ -4,14 +4,12 @@ form: src/components/IntegrationMatcherForm.vue
 
 # Edit Matcher
 
-Een matcher is een voorwaarde voor het binnenkomende verzoek. Matchers bepalen welke integratie
-een verzoek aan de alias van het project start, zodat één URL meerdere integraties kan bedienen:
-een integratie wordt alleen uitgevoerd wanneer al haar matchers kloppen. Ze worden alleen gebruikt
-wanneer **Gebruik projectalias** voor de integratie is ingeschakeld; wanneer dat zo is, is de
-integratie alleen via de projectalias bereikbaar.
+Een matcher is een voorwaarde voor het binnenkomende verzoek. Een verzoek dat de autorisatie van de
+integratie doorstaat, start een uitvoering alleen wanneer al haar matchers kloppen, zodat één
+endpoint-URL meerdere uitvoeringen kan bedienen.
 
-Een integratie die via de projectalias wordt gevonden en geen matchers heeft, wordt nooit
-uitgevoerd: voeg er minstens één toe.
+Een uitvoering zonder matchers start nooit. Om haar te starten bij elk verzoek dat haar integratie
+doorlaat, voegt u een matcher toe met **Match on** op **Always**.
 
 ## Name {#integrationMatcherForm-name}
 
@@ -24,6 +22,8 @@ Het deel van het verzoek dat de matcher leest:
 
 - **Header**: de waarde van een header van het verzoek.
 - **Body**: de body van het verzoek.
+- **Always**: elk verzoek. De matcher leest niets; gebruik hem voor een uitvoering die start bij elk
+  verzoek dat haar integratie doorlaat.
 
 ## Body Data Format {#integrationMatcherForm-bodyDataType}
 
@@ -35,6 +35,8 @@ Hoe de body wordt gelezen:
 - **String**: de hele body wordt als tekst vergeleken, en **Key** wordt niet gebruikt.
 
 ## Key {#integrationMatcherForm-key}
+
+Wordt niet getoond wanneer **Match on** op **Always** staat.
 
 Wat er uit het verzoek moet worden gelezen. Het veld is verplicht.
 
@@ -48,6 +50,8 @@ Wat er uit het verzoek moet worden gelezen. Het veld is verplicht.
 
 ## Comparison Method {#integrationMatcherForm-method}
 
+Wordt niet getoond wanneer **Match on** op **Always** staat.
+
 Hoe de waarde die uit het verzoek is gelezen, wordt vergeleken met **Value**:
 
 - **==**: de twee zijn gelijk.
@@ -56,6 +60,8 @@ Hoe de waarde die uit het verzoek is gelezen, wordt vergeleken met **Value**:
 - **Contains**: de waarde die uit het verzoek is gelezen, bevat **Value**.
 
 ## Value {#integrationMatcherForm-value}
+
+Wordt niet getoond wanneer **Match on** op **Always** staat.
 
 De tekst waarmee wordt vergeleken, bijvoorbeeld `push` of `refs/heads/main`. De vergelijking is
 exact en hoofdlettergevoelig. Een getal of een boolean uit de JSON-body wordt in zijn tekstvorm

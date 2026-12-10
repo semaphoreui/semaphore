@@ -116,9 +116,9 @@ func TestGetSystemInfo_PlanTier(t *testing.T) {
 	}{
 		{"no license", fixedLicense{err: db.ErrNotFound}, ""},
 		{"license cannot be read", fixedLicense{err: errors.New("database is down")}, ""},
-		{"active Pro", fixedLicense{token: pro_interfaces.SubscriptionToken{State: "active", Plan: "pro_team"}}, "pro"},
-		{"active Enterprise", fixedLicense{token: pro_interfaces.SubscriptionToken{State: "active", Plan: "enterprise_core"}}, "enterprise"},
-		{"expired Enterprise", fixedLicense{token: pro_interfaces.SubscriptionToken{State: "expired", Plan: "enterprise_core"}}, ""},
+		{"active Pro", fixedLicense{token: pro_interfaces.SubscriptionToken{State: pro_interfaces.SubscriptionStateActive, Plan: "pro_team"}}, "pro"},
+		{"active Enterprise", fixedLicense{token: pro_interfaces.SubscriptionToken{State: pro_interfaces.SubscriptionStateActive, Plan: "enterprise_core"}}, "enterprise"},
+		{"expired Enterprise", fixedLicense{token: pro_interfaces.SubscriptionToken{State: pro_interfaces.SubscriptionStateExpired, Plan: "enterprise_core"}}, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

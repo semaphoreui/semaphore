@@ -4,14 +4,12 @@ form: src/components/IntegrationMatcherForm.vue
 
 # Edit Matcher
 
-Un corrispondente è una condizione sulla richiesta in arrivo. I corrispondenti decidono quale
-integrazione avvia una richiesta all'alias del progetto, così un solo URL può servire più
-integrazioni: un'integrazione viene eseguita solo quando ognuno dei suoi corrispondenti è
-soddisfatto. Vengono usati solo quando **Usa alias progetto** è attivo per l'integrazione; con
-questa opzione attiva, l'integrazione è raggiungibile solo tramite l'alias del progetto.
+Un corrispondente è una condizione sulla richiesta in arrivo. Una richiesta che supera
+l'autorizzazione dell'integrazione avvia un'esecuzione solo quando ognuno dei corrispondenti
+dell'esecuzione è soddisfatto, così un solo URL di endpoint può servire più esecuzioni.
 
-Un'integrazione trovata tramite l'alias del progetto senza corrispondenti non viene mai eseguita:
-aggiungine almeno uno.
+Un'esecuzione senza corrispondenti non si avvia mai. Perché si avvii a ogni richiesta che la sua
+integrazione lascia passare, aggiungi un corrispondente con **Match on** impostato su **Always**.
 
 ## Name {#integrationMatcherForm-name}
 
@@ -24,6 +22,8 @@ La parte della richiesta che il corrispondente legge:
 
 - **Header**: il valore di un'intestazione della richiesta.
 - **Body**: il corpo della richiesta.
+- **Always**: qualsiasi richiesta. Il corrispondente non legge nulla; usalo per un'esecuzione che si
+  avvia a ogni richiesta che la sua integrazione lascia passare.
 
 ## Body Data Format {#integrationMatcherForm-bodyDataType}
 
@@ -37,6 +37,8 @@ Come viene letto il corpo:
 
 ## Key {#integrationMatcherForm-key}
 
+Non visibile quando **Match on** è **Always**.
+
 Cosa leggere dalla richiesta. Il campo è obbligatorio.
 
 - Per **Header**: il nome dell'intestazione, ad esempio `X-GitHub-Event`. Maiuscole e minuscole non
@@ -47,6 +49,8 @@ Cosa leggere dalla richiesta. Il campo è obbligatorio.
 
 ## Comparison Method {#integrationMatcherForm-method}
 
+Non visibile quando **Match on** è **Always**.
+
 Come il valore letto dalla richiesta viene confrontato con **Value**:
 
 - **==**: i due sono uguali.
@@ -55,6 +59,8 @@ Come il valore letto dalla richiesta viene confrontato con **Value**:
 - **Contains**: il valore letto dalla richiesta contiene **Value**.
 
 ## Value {#integrationMatcherForm-value}
+
+Non visibile quando **Match on** è **Always**.
 
 Il testo con cui confrontare, ad esempio `push` o `refs/heads/main`. Il confronto è esatto e
 distingue tra maiuscole e minuscole. Un numero o un booleano del corpo JSON viene confrontato nella

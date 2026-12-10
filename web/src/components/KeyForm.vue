@@ -416,10 +416,6 @@ export default {
       },
     },
 
-    isPro() {
-      return (process.env.VUE_APP_BUILD_TYPE || '').startsWith('pro_');
-    },
-
     sourceStorageType() {
       return this.item?.source_storage_type;
     },

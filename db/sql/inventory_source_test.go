@@ -337,6 +337,27 @@ func TestApplyInventoryDocument_KeepsManualLinks(t *testing.T) {
 	assert.Equal(t, inventoryRows{Hosts: 1, Groups: 1}, f.rows(t))
 }
 
+func TestApplyInventoryDocument_KeepsManualHostInSourceGroup(t *testing.T) {
+	f := newInventoryGroupFixture(t)
+	source := f.source(t)
+	doc := db.InventoryDocument{
+		Hosts:  []db.InventoryDocumentHost{{Name: "web1"}},
+		Groups: []db.InventoryDocumentGroup{{Name: "web", Hosts: []string{"web1"}}},
+	}
+	_, err := f.apply(source.ID, doc)
+	require.NoError(t, err)
+	manual, err := f.store.CreateInventoryHost(db.InventoryHost{ProjectID: f.project.ID, InventoryID: f.inventory.ID, Name: "manual1", Enabled: true}, nil)
+	require.NoError(t, err)
+	_, _, err = f.store.ChangeInventoryHostGroups(f.project.ID, f.inventory.ID, []int{manual.ID}, []int{f.groupID(t, "web")}, nil, false)
+	require.NoError(t, err)
+
+	result, err := f.apply(source.ID, doc)
+
+	require.NoError(t, err)
+	assert.False(t, result.Changed())
+	assert.Equal(t, inventoryRows{Hosts: 2, Groups: 1, Links: 2}, f.rows(t))
+}
+
 func TestApplyInventoryDocument_FailureChangesNothing(t *testing.T) {
 	f := newInventoryGroupFixture(t)
 	source := f.source(t)

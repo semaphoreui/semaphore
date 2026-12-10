@@ -4,14 +4,12 @@ form: src/components/IntegrationMatcherForm.vue
 
 # Edit Matcher
 
-Un comparador es una condición sobre la solicitud entrante. Los comparadores deciden qué
-integración inicia una solicitud al alias del proyecto, de modo que una URL puede servir a varias
-integraciones: una integración se ejecuta solo cuando se cumplen todos sus comparadores. Solo se
-usan cuando **Usar alias del proyecto** está activado para la integración; con esta opción
-activada, a la integración solo se llega a través del alias del proyecto.
+Un comparador es una condición sobre la solicitud entrante. Una solicitud que supera la autorización
+de la integración inicia una ejecución solo cuando se cumplen todos los comparadores de la
+ejecución, de modo que una URL de endpoint puede servir a varias ejecuciones.
 
-Una integración encontrada por el alias del proyecto sin comparadores nunca se ejecuta: añada al
-menos uno.
+Una ejecución sin comparadores nunca se inicia. Para que se inicie con cada solicitud que deja pasar
+su integración, añada un comparador con **Match on** en **Always**.
 
 ## Name {#integrationMatcherForm-name}
 
@@ -24,6 +22,8 @@ La parte de la solicitud que lee el comparador:
 
 - **Header**: el valor de un encabezado de la solicitud.
 - **Body**: el cuerpo de la solicitud.
+- **Always**: cualquier solicitud. El comparador no lee nada; úselo para una ejecución que se inicia
+  con cada solicitud que deja pasar su integración.
 
 ## Body Data Format {#integrationMatcherForm-bodyDataType}
 
@@ -36,6 +36,8 @@ Cómo se lee el cuerpo:
 
 ## Key {#integrationMatcherForm-key}
 
+No se muestra cuando **Match on** es **Always**.
+
 Qué leer de la solicitud. El campo es obligatorio.
 
 - Para **Header**: el nombre del encabezado, por ejemplo `X-GitHub-Event`. No distingue entre
@@ -47,6 +49,8 @@ Qué leer de la solicitud. El campo es obligatorio.
 
 ## Comparison Method {#integrationMatcherForm-method}
 
+No se muestra cuando **Match on** es **Always**.
+
 Cómo se compara el valor leído de la solicitud con **Value**:
 
 - **==**: los dos son iguales.
@@ -55,6 +59,8 @@ Cómo se compara el valor leído de la solicitud con **Value**:
 - **Contains**: el valor leído de la solicitud contiene **Value**.
 
 ## Value {#integrationMatcherForm-value}
+
+No se muestra cuando **Match on** es **Always**.
 
 El texto con el que comparar, por ejemplo `push` o `refs/heads/main`. La comparación es exacta y
 distingue entre mayúsculas y minúsculas. Un número o un booleano del cuerpo JSON se compara en su

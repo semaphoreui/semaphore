@@ -4,12 +4,9 @@ form: src/components/IntegrationMatcherForm.vue
 
 # Edit Matcher
 
-매처는 들어오는 요청에 대한 조건입니다. 매처는 프로젝트 별칭으로 들어온 요청이 어떤 통합을 시작할지
-결정하므로, 하나의 URL로 여러 통합을 처리할 수 있습니다. 통합은 모든 매처가 충족될 때만 실행됩니다.
-매처는 통합에 **프로젝트 별칭 사용**이 켜져 있을 때만 사용되며, 이 옵션이 켜져 있으면 통합에는 프로젝트
-별칭으로만 접근할 수 있습니다.
+매처는 들어오는 요청에 대한 조건입니다. 통합의 인증을 통과한 요청은 실행의 모든 매처가 충족될 때만 그 실행을 시작하므로, 하나의 엔드포인트 URL로 여러 실행을 처리할 수 있습니다.
 
-프로젝트 별칭으로 찾은 통합에 매처가 없으면 절대 실행되지 않습니다. 매처를 하나 이상 추가하세요.
+매처가 없는 실행은 시작되지 않습니다. 통합이 통과시킨 모든 요청에서 시작하려면 **Match on**을 **Always**로 설정한 매처를 추가하세요.
 
 ## Name {#integrationMatcherForm-name}
 
@@ -21,6 +18,7 @@ form: src/components/IntegrationMatcherForm.vue
 
 - **Header**: 요청 헤더의 값입니다.
 - **Body**: 요청의 본문입니다.
+- **Always**: 모든 요청입니다. 매처는 아무것도 읽지 않으며, 통합이 통과시킨 모든 요청에서 시작하는 실행에 사용합니다.
 
 ## Body Data Format {#integrationMatcherForm-bodyDataType}
 
@@ -33,6 +31,8 @@ form: src/components/IntegrationMatcherForm.vue
 
 ## Key {#integrationMatcherForm-key}
 
+**Match on**이 **Always**이면 표시되지 않습니다.
+
 요청에서 읽을 대상입니다. 이 필드는 필수입니다.
 
 - **Header**의 경우: 헤더의 이름입니다. 예: `X-GitHub-Event`. 대소문자는 구분하지 않습니다.
@@ -42,6 +42,8 @@ form: src/components/IntegrationMatcherForm.vue
 
 ## Comparison Method {#integrationMatcherForm-method}
 
+**Match on**이 **Always**이면 표시되지 않습니다.
+
 요청에서 읽은 값을 **Value**와 비교하는 방법입니다.
 
 - **==**: 두 값이 같습니다.
@@ -49,6 +51,8 @@ form: src/components/IntegrationMatcherForm.vue
 - **Contains**: 요청에서 읽은 값에 **Value**가 포함되어 있습니다.
 
 ## Value {#integrationMatcherForm-value}
+
+**Match on**이 **Always**이면 표시되지 않습니다.
 
 비교할 텍스트입니다. 예: `push` 또는 `refs/heads/main`. 비교는 정확히 일치해야 하며 대소문자를 구분합니다.
 JSON 본문의 숫자나 불리언은 텍스트 형태로 비교됩니다: `42`, `true`. 이 필드는 필수입니다.

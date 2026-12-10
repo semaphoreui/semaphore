@@ -29,3 +29,4 @@ slug 在全局角色中必须唯一；项目角色可以使用相同的 slug。�
 - **Can manage system settings**：更改实例的设置、应用、全局运行器和组映射；查看集群以及服务器的信息；
   查看和删除所有项目的任务；清除服务器的缓存。
 - **Can read the audit log**：读取实例的审计日志并将其导出。
+- **Can manage the subscription**：查看实例的订阅及其密钥，激活新密钥，重新加载订阅并将其移除。

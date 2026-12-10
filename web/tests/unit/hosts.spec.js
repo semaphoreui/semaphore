@@ -66,4 +66,80 @@ describe('Hosts.vue', () => {
 
     expect(wrapper.find('[data-testid="hosts-rowInventories"]').exists()).to.equal(false);
   });
+
+  // GET /api/subscription is open only to who manages the subscription (global permission 16).
+  describe('the node limit of the subscription', () => {
+    const requested = (url) => http.requests.some((r) => r.url === url);
+
+    it('is read by a system manager who also manages the subscription', async () => {
+      mountHosts({ user: { admin: false, global_permissions: 4 | 16 } });
+      await flush();
+
+      expect(requested('/api/hosts')).to.equal(true);
+      expect(requested('/api/subscription')).to.equal(true);
+    });
+
+    it('is not requested by a system manager without that permission', async () => {
+      mountHosts({ user: { admin: false, global_permissions: 4 } });
+      await flush();
+
+      expect(requested('/api/hosts')).to.equal(true);
+      expect(requested('/api/subscription')).to.equal(false);
+    });
+  });
+
+  describe('without the hosts feature', () => {
+    const noFeature = { systemInfo: { features: {} } };
+
+    it('shows what the registry gives in place of the table and requests no hosts', async () => {
+      mountHosts({ ...noFeature, projectId: 7 });
+      await flush();
+
+      expect(wrapper.get('[data-testid="proFeatureEmpty-title"]').text())
+        .to.contain('hosts_pro_title');
+      expect(wrapper.get('[data-testid="proFeatureEmpty-text"]').text())
+        .to.equal('hosts_pro_text');
+      expect(wrapper.find('[data-testid="hosts-search"]').exists()).to.equal(false);
+      expect(http.requests.some((r) => r.url.includes('/hosts'))).to.equal(false);
+    });
+
+    it('offers the upgrade to whoever manages the subscription', async () => {
+      mountHosts({ ...noFeature, projectId: 7 });
+      await flush();
+
+      expect(wrapper.find('[data-testid="proFeatureEmpty-upgrade"]').exists()).to.equal(true);
+      expect(wrapper.find('[data-testid="proFeatureEmpty-contactAdmin"]').exists()).to.equal(false);
+    });
+
+    it('sends a system manager without the subscription permission to an admin', async () => {
+      mountHosts({ ...noFeature, user: { admin: false, global_permissions: 4 } });
+      await flush();
+
+      expect(wrapper.find('[data-testid="proFeatureEmpty-upgrade"]').exists()).to.equal(false);
+      expect(wrapper.find('[data-testid="proFeatureEmpty-contactAdmin"]').exists()).to.equal(true);
+    });
+
+    it('sends anyone else to an admin', async () => {
+      mountHosts({ ...noFeature, projectId: 7, user: { admin: false } });
+      await flush();
+
+      expect(wrapper.find('[data-testid="proFeatureEmpty-upgrade"]').exists()).to.equal(false);
+      expect(wrapper.find('[data-testid="proFeatureEmpty-contactAdmin"]').exists()).to.equal(true);
+    });
+
+    // On a Pro plan the registry is for Pro users: the license is there, the Pro flag is not.
+    it('sends a user without the Pro flag to an admin for it and offers no upgrade', async () => {
+      mountHosts({
+        systemInfo: { features: {}, plan_tier: 'pro' },
+        projectId: 7,
+        user: { admin: true, pro: false },
+      });
+      await flush();
+
+      expect(wrapper.find('[data-testid="proFeatureEmpty-askProUser"]').exists()).to.equal(true);
+      expect(wrapper.find('[data-testid="proFeatureEmpty-upgrade"]').exists()).to.equal(false);
+      expect(wrapper.find('[data-testid="proFeatureEmpty-contactAdmin"]').exists()).to.equal(false);
+      expect(http.requests.some((r) => r.url.includes('/hosts'))).to.equal(false);
+    });
+  });
 });
