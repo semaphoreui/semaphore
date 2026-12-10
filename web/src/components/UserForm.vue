@@ -138,7 +138,7 @@
                 :label="$t('adminUser')"
               ></v-checkbox>
             </v-col>
-            <v-col cols="6" v-if="isPro">
+            <v-col cols="6" v-if="showProFlag">
               <v-checkbox
                 :disabled="!canChangePro"
                 density="compact"
@@ -410,6 +410,8 @@ export default {
     isSelf: Boolean,
     // The instance has an active subscription; without one nobody can be made a Pro user.
     hasActiveSubscription: Boolean,
+    // The edition the license unlocks: `plan_tier` of GET /api/info, empty without a license.
+    planTier: { type: String, default: '' },
     // The signed-in user may assign global roles; the tab is hidden otherwise.
     canManageGlobalRoles: Boolean,
     authMethods: Object,
@@ -492,6 +494,12 @@ export default {
   computed: {
     canChangePassword() {
       return !this.isNew && !this.item.external && this.loginWithPassword;
+    },
+
+    // The Pro flag exists in the Pro edition only, and an Enterprise license gives every user the
+    // Pro features, so there the flag decides nothing and is not shown.
+    showProFlag() {
+      return this.isPro && this.planTier !== 'enterprise';
     },
 
     // Only an admin hands out the Pro flag, and only under an active subscription. Taking the flag

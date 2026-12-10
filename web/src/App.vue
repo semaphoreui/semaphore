@@ -36,6 +36,7 @@
           :need-reset="needReset"
           :is-admin="user.admin"
           :has-active-subscription="user.has_active_subscription"
+          :plan-tier="(systemInfo || {}).plan_tier"
           :is-self="true"
           :auth-methods="(systemInfo || { auth_methods: {} }).auth_methods"
           :login-with-password="(systemInfo || {}).login_with_password"

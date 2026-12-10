@@ -24,6 +24,7 @@
           :need-reset="needReset"
           :is-admin="isAdmin"
           :has-active-subscription="(user || {}).has_active_subscription"
+          :plan-tier="(systemInfo || {}).plan_tier"
           :can-manage-global-roles="canAssignGlobalRoles"
           @hide-action-buttons="hideEditDialogButtons = true"
           @show-action-buttons="hideEditDialogButtons = false"

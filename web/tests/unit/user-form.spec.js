@@ -4,7 +4,22 @@ import UserForm from '@/components/UserForm.vue';
 
 describe('UserForm.vue', () => {
   const { itemId, tab } = UserForm.watch;
-  const { canChangePro } = UserForm.computed;
+  const { canChangePro, showProFlag } = UserForm.computed;
+
+  describe('Pro user checkbox visibility', () => {
+    const cases = [
+      { name: 'is shown in a Pro build without a license', form: { isPro: true, planTier: '' }, expected: true },
+      { name: 'is shown under a Pro license', form: { isPro: true, planTier: 'pro' }, expected: true },
+      { name: 'is hidden under an Enterprise license', form: { isPro: true, planTier: 'enterprise' }, expected: false },
+      { name: 'is hidden in a community build', form: { isPro: false, planTier: '' }, expected: false },
+    ];
+
+    cases.forEach(({ name, form, expected }) => {
+      it(name, () => {
+        expect(showProFlag.call(form)).to.equal(expected);
+      });
+    });
+  });
 
   describe('Pro user checkbox', () => {
     const cases = [
