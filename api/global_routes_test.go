@@ -34,8 +34,8 @@ type globalRoute struct {
 }
 
 // globalRoutes mirrors the "Route → permission" table of
-// AGENTS/work/auth-and-identity/global-roles-and-permissions.md. A route added to systemAPI or rolesAdminAPI
-// belongs here too.
+// AGENTS/work/auth-and-identity/global-roles-and-permissions.md. A route added to systemAPI, rolesAdminAPI or
+// subscriptionAPI belongs here too.
 func globalRoutes() []globalRoute {
 	system := func(method, path, body string) globalRoute {
 		return globalRoute{method: method, path: path, body: body, permission: db.CanManageGlobalSystem}
@@ -48,6 +48,9 @@ func globalRoutes() []globalRoute {
 	}
 	hosts := func(method, path string) globalRoute {
 		return globalRoute{method: method, path: path, permission: db.CanManageGlobalSystem, forbidsWithoutPlan: true}
+	}
+	subscription := func(method, path string) globalRoute {
+		return globalRoute{method: method, path: path, permission: db.CanManageGlobalSubscription}
 	}
 	return []globalRoute{
 		// manage system
@@ -109,6 +112,12 @@ func globalRoutes() []globalRoute {
 		// read audit
 		audit("/api/audit/events"),
 		audit("/api/audit/events/export?format=csv"),
+
+		// manage subscription
+		subscription(http.MethodGet, "/api/subscription"),
+		subscription(http.MethodPost, "/api/subscription"),
+		subscription(http.MethodPost, "/api/subscription/refresh"),
+		subscription(http.MethodDelete, "/api/subscription"),
 	}
 }
 
@@ -146,6 +155,8 @@ func newGlobalRoutesFixture(t *testing.T) globalRoutesFixture {
 	t.Helper()
 	store := setupSessionTest(t)
 	util.Config.Debugging = &util.DebuggingConfig{}
+	// The Pro subscription controller reads the key of the config; there is none, so no request leaves the test.
+	util.Config.Subscription = &util.SubscriptionConfig{}
 	util.Config.TmpPath = t.TempDir()
 
 	f := globalRoutesFixture{

@@ -27,19 +27,19 @@ type SystemInfo struct {
 	// there is no active license.
 	PlanTier string `json:"plan_tier"`
 	// WhatsNewMode is the whats_new.mode setting: "all", "current_plan" or "off".
-	WhatsNewMode      string                  `json:"whats_new_mode"`
-	WebHost           string                  `json:"web_host"`
-	UseRemoteRunner   bool                    `json:"use_remote_runner"`
-	AuthMethods       LoginAuthMethods        `json:"auth_methods"`
-	LoginWithPassword bool                    `json:"login_with_password"`
-	Features          pro_interfaces.Features `json:"features"`
-	SubscriptionState string                  `json:"subscription_state"`
-	GitClient         string                  `json:"git_client"`
-	ScheduleTimezone  string                  `json:"schedule_timezone"`
-	Teams             *util.TeamsConfig       `json:"teams"`
-	Roles             []db.Role               `json:"roles"`
-	BoltdbUsed        bool                    `json:"boltdb_used"`
-	JWT               SystemInfoJWT           `json:"jwt"`
+	WhatsNewMode      string                           `json:"whats_new_mode"`
+	WebHost           string                           `json:"web_host"`
+	UseRemoteRunner   bool                             `json:"use_remote_runner"`
+	AuthMethods       LoginAuthMethods                 `json:"auth_methods"`
+	LoginWithPassword bool                             `json:"login_with_password"`
+	Features          pro_interfaces.Features          `json:"features"`
+	SubscriptionState pro_interfaces.SubscriptionState `json:"subscription_state"`
+	GitClient         string                           `json:"git_client"`
+	ScheduleTimezone  string                           `json:"schedule_timezone"`
+	Teams             *util.TeamsConfig                `json:"teams"`
+	Roles             []db.Role                        `json:"roles"`
+	BoltdbUsed        bool                             `json:"boltdb_used"`
+	JWT               SystemInfoJWT                    `json:"jwt"`
 }
 
 // SystemInfoJWT exposes the global JWT configuration for the WebUI.
@@ -113,7 +113,7 @@ func (c *SystemInfoController) GetSystemInfo(w http.ResponseWriter, r *http.Requ
 		}).WithError(err).Error("Failed to get subscription plan")
 		plan = ""
 	default:
-		if token.State == "expired" {
+		if token.State == pro_interfaces.SubscriptionStateExpired {
 			plan = ""
 		} else {
 			plan = token.Plan

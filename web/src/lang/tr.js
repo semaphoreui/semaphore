@@ -711,6 +711,7 @@ export default {
   canManageGlobalRoles: 'Genel rolleri yönetebilir',
   canManageGlobalSystem: 'Sistem ayarlarını yönetebilir',
   canReadGlobalAudit: 'Denetim günlüğünü okuyabilir',
+  canManageGlobalSubscription: 'Aboneliği yönetebilir',
   globalRolesTab: 'Roller',
   assignGlobalRole: 'Ata',
   globalRole: 'Genel rol',
