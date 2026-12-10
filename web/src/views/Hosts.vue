@@ -29,7 +29,7 @@
       :title="$t('hosts_pro_title')"
       :text="$t('hosts_pro_text')"
       feature="hosts"
-      :can-upgrade="canManageSystem"
+      :can-upgrade="canManageSubscription"
       :plan-tier="(systemInfo || {}).plan_tier"
       :pro-user="!!(user || {}).pro"
     />
@@ -379,6 +379,10 @@ export default {
       return hasGlobalPermission(this.user, GLOBAL_PERMISSIONS.manageSystem);
     },
 
+    canManageSubscription() {
+      return hasGlobalPermission(this.user, GLOBAL_PERMISSIONS.manageSubscription);
+    },
+
     limitExceeded() {
       return !this.projectId && this.nodes > 0 && this.nodesUsed > this.nodes;
     },
@@ -461,12 +465,15 @@ export default {
       }
       this.searchText = this.search;
       if (!this.features.hosts) return;
+
       await Promise.all([
         this.load(),
         this.projectId ? this.loadTemplates() : null,
         this.projectId ? this.loadInventories() : null,
       ]);
       if (!this.projectId) await this.loadLimit();
+      // The limit comes with the subscription, which the server gives only to who manages it.
+      if (!this.projectId && this.canManageSubscription) await this.loadLimit();
     },
 
     showDrawer() {

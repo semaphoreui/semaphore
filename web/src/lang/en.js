@@ -753,6 +753,7 @@ export default {
   canManageGlobalRoles: 'Can manage global roles',
   canManageGlobalSystem: 'Can manage system settings',
   canReadGlobalAudit: 'Can read the audit log',
+  canManageGlobalSubscription: 'Can manage the subscription',
   globalRolesTab: 'Roles',
   assignGlobalRole: 'Assign',
   globalRole: 'Global role',

@@ -42,3 +42,5 @@ nichts angehakt. Die Rechte aller globalen Rollen eines Benutzers addieren sich.
   Runner und die Gruppenzuordnungen ändern; den Cluster und die Informationen über den Server
   sehen; die Tasks aller Projekte sehen und entfernen; den Cache des Servers leeren.
 - **Can read the audit log**: das Audit-Log der Instanz lesen und exportieren.
+- **Can manage the subscription**: das Abonnement der Instanz und seinen Schlüssel sehen, einen
+  neuen Schlüssel aktivieren, das Abonnement neu laden und entfernen.
