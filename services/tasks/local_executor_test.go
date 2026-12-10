@@ -722,3 +722,19 @@ func TestGetAgentArgs_NoSecretsOnCommandLine(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"--model", "m1", "--verbose"}, args)
 }
+
+// A password vault can be saved without a key: the template API does not
+// require vault_key_id. The task has to fail instead of dereferencing the
+// missing key, which panicked and stopped the server.
+func TestInstallVaultKeyFiles_PasswordVaultWithoutKey(t *testing.T) {
+	executor := &LocalExecutor{
+		Template: db.Template{
+			Vaults: []db.TemplateVault{{Type: db.TemplateVaultPassword}},
+		},
+		KeyInstaller: ssh.KeyInstaller{},
+	}
+
+	var err error
+	require.NotPanics(t, func() { err = executor.installVaultKeyFiles() })
+	assert.EqualError(t, err, `vault "default" has no password key`)
+}
