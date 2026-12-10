@@ -35,6 +35,8 @@
           :need-save="needSave"
           :need-reset="needReset"
           :is-admin="user.admin"
+          :has-active-subscription="user.has_active_subscription"
+          :plan-tier="(systemInfo || {}).plan_tier"
           :is-self="true"
           :auth-methods="(systemInfo || { auth_methods: {} }).auth_methods"
           :login-with-password="(systemInfo || {}).login_with_password"
@@ -89,7 +91,7 @@
       test-id="appSubscriptionDialog"
       help-doc="subscription"
       hide-buttons
-      v-if="user"
+      v-if="user && canManageSubscription"
       event-name="i-user"
       dont-close-on-save
     >
@@ -146,7 +148,7 @@
       :version="whatsNewVersion"
       :tier="systemInfo.plan_tier || ''"
       :mode="systemInfo.whats_new_mode || 'all'"
-      :can-upgrade="canManageSystem"
+      :can-upgrade="canManageSubscription"
       @update:model-value="onWhatsNewToggle"
     />
 
@@ -556,7 +558,7 @@
 
                 <v-list-item
                   key="subscription"
-                  v-if="isPro && user.admin"
+                  v-if="isPro && canManageSubscription"
                   @click="subscriptionDialog = true"
                   data-testid="sidebar-userMenu-subscription"
                 >
@@ -1581,6 +1583,10 @@ export default {
       return hasGlobalPermission(this.user, GLOBAL_PERMISSIONS.manageRoles);
     },
 
+    canManageSubscription() {
+      return hasGlobalPermission(this.user, GLOBAL_PERMISSIONS.manageSubscription);
+    },
+
     lang() {
       return getLangInfo(this.$i18n.locale);
     },
@@ -1773,8 +1779,7 @@ export default {
     document.addEventListener('click', this.onDocumentClick, true);
 
     EventBus.$on('i-subscription', (e) => {
-      this.subscriptionDialog_feature = e.feature;
-      this.subscriptionDialog = true;
+      this.openSubscriptionDialog(e.feature);
     });
 
     EventBus.$on('i-whats-new', () => {
@@ -1933,6 +1938,20 @@ export default {
       setTimeout(() => {
         this.drawer = false;
       }, 0);
+    },
+
+    // An Upgrade button of any page ends here. The dialog reads and changes the subscription, which
+    // the server allows only to who manages it; anyone else is told whom to ask.
+    openSubscriptionDialog(feature) {
+      if (!this.canManageSubscription) {
+        EventBus.$emit('i-snackbar', {
+          color: 'info',
+          text: this.$t('contact_admin_to_upgrade'),
+        });
+        return;
+      }
+      this.subscriptionDialog_feature = feature;
+      this.subscriptionDialog = true;
     },
 
     async onSubscriptionKeyUpdates() {
