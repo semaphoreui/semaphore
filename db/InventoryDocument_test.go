@@ -189,7 +189,7 @@ func TestPlanInventorySync_AdoptsManual(t *testing.T) {
 		{ID: 1, Name: "web1", Description: "rack 4", Enabled: false, Variables: "port: 8080\n", SourceID: &source},
 	}, plan.UpdateHosts)
 	assert.Equal(t, []InventoryGroup{{ID: 10, Name: "web", Description: "front", SourceID: &source}}, plan.UpdateGroups)
-	assert.Equal(t, map[string][]string{"web": {"web1"}}, plan.GroupHosts)
+	assert.Equal(t, map[string][]string{"web": {"db1", "web1"}}, plan.GroupHosts)
 	assert.Equal(t, InventorySyncResult{HostsChanged: 1, GroupsChanged: 1, Adopted: 2}, plan.Result)
 }
 
@@ -260,6 +260,39 @@ func TestPlanInventorySync_LeavesOthersAlone(t *testing.T) {
 	assert.Empty(t, plan.UpdateGroups)
 	assert.Empty(t, plan.DeleteGroups)
 	assert.Empty(t, plan.GroupHosts)
+}
+
+func TestPlanInventorySync_KeepsManualMembers(t *testing.T) {
+	source, other := 7, 8
+	state := InventoryState{
+		Hosts: []InventoryHost{
+			{ID: 1, Name: "manual1"},
+			{ID: 2, Name: "foreign1", SourceID: &other},
+			{ID: 3, Name: "web1", SourceID: &source},
+			{ID: 4, Name: "web2", SourceID: &source},
+			{ID: 5, Name: "taken1"},
+		},
+		Groups: []InventoryGroup{
+			{ID: 10, Name: "web", SourceID: &source},
+			{ID: 11, Name: "ops"},
+			{ID: 12, Name: "canary", SourceID: &source},
+		},
+		Members: []InventoryGroupHost{
+			{GroupID: 10, HostID: 1}, {GroupID: 10, HostID: 2}, {GroupID: 10, HostID: 3},
+			{GroupID: 10, HostID: 4}, {GroupID: 10, HostID: 5},
+		},
+		Children: map[int][]int{10: {11, 12}},
+	}
+	doc := InventoryDocument{
+		Hosts:  []InventoryDocumentHost{{Name: "web1"}, {Name: "web2"}, {Name: "taken1"}},
+		Groups: []InventoryDocumentGroup{{Name: "web", Hosts: []string{"web1"}}, {Name: "canary"}},
+	}
+
+	plan, err := PlanInventorySync(source, state, doc)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"foreign1", "manual1", "web1"}, plan.GroupHosts["web"])
+	assert.Equal(t, []string{"ops"}, plan.GroupChildren["web"])
 }
 
 func TestPlanInventorySync_SkippedGroupDropsLinks(t *testing.T) {
