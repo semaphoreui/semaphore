@@ -40,7 +40,7 @@ describe('Hosts.vue', () => {
       data: () => ({ rows: [] }),
       props: { systemInfo: { features: { hosts: true } }, user: { admin: true }, ...props },
       global: {
-        mocks: { $t: (k) => k, $route: { query: {} }, $router: { replace: () => {} } },
+        mocks: { $t: (k, p) => [k, ...Object.values(p || {})].join(' '), $route: { query: {} }, $router: { replace: () => {} } },
         stubs: {
           RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
           YesNoDialog: true,
@@ -65,6 +65,62 @@ describe('Hosts.vue', () => {
     await flush();
 
     expect(wrapper.find('[data-testid="hosts-rowInventories"]').exists()).to.equal(false);
+  });
+
+  describe('the license count', () => {
+    const countText = () => wrapper.get('[data-testid="hosts-licenseCount"]').text();
+
+    function respondSubscription(subscription) {
+      http.respond((c) => {
+        if (c.url.endsWith('/api/subscription')) return subscription;
+        return c.url.endsWith('/hosts') ? rows : [];
+      });
+    }
+
+    it('shows the count without a limit', async () => {
+      respondSubscription({ nodes: 0, nodes_used: 137 });
+      mountHosts({});
+      await flush();
+
+      expect(countText()).to.equal('hosts_license_count 137');
+    });
+
+    it('shows the count with the limit', async () => {
+      respondSubscription({ nodes: 500, nodes_used: 137 });
+      mountHosts({});
+      await flush();
+
+      expect(countText()).to.equal('hosts_license_count_of 137 500');
+    });
+
+    it('shows a zero count', async () => {
+      respondSubscription({ nodes: 0, nodes_used: 0 });
+      mountHosts({});
+      await flush();
+
+      expect(countText()).to.equal('hosts_license_count 0');
+    });
+
+    it('hides the count when the request fails', async () => {
+      http.respond((c) => {
+        if (c.url.endsWith('/api/subscription')) throw new Error('rejected');
+        return c.url.endsWith('/hosts') ? rows : [];
+      });
+      mountHosts({});
+      await flush();
+
+      expect(wrapper.find('[data-testid="hosts-licenseCount"]').exists()).to.equal(false);
+      expect(wrapper.find('[data-testid="hosts-search"]').exists()).to.equal(true);
+    });
+
+    it('has no count on the project page', async () => {
+      respondSubscription({ nodes: 500, nodes_used: 137 });
+      mountHosts({ projectId: 7 });
+      await flush();
+
+      expect(wrapper.find('[data-testid="hosts-licenseCount"]').exists()).to.equal(false);
+      expect(http.requests.some((r) => r.url.includes('/api/subscription'))).to.equal(false);
+    });
   });
 
   // GET /api/subscription is open only to who manages the subscription (global permission 16).

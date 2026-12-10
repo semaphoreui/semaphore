@@ -2,7 +2,8 @@
 // the screenshot of a feature is images/<id>.webp.
 //
 // `edition` is the edition a feature requires; a feature without it is in every build.
-// `feature` is the key the Upgrade button passes on to the subscription dialog.
+// `feature` is the key the Upgrade button passes on to the subscription dialog, and the key in
+// `features` of GET /api/info: a feature switched on there is not offered for upgrade.
 export default {
   version: '2.21',
   items: [

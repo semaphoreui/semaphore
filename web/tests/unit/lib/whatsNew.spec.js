@@ -106,6 +106,11 @@ describe('lib/whatsNew', () => {
         .to.deep.equal([community, pro, enterprise]);
     });
 
+    it('lists a feature the server has switched on in the current_plan mode', () => {
+      expect(visibleItems(r222, '', 'current_plan', { hosts: true }))
+        .to.deep.equal([community, pro]);
+    });
+
     it('survives a missing release', () => {
       expect(visibleItems(null, '', 'all')).to.deep.equal([]);
     });
@@ -236,6 +241,10 @@ describe('lib/whatsNew', () => {
           .to.equal(forEnterprise);
         expect(upgradeAction({ tier, canUpgrade })).to.equal(none);
       });
+    });
+
+    it('offers nothing for a feature the server has switched on', () => {
+      expect(upgradeAction({ edition: 'pro', enabled: true, canUpgrade: true })).to.equal(none);
     });
 
     it('has no action that leaves the application', () => {
