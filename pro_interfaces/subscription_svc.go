@@ -8,6 +8,7 @@ import "time"
 type SubscriptionState string
 
 const (
+	SubscriptionStateNone    SubscriptionState = ""
 	SubscriptionStateActive  SubscriptionState = "active"
 	SubscriptionStateExpired SubscriptionState = "expired"
 )
