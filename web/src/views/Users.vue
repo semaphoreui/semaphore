@@ -10,7 +10,7 @@
       help-doc="user"
       :save-button-text="itemId === 'new' ? $t('create') : $t('save')"
       :title="itemId === 'new' ? $t('newUser') : $t('editUser')"
-      :dont-close-on-save="itemId === 'new'"
+      :dont-close-on-save="itemId === 'new' && canAssignGlobalRoles"
       @save="loadItems()"
       :hide-buttons="hideEditDialogButtons"
     >
@@ -23,6 +23,7 @@
           :need-save="needSave"
           :need-reset="needReset"
           :is-admin="isAdmin"
+          :has-active-subscription="(user || {}).has_active_subscription"
           :can-manage-global-roles="canAssignGlobalRoles"
           @hide-action-buttons="hideEditDialogButtons = true"
           @show-action-buttons="hideEditDialogButtons = false"
@@ -246,13 +247,18 @@ export default {
       return hasGlobalPermission(this.user, GLOBAL_PERMISSIONS.manageUsers);
     },
 
-    // A created user stays open for editing, so that roles can be assigned right away.
+    // A created user stays open for editing when roles can be assigned, so that it is done right
+    // away. Otherwise there is nothing to continue with: the dialog closes like any other and
+    // reloads the list itself.
     async onUserSaved(e) {
       if (e.action !== 'new' || !e.item || !e.item.id) {
         return;
       }
-      this.itemId = e.item.id;
       EventBus.$emit('i-snackbar', { color: 'success', text: this.$t('userCreated') });
+      if (!this.canAssignGlobalRoles) {
+        return;
+      }
+      this.itemId = e.item.id;
       await this.loadItems();
     },
 

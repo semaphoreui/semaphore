@@ -140,7 +140,7 @@
             </v-col>
             <v-col cols="6" v-if="isPro">
               <v-checkbox
-                :disabled="!isAdmin"
+                :disabled="!canChangePro"
                 density="compact"
                 hide-details
                 v-model="item.pro"
@@ -408,6 +408,8 @@ export default {
   props: {
     isAdmin: Boolean,
     isSelf: Boolean,
+    // The instance has an active subscription; without one nobody can be made a Pro user.
+    hasActiveSubscription: Boolean,
     // The signed-in user may assign global roles; the tab is hidden otherwise.
     canManageGlobalRoles: Boolean,
     authMethods: Object,
@@ -490,6 +492,16 @@ export default {
   computed: {
     canChangePassword() {
       return !this.isNew && !this.item.external && this.loginWithPassword;
+    },
+
+    // Only an admin hands out the Pro flag, and only under an active subscription. Taking the flag
+    // away stays possible without one: a Pro user left over from a lapsed subscription must still
+    // be editable, and the server rejects a save that keeps the flag.
+    canChangePro() {
+      if (!this.isAdmin) {
+        return false;
+      }
+      return this.hasActiveSubscription || !!(this.item || {}).pro;
     },
 
     linkedProviders() {

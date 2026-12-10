@@ -4,6 +4,43 @@ import UserForm from '@/components/UserForm.vue';
 
 describe('UserForm.vue', () => {
   const { itemId, tab } = UserForm.watch;
+  const { canChangePro } = UserForm.computed;
+
+  describe('Pro user checkbox', () => {
+    const cases = [
+      {
+        name: 'is enabled for an admin under an active subscription',
+        form: { isAdmin: true, hasActiveSubscription: true, item: { pro: false } },
+        expected: true,
+      },
+      {
+        name: 'is disabled without a subscription',
+        form: { isAdmin: true, hasActiveSubscription: false, item: { pro: false } },
+        expected: false,
+      },
+      {
+        name: 'lets the flag be taken away without a subscription',
+        form: { isAdmin: true, hasActiveSubscription: false, item: { pro: true } },
+        expected: true,
+      },
+      {
+        name: 'is disabled for a non-admin under an active subscription',
+        form: { isAdmin: false, hasActiveSubscription: true, item: { pro: true } },
+        expected: false,
+      },
+      {
+        name: 'is disabled while the user is not loaded yet',
+        form: { isAdmin: true, hasActiveSubscription: false, item: null },
+        expected: false,
+      },
+    ];
+
+    cases.forEach(({ name, form, expected }) => {
+      it(name, () => {
+        expect(canChangePro.call(form)).to.equal(expected);
+      });
+    });
+  });
 
   it('loads the created user and opens the roles tab', async () => {
     const form = {
