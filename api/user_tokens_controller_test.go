@@ -69,7 +69,10 @@ func newTokensFixtureOf(t *testing.T, mcpEnabled bool, license pro_interfaces.Su
 
 // send performs the request as alice; authentication is not under test here.
 func (f tokensFixture) send(method string, path string, body string) (*httptest.ResponseRecorder, *audittest.Recorder) {
-	r := httptest.NewRequest(method, path, strings.NewReader(body))
+	return f.sendRequest(httptest.NewRequest(method, path, strings.NewReader(body)))
+}
+
+func (f tokensFixture) sendRequest(r *http.Request) (*httptest.ResponseRecorder, *audittest.Recorder) {
 	r = helpers.SetContextValue(r, "store", f.store)
 	r = helpers.SetContextValue(r, "user", &f.alice)
 	rec := &audittest.Recorder{}
@@ -158,6 +161,33 @@ func TestUserTokens_TypeDefaultsToAPI(t *testing.T) {
 	stored, err := f.store.GetAPIToken(issued.ID)
 	require.NoError(t, err)
 	assert.Equal(t, db.APITokenTypeAPI, stored.Type)
+}
+
+// A chunked request has no ContentLength (-1); its body still names the type. With no body
+// at all the token is a REST API one.
+func TestUserTokens_BodyWithoutContentLength(t *testing.T) {
+	tests := []struct {
+		name      string
+		body      string
+		tokenType db.APITokenType
+	}{
+		{"chunked MCP request", `{"name":"agent","type":"mcp"}`, db.APITokenTypeMCP},
+		{"no body", "", db.APITokenTypeAPI},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newTokensFixture(t, true, true)
+			r := httptest.NewRequest(http.MethodPost, "/api/user/tokens", strings.NewReader(tt.body))
+			r.ContentLength = -1
+
+			w, _ := f.sendRequest(r)
+
+			require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+			var issued db.APIToken
+			require.NoError(t, json.Unmarshal(w.Body.Bytes(), &issued))
+			assert.Equal(t, tt.tokenType, issued.Type)
+		})
+	}
 }
 
 // A REST API token needs neither MCP nor a license: the plan is not even read.

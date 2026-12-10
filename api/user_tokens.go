@@ -83,11 +83,11 @@ func (c *userTokenController) CreateToken(w http.ResponseWriter, r *http.Request
 		ExpiresAt *time.Time `json:"expires_at"`
 		Type      string     `json:"type"`
 	}
-	if r.ContentLength > 0 {
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil && err != io.EOF {
-			w.WriteHeader(http.StatusBadRequest)
-			return
-		}
+	// The body is read whatever ContentLength says: a chunked request reports -1 and still has
+	// one. An empty body is io.EOF and issues a REST API token.
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil && err != io.EOF {
+		w.WriteHeader(http.StatusBadRequest)
+		return
 	}
 
 	tokenType, ok := requestedTokenType(body.Type, db.APITokenTypeAPI)
