@@ -2,7 +2,7 @@
 form: src/views/Tokens.vue
 ---
 
-# New Token
+# Neues Token
 
 Mit einem Token arbeitet ein Skript, ein Dienst oder ein KI-Agent in Semaphore in Ihrem Namen,
 mit denselben Rechten wie Ihr Konto. Es gibt zwei Arten, die Sie im Feld **Typ** wählen: ein
@@ -26,24 +26,23 @@ Den Typ **MCP** können Sie wählen, wenn ein Administrator den MCP-Server einge
 einen PRO-Platz oder eine Enterprise-Lizenz haben. Bis dahin ist er nicht wählbar: Der Grund steht
 im Hinweis unter dem Feld.
 
-## Token Name {#token-name}
+## Tokenname {#token-name}
 
 Optional. Ein Name, der das Token in der Liste der Tokens unterscheidbar macht, zum Beispiel der
 Name des Skripts, das es verwendet. Er ist kein Teil des Tokens und ändert nicht, was das Token
 darf.
 
-## Expires {#token-expires}
+## Läuft ab {#token-expires}
 
-Wann das Token aufhört zu funktionieren. Wählen Sie einen ab jetzt gezählten Zeitraum, **Never**
-für ein Token, das funktioniert, bis es gelöscht wird, oder **Custom**, um den Zeitpunkt selbst
-zu wählen.
+Wann das Token ungültig wird. Wählen Sie einen Zeitraum ab jetzt, **Nie** für ein Token, das bis
+zum Löschen gültig bleibt, oder **Eigenes Datum**, um den Zeitpunkt selbst festzulegen.
 
 Ein Token, das nie abläuft, funktioniert, bis Sie es aus der Liste löschen. Wählen Sie lieber
 einen Zeitraum für ein Token, das Sie einem Skript oder einem anderen Dienst geben.
 
-## Expiration date {#token-expiresAt}
+## Ablaufdatum {#token-expiresAt}
 
-Wird angezeigt, wenn **Expires** auf **Custom** steht.
+Wird angezeigt, wenn unter **Läuft ab** die Option **Eigenes Datum** gewählt ist.
 
 Datum und Uhrzeit, zu denen das Token aufhört zu funktionieren, in der Zeitzone Ihres Browsers.
 Der Zeitpunkt muss in der Zukunft liegen: Der Server lehnt ein Token ab, das bereits abgelaufen

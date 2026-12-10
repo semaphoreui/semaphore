@@ -2,7 +2,7 @@
 form: src/views/Tokens.vue
 ---
 
-# New Token
+# Novo Token
 
 Um token permite que um script, um serviço ou um agente de IA trabalhe no Semaphore em seu nome,
 com os mesmos direitos da sua conta. Há dois tipos, escolhidos no campo **Tipo**: um token de API
@@ -23,25 +23,26 @@ também o aceita. Ambos agem com as permissões da sua conta.
 Um cliente MCP precisa de um token MCP: os endpoints MCP recusam um token de API.
 
 Você pode escolher o tipo **MCP** quando um administrador tiver ativado o servidor MCP e você tiver
-uma vaga PRO ou uma licença Enterprise. Até lá ele não pode ser escolhido: a dica abaixo do campo
+um assento PRO ou uma licença Enterprise. Até lá ele não pode ser escolhido: a dica abaixo do campo
 informa o motivo.
 
-## Token Name {#token-name}
+## Nome do Token {#token-name}
 
 Opcional. Um nome que diferencia o token na lista de tokens, por exemplo o nome do script que o
 usa. Ele não faz parte do token e não altera o que o token pode fazer.
 
-## Expires {#token-expires}
+## Expiração {#token-expires}
 
-Quando o token deixa de funcionar. Escolha um período contado a partir de agora, **Never** para um
-token que funciona até ser excluído, ou **Custom** para escolher o momento você mesmo.
+Quando o token deixa de funcionar. Escolha um período contado a partir de agora, **Sem expiração**
+para um token que funciona até ser excluído, ou **Personalizada** para escolher você mesmo o
+momento.
 
 Um token que nunca expira funciona até você excluí-lo da lista. Prefira um período para um token
 entregue a um script ou a outro serviço.
 
-## Expiration date {#token-expiresAt}
+## Data de expiração {#token-expiresAt}
 
-Exibido quando **Expires** é **Custom**.
+Exibido quando o campo **Expiração** está definido como **Personalizada**.
 
 A data e a hora em que o token deixa de funcionar, no fuso horário do seu navegador. O momento
 precisa estar no futuro: o servidor recusa um token que já estaria expirado.

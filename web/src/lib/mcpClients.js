@@ -7,7 +7,13 @@
 // The project and the admin sets (MCP_SETS) are two servers for a client and
 // differ only in the URL and the server name; one MCP token signs in to both.
 
+import en from '@/lang/en';
+
 export const TOKEN_PLACEHOLDER = '<MCP_TOKEN>';
+
+// The English text of a lang key with its {placeholders} filled: the translator of mcpClients when
+// the caller gives none.
+const english = (key, values = {}) => en[key].replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
 
 const json = (value) => JSON.stringify(value, null, 2);
 
@@ -22,7 +28,6 @@ const bearer = `Bearer ${TOKEN_PLACEHOLDER}`;
 const TOKEN_VAR = 'SEMAPHORE_MCP_TOKEN';
 const readToken = `read -rs ${TOKEN_VAR} && `;
 const shellBearer = `Bearer $${TOKEN_VAR}`;
-const readNote = 'The command first waits for the token: paste it and press Enter. It is not shown and stays out of the shell history.';
 
 // The two sets of MCP tools, each its own MCP server for a client: the path of its endpoint and
 // the server name in the client configs.
@@ -82,10 +87,14 @@ export function mcpToolSummary(description) {
 }
 
 // Each client: id, name, and snippets — { title, lang, code }; note is optional.
-// options.serverName — the name the client knows the server by, one per set.
+// options.serverName — the name the client knows the server by, one per set;
+// options.t — the translator of the titles and notes, (key, values) => text; English by default.
+// Paths, commands and the names of menus of the clients themselves stay as they are.
 export function mcpClients(url, {
   serverName: name = MCP_SETS.project.serverName,
+  t = english,
 } = {}) {
+  const readNote = t('mcp_note_read_token');
   const headers = (authorization) => ({ Authorization: authorization });
   const urlAndHeaders = () => ({
     mcpServers: {
@@ -102,12 +111,12 @@ export function mcpClients(url, {
       name: 'Claude Code',
       snippets: [
         {
-          title: 'Command',
+          title: t('mcp_snippet_command'),
           lang: 'bash',
           code: `${readToken}claude mcp add --transport http --scope user ${name} ${url} --header "Authorization: ${shellBearer}"`,
         },
         {
-          title: '.mcp.json in the project root',
+          title: t('mcp_snippet_in_project_root', { file: '.mcp.json' }),
           lang: 'json',
           code: json({
             mcpServers: {
@@ -120,7 +129,7 @@ export function mcpClients(url, {
           }),
         },
       ],
-      note: `${readNote} "type": "http" is required in .mcp.json. ${ref(TOKEN_VAR)} is read from the environment.`,
+      note: `${readNote} ${t('mcp_note_claude_code', { variable: ref(TOKEN_VAR) })}`,
     },
     {
       id: 'cursor',
@@ -138,7 +147,7 @@ export function mcpClients(url, {
       name: 'VS Code (Copilot)',
       snippets: [
         {
-          title: '.mcp.json in the project root or ~/.copilot/mcp-config.json',
+          title: t('mcp_snippet_in_project_root_or', { file: '.mcp.json', other: '~/.copilot/mcp-config.json' }),
           lang: 'json',
           code: json({
             mcpServers: {
@@ -151,7 +160,7 @@ export function mcpClients(url, {
           }),
         },
         {
-          title: '.vscode/mcp.json (asks for the token on start)',
+          title: t('mcp_snippet_asks_token', { file: '.vscode/mcp.json' }),
           lang: 'json',
           code: json({
             inputs: [
@@ -172,14 +181,14 @@ export function mcpClients(url, {
           }),
         },
       ],
-      note: `Servers that use ${ref('input:...')} are not passed to Copilot agent sessions; use the first file there.`,
+      note: t('mcp_note_vscode', { input: ref('input:...') }),
     },
     {
       id: 'codex',
       name: 'Codex (CLI, IDE, ChatGPT desktop)',
       snippets: [
         {
-          title: 'Command',
+          title: t('mcp_snippet_command'),
           lang: 'bash',
           code: `${readToken}export ${TOKEN_VAR} && codex mcp add ${name} --url ${url} --bearer-token-env-var ${TOKEN_VAR}`,
         },
@@ -189,14 +198,14 @@ export function mcpClients(url, {
           code: `[mcp_servers.${name}]\nurl = "${url}"\nbearer_token_env_var = "${TOKEN_VAR}"`,
         },
       ],
-      note: `${readNote} The Codex CLI, the IDE extension and ChatGPT desktop share ~/.codex/config.toml. Codex takes the token from bearer_token_env_var, not from a header, each time it starts: ${TOKEN_VAR} must be set where Codex runs.`,
+      note: `${readNote} ${t('mcp_note_codex', { file: '~/.codex/config.toml', variable: TOKEN_VAR })}`,
     },
     {
       id: 'gemini',
       name: 'Gemini CLI',
       snippets: [
         {
-          title: 'Command',
+          title: t('mcp_snippet_command'),
           lang: 'bash',
           code: `${readToken}gemini mcp add --transport http --scope user --header "Authorization: ${shellBearer}" ${name} ${url}`,
         },
@@ -213,7 +222,7 @@ export function mcpClients(url, {
           }),
         },
       ],
-      note: `${readNote} Use "httpUrl": Gemini CLI reads a plain "url" as the legacy SSE transport.`,
+      note: `${readNote} ${t('mcp_note_gemini')}`,
     },
     {
       id: 'devin',
@@ -225,7 +234,7 @@ export function mcpClients(url, {
           code: json(urlAndHeaders()),
         },
       ],
-      note: 'On Windows the file is %APPDATA%\\devin\\mcp_config.json. If an older Cascade build shows a red status, rename "url" to "serverUrl".',
+      note: t('mcp_note_devin', { file: '%APPDATA%\\devin\\mcp_config.json' }),
     },
     {
       id: 'jetbrains',
@@ -237,7 +246,7 @@ export function mcpClients(url, {
           code: json(urlAndHeaders()),
         },
       ],
-      note: 'AI Assistant connects to a remote URL from version 2025.3.',
+      note: t('mcp_note_jetbrains', { version: '2025.3' }),
     },
     {
       id: 'zed',
@@ -256,14 +265,14 @@ export function mcpClients(url, {
           }),
         },
       ],
-      note: 'Do not add "type". Environment variables are not expanded in headers.',
+      note: t('mcp_note_zed'),
     },
     {
       id: 'cline',
       name: 'Cline',
       snippets: [
         {
-          title: 'Command',
+          title: t('mcp_snippet_command'),
           lang: 'bash',
           code: `${readToken}cline mcp add ${name} ${url} --transport http --header "Authorization: ${shellBearer}" --yes`,
         },
@@ -282,7 +291,7 @@ export function mcpClients(url, {
           }),
         },
       ],
-      note: `${readNote} Keep "type": "streamableHttp": without it Cline uses the legacy SSE transport.`,
+      note: `${readNote} ${t('mcp_note_cline')}`,
     },
     {
       id: 'continue',
@@ -305,11 +314,11 @@ export function mcpClients(url, {
           ].join('\n'),
         },
       ],
-      note: 'For a self-signed certificate add requestOptions.caBundlePath.',
+      note: t('mcp_note_continue', { option: 'requestOptions.caBundlePath' }),
     },
     {
       id: 'claude-desktop',
-      name: 'Claude Desktop (chat)',
+      name: t('mcp_client_claude_desktop'),
       snippets: [
         {
           title: 'claude_desktop_config.json',
@@ -326,26 +335,28 @@ export function mcpClients(url, {
           }),
         },
       ],
-      note: 'The chat config does not accept a URL, so the local mcp-remote bridge connects instead. Add "--allow-http" for a plain http address; set NODE_EXTRA_CA_CERTS for a self-signed certificate. Custom connectors in Settings → Connectors connect from Anthropic\'s cloud and reach only a Semaphore open to the internet.',
+      note: t('mcp_note_claude_desktop', {
+        allowHttp: '"--allow-http"', caVariable: 'NODE_EXTRA_CA_CERTS', settings: 'Settings → Connectors',
+      }),
     },
     {
       id: 'inspector',
       name: 'MCP Inspector',
       snippets: [
         {
-          title: 'Command',
+          title: t('mcp_snippet_command'),
           lang: 'bash',
           code: `${readToken}npx @modelcontextprotocol/inspector --cli ${url} --transport http --header "Authorization: ${shellBearer}" --method tools/list`,
         },
       ],
-      note: `${readNote} In the Inspector UI choose the Streamable HTTP transport and add the Authorization header.`,
+      note: `${readNote} ${t('mcp_note_inspector')}`,
     },
     {
       id: 'other',
-      name: 'Other clients',
+      name: t('mcp_client_other'),
       snippets: [
         {
-          title: 'Zoo Code (formerly Roo Code): .roo/mcp.json',
+          title: t('mcp_snippet_formerly', { name: 'Zoo Code', former: 'Roo Code', file: '.roo/mcp.json' }),
           lang: 'json',
           code: json({
             mcpServers: {
@@ -358,7 +369,7 @@ export function mcpClients(url, {
           }),
         },
       ],
-      note: `Any client that supports the Streamable HTTP transport and custom headers works: URL ${url}, header "Authorization: ${bearer}". The server does not support the legacy SSE transport or OAuth.`,
+      note: t('mcp_note_other', { url, header: `"Authorization: ${bearer}"` }),
     },
   ];
 }

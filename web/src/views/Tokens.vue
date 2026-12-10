@@ -17,7 +17,7 @@
         :data-state="creatingToken ? 'loading' : 'ready'"
       >
         <v-card-title class="d-flex align-center" data-testid="tokensNewDialog-title">
-          {{ $t('New Token') }}
+          {{ $t('tokenNew') }}
           <v-spacer></v-spacer>
           <HelpButton
             v-if="docs.available"
@@ -62,7 +62,7 @@
             v-model="expiresInDays"
             :items="expiryOptions"
             item-title="text"
-            :label="$t('Expires')"
+            :label="$t('tokenExpires')"
             variant="outlined"
             density="compact"
             data-testid="token-expires"
@@ -71,7 +71,7 @@
             v-if="expiresInDays === 'custom'"
             v-model="customExpiresAt"
             type="datetime-local"
-            :label="$t('Expiration date')"
+            :label="$t('tokenExpiresAt')"
             variant="outlined"
             density="compact"
             data-testid="token-expiresAt"
@@ -86,7 +86,7 @@
             :disabled="creatingToken"
             data-testid="tokensNewDialog-cancel"
           >
-            {{ $t('Cancel') }}
+            {{ $t('cancel') }}
           </v-btn>
           <v-btn
             variant="text"
@@ -95,7 +95,7 @@
             :loading="creatingToken"
             data-testid="tokensNewDialog-create"
           >
-            {{ $t('Create') }}
+            {{ $t('create') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -159,7 +159,7 @@
           v-else
           class="text-disabled"
           data-testid="tokens-rowExpiresNever"
-        >{{ $t('Never') }}</span>
+        >{{ $t('tokenNever') }}</span>
       </template>
 
       <template v-slot:item.expired="{ item }">
@@ -171,7 +171,7 @@
             color="error"
             data-testid="tokens-rowStatus-revoked"
           >
-            {{ $t('Revoked') }}
+            {{ $t('tokenRevoked') }}
           </v-chip>
           <v-chip
             v-else-if="isExpiredByTime(item)"
@@ -180,7 +180,7 @@
             color="warning"
             data-testid="tokens-rowStatus-expired"
           >
-            {{ $t('Expired') }}
+            {{ $t('tokenExpired') }}
           </v-chip>
           <v-chip
             v-else
@@ -189,7 +189,7 @@
             color="success"
             data-testid="tokens-rowStatus-active"
           >
-            {{ $t('Active') }}
+            {{ $t('tokenActive') }}
           </v-chip>
         </div>
       </template>
@@ -302,11 +302,11 @@ export default {
 
     expiryOptions() {
       return [
-        { text: this.$t('Never'), value: 0 },
+        { text: this.$t('tokenNever'), value: 0 },
         { text: '30 days', value: 30 },
         { text: '90 days', value: 90 },
         { text: '1 year', value: 365 },
-        { text: this.$t('Custom'), value: 'custom' },
+        { text: this.$t('tokenCustomExpiry'), value: 'custom' },
       ];
     },
   },
@@ -445,7 +445,7 @@ export default {
           key: 'name',
         },
         {
-          title: this.$t('token'),
+          title: this.$t('tokenValue'),
           key: 'id',
         },
         {
@@ -453,11 +453,11 @@ export default {
           key: 'type',
         },
         {
-          title: this.$t('created'),
+          title: this.$t('tokenCreated'),
           key: 'created',
         },
         {
-          title: this.$t('Expires'),
+          title: this.$t('tokenExpires'),
           key: 'expires_at',
         },
         {

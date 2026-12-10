@@ -98,6 +98,14 @@ describe('ApiAndMcp.vue', () => {
     expect(can(undefined), 'not loaded yet').to.equal(false);
   });
 
+  it('offers the upgrade to PRO only to who may manage the subscription', () => {
+    const can = (user) => ApiAndMcp.computed.canManageSubscription.call({ user });
+    expect(can({ admin: true })).to.equal(true);
+    expect(can({ admin: false, global_permissions: 16 }), 'manage subscription').to.equal(true);
+    expect(can({ admin: false, global_permissions: 4 }), 'manage system only').to.equal(false);
+    expect(can(undefined), 'not loaded yet').to.equal(false);
+  });
+
   it('connects each tab to its own set', () => {
     const set = (tab) => ApiAndMcp.computed.mcpSet.call({ tab });
     expect(set('project')).to.equal(MCP_SETS.project);
@@ -117,7 +125,7 @@ describe('ApiAndMcp.vue', () => {
 
   it('gives the client configs the token header and the server name of the set', () => {
     const configs = (mcpSet) => ApiAndMcp.computed.clients.call({
-      endpoint: `https://semaphore.example.com/${mcpSet.path}`, mcpSet,
+      endpoint: `https://semaphore.example.com/${mcpSet.path}`, mcpSet, $t: (key) => key,
     });
     const project = configs(MCP_SETS.project);
     const cursor = JSON.parse(project.find((c) => c.id === 'cursor').snippets[0].code);
@@ -246,6 +254,25 @@ describe('lib/mcpClients', () => {
       ['other', 0, server]].forEach(([id, i, path]) => {
       expect(headersOf(id, i, path), `${id} ${i}`).to.deep.equal({ Authorization: 'Bearer <MCP_TOKEN>' });
     });
+  });
+
+  it('translates the titles and notes, and keeps paths, commands and names of client menus', () => {
+    const asKey = (key, values) => `[${key}${values ? ` ${Object.values(values).join(' ')}` : ''}]`;
+    const translated = mcpClients(url, { t: asKey });
+    const claude = translated.find((c) => c.id === 'claude-code');
+    expect(claude.snippets.map((s) => s.title)).to.deep.equal(['[mcp_snippet_command]', '[mcp_snippet_in_project_root .mcp.json]']);
+    const variable = ['$', '{SEMAPHORE_MCP_TOKEN}'].join('');
+    expect(claude.note).to.equal(`[mcp_note_read_token] [mcp_note_claude_code ${variable}]`);
+    expect(translated.find((c) => c.id === 'other').name).to.equal('[mcp_client_other]');
+    expect(translated.find((c) => c.id === 'jetbrains').snippets[0].title).to.contain('Settings → Tools');
+    translated.forEach((c) => c.snippets.forEach((s) => expect(s.code, c.id).to.not.match(/\[mcp_(note|snippet|client)_/)));
+
+    // Without a translator the text is English, as it was written in the code before.
+    expect(byId('claude-code').note).to.equal('The command first waits for the token: paste it and press Enter. It is '
+      + 'not shown and stays out of the shell history. "type": "http" is required in .mcp.json. '
+      + `${variable} is read from the environment.`);
+    expect(byId('vscode').snippets[1].title).to.equal('.vscode/mcp.json (asks for the token on start)');
+    expect(byId('other').snippets[0].title).to.equal('Zoo Code (formerly Roo Code): .roo/mcp.json');
   });
 
   it('keeps the token out of the commands: the shell reads it into a variable without echo', () => {
@@ -540,8 +567,8 @@ describe('ApiAndMcp.vue tool list', () => {
     expect(items.map((w) => w.attributes('data-available'))).to.deep.equal(['true', 'false', 'false']);
     const reason = (w) => w.find('[data-testid="mcp-tool-reason"]');
     expect(reason(items[0]).exists()).to.equal(false);
-    expect(reason(items[1]).text(), 'the translated name of the permission').to.equal('Needs: Can manage users');
-    expect(reason(items[2]).text(), 'an unknown permission by its ID').to.equal('Needs: global.new.manage');
+    expect(reason(items[1]).text(), 'the translated name of the permission').to.equal('Missing permission: Can manage users');
+    expect(reason(items[2]).text(), 'an unknown permission by its ID').to.equal('Missing permission: global.new.manage');
     items.slice(1).forEach((item) => {
       expect(reason(item).classes()).to.include('v-chip--size-x-small');
       expect(item.find('[data-testid="mcp-tool-name"]').classes()).to.include('text-disabled');

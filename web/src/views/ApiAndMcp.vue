@@ -22,7 +22,7 @@
         target="_blank"
         data-testid="tokens-apiReference"
       >
-        {{ $t('API Reference') }}
+        {{ $t('api_reference') }}
       </a>
 
       <!-- A new token once the user sees the tokens they hold. -->
@@ -34,7 +34,7 @@
         data-testid="tokens-new"
         @click="$refs.tokens.newToken()"
       >
-        {{ $t('New Token') }}
+        {{ $t('tokenNew') }}
       </v-btn>
     </v-toolbar>
 
@@ -62,7 +62,7 @@
       class="ma-4"
       data-testid="tokens-loadError"
     >
-      {{ $t('tokens_load_error') }}: {{ tokensLoadError }}
+      {{ $t('tokens_load_error', { error: tokensLoadError }) }}
     </v-alert>
 
     <Tokens
@@ -113,7 +113,7 @@
             />
 
             <div v-for="snippet in client.snippets" :key="snippet.title" class="mt-3">
-              <div>{{ snippet.title }}:</div>
+              <div>{{ $t('mcp_snippet_label', { title: snippet.title }) }}</div>
               <div style="position: relative">
                 <pre class="ApiAndMcp__code">{{ snippet.code }}</pre>
                 <CopyClipboardButton
@@ -151,7 +151,7 @@
             class="mt-2"
             data-testid="mcp-tools-error"
           >
-            {{ $t('mcp_tools_load_error') }}: {{ toolsError }}
+            {{ $t('mcp_tools_load_error', { error: toolsError }) }}
           </v-alert>
           <!-- Four in a row from lg; three below it, where four would push the badge under the
                name. -->
@@ -238,13 +238,13 @@
     >
       <span v-html="$t('mcp_only_pro')"></span>
       <v-btn
-        v-if="canManageSystem"
+        v-if="canManageSubscription"
         class="ml-2 text-white"
         color="hsl(348deg, 86%, 61%)"
         @click="upgradeToPro('mcp')"
         data-testid="mcp-upgrade"
       >
-        {{ $t('upgrade_to_pro') }}
+        {{ $t('upgrade_to_pro_plan') }}
       </v-btn>
       <span v-else style="font-weight: bold" data-testid="mcp-contact-admin">
         {{ $t('contact_admin_to_upgrade') }}
@@ -337,8 +337,8 @@ export default {
       return this.proLicenseWithoutSeat && !!this.systemInfo?.mcp?.enabled;
     },
 
-    canManageSystem() {
-      return hasGlobalPermission(this.user, GLOBAL_PERMISSIONS.manageSystem);
+    canManageSubscription() {
+      return hasGlobalPermission(this.user, GLOBAL_PERMISSIONS.manageSubscription);
     },
 
     // Every tool of the admin set needs a global permission, and the server hides the tools the
@@ -413,7 +413,10 @@ export default {
     },
 
     clients() {
-      return mcpClients(this.endpoint, { serverName: this.mcpSet.serverName });
+      return mcpClients(this.endpoint, {
+        serverName: this.mcpSet.serverName,
+        t: (key, values) => this.$t(key, values),
+      });
     },
 
     client() {

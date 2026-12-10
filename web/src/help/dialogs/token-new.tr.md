@@ -2,7 +2,7 @@
 form: src/views/Tokens.vue
 ---
 
-# New Token
+# Yeni token
 
 Token, bir betiğin, bir hizmetin veya bir yapay zekâ ajanının Semaphore'da sizin adınıza,
 hesabınızla aynı haklarla çalışmasını sağlar. **Tür** alanında seçilen iki çeşidi vardır: Semaphore
@@ -31,17 +31,18 @@ yazar.
 İsteğe bağlıdır. Token'ı token listesinde ayırt etmeye yarayan bir ad, örneğin onu kullanan
 betiğin adı. Token'ın bir parçası değildir ve token'ın neler yapabileceğini değiştirmez.
 
-## Expires {#token-expires}
+## Geçerlilik süresi {#token-expires}
 
-Token'ın ne zaman çalışmayı bıraktığı. Şu andan itibaren sayılan bir süre, silinene kadar
-çalışan bir token için **Never** veya anı kendiniz seçmek için **Custom** seçin.
+Token'ın ne zaman çalışmayı bırakacağı. Şu andan itibaren sayılan bir süre, silinene kadar
+çalışan bir token için **Süresiz** ya da tarihi kendiniz belirlemek için **Özel tarih**
+seçeneğini seçin.
 
 Süresi hiç dolmayan bir token, siz onu listeden silene kadar çalışır. Bir betiğe veya başka bir
 hizmete verilen bir token için bir süre seçmeyi tercih edin.
 
-## Expiration date {#token-expiresAt}
+## Bitiş tarihi {#token-expiresAt}
 
-**Expires** için **Custom** seçildiğinde gösterilir.
+**Geçerlilik süresi** alanında **Özel tarih** seçildiğinde gösterilir.
 
 Token'ın çalışmayı bıraktığı tarih ve saat, tarayıcınızın saat diliminde. Bu an gelecekte
 olmalıdır: sunucu, süresi zaten dolmuş olacak bir token'ı reddeder.
