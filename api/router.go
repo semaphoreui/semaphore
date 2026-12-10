@@ -209,10 +209,13 @@ func Route(
 
 	authenticatedAPI.Path("/info").HandlerFunc(systemInfoController.GetSystemInfo).Methods("GET", "HEAD")
 
-	authenticatedAPI.Path("/subscription").HandlerFunc(subscriptionController.Activate).Methods("POST")
-	authenticatedAPI.Path("/subscription/refresh").HandlerFunc(subscriptionController.Refresh).Methods("POST")
-	authenticatedAPI.Path("/subscription").HandlerFunc(subscriptionController.GetSubscription).Methods("GET")
-	authenticatedAPI.Path("/subscription").HandlerFunc(subscriptionController.Delete).Methods("DELETE")
+	// The subscription of the instance: reading it returns the key, so every route needs the permission.
+	subscriptionAPI := authenticatedAPI.NewRoute().Subrouter()
+	subscriptionAPI.Use(globalPermissionMiddleware(db.CanManageGlobalSubscription))
+	subscriptionAPI.Path("/subscription").HandlerFunc(subscriptionController.Activate).Methods("POST")
+	subscriptionAPI.Path("/subscription/refresh").HandlerFunc(subscriptionController.Refresh).Methods("POST")
+	subscriptionAPI.Path("/subscription").HandlerFunc(subscriptionController.GetSubscription).Methods("GET")
+	subscriptionAPI.Path("/subscription").HandlerFunc(subscriptionController.Delete).Methods("DELETE")
 
 	authenticatedAPI.Path("/projects").HandlerFunc(projects.GetProjects).Methods("GET", "HEAD")
 	authenticatedAPI.Path("/projects").HandlerFunc(projectsController.AddProject).Methods("POST")
