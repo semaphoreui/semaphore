@@ -47,23 +47,20 @@ func TestGetPlaybookArgs_UsesRepositoryRootedPaths(t *testing.T) {
 	assert.Equal(t, filepath.Join(repoRoot, "playbooks", "site.yml"), args[len(args)-1])
 }
 
-func TestGetPlaybookArgs_KeepsAbsoluteInventoryPath(t *testing.T) {
+func TestGetPlaybookArgs_RejectsInventoryOutsideRepository(t *testing.T) {
 	setupExecutorConfig(t)
 
-	inventoryFile := filepath.Join(t.TempDir(), "hosts")
-	executor := LocalExecutor{
-		Template: db.Template{Playbook: "site.yml"},
-		Inventory: db.Inventory{
-			Type:      db.InventoryFile,
-			Inventory: inventoryFile,
-		},
-		Repository: db.Repository{GitURL: t.TempDir()},
+	for _, file := range []string{"/etc/semaphore/hosts", "../../etc/semaphore/hosts", "dir\\sub/../../hosts"} {
+		executor := LocalExecutor{
+			Template:   db.Template{Playbook: "site.yml"},
+			Inventory:  db.Inventory{Type: db.InventoryFile, Inventory: file},
+			Repository: db.Repository{GitURL: t.TempDir()},
+		}
+
+		_, _, err := executor.getPlaybookArgs("", nil)
+
+		assert.Error(t, err, file)
 	}
-
-	args, _, err := executor.getPlaybookArgs("", nil)
-
-	require.NoError(t, err)
-	assert.Equal(t, inventoryFile, args[1])
 }
 
 // TestGetShellArgs_PassesSurveySecretVar verifies that Survey variables of type
