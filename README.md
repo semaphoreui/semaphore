@@ -59,6 +59,7 @@ You can install Semaphore using the following methods:
   * [RepoCloud](https://repocloud.io/details/Semaphore/)
   * [Pethost](https://pethost.dev/templates/semaphore/)
   * [Podway](https://podway.io/start?app=semaphore&ref=docs-semaphore)
+  * [Weeny Cloud](https://weeny.cloud/deploy/semaphore)
 * [Snap](http://snapcraft.io/semaphore)
 * [Binary file](https://semaphoreui.com/install/binary)
 * [Debian or RPM package](https://semaphoreui.com/install/binary)
