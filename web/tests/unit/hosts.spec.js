@@ -1,5 +1,6 @@
 import './setup';
 import { expect } from 'chai';
+import { reactive } from 'vue';
 import { mount } from '@vue/test-utils';
 import Hosts from '@/views/Hosts.vue';
 import mockAxios from './helpers/axiosMock';
@@ -23,10 +24,14 @@ const rows = [
 describe('Hosts.vue', () => {
   let http;
   let wrapper;
+  let route;
+  let replaced;
 
   beforeEach(() => {
     http = mockAxios();
     http.respond((c) => (c.url.endsWith('/hosts') ? rows : []));
+    route = reactive({ query: {} });
+    replaced = [];
   });
 
   afterEach(() => {
@@ -40,7 +45,7 @@ describe('Hosts.vue', () => {
       data: () => ({ rows: [] }),
       props: { systemInfo: { features: { hosts: true } }, user: { admin: true }, ...props },
       global: {
-        mocks: { $t: (k, p) => [k, ...Object.values(p || {})].join(' '), $route: { query: {} }, $router: { replace: () => {} } },
+        mocks: { $t: (k, p) => [k, ...Object.values(p || {})].join(' '), $route: route, $router: { replace: (to) => replaced.push(to) } },
         stubs: {
           RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
           YesNoDialog: true,
@@ -65,6 +70,82 @@ describe('Hosts.vue', () => {
     await flush();
 
     expect(wrapper.find('[data-testid="hosts-rowInventories"]').exists()).to.equal(false);
+  });
+
+  describe('the inventory filter', () => {
+    const inventories = [
+      { id: 7, name: 'prod', type: 'file' },
+      { id: 8, name: 'stage', type: 'static' },
+    ];
+    const hostsRequests = () => http.requests.filter((r) => r.url.endsWith('/hosts'));
+
+    beforeEach(() => {
+      http.respond((c) => {
+        if (c.url.endsWith('/inventory?app=ansible')) return inventories;
+        return c.url.endsWith('/hosts') ? rows : [];
+      });
+    });
+
+    it('sends the inventory of the address to the list request', async () => {
+      route.query.inventory = '7';
+      mountHosts({ projectId: 1 });
+      await flush();
+
+      expect(hostsRequests()[0].params.inventory_id).to.equal(7);
+    });
+
+    it('puts the chosen inventory into the address', async () => {
+      mountHosts({ projectId: 1 });
+      await flush();
+      wrapper.getComponent('[data-testid="hosts-inventory"]').vm.$emit('update:modelValue', 7);
+
+      expect(replaced).to.deep.equal([{ query: { inventory: 7 } }]);
+    });
+
+    it('reloads when the inventory of the address changes', async () => {
+      route.query.inventory = '7';
+      mountHosts({ projectId: 1 });
+      await flush();
+      route.query.inventory = '8';
+      await flush();
+
+      const last = hostsRequests().at(-1);
+      expect(hostsRequests()).to.have.length(2);
+      expect(last.params.inventory_id).to.equal(8);
+      expect(last.params.offset).to.equal(0);
+    });
+
+    it('drops an inventory that the project does not have', async () => {
+      route.query.inventory = '99';
+      mountHosts({ projectId: 1 });
+      await flush();
+
+      expect(replaced).to.deep.equal([{ query: { inventory: undefined } }]);
+    });
+
+    it('explains an empty list of an inventory', async () => {
+      route.query.inventory = '7';
+      http.respond((c) => (c.url.endsWith('/inventory?app=ansible') ? inventories : []));
+      mountHosts({ projectId: 1 });
+      await flush();
+
+      expect(wrapper.get('[data-testid="hosts-empty"]').text()).to.equal('hosts_empty_inventory');
+    });
+
+    it('has no inventory filter on the page of all hosts', async () => {
+      mountHosts({});
+      await flush();
+
+      expect(wrapper.find('[data-testid="hosts-inventory"]').exists()).to.equal(false);
+    });
+
+    it('ignores the inventory of the address on the page of all hosts', async () => {
+      route.query.inventory = '7';
+      mountHosts({});
+      await flush();
+
+      expect(hostsRequests()[0].params.inventory_id).to.equal(undefined);
+    });
   });
 
   describe('the license count', () => {
@@ -143,7 +224,6 @@ describe('Hosts.vue', () => {
       expect(requested('/api/subscription')).to.equal(false);
     });
   });
-
   describe('without the hosts feature', () => {
     const noFeature = { systemInfo: { features: {} } };
 

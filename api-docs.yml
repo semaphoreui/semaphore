@@ -6345,6 +6345,11 @@ paths:
           required: false
           type: integer
           description: Only hosts the template ran on
+        - name: inventory_id
+          in: query
+          required: false
+          type: integer
+          description: Only hosts a run with this inventory reached
         - name: offset
           in: query
           required: false
