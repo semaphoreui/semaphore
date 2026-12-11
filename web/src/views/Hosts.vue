@@ -471,9 +471,10 @@ export default {
         this.projectId ? this.loadTemplates() : null,
         this.projectId ? this.loadInventories() : null,
       ]);
-      if (!this.projectId) await this.loadLimit();
       // The limit comes with the subscription, which the server gives only to who manages it.
-      if (!this.projectId && this.canManageSubscription) await this.loadLimit();
+      if (!this.projectId && this.canManageSubscription) {
+        await this.loadLimit();
+      }
     },
 
     showDrawer() {
