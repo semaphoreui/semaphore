@@ -739,6 +739,14 @@ func (d *SqlDb) getObjectRefs(projectID int, objectProps db.ObjectProps, objectI
 		return
 	}
 
+	// A proxy refers to another one through requires_proxy_id, and to a key
+	// through ssh_key_id. Without this, deleting either reports no reference and
+	// the foreign key silently nulls the link.
+	refs.Proxies, err = d.getObjectRefsFrom(projectID, objectProps, objectID, db.ProxyProps)
+	if err != nil {
+		return
+	}
+
 	// Endpoints and integration groups verify webhooks with a key through
 	// auth_secret_id, a column the key_id suffix convention does not cover.
 	refs.Endpoints = make([]db.ObjectReferrer, 0)

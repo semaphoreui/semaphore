@@ -41,6 +41,13 @@ kullanıcıdır, parolası da Ansible'ın parola istemine verdiği yanıttır.
 Play'ler yetki yükseltmiyorsa ya da yukarıdaki kullanıcının bunun için parolaya ihtiyacı yoksa
 alanı boş bırakın.
 
+## Proxy {#inventoryForm-proxyId}
+
+İsteğe bağlı. Ansible'ın envanterin hostlarına ulaşırken geçtiği proje proxy'si: görevin bu
+hostlara yaptığı her SSH bağlantısı bu proxy'den ve onun gerektirdiği proxy'lerden geçer. Proxy
+kendi **Erişim anahtarı** ile oturum açar, bu yüzden hostlar **Kullanıcı kimlik bilgileri**
+alanındaki anahtarı kullanmaya devam eder.
+
 ## Tür {#inventoryForm-type}
 
 Envanterin nereden geldiği:

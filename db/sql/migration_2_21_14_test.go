@@ -146,9 +146,11 @@ func createTestTemplateIn(t *testing.T, store *SqlDb, projectID int) int {
 	t.Helper()
 	key, err := store.CreateAccessKey(db.AccessKey{Name: "k", Type: db.AccessKeyNone, ProjectID: &projectID})
 	require.NoError(t, err)
-	repo, err := store.CreateRepository(db.Repository{Name: "r", ProjectID: projectID, GitURL: "git@example.com:t/t.git", GitBranch: "main", SSHKeyID: key.ID})
+	repoID, err := store.insert("id",
+		"insert into project__repository (project_id, name, git_url, git_branch, ssh_key_id) "+
+			"values (?, 'r', 'git@example.com:t/t.git', 'main', ?)", projectID, key.ID)
 	require.NoError(t, err)
-	template, err := store.CreateTemplate(db.Template{Name: "t", ProjectID: projectID, RepositoryID: repo.ID, Playbook: "t.yml", App: db.AppBash})
+	template, err := store.CreateTemplate(db.Template{Name: "t", ProjectID: projectID, RepositoryID: repoID, Playbook: "t.yml", App: db.AppBash})
 	require.NoError(t, err)
 	return template.ID
 }
