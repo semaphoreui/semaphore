@@ -163,6 +163,7 @@ func GetMigrations(dialect string) []Migration {
 		{Version: "2.21.10"},
 		{Version: "2.21.11"},
 		{Version: "2.21.12"},
+		{Version: "2.21.13"},
 		{Version: "2.21.14"},
 	}
 

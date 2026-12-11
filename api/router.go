@@ -120,6 +120,7 @@ func Route(
 	projectIntegrationCallController := projects.NewIntegrationCallController(subscriptionService)
 	scheduleController := projects.NewScheduleController(subscriptionService)
 	userController := NewUserController(subscriptionService)
+	userTokenController := newUserTokenController(util.MCPEnabled(), subscriptionService)
 	usersController := NewUsersController(subscriptionService)
 	subscriptionController := proApi.NewSubscriptionController(store, store, store, terraformStore, hostRepo)
 	projectRunnerController := proProjects.NewProjectRunnerController(subscriptionService, runnerService)
@@ -162,6 +163,15 @@ func Route(
 	pingRouter := r.Path(webPath + "api/ping").Subrouter()
 	pingRouter.Use(plainTextMiddleware)
 	pingRouter.Methods("GET", "HEAD").HandlerFunc(pongHandler)
+
+	// MCP checks access itself and answers with its own content types, so it
+	// stays outside the shared /api groups (JSON responses, session and API-token auth).
+	// Its tools call the REST API through r with the token of the MCP request.
+	// Each tool set has its own endpoint, mounted with an exact path, so the REST
+	// route /api/mcp/tools next to them never reaches an MCP handler.
+	mcpController := proApi.NewMCPController(mcpConfig(webPath), store, globalRoleStore, subscriptionService, r)
+	r.Path(webPath + "api/mcp/project").Handler(mcpController.ProjectHandler())
+	r.Path(webPath + "api/mcp/admin").Handler(mcpController.AdminHandler())
 
 	metricsRouter := r.Path(webPath + "api/metrics").Subrouter()
 	metricsRouter.Use(metricsAuthMiddleware)
@@ -231,10 +241,15 @@ func Route(
 
 	authenticatedAPI.Path("/apps").HandlerFunc(getApps).Methods("GET", "HEAD")
 
+	// The tools a connection of the signed-in user would get, for the connection tabs; the MCP
+	// controller answers it, as it alone knows the tool sets. The MCP endpoints above match their
+	// exact paths only.
+	authenticatedAPI.Path("/mcp/tools").Handler(mcpController.ToolsHandler()).Methods("GET", "HEAD")
+
 	tokenAPI := authenticatedAPI.PathPrefix("/user").Subrouter()
-	tokenAPI.Path("/tokens").HandlerFunc(getAPITokens).Methods("GET", "HEAD")
-	tokenAPI.Path("/tokens").HandlerFunc(createAPIToken).Methods("POST")
-	tokenAPI.HandleFunc("/tokens/{token_id}", deleteAPIToken).Methods("DELETE")
+	tokenAPI.Path("/tokens").HandlerFunc(userTokenController.GetTokens).Methods("GET", "HEAD")
+	tokenAPI.Path("/tokens").HandlerFunc(userTokenController.CreateToken).Methods("POST")
+	tokenAPI.HandleFunc("/tokens/{token_id}", userTokenController.DeleteToken).Methods("DELETE")
 	tokenAPI.Path("/options").HandlerFunc(getUserOptions).Methods("GET", "HEAD")
 	tokenAPI.Path("/options").HandlerFunc(setUserOption).Methods("POST")
 	tokenAPI.Path("/identities/ldap").HandlerFunc(linkLdapIdentity).Methods("POST")
@@ -822,4 +837,18 @@ func serveFile(w http.ResponseWriter, r *http.Request, name string) {
 			res,
 		),
 	)
+}
+
+// mcpConfig is what the built-in MCP server takes from the configuration at start.
+func mcpConfig(webPath string) pro_interfaces.MCPConfig {
+	config := pro_interfaces.MCPConfig{
+		Enabled:                  util.MCPEnabled(),
+		WebPath:                  webPath,
+		WebHost:                  util.Config.WebHost,
+		NonAdminCanCreateProject: util.Config.NonAdminCanCreateProject,
+	}
+	if util.Config.Schedule != nil {
+		config.ScheduleTimezone = util.Config.Schedule.Timezone
+	}
+	return config
 }

@@ -741,11 +741,19 @@ definitions:
       #        pattern: ^\d{4}-(?:0[0-9]{1}|1[0-2]{1})-[0-9]{2}T\d{2}:\d{2}:\d{2}Z$
       expired:
         type: boolean
+      expires_at:
+        type: string
+        format: date-time
+        description: When the token expires; absent when it never expires.
       user_id:
         type: integer
         minimum: 1
       name:
         type: string
+      type:
+        type: string
+        enum: [api, mcp]
+        description: Where the token signs in — `api` to the REST API, `mcp` to the MCP server and the REST API.
 
   ProjectRequest:
     type: object
@@ -2560,6 +2568,12 @@ definitions:
         type: string
       features:
         type: object
+      mcp:
+        type: object
+        properties:
+          enabled:
+            type: boolean
+            description: Whether the built-in MCP server is switched on (mcp.enabled)
 
   ClusterTaskRecord:
     type: object
@@ -3407,10 +3421,17 @@ paths:
       tags:
         - authentication
         - user
-      summary: Fetch API tokens for user
+      summary: Fetch the user's tokens
+      description: >
+        The signed-in user's tokens of every type, newest first. An `api`
+        token signs in to the REST API; an `mcp` token to the built-in MCP
+        server (Pro) and to the REST API. The list shows the first 8
+        characters of each token only. The REST API accepts MCP tokens
+        whatever the license, so the list and revoke routes work in every
+        build, with mcp.enabled off and without MCP in the license.
       responses:
         200:
-          description: API Tokens
+          description: Tokens
           schema:
             type: array
             items:
@@ -3419,7 +3440,13 @@ paths:
       tags:
         - authentication
         - user
-      summary: Create an API token
+      summary: Create a token
+      description: >
+        The token value is returned once, in this response. Without a type the
+        route issues an `api` token. An `mcp` token needs MCP: with mcp.enabled
+        off the route answers 404; without MCP in the license it answers 403 —
+        Pro needs a Pro seat, Enterprise does not; a build without the Pro
+        module has no MCP in any license.
       parameters:
         - name: body
           in: body
@@ -3430,27 +3457,125 @@ paths:
               name:
                 type: string
                 example: "my CI token"
+              type:
+                type: string
+                enum: [api, mcp]
+                default: api
+                example: api
+                description: Where the token signs in; `api` when omitted.
+              expires_at:
+                type: string
+                format: date-time
+                example: "2099-01-01T00:00:00Z"
+                description: When the token expires; it never expires when omitted. Must be in the future.
       responses:
         201:
-          description: API Token
+          description: Token
           schema:
             $ref: "#/definitions/APIToken"
+        400:
+          description: Unknown token type, an expiry that is not in the future, or a body that is not JSON
+        403:
+          description: The license gives the user no MCP
+        404:
+          description: MCP is switched off on this server
+        500:
+          description: The subscription plan could not be read
 
-  /user/tokens/{api_token_id}:
+  /user/tokens/{token_id}:
     parameters:
-      - name: api_token_id
+      - name: token_id
         in: path
         type: string
         required: true
+        description: The token or its first 8 or more characters, as the list shows it
         x-example: "kwofd61g93-yuqvex8efmhjkgnbxlo8mp1tin6spyhu="
     delete:
       tags:
         - authentication
         - user
-      summary: Expires API token
+      summary: Revokes tokens by prefix
+      description: >
+        Revokes every token of the signed-in user that starts with the prefix,
+        of every type or of the type in the query. A prefix that matches none
+        of the user's tokens answers 204 as well: revoking is idempotent.
+      parameters:
+        - name: type
+          in: query
+          required: false
+          type: string
+          enum: [api, mcp]
+          description: Revoke tokens of this type only; every type when omitted.
       responses:
         204:
-          description: Expired API Token
+          description: Revoked tokens
+        400:
+          description: Unknown token type, or a prefix shorter than 8 characters
+
+  /mcp/tools:
+    get:
+      summary: List the MCP tools of a set for a connection
+      description: >
+        Every tool of a tool set of the built-in MCP server (Pro), in the
+        order the server registers them, each marked with whether a
+        connection of the signed-in user would get it. The available tools
+        are exactly what tools/list of that connection lists. Every tool of
+        the project set is available; a tool of the admin set is available
+        when the user holds the global permission it needs, decided on every
+        request.
+        With mcp.enabled off, and in a build without the Pro module, the route
+        answers 501.
+      parameters:
+        - name: set
+          in: query
+          required: true
+          type: string
+          enum: [project, admin]
+          x-example: project
+      responses:
+        200:
+          description: Every tool of the set and its availability for the connection
+          schema:
+            type: object
+            properties:
+              tools:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      example: list_projects
+                    description:
+                      type: string
+                      description: The description of the tool as the MCP server registers it
+                    read_only:
+                      type: boolean
+                      description: The readOnlyHint annotation of the tool
+                    destructive:
+                      type: boolean
+                      description: The destructiveHint annotation of the tool, with the default of the MCP specification
+                    available:
+                      type: boolean
+                      description: Whether tools/list of the connection lists the tool
+                    reason:
+                      type: string
+                      enum: [permission]
+                      description: >
+                        Only when the tool is not available. permission: the user lacks the
+                        global permission the tool needs (admin set).
+                    permission:
+                      type: string
+                      example: global.users.manage
+                      description: With the reason permission, the ID of the missing global permission
+                  required: [name, description, read_only, destructive, available]
+            required: [tools]
+        400:
+          description: An unknown parameter, or a set other than project or admin
+        403:
+          description: The license gives the user no MCP
+        501:
+          description: MCP is switched off, or the build has no MCP
 
   /user/options:
     get:

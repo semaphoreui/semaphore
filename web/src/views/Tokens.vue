@@ -1,6 +1,6 @@
 <template>
   <div
-    v-if="items != null"
+    v-if="shown"
     data-testid="tokens-page"
     :data-state="items.length === 0 ? 'empty' : 'ready'"
   >
@@ -17,7 +17,7 @@
         :data-state="creatingToken ? 'loading' : 'ready'"
       >
         <v-card-title class="d-flex align-center" data-testid="tokensNewDialog-title">
-          {{ $t('New Token') }}
+          {{ $t('tokenNew') }}
           <v-spacer></v-spacer>
           <HelpButton
             v-if="docs.available"
@@ -27,6 +27,29 @@
           />
         </v-card-title>
         <v-card-text class="pb-0 pt-4">
+          <v-alert
+            v-if="createError"
+            type="error"
+            variant="tonal"
+            density="compact"
+            class="mb-4"
+            data-testid="tokensNewDialog-error"
+          >
+            {{ createError }}
+          </v-alert>
+
+          <v-select
+            v-model="newTokenType"
+            :items="tokenTypes"
+            :label="$t('tokenType')"
+            :hint="mcpUnavailable"
+            :persistent-hint="!!mcpUnavailable"
+            variant="outlined"
+            density="compact"
+            class="mb-4"
+            data-testid="token-type"
+          />
+
           <v-text-field
             v-model="newTokenName"
             :label="$t('tokenName')"
@@ -39,7 +62,7 @@
             v-model="expiresInDays"
             :items="expiryOptions"
             item-title="text"
-            :label="$t('Expires')"
+            :label="$t('tokenExpires')"
             variant="outlined"
             density="compact"
             data-testid="token-expires"
@@ -48,7 +71,7 @@
             v-if="expiresInDays === 'custom'"
             v-model="customExpiresAt"
             type="datetime-local"
-            :label="$t('Expiration date')"
+            :label="$t('tokenExpiresAt')"
             variant="outlined"
             density="compact"
             data-testid="token-expiresAt"
@@ -63,7 +86,7 @@
             :disabled="creatingToken"
             data-testid="tokensNewDialog-cancel"
           >
-            {{ $t('Cancel') }}
+            {{ $t('cancel') }}
           </v-btn>
           <v-btn
             variant="text"
@@ -72,44 +95,16 @@
             :loading="creatingToken"
             data-testid="tokensNewDialog-create"
           >
-            {{ $t('Create') }}
+            {{ $t('create') }}
           </v-btn>
         </v-card-actions>
       </v-card>
     </HelpDialog>
 
-    <v-toolbar flat>
-      <v-btn icon variant="text" class="mr-4" @click="returnToProjects()" data-testid="tokens-back">
-        <v-icon>mdi-arrow-left</v-icon>
-      </v-btn>
-      <v-toolbar-title
-        class="flex-0-1"
-        data-testid="tokens-title"
-      >{{ $t('api_tokens') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
-
-      <a
-        :href="`${systemInfo?.web_host || ''}/swagger/index.html`"
-        class="mr-6"
-        target="_blank"
-        data-testid="tokens-apiReference"
-      >
-        {{ $t('API Reference') }}
-      </a>
-
-      <v-btn
-        color="primary"
-        variant="elevated"
-        @click="newToken()"
-        data-testid="tokens-new"
-      >{{ $t('New Token') }}</v-btn>
-    </v-toolbar>
-
-    <v-divider />
-
     <v-data-table
       :headers="headers"
       :items="items"
+      item-value="key"
       class="mt-4 FixedPageSizeTable TokensTable"
       :items-per-page-options="[20]"
       :items-per-page="20"
@@ -147,6 +142,10 @@
         {{ item.name || '—' }}
       </template>
 
+      <template v-slot:item.type="{ item }">
+        <v-chip size="small" label data-testid="tokens-rowType">{{ typeTitle(item.type) }}</v-chip>
+      </template>
+
       <template v-slot:item.created="{ item }">
         {{ $filters.formatDate(item.created) }}
       </template>
@@ -160,7 +159,7 @@
           v-else
           class="text-disabled"
           data-testid="tokens-rowExpiresNever"
-        >{{ $t('Never') }}</span>
+        >{{ $t('tokenNever') }}</span>
       </template>
 
       <template v-slot:item.expired="{ item }">
@@ -172,7 +171,7 @@
             color="error"
             data-testid="tokens-rowStatus-revoked"
           >
-            {{ $t('Revoked') }}
+            {{ $t('tokenRevoked') }}
           </v-chip>
           <v-chip
             v-else-if="isExpiredByTime(item)"
@@ -181,7 +180,7 @@
             color="warning"
             data-testid="tokens-rowStatus-expired"
           >
-            {{ $t('Expired') }}
+            {{ $t('tokenExpired') }}
           </v-chip>
           <v-chip
             v-else
@@ -190,7 +189,7 @@
             color="success"
             data-testid="tokens-rowStatus-active"
           >
-            {{ $t('Active') }}
+            {{ $t('tokenActive') }}
           </v-chip>
         </div>
       </template>
@@ -201,7 +200,7 @@
             icon
             variant="text"
             class="mr-1"
-            @click="deleteItem(item.id)"
+            @click="deleteToken(item)"
             data-testid="tokens-rowDelete"
           >
             <v-icon>mdi-delete</v-icon>
@@ -241,12 +240,21 @@
 }
 </style>
 <script>
-import EventBus from '@/event-bus';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import axios from 'axios';
 import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
 import HelpButton from '@/components/HelpButton.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
+import { getErrorMessage } from '@/lib/error';
+
+// The kinds of user tokens; one set of routes lists, issues and revokes both, and every token
+// says its type. The REST API takes both, the MCP endpoints only MCP tokens.
+const TOKEN_TYPES = [
+  { value: 'api', title: 'API' },
+  { value: 'mcp', title: 'MCP' },
+];
+
+const TOKENS_URL = '/api/user/tokens';
 
 export default {
   mixins: [ItemListPageBase],
@@ -258,32 +266,74 @@ export default {
   },
 
   props: {
-    systemInfo: Object,
+    // Why the user may not issue an MCP token now; empty while they may. The page that shows the
+    // list draws the toolbar and opens the new token dialog with newToken().
+    mcpUnavailable: {
+      type: String,
+      default: '',
+    },
+  },
+
+  // ready: whether the list is loaded, so the page lets the user add a token only once they see
+  // what they hold. load-error: why the list could not be read, null once it was.
+  emits: ['ready', 'load-error'],
+
+  watch: {
+    shown: {
+      handler(value) {
+        this.$emit('ready', value);
+      },
+      immediate: true,
+    },
   },
 
   computed: {
+    shown() {
+      return this.items != null;
+    },
+
+    tokenTypes() {
+      return TOKEN_TYPES.map((t) => ({
+        title: t.title,
+        value: t.value,
+        props: { disabled: t.value === 'mcp' && !!this.mcpUnavailable },
+      }));
+    },
+
     expiryOptions() {
       return [
-        { text: this.$t('Never'), value: 0 },
+        { text: this.$t('tokenNever'), value: 0 },
         { text: '30 days', value: 30 },
         { text: '90 days', value: 90 },
         { text: '1 year', value: 365 },
-        { text: this.$t('Custom'), value: 'custom' },
+        { text: this.$t('tokenCustomExpiry'), value: 'custom' },
       ];
     },
   },
 
   data() {
     return {
+      newTokenType: 'api',
+      // The type of the token itemId names, for its revoke route.
+      itemType: null,
       newTokenName: '',
       newTokenDialog: false,
       creatingToken: false,
+      // Why the server refused the token, shown in the dialog.
+      createError: null,
       expiresInDays: 0,
       customExpiresAt: null,
     };
   },
 
   methods: {
+    // Tokens belong to the signed-in user, not to a project: the user may
+    // always revoke their own, whatever their role in the current project.
+    // ItemListPageBase calls this from data(), before computed properties exist.
+    allowActions() {
+      return true;
+    },
+
     isExpiredByTime(item) {
       if (!item.expires_at) return false;
       return new Date(item.expires_at).getTime() <= Date.now();
@@ -301,10 +351,34 @@ export default {
       });
     },
 
+    typeTitle(type) {
+      return TOKEN_TYPES.find((t) => t.value === type)?.title || type;
+    },
+
+    // Both kinds in one list, newest first as the server sends them; key tells apart tokens of
+    // two kinds whose shown prefixes are the same. A failure is reported to the page, not thrown:
+    // the list read before stays.
+    async loadItems() {
+      try {
+        const tokens = (await axios({ method: 'get', url: TOKENS_URL, responseType: 'json' })).data || [];
+        this.items = tokens.map((token) => ({ ...token, key: `${token.type}-${token.id}` }));
+        this.$emit('load-error', null);
+      } catch (err) {
+        this.$emit('load-error', getErrorMessage(err));
+      }
+    },
+
+    deleteToken(item) {
+      this.itemType = item.type;
+      return this.deleteItem(item.id);
+    },
+
     newToken() {
+      this.newTokenType = 'api';
       this.newTokenName = '';
       this.expiresInDays = 0;
       this.customExpiresAt = null;
+      this.createError = null;
       this.newTokenDialog = true;
     },
 
@@ -321,31 +395,46 @@ export default {
         expiresAt = d.toISOString();
       }
 
+      const type = this.newTokenType;
+      this.createError = null;
       this.creatingToken = true;
+      let res;
       try {
-        const res = (
+        res = (
           await axios({
             method: 'post',
-            url: '/api/user/tokens',
+            url: TOKENS_URL,
             responseType: 'json',
             data: {
+              type,
               expires_at: expiresAt,
               name: this.newTokenName,
             },
           })
         ).data;
-        await this.loadItems();
-
-        const i = this.items.findIndex((item) => res.id.startsWith(item.id));
-        if (i !== -1) {
-          this.items.splice(i, 1, {
-            ...this.items[i],
-            token_id: res.id,
-          });
-        }
-        this.newTokenDialog = false;
+      } catch (err) {
+        // The dialog stays open with the reason, such as MCP switched off or no Pro seat.
+        this.createError = getErrorMessage(err);
+        return;
       } finally {
         this.creatingToken = false;
+      }
+      this.newTokenDialog = false;
+
+      // The value is shown once: the token goes into the list even when the list cannot be read
+      // again, or the user would create another one.
+      await this.loadItems();
+      const i = this.items.findIndex((item) => item.type === type && res.id.startsWith(item.id));
+      if (i !== -1) {
+        this.items.splice(i, 1, {
+          ...this.items[i],
+          token_id: res.id,
+        });
+      } else {
+        const id = res.id.slice(0, 8);
+        this.items = [{
+          ...res, id, key: `${res.type}-${id}`, token_id: res.id,
+        }, ...this.items];
       }
     },
 
@@ -356,15 +445,19 @@ export default {
           key: 'name',
         },
         {
-          title: this.$t('token'),
+          title: this.$t('tokenValue'),
           key: 'id',
         },
         {
-          title: this.$t('created'),
+          title: this.$t('tokenType'),
+          key: 'type',
+        },
+        {
+          title: this.$t('tokenCreated'),
           key: 'created',
         },
         {
-          title: this.$t('Expires'),
+          title: this.$t('tokenExpires'),
           key: 'expires_at',
         },
         {
@@ -380,16 +473,9 @@ export default {
       ];
     },
 
-    async returnToProjects() {
-      EventBus.$emit('i-open-last-project');
-    },
-
-    getItemsUrl() {
-      return '/api/user/tokens';
-    },
-
+    // The type limits the revoke to the row's kind: two tokens of two kinds may share a prefix.
     getSingleItemUrl() {
-      return `/api/user/tokens/${this.itemId}`;
+      return `${TOKENS_URL}/${this.itemId}?type=${this.itemType}`;
     },
 
     getEventName() {

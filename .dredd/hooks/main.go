@@ -58,13 +58,13 @@ func main() {
 		}
 	})
 
-	h.Before("user > /api/user/tokens/{api_token_id} > Expires API token > 204 > application/json", func(transaction *trans.Transaction) {
+	h.Before("user > /api/user/tokens/{token_id} > Revokes tokens by prefix > 204 > application/json", func(transaction *trans.Transaction) {
 		dbConnect()
 		defer store.Close()
 		addToken(expiredToken, testRunnerUser.ID)
 	})
 
-	h.After("user > /api/user/tokens/{api_token_id} > Expires API token > 204 > application/json", func(transaction *trans.Transaction) {
+	h.After("user > /api/user/tokens/{token_id} > Revokes tokens by prefix > 204 > application/json", func(transaction *trans.Transaction) {
 		dbConnect()
 		defer store.Close()
 		//tokens are expired and not deleted so we need to clean up
@@ -374,6 +374,9 @@ func main() {
 			h.Before(v, skipTest)
 		}
 	}
+
+	// The Dredd server runs with mcp.enabled off: the tools of a connection answer 501.
+	h.Before("/api/mcp/tools > List the MCP tools of a set for a connection > 200 > application/json", skipTest)
 
 	h.Before("task > /api/project/{project_id}/tasks > Starts a job > 201 > application/json", capabilityWrapper("template"))
 	h.Before("task > /api/project/{project_id}/tasks/last > Get last 200 Tasks related to current project > 200 > application/json", capabilityWrapper("template"))

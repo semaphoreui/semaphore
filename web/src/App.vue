@@ -700,7 +700,7 @@
                     <v-icon>mdi-api</v-icon>
                   </template>
 
-                  {{ $t('api_tokens') }}
+                  {{ $t('api_and_mcp') }}
                 </v-list-item>
 
                 <v-list-item

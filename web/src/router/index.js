@@ -39,7 +39,7 @@ import Apps from '../views/Apps.vue';
 import Runners from '../views/Runners.vue';
 import Cluster from '../views/Cluster.vue';
 import Stats from '../views/project/Stats.vue';
-import Tokens from '../views/Tokens.vue';
+import ApiAndMcp from '../views/ApiAndMcp.vue';
 import AcceptInvite from '../views/AcceptInvite.vue';
 import SecretStorage from '../views/project/SecretStorages.vue';
 import Workflows from '../views/project/Workflows.vue';
@@ -309,8 +309,16 @@ const routes = [
     component: Apps,
   },
   {
+    path: '/tokens/mcp/project',
+    component: ApiAndMcp,
+  },
+  {
+    path: '/tokens/mcp/admin',
+    component: ApiAndMcp,
+  },
+  {
     path: '/tokens',
-    component: Tokens,
+    component: ApiAndMcp,
   },
   {
     path: '/audit-log',
