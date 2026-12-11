@@ -115,7 +115,35 @@ func (t *TaskRunner) AddLogListener(l task_logger.LogListener) {
 	t.logListeners = append(t.logListeners, l)
 }
 
-func (t *TaskRunner) saveStatus() {
+// saveStatus persists the status and pushes it to subscribed users. It
+// returns the write error instead of raising it, so each caller decides what a
+// lost write means for it. When requirePersist is set, a status that was not
+// stored is not published either: the caller restores the previous one.
+func (t *TaskRunner) saveStatus(requirePersist bool) error {
+	// A failed write is logged, not raised: saveStatus runs on the pool loop,
+	// task goroutines and request handlers, and a database timeout in any of
+	// them must not crash the server or abandon the task half-registered.
+	if err := t.pool.store.UpdateTask(t.Task); err != nil {
+		log.WithError(err).WithFields(log.Fields{
+			"task_id": t.Task.ID,
+			"status":  t.Task.Status,
+		}).Error("Failed to update task status")
+		if !requirePersist {
+			// The task keeps the status in memory, so its viewers see it too.
+			t.publishStatus()
+		}
+		// The runtime store must not get ahead of the database: in HA another
+		// node would see a status that was never persisted.
+		return err
+	}
+
+	t.publishStatus()
+	t.pool.state.UpdateRuntimeFields(t)
+	return nil
+}
+
+// publishStatus sends the task's current status to its subscribed users.
+func (t *TaskRunner) publishStatus() {
 	for _, user := range t.users {
 		b, err := json.Marshal(&map[string]any{
 			"type":        "update",
@@ -132,12 +160,6 @@ func (t *TaskRunner) saveStatus() {
 
 		sockets.Message(user, b)
 	}
-
-	if err := t.pool.store.UpdateTask(t.Task); err != nil {
-		t.panicOnError(err, "Failed to update TaskRunner status")
-	}
-
-	t.pool.state.UpdateRuntimeFields(t)
 }
 
 func (t *TaskRunner) kill() {
@@ -458,7 +480,7 @@ func (t *TaskRunner) finishRun(actor audit.Actor) {
 
 	now := tz.Now()
 	t.Task.End = &now
-	t.saveStatus()
+	_ = t.saveStatus(false) // a failed write is logged there
 
 	// The task-bound survey-secret key is only needed until dispatch; drop it
 	// as soon as the task is terminal. Failure is non-fatal: the expired-key
@@ -549,18 +571,27 @@ func (t *TaskRunner) startAutorunTasks() {
 	}
 }
 
+// prepareError logs errMsg and returns err. It never panics: populateDetails
+// runs after the task row is stored, and a database error here (a timeout,
+// say) must reach the caller so it can fail the task. A panic would leave the
+// row "waiting" with nothing queued to run it.
 func (t *TaskRunner) prepareError(err error, errMsg string) error {
-	if errors.Is(err, db.ErrNotFound) {
-		t.Log(errMsg)
-		return err
+	if err == nil {
+		return nil
 	}
 
-	if err != nil {
-		t.SetStatus(task_logger.TaskFailStatus)
-		panic(err)
-	}
+	t.Log(errMsg)
+	return err
+}
 
-	return nil
+// failBeforeQueue ends a task that was stored but could not be prepared for
+// the queue, so it shows as failed rather than waiting forever.
+func (t *TaskRunner) failBeforeQueue(msg string) {
+	t.Log(msg)
+	now := tz.Now()
+	t.Task.End = &now
+	t.SetStatus(task_logger.TaskFailStatus)
+	t.recordComplete(audit.SystemActor(audit.ComponentTaskRunner))
 }
 
 func (t *TaskRunner) populateTaskEnvironment() (err error) {

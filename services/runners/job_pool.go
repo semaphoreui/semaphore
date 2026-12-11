@@ -533,18 +533,23 @@ func (p *JobPool) sendProgress() (ok bool) {
 	}
 	defer release()
 
-	if resp.StatusCode >= 400 {
-		log.WithError(fmt.Errorf("invalid status code")).WithFields(log.Fields{"context": "sending_progress", "jobs": len(body.Jobs), "status_code": resp.StatusCode}).Error("server rejected job progress")
-		return
-	}
-
 	// New servers reply 200 with a body listing jobs they no longer accept
-	// results for; old servers reply 204 with an empty body.
+	// results for; old servers reply 204 with an empty body. A server that
+	// could not store a status replies 503 with the same body.
 	var progressResp RunnerProgressResponse
 	if respBody, readErr := io.ReadAll(resp.Body); readErr == nil && len(respBody) > 0 {
 		if parseErr := json.Unmarshal(respBody, &progressResp); parseErr != nil {
 			log.WithError(parseErr).WithFields(log.Fields{"context": "sending_progress"}).Warn("failed to parse job progress response from the server")
 		}
+	}
+
+	if resp.StatusCode >= 400 {
+		log.WithError(fmt.Errorf("invalid status code")).WithFields(log.Fields{"context": "sending_progress", "jobs": len(body.Jobs), "status_code": resp.StatusCode, "server_error": progressResp.Error}).Error("server rejected job progress")
+		// The report is kept and sent again, but jobs the server no longer
+		// accepts are stopped now: a reassigned job must not keep running
+		// next to its new runner while the server cannot store a status.
+		p.applyTerminatedJobs(progressResp.TerminatedJobs)
+		return
 	}
 
 	ok = true

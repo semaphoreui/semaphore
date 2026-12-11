@@ -648,3 +648,74 @@ func TestGetRunner_RecordsInventoryOfSentJob(t *testing.T) {
 	require.NotNil(t, tr.Task.EffectiveInventoryID)
 	assert.Equal(t, sentInventory.ID, *tr.Task.EffectiveInventoryID)
 }
+
+// failingTaskUpdateStore stands in for a database that times out on writes.
+type failingTaskUpdateStore struct {
+	db.Store
+}
+
+func (failingTaskUpdateStore) UpdateTask(db.Task) error {
+	return errors.New("dial tcp: i/o timeout")
+}
+
+// A terminal status that cannot be stored must not be acknowledged: the
+// runner drops a job once a report with its final status is accepted, so the
+// result would be lost. The handler answers with an error and leaves the task
+// running, and the runner reports the status again.
+func TestUpdateRunner_UnstoredFinalStatusIsNotAcknowledged(t *testing.T) {
+	prevCfg := util.Config
+	t.Cleanup(func() { util.Config = prevCfg })
+
+	store := sql.InitConfigCreateTestStore()
+
+	pool := tasks.CreateTaskPool(
+		failingTaskUpdateStore{Store: store},
+		tasks.NewMemoryTaskStateStore(),
+		nil,
+		nil,
+		nil,
+		nil,
+		nil,
+		nil,
+		nil,
+	)
+	ctrl := NewRunnerController(nil, &pool, nil, nil)
+
+	runnerID := 1
+	tr := tasks.NewTaskRunner(db.Task{
+		ID:        7,
+		ProjectID: 1,
+		RunnerID:  &runnerID,
+		Status:    task_logger.TaskRunningStatus,
+	}, &pool, "", nil)
+	pool.StateStore().SetRunning(tr)
+
+	// Task 8 was reassigned to another runner: this runner must still be told
+	// to stop it, although the report as a whole is rejected.
+	otherRunnerID := 2
+	reassigned := tasks.NewTaskRunner(db.Task{
+		ID:        8,
+		ProjectID: 1,
+		RunnerID:  &otherRunnerID,
+		Status:    task_logger.TaskRunningStatus,
+	}, &pool, "", nil)
+	pool.StateStore().SetRunning(reassigned)
+
+	req := newProgressRequest(t, store, db.Runner{ID: runnerID}, runners.RunnerProgress{
+		Jobs: []runners.JobProgress{
+			{ID: 7, Status: task_logger.TaskSuccessStatus},
+			{ID: 8, Status: task_logger.TaskRunningStatus},
+		},
+	})
+	w := httptest.NewRecorder()
+
+	ctrl.UpdateRunner(w, req)
+
+	assert.Equal(t, http.StatusServiceUnavailable, w.Code)
+	res := decodeProgressResponse(t, w)
+	assert.Equal(t, []int{8}, res.TerminatedJobs)
+	assert.Equal(t, "Failed to store the task status", res.Error)
+	assert.Equal(t, task_logger.TaskRunningStatus, tr.Task.Status)
+	assert.Nil(t, tr.Task.End)
+	assert.Equal(t, 2, pool.StateStore().RunningCount(), "the task is not finalized")
+}
