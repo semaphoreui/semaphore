@@ -1449,6 +1449,17 @@ definitions:
       error:
         type: string
 
+  InventorySourceCheckRequest:
+    allOf:
+      - $ref: "#/definitions/InventorySourceRequest"
+      - type: object
+        properties:
+          id:
+            type: integer
+            description: >-
+              the saved source whose edited settings are checked, its hosts count as its own.
+              Leave it out for a new source
+
   InventorySourceRequest:
     type: object
     required: [name, type]
@@ -5425,14 +5436,13 @@ paths:
       summary: Checks the settings of a source against its outside system, saves nothing
       description: >-
         Reads the outside system with the settings of the request and answers what a sync would do
-        to the hosts. A Git source has no check. Add the id of a saved source to check its edited
-        settings.
+        to the hosts. A Git source has no check.
       parameters:
         - name: InventorySource
           in: body
           required: true
           schema:
-            $ref: "#/definitions/InventorySourceRequest"
+            $ref: "#/definitions/InventorySourceCheckRequest"
       responses:
         400:
           description: >-
