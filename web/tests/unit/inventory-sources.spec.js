@@ -573,7 +573,7 @@ describe('InventorySourceForm.vue', () => {
       'inventory_sources_check_adopted {"count":2}',
     ]);
 
-    await wrapper.setProps({ needReset: true });
+    field('servers').vm.$emit('update:modelValue', ['dc02.corp.example.com']);
     await flush();
 
     expect(wrapper.find('[data-testid="inventorySourceForm-checkResult"]').exists()).to.equal(false);

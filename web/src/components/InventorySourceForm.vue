@@ -144,14 +144,23 @@ export default {
     'item.sync_enabled': function onSchedule(on) {
       if (on && !this.validInterval(this.item.sync_interval)) this.item.sync_interval = 60;
     },
+
+    // An answer belongs to the settings it was asked with
+    'item.key_id': 'forgetCheck',
+    'item.params': { handler: 'forgetCheck', deep: true },
   },
 
   methods: {
-    // The form is reused for the next source, an answer still on its way is of the previous one
-    afterReset() {
+    // An answer still on its way is dropped too
+    forgetCheck() {
       this.checkResult = null;
       this.checking = false;
       this.checkSeq += 1;
+    },
+
+    // The form is reused for the next source
+    afterReset() {
+      this.forgetCheck();
     },
 
     afterLoadData() {
