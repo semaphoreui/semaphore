@@ -63,7 +63,7 @@ func TestInventorySourceScheduler_SyncsADueSource(t *testing.T) {
 	store, source := createScheduledInventorySource(t)
 	fetcher := &fakeInventoryFetcher{doc: db.InventoryDocument{Hosts: []db.InventoryDocumentHost{{Name: "web-01"}}}}
 	rec := &audittest.Recorder{}
-	scheduler := NewInventorySourceScheduler(store, store, NewInventorySourceService(store, fetcher, nil), rec)
+	scheduler := NewInventorySourceScheduler(store, store, NewInventorySourceService(store, fetcher, nil, nil), rec)
 
 	scheduler.tick()
 
@@ -98,7 +98,7 @@ func TestInventorySourceScheduler_SkipsARunningSource(t *testing.T) {
 	fetcher := &fakeInventoryFetcher{doc: db.InventoryDocument{Hosts: []db.InventoryDocumentHost{{Name: "web-01"}}}, release: make(chan struct{})}
 	release := sync.OnceFunc(func() { close(fetcher.release) })
 	t.Cleanup(release)
-	scheduler := NewInventorySourceScheduler(store, store, NewInventorySourceService(store, fetcher, nil), &audittest.Recorder{})
+	scheduler := NewInventorySourceScheduler(store, store, NewInventorySourceService(store, fetcher, nil, nil), &audittest.Recorder{})
 
 	scheduler.tick()
 	require.Eventually(t, func() bool { return fetcher.entered.Load() == 2 }, 5*time.Second, 5*time.Millisecond)
@@ -115,8 +115,8 @@ func TestInventorySourceScheduler_TwoNodesSyncOnce(t *testing.T) {
 	fetcher := &fakeInventoryFetcher{doc: db.InventoryDocument{Hosts: []db.InventoryDocumentHost{{Name: "web-01"}}}, release: make(chan struct{})}
 	release := sync.OnceFunc(func() { close(fetcher.release) })
 	t.Cleanup(release)
-	one := NewInventorySourceScheduler(store, store, NewInventorySourceService(store, fetcher, nil), &audittest.Recorder{})
-	two := NewInventorySourceScheduler(store, store, NewInventorySourceService(store, fetcher, nil), &audittest.Recorder{})
+	one := NewInventorySourceScheduler(store, store, NewInventorySourceService(store, fetcher, nil, nil), &audittest.Recorder{})
+	two := NewInventorySourceScheduler(store, store, NewInventorySourceService(store, fetcher, nil, nil), &audittest.Recorder{})
 
 	one.tick()
 	two.tick()
@@ -130,7 +130,7 @@ func TestInventorySourceScheduler_TwoNodesSyncOnce(t *testing.T) {
 func TestInventorySourceService_ScheduledSyncRefusesASourceSyncedAfterItWasRead(t *testing.T) {
 	store, source := createScheduledInventorySource(t)
 	fetcher := &fakeInventoryFetcher{doc: db.InventoryDocument{Hosts: []db.InventoryDocumentHost{{Name: "web-01"}}}}
-	svc := NewInventorySourceService(store, fetcher, nil)
+	svc := NewInventorySourceService(store, fetcher, nil, nil)
 	read, err := store.GetInventorySource(source.ProjectID, source.InventoryID, source.ID)
 	require.NoError(t, err)
 	require.NoError(t, syncAndWait(t, svc, source))
@@ -143,7 +143,7 @@ func TestInventorySourceService_ScheduledSyncRefusesASourceSyncedAfterItWasRead(
 
 func TestInventorySourceService_ScheduledSyncRefusesASourceTurnedOffAfterItWasRead(t *testing.T) {
 	store, source := createScheduledInventorySource(t)
-	svc := NewInventorySourceService(store, &fakeInventoryFetcher{}, nil)
+	svc := NewInventorySourceService(store, &fakeInventoryFetcher{}, nil, nil)
 	read, err := store.GetInventorySource(source.ProjectID, source.InventoryID, source.ID)
 	require.NoError(t, err)
 	source.SyncEnabled = false
@@ -157,7 +157,7 @@ func TestInventorySourceService_ScheduledSyncRefusesASourceTurnedOffAfterItWasRe
 
 func TestInventorySourceService_ScheduledSyncRefusesASourceWhoseStaleRunEndedAfterItWasRead(t *testing.T) {
 	store, source := createScheduledInventorySource(t)
-	svc := NewInventorySourceService(store, &fakeInventoryFetcher{}, nil)
+	svc := NewInventorySourceService(store, &fakeInventoryFetcher{}, nil, nil)
 	started := svc.now().Add(-2 * db.InventorySourceStaleAfter)
 	run, err := store.StartInventorySourceSync(source.ProjectID, source.InventoryID, source.ID, started, started)
 	require.NoError(t, err)
@@ -174,7 +174,7 @@ func TestInventorySourceService_ScheduledSyncRefusesASourceWhoseStaleRunEndedAft
 func TestInventorySourceService_ScheduledSyncTakesTheSourceWhenASlotIsFree(t *testing.T) {
 	store, source := createScheduledInventorySource(t)
 	fetcher := &fakeInventoryFetcher{doc: db.InventoryDocument{Hosts: []db.InventoryDocumentHost{{Name: "web-01"}}}, release: make(chan struct{})}
-	svc := NewInventorySourceService(store, fetcher, nil)
+	svc := NewInventorySourceService(store, fetcher, nil, nil)
 	release := sync.OnceFunc(func() { close(fetcher.release) })
 	t.Cleanup(release)
 	busy := source
@@ -205,7 +205,7 @@ func TestInventorySourceService_ScheduledSyncTakesTheSourceWhenASlotIsFree(t *te
 
 func TestInventorySourceService_ScheduledSyncStopsWaitingForASlot(t *testing.T) {
 	store, source := createScheduledInventorySource(t)
-	svc := NewInventorySourceService(store, &fakeInventoryFetcher{}, nil)
+	svc := NewInventorySourceService(store, &fakeInventoryFetcher{}, nil, nil)
 	for range maxInventorySyncsAtOnce {
 		svc.slots <- struct{}{}
 	}
@@ -226,7 +226,7 @@ func TestInventorySourceScheduler_StartsNothingAfterStop(t *testing.T) {
 		require.NoError(t, err)
 	}
 	fetcher := &fakeInventoryFetcher{err: errors.New("repository is not reachable")}
-	scheduler := NewInventorySourceScheduler(store, store, NewInventorySourceService(store, fetcher, nil), &audittest.Recorder{})
+	scheduler := NewInventorySourceScheduler(store, store, NewInventorySourceService(store, fetcher, nil, nil), &audittest.Recorder{})
 	scheduler.stop()
 
 	scheduler.tick()
@@ -242,7 +242,7 @@ func TestInventorySourceScheduler_FailedSyncRetriesAfterTheInterval(t *testing.T
 	store, source := createScheduledInventorySource(t)
 	fetcher := &fakeInventoryFetcher{err: errors.New("repository is not reachable")}
 	rec := &audittest.Recorder{}
-	scheduler := NewInventorySourceScheduler(store, store, NewInventorySourceService(store, fetcher, nil), rec)
+	scheduler := NewInventorySourceScheduler(store, store, NewInventorySourceService(store, fetcher, nil, nil), rec)
 
 	scheduler.tick()
 

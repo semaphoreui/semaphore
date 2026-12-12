@@ -48,7 +48,7 @@ func TestInventorySources_CreateListUpdateDelete(t *testing.T) {
 	f := newResourceFixture(t)
 	inventory := newManagedInventory(t, f, "prod")
 	repo := newSourceRepository(t, f)
-	c := NewInventorySourceController(server.NewInventorySourceService(f.store, queuedFetcher{}, nil))
+	c := NewInventorySourceController(server.NewInventorySourceService(f.store, queuedFetcher{}, nil, nil))
 	body := `{"name":"static","type":"git","repository_id":` + strconv.Itoa(repo.ID) + `,"params":{"path":"hosts.yml"},"sync_enabled":true,"sync_interval":15}`
 
 	w, rec := sourceCall(f, c, inventory, http.MethodPost, body, 0, (*InventorySourceController).AddInventorySource)
@@ -127,7 +127,7 @@ func TestInventorySources_KeyMustBeInProject(t *testing.T) {
 	f := newResourceFixture(t)
 	inventory := newManagedInventory(t, f, "prod")
 	repo := newSourceRepository(t, f)
-	c := NewInventorySourceController(server.NewInventorySourceService(f.store, queuedFetcher{}, nil))
+	c := NewInventorySourceController(server.NewInventorySourceService(f.store, queuedFetcher{}, nil, nil))
 	body := func(keyID int) string {
 		return `{"name":"static","type":"git","repository_id":` + strconv.Itoa(repo.ID) + `,"key_id":` + strconv.Itoa(keyID) + `,"params":{"path":"hosts.yml"}}`
 	}
@@ -146,7 +146,7 @@ func TestInventorySources_ScheduleNeedsInterval(t *testing.T) {
 	f := newResourceFixture(t)
 	inventory := newManagedInventory(t, f, "prod")
 	repo := newSourceRepository(t, f)
-	c := NewInventorySourceController(server.NewInventorySourceService(f.store, queuedFetcher{}, nil))
+	c := NewInventorySourceController(server.NewInventorySourceService(f.store, queuedFetcher{}, nil, nil))
 
 	for _, interval := range []string{"0", "-5", "525601"} {
 		body := `{"name":"static","type":"git","repository_id":` + strconv.Itoa(repo.ID) + `,"params":{"path":"hosts.yml"},"sync_enabled":true,"sync_interval":` + interval + `}`
@@ -166,7 +166,7 @@ func TestInventorySources_GitNeedsPath(t *testing.T) {
 	f := newResourceFixture(t)
 	inventory := newManagedInventory(t, f, "prod")
 	repo := newSourceRepository(t, f)
-	c := NewInventorySourceController(server.NewInventorySourceService(f.store, queuedFetcher{}, nil))
+	c := NewInventorySourceController(server.NewInventorySourceService(f.store, queuedFetcher{}, nil, nil))
 	body := `{"name":"static","type":"git","repository_id":` + strconv.Itoa(repo.ID)
 
 	for _, path := range []string{``, `,"params":{"path":"  "}`} {
@@ -193,7 +193,7 @@ func TestInventorySources_BodyCannotSetState(t *testing.T) {
 	f := newResourceFixture(t)
 	inventory := newManagedInventory(t, f, "prod")
 	repo := newSourceRepository(t, f)
-	c := NewInventorySourceController(server.NewInventorySourceService(f.store, queuedFetcher{}, nil))
+	c := NewInventorySourceController(server.NewInventorySourceService(f.store, queuedFetcher{}, nil, nil))
 	body := `{"name":"static","type":"git","repository_id":` + strconv.Itoa(repo.ID) + `,"params":{"path":"hosts.yml"},"status":"success","variables":"a: 1","last_error":"boom"}`
 
 	w, _ := sourceCall(f, c, inventory, http.MethodPost, body, 0, (*InventorySourceController).AddInventorySource)
@@ -215,7 +215,7 @@ func TestInventorySources_SyncRecordsAudit(t *testing.T) {
 	one := db.InventoryDocument{Hosts: []db.InventoryDocumentHost{{Name: "web1"}}}
 	two := db.InventoryDocument{Hosts: []db.InventoryDocumentHost{{Name: "web1"}, {Name: "web2"}}}
 	fetcher := queuedFetcher{docs: make(chan db.InventoryDocument, 4)}
-	c := NewInventorySourceController(server.NewInventorySourceService(f.store, fetcher, nil))
+	c := NewInventorySourceController(server.NewInventorySourceService(f.store, fetcher, nil, nil))
 	source, err := f.store.CreateInventorySource(db.InventorySource{ProjectID: f.project.ID, InventoryID: inventory.ID, Name: "static", Type: db.InventorySourceGit, RepositoryID: &repo.ID, Params: db.MapStringAnyField{"path": "hosts.yml"}})
 	require.NoError(t, err)
 	sync := func() *audittest.Recorder {

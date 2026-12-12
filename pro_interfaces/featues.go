@@ -39,6 +39,10 @@ type Features struct {
 	// and connect an MCP client. In a Pro plan only Pro users have it; in
 	// Enterprise everyone. The server must also have mcp.enabled set.
 	MCP bool `json:"mcp"`
+	// InventoryExternalSources lets a managed inventory take hosts from an outside system other
+	// than Git. Without it the API refuses to create or change such a source and its sync fails;
+	// the hosts it brought stay.
+	InventoryExternalSources bool `json:"inventory_external_sources"`
 }
 
 // A refusal of MCP for want of the license names MCPLicenseFeature in the audit record and

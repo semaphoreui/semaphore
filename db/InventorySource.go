@@ -38,6 +38,9 @@ var ErrInventorySourceTypeUnsupported = errors.New("source type is not supported
 var ErrInventoryRowOwnerChanged error = conflictError{"owner changed, reload and retry"}
 
 // ErrInventorySourceSyncing refuses an edit of a source while its sync runs
+// ErrInventorySourceNoLicense refuses a source type the license does not include
+var ErrInventorySourceNoLicense = errors.New("the license does not include inventory sources of this type")
+
 var ErrInventorySourceSyncing error = conflictError{"source is syncing, try again when the sync ends"}
 
 // InventorySourceInterrupted is the error of a sync that did not end in InventorySourceStaleAfter

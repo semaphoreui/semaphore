@@ -86,7 +86,12 @@ func (c *InventorySourceController) validSource(w http.ResponseWriter, r *http.R
 		}
 	}
 
-	if err := c.service.Validate(source); err != nil {
+	err := c.service.Validate(source)
+	if errors.Is(err, db.ErrInventorySourceNoLicense) {
+		helpers.WriteErrorStatus(w, err.Error(), http.StatusForbidden)
+		return "", false
+	}
+	if err != nil {
 		helpers.WriteErrorStatus(w, err.Error(), http.StatusBadRequest)
 		return "", false
 	}
