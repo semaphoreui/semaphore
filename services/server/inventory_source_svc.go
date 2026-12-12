@@ -101,36 +101,44 @@ func (s *InventorySourceService) Check(ctx context.Context, source db.InventoryS
 		return db.InventorySourceCheck{Error: sanitizeSourceError(err.Error())}, nil
 	}
 
-	hosts, _, err := s.store.GetInventoryHosts(source.ProjectID, source.InventoryID, db.InventoryHostListParams{})
+	content, err := s.store.GetInventoryContent(source.ProjectID, source.InventoryID)
 	if err != nil {
 		return db.InventorySourceCheck{}, err
 	}
+	state := db.InventoryState{Hosts: content.Hosts, Groups: content.Groups, Members: content.Members, Children: map[int][]int{}}
+	for _, group := range content.Groups {
+		state.Children[group.ID] = group.Children
+	}
 
-	plan, err := db.PlanInventorySync(source.ID, db.InventoryState{Hosts: hosts}, doc)
+	plan, err := db.PlanInventorySync(source.ID, state, doc)
 	if errors.Is(err, db.ErrInventorySourceEmpty) {
 		text := fmt.Sprintf("none of the %d hosts found can be imported, they belong to another source or have an invalid name", len(doc.Hosts))
 		return db.InventorySourceCheck{Error: text}, nil
 	}
+	// The plan fails on what the source brought, a sync would fail the same way
 	if err != nil {
-		return db.InventorySourceCheck{}, err
+		return db.InventorySourceCheck{Error: err.Error()}, nil
 	}
 
-	// The groups of the inventory are not read, so only the skipped hosts are counted
-	skipped := 0
+	skipped := map[string]bool{}
 	for _, skip := range plan.Result.Skipped {
-		if skip.Kind == "host" {
-			skipped++
+		skipped[skip.Kind+" "+skip.Name] = true
+	}
+
+	check := db.InventorySourceCheck{Adopted: plan.Result.Adopted, Removed: plan.Result.HostsRemoved}
+	for _, host := range doc.Hosts {
+		if skipped["host "+host.Name] {
+			continue
+		}
+		check.Hosts++
+		if len(check.Sample) < 3 {
+			check.Sample = append(check.Sample, host.Name)
 		}
 	}
-
-	check := db.InventorySourceCheck{
-		Hosts:   len(doc.Hosts) - skipped,
-		Groups:  len(doc.Groups),
-		Adopted: plan.Result.Adopted,
-		Removed: plan.Result.HostsRemoved,
-	}
-	for _, host := range doc.Hosts[:min(len(doc.Hosts), 3)] {
-		check.Sample = append(check.Sample, host.Name)
+	for _, group := range doc.Groups {
+		if !skipped["group "+group.Name] {
+			check.Groups++
+		}
 	}
 
 	return check, nil
