@@ -123,6 +123,25 @@ func TestInventorySources_CreateListUpdateDelete(t *testing.T) {
 	only(t, rec, audit.AuthAuthorizationDeny)
 }
 
+func TestInventorySources_KeyMustBeInProject(t *testing.T) {
+	f := newResourceFixture(t)
+	inventory := newManagedInventory(t, f, "prod")
+	repo := newSourceRepository(t, f)
+	c := NewInventorySourceController(server.NewInventorySourceService(f.store, queuedFetcher{}, nil))
+	body := func(keyID int) string {
+		return `{"name":"static","type":"git","repository_id":` + strconv.Itoa(repo.ID) + `,"key_id":` + strconv.Itoa(keyID) + `,"params":{"path":"hosts.yml"}}`
+	}
+
+	other, err := f.store.CreateProject(db.Project{Name: "other"})
+	require.NoError(t, err)
+	foreign, err := f.store.CreateAccessKey(db.AccessKey{Name: "none", Type: db.AccessKeyNone, ProjectID: &other.ID})
+	require.NoError(t, err)
+	w, rec := sourceCall(f, c, inventory, http.MethodPost, body(foreign.ID), 0, (*InventorySourceController).AddInventorySource)
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.JSONEq(t, `{"error":"access key is not in the project"}`, w.Body.String())
+	assert.Empty(t, rec.All())
+}
+
 func TestInventorySources_ScheduleNeedsInterval(t *testing.T) {
 	f := newResourceFixture(t)
 	inventory := newManagedInventory(t, f, "prod")
