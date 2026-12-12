@@ -48,6 +48,7 @@ const InventorySourceInterrupted = "sync was interrupted"
 
 // InventorySourceSignInRefused starts the error of a sync whose account was refused, the schedule waits for a sync started by hand
 // A repeated wrong password locks the account out
+// A source that signs in with a user name and a password writes it, the Pro sources do
 const InventorySourceSignInRefused = "sign-in was refused"
 
 // InventorySourceStaleAfter is how long a started sync is trusted before another may start
