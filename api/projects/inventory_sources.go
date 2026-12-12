@@ -72,9 +72,26 @@ func recordInventorySource(r *http.Request, action helpers.EventLogType, verb st
 	})
 }
 
-// validSource answers 400 when the source is invalid or its repository is not in the project, and returns the repository name
+// validSource answers 400 when the source is invalid or its repository or key is not in the project, and returns the repository name
 func (c *InventorySourceController) validSource(w http.ResponseWriter, r *http.Request, source db.InventorySource) (string, bool) {
-	if err := c.service.Validate(source); err != nil {
+	if source.KeyID != nil {
+		_, err := helpers.Store(r).GetAccessKey(source.ProjectID, *source.KeyID)
+		if errors.Is(err, db.ErrNotFound) {
+			helpers.WriteErrorStatus(w, "access key is not in the project", http.StatusBadRequest)
+			return "", false
+		}
+		if err != nil {
+			helpers.WriteError(w, err)
+			return "", false
+		}
+	}
+
+	err := c.service.Validate(source)
+	if errors.Is(err, db.ErrInventorySourceNoLicense) {
+		helpers.WriteErrorStatus(w, err.Error(), http.StatusForbidden)
+		return "", false
+	}
+	if err != nil {
 		helpers.WriteErrorStatus(w, err.Error(), http.StatusBadRequest)
 		return "", false
 	}

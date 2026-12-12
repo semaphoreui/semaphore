@@ -38,10 +38,18 @@ var ErrInventorySourceTypeUnsupported = errors.New("source type is not supported
 var ErrInventoryRowOwnerChanged error = conflictError{"owner changed, reload and retry"}
 
 // ErrInventorySourceSyncing refuses an edit of a source while its sync runs
+// ErrInventorySourceNoLicense refuses a source type the license does not include
+var ErrInventorySourceNoLicense = errors.New("the license does not include inventory sources of this type")
+
 var ErrInventorySourceSyncing error = conflictError{"source is syncing, try again when the sync ends"}
 
 // InventorySourceInterrupted is the error of a sync that did not end in InventorySourceStaleAfter
 const InventorySourceInterrupted = "sync was interrupted"
+
+// InventorySourceSignInRefused starts the error of a sync whose account was refused, the schedule waits for a sync started by hand
+// A repeated wrong password locks the account out
+// A source that signs in with a user name and a password writes it, the Pro sources do
+const InventorySourceSignInRefused = "sign-in was refused"
 
 // InventorySourceStaleAfter is how long a started sync is trusted before another may start
 const InventorySourceStaleAfter = 30 * time.Minute

@@ -61,7 +61,7 @@ func syncAndWait(t *testing.T, svc *InventorySourceService, source db.InventoryS
 
 func TestInventorySourceService_SyncImports(t *testing.T) {
 	store, source := createTestInventorySource(t)
-	svc := NewInventorySourceService(store, &fakeInventoryFetcher{doc: db.InventoryDocument{Hosts: []db.InventoryDocumentHost{{Name: "web-01"}}}}, nil)
+	svc := NewInventorySourceService(store, &fakeInventoryFetcher{doc: db.InventoryDocument{Hosts: []db.InventoryDocumentHost{{Name: "web-01"}}}}, nil, nil)
 
 	err := syncAndWait(t, svc, source)
 
@@ -80,7 +80,7 @@ func TestInventorySourceService_SyncImports(t *testing.T) {
 func TestInventorySourceService_FailureKeepsHosts(t *testing.T) {
 	store, source := createTestInventorySource(t)
 	fetcher := &fakeInventoryFetcher{doc: db.InventoryDocument{Hosts: []db.InventoryDocumentHost{{Name: "web-01"}}}}
-	svc := NewInventorySourceService(store, fetcher, nil)
+	svc := NewInventorySourceService(store, fetcher, nil, nil)
 	require.NoError(t, syncAndWait(t, svc, source))
 	before, err := store.GetInventorySource(source.ProjectID, source.InventoryID, source.ID)
 	require.NoError(t, err)
@@ -101,7 +101,7 @@ func TestInventorySourceService_FailureKeepsHosts(t *testing.T) {
 
 func TestInventorySourceService_StoredErrorHasNoCredentials(t *testing.T) {
 	store, source := createTestInventorySource(t)
-	svc := NewInventorySourceService(store, &fakeInventoryFetcher{err: errors.New("unable to access 'https://u:p@h/x': 403")}, nil)
+	svc := NewInventorySourceService(store, &fakeInventoryFetcher{err: errors.New("unable to access 'https://u:p@h/x': 403")}, nil, nil)
 
 	_ = syncAndWait(t, svc, source)
 
@@ -113,7 +113,7 @@ func TestInventorySourceService_StoredErrorHasNoCredentials(t *testing.T) {
 func TestInventorySourceService_EmptyIsFailure(t *testing.T) {
 	store, source := createTestInventorySource(t)
 	fetcher := &fakeInventoryFetcher{doc: db.InventoryDocument{Hosts: []db.InventoryDocumentHost{{Name: "web-01"}}}}
-	svc := NewInventorySourceService(store, fetcher, nil)
+	svc := NewInventorySourceService(store, fetcher, nil, nil)
 	require.NoError(t, syncAndWait(t, svc, source))
 	fetcher.doc = db.InventoryDocument{}
 
@@ -131,7 +131,7 @@ func TestInventorySourceService_EmptyIsFailure(t *testing.T) {
 func TestInventorySourceService_SecondSyncRefused(t *testing.T) {
 	store, source := createTestInventorySource(t)
 	fetcher := &fakeInventoryFetcher{doc: db.InventoryDocument{Hosts: []db.InventoryDocumentHost{{Name: "web-01"}}}, release: make(chan struct{})}
-	svc := NewInventorySourceService(store, fetcher, nil)
+	svc := NewInventorySourceService(store, fetcher, nil, nil)
 	done := make(chan error, 1)
 	release := sync.OnceFunc(func() { close(fetcher.release) })
 	t.Cleanup(release)
@@ -149,7 +149,7 @@ func TestInventorySourceService_SecondSyncRefused(t *testing.T) {
 
 func TestInventorySourceService_PresentStale(t *testing.T) {
 	now := time.Date(2026, 11, 26, 12, 0, 0, 0, time.UTC)
-	svc := NewInventorySourceService(nil, nil, nil)
+	svc := NewInventorySourceService(nil, nil, nil, nil)
 	svc.now = func() time.Time { return now }
 	stale := now.Add(-31 * time.Minute)
 	recent := now.Add(-time.Minute)
@@ -164,7 +164,7 @@ func TestInventorySourceService_PresentStale(t *testing.T) {
 }
 
 func TestInventorySourceService_GitNeedsPath(t *testing.T) {
-	svc := NewInventorySourceService(nil, nil, nil)
+	svc := NewInventorySourceService(nil, nil, nil, nil)
 	repository := 5
 
 	err := svc.Validate(db.InventorySource{Name: "git", Type: db.InventorySourceGit, RepositoryID: &repository})
@@ -175,7 +175,7 @@ func TestInventorySourceService_GitNeedsPath(t *testing.T) {
 }
 
 func TestInventorySourceService_UnknownType(t *testing.T) {
-	svc := NewInventorySourceService(nil, nil, nil)
+	svc := NewInventorySourceService(nil, nil, nil, nil)
 
 	err := svc.Validate(db.InventorySource{Name: "other", Type: "other"})
 
@@ -185,7 +185,7 @@ func TestInventorySourceService_UnknownType(t *testing.T) {
 func TestInventorySourceService_SyncReadsTheSourceAgain(t *testing.T) {
 	store, source := createTestInventorySource(t)
 	fetcher := &fakeInventoryFetcher{doc: db.InventoryDocument{Hosts: []db.InventoryDocumentHost{{Name: "web-01"}}}}
-	svc := NewInventorySourceService(store, fetcher, nil)
+	svc := NewInventorySourceService(store, fetcher, nil, nil)
 	edited := source
 	edited.Params = db.MapStringAnyField{"path": "other.yml"}
 	require.NoError(t, store.UpdateInventorySource(edited))
@@ -199,7 +199,7 @@ func TestInventorySourceService_SyncReadsTheSourceAgain(t *testing.T) {
 func TestInventorySourceService_LimitsSyncsAtOnce(t *testing.T) {
 	store, source := createTestInventorySource(t)
 	fetcher := &fakeInventoryFetcher{doc: db.InventoryDocument{Hosts: []db.InventoryDocumentHost{{Name: "web-01"}}}, release: make(chan struct{})}
-	svc := NewInventorySourceService(store, fetcher, nil)
+	svc := NewInventorySourceService(store, fetcher, nil, nil)
 	done := make(chan error, maxInventorySyncsAtOnce+1)
 	release := sync.OnceFunc(func() { close(fetcher.release) })
 	t.Cleanup(release)
@@ -227,7 +227,7 @@ func TestInventorySourceService_LimitsSyncsAtOnce(t *testing.T) {
 func TestInventorySourceService_LateDocumentIsNotApplied(t *testing.T) {
 	store, source := createTestInventorySource(t)
 	fetcher := &fakeInventoryFetcher{doc: db.InventoryDocument{Hosts: []db.InventoryDocumentHost{{Name: "web-01"}}}, late: true}
-	svc := NewInventorySourceService(store, fetcher, nil)
+	svc := NewInventorySourceService(store, fetcher, nil, nil)
 	svc.timeout = 20 * time.Millisecond
 
 	err := syncAndWait(t, svc, source)

@@ -3,9 +3,11 @@
     <EditDialog
       v-model="editDialog"
       test-id="inventorySourceDialog"
-      help-doc="inventory-source"
+      :help-doc="isActiveDirectory ? 'inventory-source-ad' : 'inventory-source'"
       :save-button-text="itemId === 'new' ? $t('create') : $t('save')"
-      :title="itemId === 'new' ? $t('inventory_sources_add') : $t('inventory_sources_edit')"
+      :title="$t(itemId === 'new' ? 'inventory_sources_add_type' : 'inventory_sources_edit_type', {
+        type: typeName(itemType),
+      })"
       :max-width="450"
       @save="onSaved()"
     >
@@ -14,6 +16,7 @@
           :project-id="projectId"
           :inventory-id="inventoryId"
           :item-id="itemId"
+          :type="itemType"
           :need-save="needSave"
           :need-reset="needReset"
           @save="onSave"
@@ -33,12 +36,40 @@
     <div class="PagePanel">
       <div class="PagePanel__main">
         <v-spacer></v-spacer>
+        <v-menu
+          v-if="canManage && types.length > 1"
+          location="bottom end"
+          :offset="[0, 4]"
+        >
+          <template v-slot:activator="{ props }">
+            <v-btn
+              v-bind="props"
+              class="pr-2"
+              color="primary"
+              variant="elevated"
+              data-testid="inventorySources-add"
+            >{{ $t('inventory_sources_add') }}
+              <v-icon>mdi-chevron-down</v-icon>
+            </v-btn>
+          </template>
+          <v-list data-testid="inventorySources-addMenu">
+            <v-list-item
+              v-for="type in types"
+              :key="type"
+              :title="typeName(type)"
+              :prepend-icon="type === 'git' ? 'mdi-git' : 'mdi-microsoft-windows'"
+              :data-testid="`inventorySources-add-${type}`"
+              @click="editSource('new', type)"
+            ></v-list-item>
+          </v-list>
+        </v-menu>
+
         <v-btn
-          v-if="canManage"
+          v-else-if="canManage"
           color="primary"
           variant="elevated"
           data-testid="inventorySources-add"
-          @click="editSource('new')"
+          @click="editSource('new', 'git')"
         >{{ $t('inventory_sources_add') }}</v-btn>
       </div>
     </div>
@@ -78,9 +109,7 @@
             <span class="text-body-large font-weight-bold" style="overflow-wrap: anywhere">
               {{ source.name }}
             </span>
-            <span class="text-medium-emphasis"> · {{
-              source.type === 'git' ? $t('inventory_sources_type_git') : source.type
-            }}</span>
+            <span class="text-medium-emphasis"> · {{ typeName(source.type) }}</span>
             <div class="text-medium-emphasis" style="overflow-wrap: anywhere">
               {{ location(source) }}
             </div>
@@ -112,7 +141,7 @@
                 prepend-icon="mdi-pencil"
                 :title="$t('edit')"
                 :data-testid="`inventorySources-edit-${source.id}`"
-                @click="editSource(source.id)"
+                @click="editSource(source.id, source.type)"
               ></v-list-item>
               <v-list-item
                 prepend-icon="mdi-delete"
@@ -217,6 +246,7 @@ import { getErrorMessage } from '@/lib/error';
 import { USER_PERMISSIONS } from '@/lib/constants';
 import PermissionsCheck from '@/components/PermissionsCheck';
 import ProjectMixin from '@/components/ProjectMixin';
+import PageMixin from '@/components/PageMixin';
 import EditDialog from '@/components/EditDialog.vue';
 import YesNoDialog from '@/components/YesNoDialog.vue';
 import InventorySourceForm from '@/components/InventorySourceForm.vue';
@@ -227,7 +257,7 @@ const POLL_MS = 2000;
 const SCHEDULE_POLL_MS = 30000;
 
 export default {
-  mixins: [PermissionsCheck, ProjectMixin],
+  mixins: [PermissionsCheck, ProjectMixin, PageMixin],
 
   components: { EditDialog, YesNoDialog, InventorySourceForm },
 
@@ -244,6 +274,7 @@ export default {
       loadSeq: 0,
       timer: null,
       itemId: null,
+      itemType: 'git',
       editDialog: false,
       deleteDialog: false,
       deleteSourceId: null,
@@ -255,6 +286,20 @@ export default {
   computed: {
     canManage() {
       return this.can(USER_PERMISSIONS.manageProjectResources);
+    },
+
+    typeNames() {
+      return { git: 'inventory_sources_type_git', active_directory: 'inventory_sources_type_active_directory' };
+    },
+
+    // The types a new source can have
+    types() {
+      return this.features.inventory_external_sources ? ['git', 'active_directory'] : ['git'];
+    },
+
+    // A comparison in `help-doc` would be taken by the build for the key of a document (vite/help)
+    isActiveDirectory() {
+      return this.itemType === 'active_directory';
     },
 
     state() {
@@ -304,12 +349,20 @@ export default {
       return `/api/project/${this.projectId}/inventory/${this.inventoryId}/sources`;
     },
 
+    typeName(type) {
+      return this.typeNames[type] ? this.$t(this.typeNames[type]) : type;
+    },
+
     statusColor(status) {
       return { success: 'success', failed: 'error', syncing: 'primary' }[status];
     },
 
-    // The repository name, its branch and the path in it, a path left empty is the root
+    // Git: repository, branch, path (empty = root). A directory: first controller, folders
     location(source) {
+      if (source.type === 'active_directory') {
+        const { servers = [], search_bases: folders = [] } = source.params || {};
+        return [servers[0], ...folders].filter(Boolean).join(' · ');
+      }
       const repository = this.repositories.find((r) => r.id === source.repository_id);
       return [
         repository && repository.name,
@@ -342,8 +395,9 @@ export default {
       });
     },
 
-    editSource(id) {
+    editSource(id, type) {
       this.itemId = id;
+      this.itemType = type;
       this.editDialog = true;
     },
 
