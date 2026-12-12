@@ -80,7 +80,7 @@ and start Semaphore again`, strings.Join(found, "\n  "))
 // `process` key of the config file, read the way decodeConfig reads it: YAML by
 // extension, JSON otherwise, and only the first document of the file.
 func removedProcessSettingsInFile(configPath string) ([]string, error) {
-	data, err := os.ReadFile(configPath)
+	data, err := ReadFileWithLimit(configPath, MaxConfigFileSize)
 	if err != nil {
 		return nil, err
 	}
