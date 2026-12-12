@@ -195,6 +195,16 @@ describe('InventorySources.vue', () => {
     expect(http.requests.filter((r) => r.url.endsWith('/sources'))).to.have.length(2);
   });
 
+  it('offers the directory source only with the license feature', async () => {
+    const plain = mountSources();
+    const features = { inventory_external_sources: true };
+    const licensed = mountSources({ systemInfo: { features } });
+    await flush();
+
+    expect(plain.vm.types).to.deep.equal(['git']);
+    expect(licensed.vm.types).to.deep.equal(['git', 'active_directory']);
+  });
+
   it('shows no controls to a viewer', async () => {
     const wrapper = mountSources({ isAdmin: false, userPermissions: 0 });
     await flush();
@@ -444,6 +454,7 @@ describe('Sources tab translations', () => {
     const files = [
       'src/views/project/InventorySources.vue',
       'src/components/InventorySourceForm.vue',
+      'src/components/InventorySourceGitFields.vue',
       'src/views/project/InventoryView.vue',
     ];
     const keys = files.flatMap((file) => [...fs.readFileSync(file, 'utf8')
@@ -493,6 +504,34 @@ describe('InventorySourceForm.vue', () => {
     expect(post.url).to.equal('/api/project/7/inventory/3/sources');
     expect(post.data).to.deep.include({
       name: 'Static', type: 'git', repository_id: 5, params: { path: 'inventory/prod.yml' },
+    });
+  });
+
+  it('creates a directory source without empty settings and defaults', async () => {
+    const wrapper = mount(InventorySourceForm, {
+      props: {
+        projectId: 7, inventoryId: 3, itemId: 'new', type: 'active_directory',
+      },
+      global: { mocks: { $t: (k) => k } },
+    });
+    wrappers.push(wrapper);
+    await flush();
+
+    const field = (id) => wrapper.findComponent(`[data-testid="inventorySourceAd-${id}"]`);
+    wrapper.findComponent('[data-testid="inventorySourceForm-name"]').vm.$emit('update:modelValue', 'Servers');
+    field('servers').vm.$emit('update:modelValue', [' dc01.corp.example.com ', ' ']);
+    field('key').vm.$emit('update:modelValue', 9);
+    field('windowsConnection').vm.$emit('update:modelValue', 'ssh');
+    await flush();
+    await wrapper.setProps({ needSave: true });
+    await flush();
+
+    const post = http.requests.find((r) => r.method === 'post');
+    expect(post.data).to.deep.include({
+      name: 'Servers',
+      type: 'active_directory',
+      key_id: 9,
+      params: { servers: ['dc01.corp.example.com'], windows_connection: 'ssh' },
     });
   });
 
