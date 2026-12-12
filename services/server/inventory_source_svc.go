@@ -29,9 +29,13 @@ type InventorySourceService struct {
 	subscription pro_interfaces.SubscriptionService
 	now          func() time.Time
 	slots        chan struct{}
+	checks       chan struct{}
 	// timeout is how long a run may take, after it the sync is shown as interrupted and another one may start
 	timeout time.Duration
 }
+
+// maxInventoryChecksAtOnce is apart from the syncs, a person who repeats a check must not hold them up
+const maxInventoryChecksAtOnce = 2
 
 // maxInventorySyncsAtOnce keeps the memory of a server bounded, a parsed inventory may take hundreds of megabytes
 const maxInventorySyncsAtOnce = 4
@@ -42,7 +46,16 @@ func NewInventorySourceService(
 	secrets db_lib.SecretDeserializer,
 	subscription pro_interfaces.SubscriptionService,
 ) *InventorySourceService {
-	return &InventorySourceService{store: store, git: git, secrets: secrets, subscription: subscription, now: tz.Now, slots: make(chan struct{}, maxInventorySyncsAtOnce), timeout: db.InventorySourceStaleAfter}
+	return &InventorySourceService{
+		store:        store,
+		git:          git,
+		secrets:      secrets,
+		subscription: subscription,
+		now:          tz.Now,
+		slots:        make(chan struct{}, maxInventorySyncsAtOnce),
+		checks:       make(chan struct{}, maxInventoryChecksAtOnce),
+		timeout:      db.InventorySourceStaleAfter,
+	}
 }
 
 func (s *InventorySourceService) Validate(source db.InventorySource) error {
@@ -80,18 +93,18 @@ func (s *InventorySourceService) checkLicense() error {
 const inventoryCheckTimeout = time.Minute
 
 // Check reads the outside system of a source that is not saved yet and counts what a sync would do, it saves nothing
-// It takes a place of a sync, the document of a check is as large
+// A check that finds no free place does not wait, the document of a check is as large as of a sync
 func (s *InventorySourceService) Check(ctx context.Context, source db.InventorySource) (db.InventorySourceCheck, error) {
 	if source.Type == db.InventorySourceGit {
 		return db.InventorySourceCheck{}, db.ErrInventorySourceTypeUnsupported
 	}
 
 	select {
-	case s.slots <- struct{}{}:
+	case s.checks <- struct{}{}:
 	default:
-		return db.InventorySourceCheck{Error: "too many syncs are running, try again later"}, nil
+		return db.InventorySourceCheck{Error: "too many checks are running, try again later"}, nil
 	}
-	defer func() { <-s.slots }()
+	defer func() { <-s.checks }()
 
 	ctx, cancel := context.WithTimeout(ctx, inventoryCheckTimeout)
 	defer cancel()
