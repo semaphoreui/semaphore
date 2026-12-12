@@ -138,7 +138,18 @@ func (s *InventorySourceService) Check(ctx context.Context, source db.InventoryS
 		skipped[skip.Kind+" "+skip.Name] = true
 	}
 
-	check := db.InventorySourceCheck{Adopted: plan.Result.Adopted, Removed: plan.Result.HostsRemoved}
+	manual := map[int]bool{}
+	for _, host := range content.Hosts {
+		manual[host.ID] = host.SourceID == nil
+	}
+
+	// The plan counts the adopted groups too, the check warns about the hosts
+	check := db.InventorySourceCheck{Removed: plan.Result.HostsRemoved}
+	for _, host := range plan.UpdateHosts {
+		if manual[host.ID] {
+			check.Adopted++
+		}
+	}
 	for _, host := range doc.Hosts {
 		if skipped["host "+host.Name] {
 			continue
