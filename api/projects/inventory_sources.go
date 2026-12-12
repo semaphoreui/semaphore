@@ -172,6 +172,57 @@ func (c *InventorySourceController) AddInventorySource(w http.ResponseWriter, r 
 	helpers.WriteJSON(w, http.StatusCreated, c.service.Present(newSource))
 }
 
+// CheckInventorySource reads the outside system with the settings of the request and saves nothing
+// An id in the request names the saved source that is edited, its hosts count as its own
+func (c *InventorySourceController) CheckInventorySource(w http.ResponseWriter, r *http.Request) {
+	inventory, ok := managedInventory(w, r)
+	if !ok {
+		return
+	}
+
+	var body struct {
+		inventorySourceRequest
+		ID int `json:"id"`
+	}
+	if !helpers.Bind(w, r, &body) {
+		return
+	}
+
+	source := db.InventorySource{
+		ProjectID:    inventory.ProjectID,
+		InventoryID:  inventory.ID,
+		Name:         body.Name,
+		Type:         body.Type,
+		RepositoryID: body.RepositoryID,
+		KeyID:        body.KeyID,
+		Params:       body.settings(),
+	}
+	if body.ID != 0 {
+		saved, err := helpers.Store(r).GetInventorySource(inventory.ProjectID, inventory.ID, body.ID)
+		if err != nil {
+			helpers.WriteError(w, err)
+			return
+		}
+		source.ID, source.Type = saved.ID, saved.Type
+	}
+
+	if _, ok := c.validSource(w, r, source); !ok {
+		return
+	}
+
+	check, err := c.service.Check(r.Context(), source)
+	if errors.Is(err, db.ErrInventorySourceTypeUnsupported) {
+		helpers.WriteErrorStatus(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+
+	helpers.WriteJSON(w, http.StatusOK, check)
+}
+
 // GetInventorySource returns a source of a managed inventory
 func (c *InventorySourceController) GetInventorySource(w http.ResponseWriter, r *http.Request) {
 	inventory, ok := managedInventory(w, r)

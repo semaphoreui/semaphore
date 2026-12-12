@@ -50,6 +50,10 @@ LDAPS 連線到連接埠 636。StartTLS 連線到連接埠 389，然後開啟加
 
 要複製到主機變數中的更多目錄欄位，變數名稱為 `ad_<名稱>`。例如 `description` 會變成 `ad_description`。
 
+## 檢查連線 {#inventorySourceForm-check}
+
+使用畫面上的設定讀取目錄，不儲存任何內容。顯示一次同步會帶來多少主機和群組、前幾個名稱，以及清單中已有的主機會怎樣。如果目錄拒絕，則顯示原因。
+
 ## 依排程同步 {#inventorySourceForm-syncEnabled}
 
 不需按下 Sync 即可同步該來源。關閉後排程暫停，間隔會保留。

@@ -50,6 +50,10 @@ Il campo della directory da cui si prende il nome host. Il valore predefinito è
 
 Altri campi della directory da copiare nelle variabili dell'host come `ad_<nome>`. Ad esempio, `description` diventa `ad_description`.
 
+## Verifica la connessione {#inventorySourceForm-check}
+
+Legge la directory con le impostazioni a schermo e non salva nulla. Mostra quanti host e gruppi porterebbe una sincronizzazione, i primi nomi e cosa accadrebbe agli host già presenti nell'inventario. Se la directory rifiuta, mostra il motivo.
+
 ## Sincronizza secondo una pianificazione {#inventorySourceForm-syncEnabled}
 
 La sorgente viene sincronizzata senza premere Sync. Disattivala per sospendere la pianificazione, l'intervallo viene conservato.

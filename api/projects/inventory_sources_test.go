@@ -142,6 +142,20 @@ func TestInventorySources_KeyMustBeInProject(t *testing.T) {
 	assert.Empty(t, rec.All())
 }
 
+func TestInventorySources_GitHasNoCheck(t *testing.T) {
+	f := newResourceFixture(t)
+	inventory := newManagedInventory(t, f, "prod")
+	repo := newSourceRepository(t, f)
+	c := NewInventorySourceController(server.NewInventorySourceService(f.store, queuedFetcher{}, nil, nil))
+	body := `{"name":"static","type":"git","repository_id":` + strconv.Itoa(repo.ID) + `,"params":{"path":"hosts.yml"}}`
+
+	w, rec := sourceCall(f, c, inventory, http.MethodPost, body, 0, (*InventorySourceController).CheckInventorySource)
+
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.JSONEq(t, `{"error":"source type is not supported"}`, w.Body.String())
+	assert.Empty(t, rec.All())
+}
+
 func TestInventorySources_ScheduleNeedsInterval(t *testing.T) {
 	f := newResourceFixture(t)
 	inventory := newManagedInventory(t, f, "prod")

@@ -50,6 +50,10 @@ Ana makine adının alındığı dizin alanı. Varsayılan `dNSHostName` değeri
 
 Ana makine değişkenlerine `ad_<ad>` olarak kopyalanacak ek dizin alanları. Örneğin `description`, `ad_description` olur.
 
+## Bağlantıyı denetle {#inventorySourceForm-check}
+
+Dizini ekrandaki ayarlarla okur ve hiçbir şey kaydetmez. Bir eşitlemenin kaç ana makine ve grup getireceğini, ilk adları ve envanterde zaten bulunan ana makinelere ne olacağını gösterir. Dizin reddederse nedenini gösterir.
+
 ## Zamanlamaya göre eşitle {#inventorySourceForm-syncEnabled}
 
 Kaynak, Sync'e basılmadan eşitlenir. Zamanlamayı duraklatmak için kapatın, aralık korunur.

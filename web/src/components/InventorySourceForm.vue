@@ -41,6 +41,31 @@
         @error="formError = $event"
       />
 
+      <div v-if="item.type === 'active_directory'" class="mt-4 mb-3">
+        <v-btn
+          variant="tonal"
+          :loading="checking"
+          :disabled="formSaving"
+          data-testid="inventorySourceForm-check"
+          @click="check"
+        >{{ $t('inventory_sources_check') }}</v-btn>
+
+        <v-alert
+          v-if="checkResult"
+          :color="checkResult.error ? 'error' : 'success'"
+          variant="tonal"
+          density="compact"
+          class="mt-3"
+          data-testid="inventorySourceForm-checkResult"
+        >
+          <div
+            v-for="line in checkLines"
+            :key="line"
+            data-testid="inventorySourceForm-checkLine"
+          >{{ line }}</div>
+        </v-alert>
+      </div>
+
       <v-checkbox
         v-model="item.sync_enabled"
         :label="$t('inventory_sources_sync_enabled')"
@@ -70,6 +95,8 @@
   </v-form>
 </template>
 <script>
+import axios from 'axios';
+import { getErrorMessage } from '@/lib/error';
 import ItemFormBase from '@/components/ItemFormBase';
 import InventorySourceGitFields from '@/components/InventorySourceGitFields.vue';
 import InventorySourceAdFields from '@/components/InventorySourceAdFields.vue';
@@ -90,6 +117,28 @@ export default {
 
   emits: ['error'],
 
+  data() {
+    return {
+      checking: false,
+      checkResult: null,
+      checkSeq: 0,
+    };
+  },
+
+  computed: {
+    checkLines() {
+      const r = this.checkResult;
+      if (r.error) return [r.error];
+      const lines = [
+        this.$t('inventory_sources_check_found', { hosts: r.hosts, groups: r.groups }),
+        (r.sample || []).join(', ') + (r.hosts > (r.sample || []).length ? ', …' : ''),
+      ];
+      if (r.adopted) lines.push(this.$t('inventory_sources_check_adopted', { count: r.adopted }));
+      if (r.removed) lines.push(this.$t('inventory_sources_check_removed', { count: r.removed }));
+      return lines;
+    },
+  },
+
   watch: {
     // A schedule turned on for the first time starts with an hour
     'item.sync_enabled': function onSchedule(on) {
@@ -98,6 +147,13 @@ export default {
   },
 
   methods: {
+    // The form is reused for the next source, an answer still on its way is of the previous one
+    afterReset() {
+      this.checkResult = null;
+      this.checking = false;
+      this.checkSeq += 1;
+    },
+
     afterLoadData() {
       if (this.item.type === 'active_directory') {
         this.item.params = { ...AD_LISTS, ...AD_DEFAULTS, ...this.item.params };
@@ -115,15 +171,45 @@ export default {
     },
 
     // A directory source sends no params that are empty or at their default, a list is trimmed
-    save() {
-      if (!this.item || this.item.type !== 'active_directory') return ItemFormBase.methods.save.call(this);
+    directoryParams() {
       const params = {};
       Object.entries(this.item.params).forEach(([key, value]) => {
         let v = typeof value === 'string' ? value.trim() : value;
         if (Array.isArray(v)) v = v.map((x) => x.trim()).filter(Boolean);
         if (v !== '' && v !== false && v !== AD_DEFAULTS[key] && !(Array.isArray(v) && v.length === 0)) params[key] = v;
       });
-      return ItemFormBase.methods.save.call(this, { params });
+      return params;
+    },
+
+    save() {
+      if (!this.item || this.item.type !== 'active_directory') return ItemFormBase.methods.save.call(this);
+      return ItemFormBase.methods.save.call(this, { params: this.directoryParams() });
+    },
+
+    // Reads the directory with the settings on the screen, nothing is saved
+    async check() {
+      const { valid } = await this.$refs.form.validate();
+      if (!valid) return;
+
+      this.checkSeq += 1;
+      const seq = this.checkSeq;
+      this.checking = true;
+      this.checkResult = null;
+      let result;
+      try {
+        result = (await axios.post(`${this.getItemsUrl()}/check`, {
+          id: this.isNew ? 0 : this.itemId,
+          name: this.item.name,
+          type: this.item.type,
+          key_id: this.item.key_id,
+          params: this.directoryParams(),
+        })).data;
+      } catch (err) {
+        result = { error: getErrorMessage(err) };
+      }
+      if (seq !== this.checkSeq) return;
+      this.checkResult = result;
+      this.checking = false;
     },
 
     getNewItem() {

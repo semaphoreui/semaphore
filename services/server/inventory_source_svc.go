@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
 	"runtime/debug"
 	"time"
 
@@ -73,6 +74,66 @@ func (s *InventorySourceService) checkLicense() error {
 		return db.ErrInventorySourceNoLicense
 	}
 	return nil
+}
+
+// inventoryCheckTimeout is how long a person waits for the answer of a check
+const inventoryCheckTimeout = time.Minute
+
+// Check reads the outside system of a source that is not saved yet and counts what a sync would do, it saves nothing
+// It takes a place of a sync, the document of a check is as large
+func (s *InventorySourceService) Check(ctx context.Context, source db.InventorySource) (db.InventorySourceCheck, error) {
+	if source.Type == db.InventorySourceGit {
+		return db.InventorySourceCheck{}, db.ErrInventorySourceTypeUnsupported
+	}
+
+	select {
+	case s.slots <- struct{}{}:
+	default:
+		return db.InventorySourceCheck{Error: "too many syncs are running, try again later"}, nil
+	}
+	defer func() { <-s.slots }()
+
+	ctx, cancel := context.WithTimeout(ctx, inventoryCheckTimeout)
+	defer cancel()
+
+	doc, err := proServer.CheckInventorySource(ctx, s.store, s.secrets, source)
+	if err != nil {
+		return db.InventorySourceCheck{Error: sanitizeSourceError(err.Error())}, nil
+	}
+
+	hosts, _, err := s.store.GetInventoryHosts(source.ProjectID, source.InventoryID, db.InventoryHostListParams{})
+	if err != nil {
+		return db.InventorySourceCheck{}, err
+	}
+
+	plan, err := db.PlanInventorySync(source.ID, db.InventoryState{Hosts: hosts}, doc)
+	if errors.Is(err, db.ErrInventorySourceEmpty) {
+		text := fmt.Sprintf("none of the %d hosts found can be imported, they belong to another source or have an invalid name", len(doc.Hosts))
+		return db.InventorySourceCheck{Error: text}, nil
+	}
+	if err != nil {
+		return db.InventorySourceCheck{}, err
+	}
+
+	// The groups of the inventory are not read, so only the skipped hosts are counted
+	skipped := 0
+	for _, skip := range plan.Result.Skipped {
+		if skip.Kind == "host" {
+			skipped++
+		}
+	}
+
+	check := db.InventorySourceCheck{
+		Hosts:   len(doc.Hosts) - skipped,
+		Groups:  len(doc.Groups),
+		Adopted: plan.Result.Adopted,
+		Removed: plan.Result.HostsRemoved,
+	}
+	for _, host := range doc.Hosts[:min(len(doc.Hosts), 3)] {
+		check.Sample = append(check.Sample, host.Name)
+	}
+
+	return check, nil
 }
 
 // Sync returns false when the source is already syncing, done is called once when the sync ends

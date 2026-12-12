@@ -544,6 +544,7 @@ func Route(
 
 	projectInventoryManagement.HandleFunc("/{inventory_id}/sources", inventorySourceController.GetInventorySources).Methods("GET", "HEAD")
 	projectInventoryManagement.HandleFunc("/{inventory_id}/sources", inventorySourceController.AddInventorySource).Methods("POST")
+	projectInventoryManagement.HandleFunc("/{inventory_id}/sources/check", inventorySourceController.CheckInventorySource).Methods("POST")
 	projectInventoryManagement.HandleFunc("/{inventory_id}/sources/{inventory_source_id}", inventorySourceController.GetInventorySource).Methods("GET", "HEAD")
 	projectInventoryManagement.HandleFunc("/{inventory_id}/sources/{inventory_source_id}", inventorySourceController.UpdateInventorySource).Methods("PUT")
 	projectInventoryManagement.HandleFunc("/{inventory_id}/sources/{inventory_source_id}", inventorySourceController.RemoveInventorySource).Methods("DELETE")

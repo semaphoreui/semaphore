@@ -1429,6 +1429,26 @@ definitions:
         type: string
         format: date-time
 
+  InventorySourceCheck:
+    type: object
+    properties:
+      hosts:
+        type: integer
+        description: hosts the source would own after a sync
+      groups:
+        type: integer
+      sample:
+        type: array
+        items:
+          type: string
+      adopted:
+        type: integer
+        description: manual hosts the source would take and overwrite
+      removed:
+        type: integer
+      error:
+        type: string
+
   InventorySourceRequest:
     type: object
     required: [name, type]
@@ -5394,6 +5414,36 @@ paths:
           description: source created
           schema:
             $ref: "#/definitions/InventorySource"
+
+  /project/{project_id}/inventory/{inventory_id}/sources/check:
+    parameters:
+      - $ref: "#/parameters/project_id"
+      - $ref: "#/parameters/inventory_id"
+    post:
+      tags:
+        - inventory
+      summary: Checks the settings of a source against its outside system, saves nothing
+      description: >-
+        Reads the outside system with the settings of the request and answers what a sync would do
+        to the hosts. A Git source has no check. Add the id of a saved source to check its edited
+        settings.
+      parameters:
+        - name: InventorySource
+          in: body
+          required: true
+          schema:
+            $ref: "#/definitions/InventorySourceRequest"
+      responses:
+        400:
+          description: >-
+            Invalid source, a key that is not in the project, a source type without a check, or the
+            inventory is not managed
+        403:
+          description: The license does not include sources of this type
+        200:
+          description: the result of the check, error is set when the outside system gave no hosts
+          schema:
+            $ref: "#/definitions/InventorySourceCheck"
 
   /project/{project_id}/inventory/{inventory_id}/sources/{inventory_source_id}:
     parameters:

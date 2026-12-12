@@ -27,6 +27,8 @@ var skipTests = []string{
 	"project > /api/project/{project_id}/hosts/{host_id} > Get a host of the project (PRO) > 200 > application/json",
 	"/api/hosts/{host_id} > Get a host (PRO) > 200 > application/json",
 	"/api/hosts/{host_id}/decommission > Decommission the host (PRO) > 204 > application/json",
+	// Only a source of the Pro module has a check, and it needs its outside system.
+	"inventory > /api/project/{project_id}/inventory/{inventory_id}/sources/check > Checks the settings of a source against its outside system, saves nothing > 200 > application/json",
 }
 
 // Dredd expects that you have already set up the database and run all migrations before it begins.

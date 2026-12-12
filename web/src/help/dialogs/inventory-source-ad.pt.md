@@ -50,6 +50,10 @@ O campo do diretório de onde vem o nome do anfitrião. O valor predefinido é `
 
 Mais campos do diretório a copiar para variáveis do anfitrião como `ad_<nome>`. Por exemplo, `description` passa a `ad_description`.
 
+## Verificar a ligação {#inventorySourceForm-check}
+
+Lê o diretório com as definições no ecrã e não guarda nada. Mostra quantos hosts e grupos uma sincronização traria, os primeiros nomes e o que aconteceria aos hosts que já estão no inventário. Se o diretório recusar, mostra o motivo.
+
 ## Sincronizar segundo um agendamento {#inventorySourceForm-syncEnabled}
 
 A origem é sincronizada sem premir Sync. Desative para pausar o agendamento, o intervalo é mantido.

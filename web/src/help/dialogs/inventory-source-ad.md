@@ -50,6 +50,10 @@ The field of the directory the host name is taken from. The default is `dNSHostN
 
 More fields of the directory to copy into host variables as `ad_<name>`. For example, `description` becomes `ad_description`.
 
+## Check connection {#inventorySourceForm-check}
+
+Reads the directory with the settings on the screen and saves nothing. It shows how many hosts and groups a sync would bring, the first names, and what would happen to the hosts that are already in the inventory. If the directory refuses, it shows the reason.
+
 ## Sync on a schedule {#inventorySourceForm-syncEnabled}
 
 Syncs the source without pressing Sync. Turn it off to pause the schedule, the interval is kept.

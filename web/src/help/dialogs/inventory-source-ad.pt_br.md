@@ -50,6 +50,10 @@ O campo do diretório de onde vem o nome do host. O padrão é `dNSHostName`. Um
 
 Mais campos do diretório a copiar para variáveis do host como `ad_<nome>`. Por exemplo, `description` vira `ad_description`.
 
+## Verificar a conexão {#inventorySourceForm-check}
+
+Lê o diretório com as configurações da tela e não salva nada. Mostra quantos hosts e grupos uma sincronização traria, os primeiros nomes e o que aconteceria com os hosts que já estão no inventário. Se o diretório recusar, mostra o motivo.
+
 ## Sincronizar conforme um agendamento {#inventorySourceForm-syncEnabled}
 
 A origem é sincronizada sem pressionar Sync. Desative para pausar o agendamento, o intervalo é mantido.

@@ -50,6 +50,10 @@ LDAPS 连接到端口 636。StartTLS 连接到端口 389，然后开启加密。
 
 要复制到主机变量中的更多目录字段，变量名为 `ad_<名称>`。例如 `description` 会变成 `ad_description`。
 
+## 检查连接 {#inventorySourceForm-check}
+
+使用屏幕上的设置读取目录，不保存任何内容。显示一次同步会带来多少主机和组、前几个名称，以及清单中已有的主机会怎样。如果目录拒绝，则显示原因。
+
 ## 按计划同步 {#inventorySourceForm-syncEnabled}
 
 无需点击 Sync 即可同步该来源。关闭后计划暂停，间隔会保留。

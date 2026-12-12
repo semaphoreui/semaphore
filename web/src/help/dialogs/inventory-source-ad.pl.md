@@ -50,6 +50,10 @@ Pole katalogu, z którego brana jest nazwa hosta. Domyślnie `dNSHostName`. Reko
 
 Dodatkowe pola katalogu kopiowane do zmiennych hosta jako `ad_<nazwa>`. Na przykład `description` staje się `ad_description`.
 
+## Sprawdź połączenie {#inventorySourceForm-check}
+
+Odczytuje katalog z ustawieniami widocznymi na ekranie i niczego nie zapisuje. Pokazuje, ile hostów i grup przyniesie synchronizacja, pierwsze nazwy oraz co stanie się z hostami, które już są w inwentarzu. Jeśli katalog odmówi, pokazuje przyczynę.
+
 ## Synchronizacja według harmonogramu {#inventorySourceForm-syncEnabled}
 
 Źródło synchronizuje się bez naciskania Sync. Wyłącz, aby wstrzymać harmonogram, interwał zostanie zachowany.
