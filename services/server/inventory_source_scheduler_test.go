@@ -29,6 +29,7 @@ func TestInventorySourceDue(t *testing.T) {
 		{"interval not passed", db.InventorySource{SyncInterval: 10, LastSync: ago(9*time.Minute + 59*time.Second)}, false},
 		{"no interval", db.InventorySource{}, false},
 		{"syncing", db.InventorySource{SyncInterval: 10, LastSync: ago(time.Hour), Status: db.InventorySourceSyncing, SyncStarted: ago(29 * time.Minute)}, false},
+		{"sign-in refused", db.InventorySource{SyncInterval: 10, LastSync: ago(time.Hour), Status: db.InventorySourceFailed, LastError: db.InventorySourceSignInRefused + ", wrong password"}, false},
 		{"stale sync", db.InventorySource{SyncInterval: 10, LastSync: ago(time.Hour), Status: db.InventorySourceSyncing, SyncStarted: ago(31 * time.Minute)}, true},
 	}
 	for _, tt := range tests {

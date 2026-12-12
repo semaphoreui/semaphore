@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"time"
 
@@ -116,6 +117,9 @@ func inventorySourceDue(source db.InventorySource, now time.Time) bool {
 	// The start of a sync waits for the lock of a running one and would then run right after it
 	if source.Status == db.InventorySourceSyncing && source.SyncStarted != nil &&
 		source.SyncStarted.After(now.Add(-db.InventorySourceStaleAfter)) {
+		return false
+	}
+	if source.Status == db.InventorySourceFailed && strings.HasPrefix(source.LastError, db.InventorySourceSignInRefused) {
 		return false
 	}
 	if source.LastSync == nil {
