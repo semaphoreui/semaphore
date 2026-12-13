@@ -151,8 +151,9 @@ export default {
   },
 
   methods: {
-    // An answer still on its way is dropped too
+    // A check still running is stopped, it holds a place on the server
     forgetCheck() {
+      if (this.checkAbort) this.checkAbort.abort();
       this.checkResult = null;
       this.checking = false;
       this.checkSeq += 1;
@@ -202,6 +203,7 @@ export default {
       if (!valid) return;
 
       const seq = this.checkSeq;
+      this.checkAbort = new AbortController();
       this.checking = true;
       let result;
       try {
@@ -211,7 +213,7 @@ export default {
           type: this.item.type,
           key_id: this.item.key_id,
           params: this.directoryParams(),
-        })).data;
+        }, { signal: this.checkAbort.signal })).data;
       } catch (err) {
         result = { error: getErrorMessage(err) };
       }
