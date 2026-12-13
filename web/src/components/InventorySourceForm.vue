@@ -197,13 +197,12 @@ export default {
 
     // Reads the directory with the settings on the screen, nothing is saved
     async check() {
+      this.forgetCheck();
       const { valid } = await this.$refs.form.validate();
       if (!valid) return;
 
-      this.checkSeq += 1;
       const seq = this.checkSeq;
       this.checking = true;
-      this.checkResult = null;
       let result;
       try {
         result = (await axios.post(`${this.getItemsUrl()}/check`, {
