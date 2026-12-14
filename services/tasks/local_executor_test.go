@@ -462,6 +462,45 @@ func TestGetArgs_AnsibleForks(t *testing.T) {
 	}
 }
 
+func TestGetPlaybookArgs_FileInventoryPath(t *testing.T) {
+	setupExecutorConfig(t)
+
+	templateRoot := t.TempDir()
+	inventoryRoot := t.TempDir()
+	serverFile := filepath.Join(t.TempDir(), "inventory.yml")
+
+	tests := []struct {
+		name                string
+		path                string
+		inventoryRepository *db.Repository
+		expected            string
+	}{
+		{"relative path in the template repository", "hosts/prod.yml", nil, filepath.Join(templateRoot, "hosts", "prod.yml")},
+		{"absolute path to a file on the server", serverFile, nil, serverFile},
+		{"relative path in the inventory repository", "hosts/prod.yml", &db.Repository{GitURL: inventoryRoot}, filepath.Join(inventoryRoot, "hosts", "prod.yml")},
+		{"absolute path stays in the inventory repository", serverFile, &db.Repository{GitURL: inventoryRoot}, filepath.Join(inventoryRoot, serverFile)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			inventory := db.Inventory{Type: db.InventoryFile, Inventory: tt.path}
+			if tt.inventoryRepository != nil {
+				inventory.RepositoryID = &tt.inventoryRepository.ID
+				inventory.Repository = tt.inventoryRepository
+			}
+			executor := LocalExecutor{
+				Template:   db.Template{Playbook: "site.yml"},
+				Inventory:  inventory,
+				Repository: db.Repository{GitURL: templateRoot},
+			}
+
+			args, _, err := executor.getPlaybookArgs("", nil)
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.expected, args[1])
+		})
+	}
+}
+
 // Denis: the mappings must govern how ansible reaches the hosts of the
 // inventory, not only how git reaches a server.
 func TestGetPlaybookArgs_InventorySSHCommonArgs(t *testing.T) {

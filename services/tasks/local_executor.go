@@ -704,11 +704,16 @@ func (t *LocalExecutor) resolvePlaybookFile() string {
 func (t *LocalExecutor) resolveInventoryFile() (string, error) {
 	switch t.Inventory.Type {
 	case db.InventoryFile:
-		root := t.Repository.GetFullPath(t.Template.ID)
+		filename := t.Inventory.GetFilename()
 		if t.Inventory.RepositoryID != nil {
-			root = t.tmpInventoryFullPath()
+			return filepath.Join(t.tmpInventoryFullPath(), filename), nil
 		}
-		return filepath.Join(root, t.Inventory.GetFilename()), nil
+		// Without an inventory repository, an absolute path names a file on
+		// the server.
+		if filepath.IsAbs(filename) {
+			return filename, nil
+		}
+		return filepath.Join(t.Repository.GetFullPath(t.Template.ID), filename), nil
 	case db.InventoryStatic, db.InventoryStaticYaml:
 		return t.tmpInventoryFullPath(), nil
 	default:
