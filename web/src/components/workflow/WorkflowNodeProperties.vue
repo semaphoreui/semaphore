@@ -62,22 +62,6 @@
           data-testid="workflowNodeProps-name"
         />
 
-        <v-select
-          v-model="node.kind"
-          :items="kindOptions"
-          item-value="value"
-          item-title="text"
-          :label="$t('workflowNodeKind')"
-          :disabled="!canManage"
-          variant="outlined"
-          density="compact"
-          hide-details="auto"
-          class="mb-5"
-          @update:model-value="onKindChanged"
-          :menu-props="selectMenuProps"
-          data-testid="workflowNodeProps-kind"
-        />
-
         <v-autocomplete
           v-if="kind === 'task'"
           v-model="node.template_id"
@@ -338,32 +322,6 @@ export default {
     // carry over, so a new template starts without bindings.
     onTemplateChanged() {
       delete this.node.survey_inputs;
-      this.emitChange();
-    },
-    onKindChanged() {
-      const { node } = this;
-      const { kind } = node;
-      if (kind === 'approval' || kind === 'delay' || kind === 'inventory_sync') {
-        node.template_id = null;
-        node.task_params = null;
-        // Only a task node may carry bindings (backend validation).
-        delete node.survey_inputs;
-      }
-      if (kind !== 'approval') {
-        node.approval_timeout = null;
-        node.approval_message = null;
-      }
-      if (kind !== 'delay') {
-        node.delay_seconds = null;
-      } else if (node.delay_seconds == null) {
-        node.delay_seconds = 60;
-      }
-      if (kind !== 'inventory_sync') {
-        delete node.inventory_id;
-      }
-      if (kind === 'task' && !node.task_params) {
-        node.task_params = {};
-      }
       this.emitChange();
     },
   },

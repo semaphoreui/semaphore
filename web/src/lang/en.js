@@ -827,7 +827,6 @@ export default {
   workflowConditionOnSuccess: 'On success',
   workflowConditionOnFailure: 'On failure',
   workflowConditionAlways: 'Always',
-  workflowNodeKind: 'Node kind',
   workflowNodeKindTask: 'Task',
   workflowNodeKindApproval: 'Approval',
   workflowNodeKindDelay: 'Delay',

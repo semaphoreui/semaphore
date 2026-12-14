@@ -788,7 +788,6 @@ export default {
   workflowConditionOnSuccess: 'Başarı durumunda',
   workflowConditionOnFailure: 'Hata durumunda',
   workflowConditionAlways: 'Her zaman',
-  workflowNodeKind: 'Düğüm türü',
   workflowNodeKindTask: 'Görev',
   workflowNodeKindApproval: 'Onay',
   workflowNodeKindDelay: 'Bekleme',
