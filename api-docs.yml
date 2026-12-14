@@ -628,6 +628,9 @@ definitions:
       id:
         type: integer
         description: Node number inside the workflow, referred to by the edges.
+      name:
+        type: string
+        description: Title of the node on the canvas, empty when the node has none.
       template:
         type: string
         description: Name of the template a task node runs.
@@ -2603,6 +2606,12 @@ definitions:
         type: integer
       workflow_template_id:
         type: integer
+      name:
+        type: string
+        maxLength: 255
+        description: >-
+          Title of the node on the canvas. Optional: without it the title is the name of the
+          node's template or inventory, or its kind. Refused for the note kind.
       template_id:
         type: integer
       kind:

@@ -98,7 +98,63 @@ describe('WorkflowNodeCard.vue', () => {
     });
   });
 
+  describe('node name', () => {
+    it('shows the name of a task node instead of the template name', () => {
+      const w = mountCard({
+        id: 1, kind: 'task', template_id: 7, name: 'Deploy to production',
+      });
+      expect(w.find('.WorkflowNodeCard__title').text()).to.equal('Deploy to production');
+      expect(w.find('.WorkflowNodeCard__title').attributes('title')).to.equal('Deploy to production');
+      expect(w.find('.WorkflowNodeCard__sub').text()).to.equal('Ansible');
+      expect(w.attributes('aria-label')).to.equal('Deploy to production, Ansible');
+    });
+
+    [
+      { kind: 'approval', approval_timeout: 3600 },
+      { kind: 'delay', delay_seconds: 90 },
+      { kind: 'inventory_sync', inventory_id: 5 },
+    ].forEach((node) => {
+      it(`shows the name of a ${node.kind} node`, () => {
+        const w = mountCard({ id: 2, name: 'Night window', ...node });
+        expect(w.find('.WorkflowNodeCard__title').text()).to.equal('Night window');
+      });
+    });
+
+    ['', '   ', null, undefined].forEach((name) => {
+      it(`keeps the default title for the name ${JSON.stringify(name)}`, () => {
+        const w = mountCard({
+          id: 1, kind: 'task', template_id: 7, name,
+        });
+        expect(w.find('.WorkflowNodeCard__title').text()).to.equal('Deploy application');
+      });
+    });
+
+    it('does not style a named task without a template as a placeholder', () => {
+      const w = mountCard({
+        id: 1, kind: 'task', template_id: null, name: 'Build',
+      });
+      const title = w.find('.WorkflowNodeCard__title');
+      expect(title.text()).to.equal('Build');
+      expect(title.classes()).to.not.include('WorkflowNodeCard__title--placeholder');
+    });
+
+    it('shows the name in the run view', () => {
+      const w = mountCard({
+        id: 1, kind: 'task', template_id: 7, name: 'Deploy to production',
+      }, { runs: { 1: { status: 'success' } } }, false);
+      expect(w.find('.WorkflowNodeCard__title').text()).to.equal('Deploy to production');
+    });
+  });
+
   describe('escaping', () => {
+    it('renders a hostile node name as text', () => {
+      const w = mountCard({
+        id: 1, kind: 'task', template_id: 7, name: XSS_NAME,
+      });
+      expect(w.find('.WorkflowNodeCard__title').text()).to.equal(XSS_NAME);
+      expect(w.find('img').exists()).to.equal(false);
+    });
+
     it('renders a hostile template name as text', () => {
       const w = mountCard({ id: 1, kind: 'task', template_id: 8 });
       expect(w.find('.WorkflowNodeCard__title').text()).to.equal(XSS_NAME);

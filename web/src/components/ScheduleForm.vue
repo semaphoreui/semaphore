@@ -138,32 +138,18 @@
       data-testid="scheduleForm-templateId"
     />
 
-    <v-card
-      style="background: var(--highlighted-card-bg-color); overflow: visible"
+    <HighlightedCard
       v-if="target === 'template' && item.template_id"
-      class="mb-8 pt-3"
+      class="mb-8"
+      text-class=""
       data-testid="scheduleForm-taskParamsCard"
     >
-      <div style="
-        position: absolute;
-        background: var(--highlighted-card-bg-color);
-        width: 28px;
-        height: 28px;
-        transform: rotate(45deg);
-        left: calc(50% - 14px);
-        top: -14px;
-        border-radius: 0;
-      "></div>
-
-      <v-card-text>
-        <TaskParamsForm
-          data-testid="scheduleForm-taskParams"
-          :template="templates.find(t => t.id === item.template_id)"
-          v-model="item.task_params"
-        />
-
-      </v-card-text>
-    </v-card>
+      <TaskParamsForm
+        data-testid="scheduleForm-taskParams"
+        :template="templates.find(t => t.id === item.template_id)"
+        v-model="item.task_params"
+      />
+    </HighlightedCard>
 
     <div v-if="type === 'run_at'">
       <v-text-field
@@ -513,6 +499,7 @@ import {
 } from '@/lib/cronPresets';
 import { getErrorMessage } from '@/lib/error';
 import TaskParamsForm from '@/components/TaskParamsForm.vue';
+import HighlightedCard from '@/components/HighlightedCard.vue';
 
 dayjs.extend(utc);
 dayjs.extend(timezonePlugin);
@@ -655,7 +642,7 @@ function formatTimeInTZ(date, tz) {
 }
 
 export default {
-  components: { TaskParamsForm },
+  components: { TaskParamsForm, HighlightedCard },
   mixins: [ItemFormBase],
 
   data() {
