@@ -72,6 +72,9 @@ func truncateAll() {
 		"project__integration",
 		"project__integration_extract_value",
 		"project__integration_matcher",
+		"project__integration_group",
+		"project__endpoint_alias",
+		"project__endpoint",
 		"project__workflow_approval",
 		"project__workflow_run",
 		"project__workflow_edge",
@@ -324,9 +327,48 @@ func addTask() *db.Task {
 	return &t
 }
 
+func addEndpoint() *db.Endpoint {
+	endpoint, err := store.CreateEndpoint(db.Endpoint{
+		ProjectID: userProject.ID,
+		Name:      "Test Endpoint",
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	return &endpoint
+}
+
+func addEndpointAlias(endpointID int) db.EndpointAlias {
+	alias, err := store.CreateEndpointAlias(db.EndpointAlias{
+		Alias:      "ITA-" + getUUID(),
+		ProjectID:  userProject.ID,
+		EndpointID: endpointID,
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	return alias
+}
+
+func addIntegrationGroup() *db.IntegrationGroup {
+	group, err := store.CreateIntegrationGroup(db.IntegrationGroup{
+		ProjectID:  userProject.ID,
+		Name:       "Test Integration Group",
+		EndpointID: endpointID,
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	return &group
+}
+
 func addIntegration() *db.Integration {
 	integration, err := store.CreateIntegration(db.Integration{
 		ProjectID:  userProject.ID,
+		GroupID:    integrationGroupID,
 		Name:       "Test Integration",
 		TemplateID: &templateID,
 	})
@@ -335,19 +377,6 @@ func addIntegration() *db.Integration {
 	}
 
 	return &integration
-}
-
-func addIntegrationAlias(integrationID *int) db.IntegrationAlias {
-	alias, err := store.CreateIntegrationAlias(db.IntegrationAlias{
-		Alias:         "ITA-" + getUUID(),
-		ProjectID:     userProject.ID,
-		IntegrationID: integrationID,
-	})
-	if err != nil {
-		panic(err)
-	}
-
-	return alias
 }
 
 func addIntegrationExtractValue() *db.IntegrationExtractValue {
@@ -488,7 +517,7 @@ func addWorkflowApproval() *db.WorkflowApproval {
 
 // Token Handling
 func addToken(tok string, user int) {
-	_, err := store.CreateAPIToken(db.APIToken{
+	_, err := store.CreateAPIToken(db.APITokenTypeAPI, db.APIToken{
 		ID:      tok,
 		Created: tz.Now(),
 		UserID:  user,
@@ -519,10 +548,15 @@ func customRolesEnabled() bool {
 	return proFeatures.GetFeatures(&db.User{}, "").CustomRolesManagement
 }
 
-// hostsEnabled reports whether the server under test offers the hosts registry: the PRO implementation enables it
-// only for an active PRO plan, which the Dredd stand does not have.
+// hostsEnabled reports whether the server under test offers the hosts registry.
 func hostsEnabled() bool {
 	return proFeatures.GetFeatures(&db.User{}, "").Hosts
+}
+
+// integrationHistoryEnabled reports whether the server under test lets the test user read the integration call
+// history: the PRO implementation enables it only for an active PRO plan, which the Dredd stand does not have.
+func integrationHistoryEnabled() bool {
+	return proFeatures.GetFeatures(&db.User{}, "").IntegrationHistory
 }
 
 // HELPERS

@@ -40,3 +40,5 @@ uprawnień. Uprawnienia wszystkich ról globalnych użytkownika sumują się.
   mapowań grup; wgląd w klaster i informacje o serwerze; wgląd w zadania wszystkich projektów i ich
   usuwanie; czyszczenie pamięci podręcznej serwera.
 - **Can read the audit log**: odczyt dziennika audytu instancji i jego eksport.
+- **Can manage the subscription**: podgląd subskrypcji instancji i jej klucza, aktywacja nowego
+  klucza, ponowne wczytanie subskrypcji i jej usunięcie.

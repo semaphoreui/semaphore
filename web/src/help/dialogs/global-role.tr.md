@@ -39,3 +39,5 @@ işaretli değildir. Bir kullanıcının tüm genel rollerinin izinleri toplanı
   eşlemelerini değiştirme; kümeyi ve sunucuyla ilgili bilgileri görme; tüm projelerin görevlerini
   görme ve kaldırma; sunucunun önbelleğini temizleme.
 - **Denetim günlüğünü okuyabilir**: sistemin denetim günlüğünü okuma ve dışa aktarma.
+- **Aboneliği yönetebilir**: sistemin aboneliğini ve anahtarını görme, yeni bir anahtarı
+  etkinleştirme, aboneliği yeniden yükleme ve kaldırma.

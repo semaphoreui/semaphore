@@ -4,14 +4,12 @@ form: src/components/IntegrationMatcherForm.vue
 
 # Edit Matcher
 
-Eşleştirici, gelen istek üzerindeki bir koşuldur. Eşleştiriciler, projenin takma adına gelen bir
-isteğin hangi entegrasyonu başlatacağına karar verir; böylece tek bir URL birden fazla entegrasyona
-hizmet edebilir: bir entegrasyon yalnızca tüm eşleştiricileri sağlandığında çalışır. Eşleştiriciler
-yalnızca entegrasyonda **Proje takma adını kullan** açık olduğunda kullanılır; bu seçenek açıkken
-entegrasyona yalnızca proje takma adı üzerinden ulaşılır.
+Eşleştirici, gelen istek üzerindeki bir koşuldur. Entegrasyonun yetkilendirmesini geçen bir istek,
+bir çalıştırmayı yalnızca o çalıştırmanın tüm eşleştiricileri sağlandığında başlatır; böylece tek
+bir endpoint URL'si birden fazla çalıştırmaya hizmet edebilir.
 
-Proje takma adıyla bulunan ve hiç eşleştiricisi olmayan bir entegrasyon hiçbir zaman çalışmaz: en
-az bir eşleştirici ekleyin.
+Eşleştiricisi olmayan bir çalıştırma hiçbir zaman başlamaz. Entegrasyonunun geçirdiği her istekte
+başlaması için **Match on** değeri **Always** olan bir eşleştirici ekleyin.
 
 ## Name {#integrationMatcherForm-name}
 
@@ -24,6 +22,8 @@ Eşleştiricinin okuduğu istek bölümü:
 
 - **Header**: bir istek başlığının değeri.
 - **Body**: isteğin gövdesi.
+- **Always**: herhangi bir istek. Eşleştirici hiçbir şey okumaz; entegrasyonunun geçirdiği her
+  istekte başlayan bir çalıştırma için kullanın.
 
 ## Body Data Format {#integrationMatcherForm-bodyDataType}
 
@@ -36,6 +36,8 @@ Gövdenin nasıl okunacağı:
 
 ## Key {#integrationMatcherForm-key}
 
+**Match on** değeri **Always** olduğunda gösterilmez.
+
 İstekten neyin okunacağı. Alan zorunludur.
 
 - **Header** için: başlığın adı, örneğin `X-GitHub-Event`. Büyük/küçük harf fark etmez.
@@ -46,6 +48,8 @@ Gövdenin nasıl okunacağı:
 
 ## Comparison Method {#integrationMatcherForm-method}
 
+**Match on** değeri **Always** olduğunda gösterilmez.
+
 İstekten okunan değerin **Value** ile nasıl karşılaştırılacağı:
 
 - **==**: ikisi eşittir.
@@ -53,6 +57,8 @@ Gövdenin nasıl okunacağı:
 - **Contains**: istekten okunan değer **Value** değerini içerir.
 
 ## Value {#integrationMatcherForm-value}
+
+**Match on** değeri **Always** olduğunda gösterilmez.
 
 Karşılaştırılacak metin, örneğin `push` veya `refs/heads/main`. Karşılaştırma birebirdir ve
 büyük/küçük harfe duyarlıdır. JSON gövdesindeki bir sayı veya mantıksal (boolean) değer metin

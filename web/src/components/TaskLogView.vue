@@ -412,10 +412,6 @@ export default {
         'rejected',
       ].includes(this.item.status);
     },
-
-    isPro() {
-      return (process.env.VUE_APP_BUILD_TYPE || '').startsWith('pro_');
-    },
   },
 
   async created() {

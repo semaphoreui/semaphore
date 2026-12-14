@@ -20,9 +20,12 @@ const (
 	CanManageGlobalSystem
 	// CanReadGlobalAudit reads the audit log.
 	CanReadGlobalAudit
+	// CanManageGlobalSubscription reads, activates, refreshes and removes the subscription key of the instance.
+	CanManageGlobalSubscription
 )
 
-const AllGlobalPermissions = CanManageGlobalUsers | CanManageGlobalRoles | CanManageGlobalSystem | CanReadGlobalAudit
+const AllGlobalPermissions = CanManageGlobalUsers | CanManageGlobalRoles | CanManageGlobalSystem | CanReadGlobalAudit |
+	CanManageGlobalSubscription
 
 func (p GlobalPermission) Can(permission GlobalPermission) bool {
 	return p&permission == permission
@@ -42,6 +45,7 @@ func GlobalPermissionCatalog() []GlobalPermissionDefinition {
 		{ID: "global.roles.manage", Permission: CanManageGlobalRoles, Description: "Manage global roles"},
 		{ID: "global.system.manage", Permission: CanManageGlobalSystem, Description: "Manage system settings"},
 		{ID: "global.audit.read", Permission: CanReadGlobalAudit, Description: "Read the audit log"},
+		{ID: "global.subscription.manage", Permission: CanManageGlobalSubscription, Description: "Manage the subscription"},
 	}
 }
 

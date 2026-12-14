@@ -2,19 +2,24 @@
 form: src/components/IntegrationForm.vue, src/components/TaskParamsForm.vue
 ---
 
-# Upravit integraci
+# Upravit spuštění
 
-Integrace spustí šablonu úlohy nebo workflow, když jiná služba zavolá webhookovou URL Semaphore,
-například při události push z GitHubu. URL se skládá z aliasu, `/api/integrations/` a náhodného
-kódu: aliasy projektu jsou na stránce Integrace, aliasy jedné integrace na její vlastní stránce.
-Tato stránka obsahuje také matchery a hodnoty, které integrace bere z požadavku.
+Spuštění je to, co integrace spustí, když jiná služba zavolá webhook URL Semaphore, například při
+události push na GitHubu: úlohu šablony úlohy nebo workflow. URL a kontrola požadavku patří k
+endpointu integrace, ne ke spuštění. Stránka spuštění obsahuje jeho matchery a hodnoty, které
+přebírá z požadavku.
 
-## Name {#integrationForm-name}
+## Název {#integrationForm-name}
 
 Název, pod kterým je integrace uvedena na stránce Integrace. Úlohy, které integrace spustí, se
 jí v auditním logu připisují. Pole je povinné.
 
-## Spouští {#integrationForm-targetToggle}
+## Integrace {#integrationForm-groupId}
+
+Integrace, ke které spuštění patří. Spuštění se provede při požadavcích, které dorazí na endpoint
+této integrace a projdou její autorizací. Pole je povinné.
+
+## Cíl {#integrationForm-targetToggle}
 
 Zobrazí se, když server podporuje workflow.
 
@@ -29,7 +34,7 @@ Workflow, které požadavek spustí. Každá hodnota, kterou integrace z požada
 workflow jako odpověď na jeho vstupní proměnnou se stejným názvem. Integrace s workflow vyžadují
 edici Pro: bez ní je pole neaktivní a server změnu odmítne.
 
-## Task Template to run {#integrationForm-templateId}
+## Šablona úlohy ke spuštění {#integrationForm-templateId}
 
 Zobrazí se, když je **Spouští** nastaveno na **Template**.
 
@@ -93,39 +98,3 @@ Zobrazí se, když šablona spouští Terraform, OpenTofu nebo Terragrunt.
 - **Auto Approve**: plán se aplikuje bez potvrzení, když šablona dovoluje automatické schválení.
   Bez toho úloha čeká, dokud ji někdo v Semaphore nepotvrdí.
 - **Upgrade** a **Reconfigure**: `init` se spustí s `-upgrade` a `-reconfigure`.
-
-## Auth method {#integrationForm-authMethod}
-
-Jak Semaphore ověřuje, že požadavek pochází od služby, kterou očekáváte. Požadavek, který
-kontrolou neprojde, nic nespustí a webhook na něj odpoví stejně jako na kterýkoli jiný
-požadavek.
-
-- **None**: žádná kontrola. Úlohu může spustit kdokoli, kdo zná URL.
-- **GitHub Webhooks**: hlavička `X-Hub-Signature-256` musí obsahovat podpis HMAC-SHA256 těla
-  vytvořený pomocí tajného údaje, tak jak ho posílá GitHub.
-- **Bitbucket Webhooks**: stejná kontrola hlavičky `X-Hub-Signature`, tak jak ji posílá
-  Bitbucket.
-- **Token**: hlavička uvedená v **Auth header** musí obsahovat samotný tajný údaj.
-- **HMAC** a **HMAC (SHA-512)**: hlavička uvedená v **Auth header** musí obsahovat HMAC-SHA256
-  nebo HMAC-SHA512 těla vytvořený pomocí tajného údaje, šestnáctkově malými písmeny, bez předpony
-  jako `sha256=`.
-- **BasicAuth**: požadavek musí v hlavičce `Authorization` nést přihlašovací jméno a heslo klíče
-  z **Autentizační tajemství**.
-
-## Auth header {#integrationForm-authHeader}
-
-Zobrazí se, když je **Auth method** nastaveno na **Token**, **HMAC** nebo **HMAC (SHA-512)**.
-
-Název hlavičky požadavku, která nese token nebo podpis, například `X-Webhook-Token`. Na velikosti
-písmen v názvu nezáleží. Požadavek bez této hlavičky je odmítnut.
-
-## Autentizační tajemství {#integrationForm-authSecretId}
-
-Zobrazí se, když **Auth method** není **None**.
-
-Klíč z Úložiště klíčů, proti kterému se požadavek ověřuje. Pro **BasicAuth** se hodí pouze klíč
-typu **Přihlášení heslem**. Pro ostatní metody se hodí i klíč typu **Řetězec**: kontrola použije
-jeho hodnotu, nebo heslo klíče **Přihlášení heslem**.
-
-Pole potřebuje každá metoda kromě **None**: bez klíče, nebo s prázdným tajným údajem, je každý
-požadavek odmítnut.

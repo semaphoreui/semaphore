@@ -28,14 +28,15 @@ type globalRoute struct {
 	// denyName is the permission name a denial is recorded with; empty means the catalog id of permission.
 	denyName string
 	// forbidsWithoutPlan marks a route whose handler answers 403 by itself when the plan lacks the feature
-	// (the Pro controllers of roles, audit and hosts, and the community stubs), so for an allowed caller only the
-	// audit trail tells a permission denial from that answer.
+	// (the Pro controllers of roles and audit, and the community stubs — the hosts stub among them; Pro serves
+	// hosts without a license), so for an allowed caller only the audit trail tells a permission denial from
+	// that answer.
 	forbidsWithoutPlan bool
 }
 
 // globalRoutes mirrors the "Route → permission" table of
-// AGENTS/work/auth-and-identity/global-roles-and-permissions.md. A route added to systemAPI or rolesAdminAPI
-// belongs here too.
+// AGENTS/work/auth-and-identity/global-roles-and-permissions.md. A route added to systemAPI, rolesAdminAPI or
+// subscriptionAPI belongs here too.
 func globalRoutes() []globalRoute {
 	system := func(method, path, body string) globalRoute {
 		return globalRoute{method: method, path: path, body: body, permission: db.CanManageGlobalSystem}
@@ -48,6 +49,9 @@ func globalRoutes() []globalRoute {
 	}
 	hosts := func(method, path string) globalRoute {
 		return globalRoute{method: method, path: path, permission: db.CanManageGlobalSystem, forbidsWithoutPlan: true}
+	}
+	subscription := func(method, path string) globalRoute {
+		return globalRoute{method: method, path: path, permission: db.CanManageGlobalSubscription}
 	}
 	return []globalRoute{
 		// manage system
@@ -109,6 +113,12 @@ func globalRoutes() []globalRoute {
 		// read audit
 		audit("/api/audit/events"),
 		audit("/api/audit/events/export?format=csv"),
+
+		// manage subscription
+		subscription(http.MethodGet, "/api/subscription"),
+		subscription(http.MethodPost, "/api/subscription"),
+		subscription(http.MethodPost, "/api/subscription/refresh"),
+		subscription(http.MethodDelete, "/api/subscription"),
 	}
 }
 
@@ -129,6 +139,22 @@ func (fakeRoleMappingStore) SyncMappedRoles(int, string, []string) ([]db.MappedR
 	return nil, nil, nil
 }
 
+// fakeHostRepository keeps the Pro hosts controller from dereferencing a nil repository — it serves hosts
+// without a license: no hosts, nothing to decommission.
+type fakeHostRepository struct{}
+
+func (fakeHostRepository) GetHosts(*int, db.HostListParams) ([]db.Host, int, error) {
+	return []db.Host{}, 0, nil
+}
+func (fakeHostRepository) GetHost(int, *int) (db.HostDetails, error) {
+	return db.HostDetails{}, db.ErrNotFound
+}
+func (fakeHostRepository) GetHostTasks(int, *int, int, int) ([]db.HostTask, error) {
+	return []db.HostTask{}, nil
+}
+func (fakeHostRepository) CountActiveHosts() (int, error) { return 0, nil }
+func (fakeHostRepository) DecommissionHost(int) error     { return db.ErrNotFound }
+
 // globalRoutesFixture drives the real router: session cookie, CSRF, store, global role store and the permission
 // middleware chain, exactly as a request from the browser goes.
 type globalRoutesFixture struct {
@@ -146,6 +172,8 @@ func newGlobalRoutesFixture(t *testing.T) globalRoutesFixture {
 	t.Helper()
 	store := setupSessionTest(t)
 	util.Config.Debugging = &util.DebuggingConfig{}
+	// The Pro subscription controller reads the key of the config; there is none, so no request leaves the test.
+	util.Config.Subscription = &util.SubscriptionConfig{}
 	util.Config.TmpPath = t.TempDir()
 
 	f := globalRoutesFixture{
@@ -168,8 +196,8 @@ func newGlobalRoutesFixture(t *testing.T) globalRoutesFixture {
 	}
 
 	// noLicense stands in for the subscription service: the Pro controllers then refuse their routes by plan,
-	// which the forbidsWithoutPlan flag of the table accounts for.
-	f.router = Route(store, f.roles, nil, nil, fakeRoleMappingStore{}, nil, nil, f.pool, nil, nil, nil, nil, nil, nil, nil, noLicense{}, nil, nil, nil, nil, nil)
+	// which the forbidsWithoutPlan flag of the table accounts for. Hosts need no plan in Pro, hence the fake.
+	f.router = Route(store, f.roles, nil, nil, fakeRoleMappingStore{}, nil, fakeHostRepository{}, f.pool, nil, nil, nil, nil, nil, nil, nil, noLicense{}, nil, nil, nil, nil, nil)
 	return f
 }
 

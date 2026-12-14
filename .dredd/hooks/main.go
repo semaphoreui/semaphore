@@ -23,6 +23,10 @@ var skipTests = []string{
 	// A call is only ever recorded by a real webhook request; there is no API to create
 	// one to fetch. Covered by TestGetIntegrationCall in api/projects.
 	"integration > /api/project/{project_id}/integrations/calls/{call_id} > Get one integration call with its request body > 200 > application/json",
+	// The stand has no hosts, so a single host cannot be read or decommissioned.
+	"project > /api/project/{project_id}/hosts/{host_id} > Get a host of the project (PRO) > 200 > application/json",
+	"/api/hosts/{host_id} > Get a host (PRO) > 200 > application/json",
+	"/api/hosts/{host_id}/decommission > Decommission the host (PRO) > 204 > application/json",
 }
 
 // Dredd expects that you have already set up the database and run all migrations before it begins.
@@ -54,13 +58,13 @@ func main() {
 		}
 	})
 
-	h.Before("user > /api/user/tokens/{api_token_id} > Expires API token > 204 > application/json", func(transaction *trans.Transaction) {
+	h.Before("user > /api/user/tokens/{token_id} > Revokes tokens by prefix > 204 > application/json", func(transaction *trans.Transaction) {
 		dbConnect()
 		defer store.Close()
 		addToken(expiredToken, testRunnerUser.ID)
 	})
 
-	h.After("user > /api/user/tokens/{api_token_id} > Expires API token > 204 > application/json", func(transaction *trans.Transaction) {
+	h.After("user > /api/user/tokens/{token_id} > Revokes tokens by prefix > 204 > application/json", func(transaction *trans.Transaction) {
 		dbConnect()
 		defer store.Close()
 		//tokens are expired and not deleted so we need to clean up
@@ -90,7 +94,25 @@ func main() {
 	h.Before("project > /api/project/{project_id}/invites/{invite_id} > Update project invitation status > 204 > application/json", capabilityWrapper("invite"))
 	h.Before("project > /api/project/{project_id}/invites/{invite_id} > Delete project invitation > 204 > application/json", capabilityWrapper("invite"))
 
+	h.Before("integration > /api/project/{project_id}/endpoints > get all endpoints > 200 > application/json", capabilityWrapper("endpoint"))
+	h.Before("integration > /api/project/{project_id}/endpoints/{endpoint_id} > Get Endpoint > 200 > application/json", capabilityWrapper("endpoint"))
+	h.Before("integration > /api/project/{project_id}/endpoints/{endpoint_id} > Update Endpoint > 204 > application/json", capabilityWrapper("endpoint"))
+	h.Before("integration > /api/project/{project_id}/endpoints/{endpoint_id} > Remove endpoint > 204 > application/json", capabilityWrapper("endpoint"))
+	h.Before("integration > /api/project/{project_id}/endpoints/{endpoint_id}/refs > Get integration groups using the endpoint > 200 > application/json", capabilityWrapper("endpoint"))
+	h.Before("integration > /api/project/{project_id}/endpoints/{endpoint_id}/aliases > Get all aliases of the endpoint > 200 > application/json", capabilityWrapper("endpoint"))
+	h.Before("integration > /api/project/{project_id}/endpoints/{endpoint_id}/aliases > Create a new alias for the endpoint > 200 > application/json", capabilityWrapper("endpoint"))
+	h.Before("integration > /api/project/{project_id}/endpoints/{endpoint_id}/aliases/{alias_id} > Remove endpoint alias > 204 > application/json", capabilityWrapper("endpoint_alias"))
+
+	h.Before("integration > /api/project/{project_id}/integration_groups > get all integration groups > 200 > application/json", capabilityWrapper("integration_group"))
+	h.Before("integration > /api/project/{project_id}/integration_groups > create a new integration group > 201 > application/json", capabilityWrapper("endpoint"))
+	h.Before("integration > /api/project/{project_id}/integration_groups/{group_id} > Get Integration Group > 200 > application/json", capabilityWrapper("integration_group"))
+	h.Before("integration > /api/project/{project_id}/integration_groups/{group_id} > Update Integration Group > 204 > application/json", capabilityWrapper("integration_group"))
+	h.Before("integration > /api/project/{project_id}/integration_groups/{group_id} > Remove integration group with its integrations > 204 > application/json", capabilityWrapper("integration_group"))
+	h.Before("integration > /api/project/{project_id}/integration_groups/{group_id}/refs > Get integrations of the group > 200 > application/json", capabilityWrapper("integration_group"))
+	h.Before("integration > /api/project/{project_id}/integration_groups/{group_id}/integrations > Get integrations of the group in full > 200 > application/json", capabilityWrapper("integration_group"))
+
 	h.Before("integration > /api/project/{project_id}/integrations > get all integrations > 200 > application/json", capabilityWrapper("integration"))
+	h.Before("integration > /api/project/{project_id}/integrations > create a new integration > 201 > application/json", capabilityWrapper("integration"))
 	h.Before("integration > /api/project/{project_id}/integrations/{integration_id} > Get Integration > 200 > application/json", capabilityWrapper("integration"))
 	h.Before("integration > /api/project/{project_id}/integrations/{integration_id} > Update Integration > 204 > application/json", capabilityWrapper("integration"))
 	h.Before("integration > /api/project/{project_id}/integrations/{integration_id} > Remove integration > 204 > application/json", capabilityWrapper("integration"))
@@ -103,8 +125,6 @@ func main() {
 	h.Before("integration > /api/project/{project_id}/integrations/{integration_id}/matchers > Get Integration Matcher linked to integration extractor > 200 > application/json", capabilityWrapper("integration"))
 	h.Before("integration > /api/project/{project_id}/integrations/{integration_id}/matchers > Add Integration Matcher > 204 > application/json", capabilityWrapper("integration"))
 	h.Before("integration > /api/project/{project_id}/integrations/{integration_id}/matchers/{matcher_id} > Updates Integration Matcher > 204 > application/json", capabilityWrapper("integrationmatcher"))
-	h.Before("integration > /api/project/{project_id}/integrations/aliases/{alias_id} > Remove integration alias > 204 > application/json", capabilityWrapper("project_alias"))
-	h.Before("integration > /api/project/{project_id}/integrations/{integration_id}/aliases/{alias_id} > Remove integration alias > 204 > application/json", capabilityWrapper("integration_alias"))
 
 	h.Before("key-store > /api/project/{project_id}/keys > Add access key > 201 > application/json", capabilityWrapper("access_key"))
 	h.Before("key-store > /api/project/{project_id}/keys/{key_id} > Updates access key > 204 > application/json", capabilityWrapper("access_key"))
@@ -237,19 +257,21 @@ func main() {
 		})
 	}
 
-	// The hosts registry needs a PRO plan the Dredd stand does not have: a PRO server answers 403, the community one [] for the lists and 404 for a host.
+	// The hosts registry is off in the community build.
 	if !hostsEnabled() {
 		for _, v := range []string{
 			"project > /api/project/{project_id}/hosts > Get hosts of the project (PRO) > 200 > application/json",
-			"project > /api/project/{project_id}/hosts/{host_id} > Get a host of the project (PRO) > 200 > application/json",
 			"project > /api/project/{project_id}/hosts/{host_id}/tasks > Get project tasks of the host (PRO) > 200 > application/json",
 			"/api/hosts > Get hosts of all projects (PRO) > 200 > application/json",
-			"/api/hosts/{host_id} > Get a host (PRO) > 200 > application/json",
 			"/api/hosts/{host_id}/tasks > Get tasks of the host (PRO) > 200 > application/json",
-			"/api/hosts/{host_id}/decommission > Decommission the host (PRO) > 204 > application/json",
 		} {
 			h.Before(v, skipTest)
 		}
+	}
+
+	// The integration call history needs a PRO plan the Dredd stand does not have: both the community and the PRO server answer 403.
+	if !integrationHistoryEnabled() {
+		h.Before("integration > /api/project/{project_id}/integrations/calls > Get the integration call history of the project, newest first > 200 > application/json", skipTest)
 	}
 
 	if isProBuild() {
@@ -352,6 +374,9 @@ func main() {
 			h.Before(v, skipTest)
 		}
 	}
+
+	// The Dredd server runs with mcp.enabled off: the tools of a connection answer 501.
+	h.Before("/api/mcp/tools > List the MCP tools of a set for a connection > 200 > application/json", skipTest)
 
 	h.Before("task > /api/project/{project_id}/tasks > Starts a job > 201 > application/json", capabilityWrapper("template"))
 	h.Before("task > /api/project/{project_id}/tasks/last > Get last 200 Tasks related to current project > 200 > application/json", capabilityWrapper("template"))

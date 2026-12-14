@@ -41,3 +41,5 @@ nenhuma assinalada. As permissões de todas as funções globais de um utilizado
   executores globais e os mapeamentos de grupos; ver o cluster e as informações sobre o servidor;
   ver e remover as tarefas de todos os projetos; limpar a cache do servidor.
 - **Can read the audit log**: ler o registo de auditoria da instância e exportá-lo.
+- **Can manage the subscription**: ver a subscrição da instância e a respetiva chave, ativar uma
+  nova chave, recarregar a subscrição e removê-la.

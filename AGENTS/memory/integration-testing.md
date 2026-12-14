@@ -65,6 +65,10 @@
   a fresh DB), `GOWORK=off go build -o bin/semaphore ./cli` and the hooks, `PATH=$HOME/go/bin:$PATH`
   for goodman, then `dredd --config .dredd/dredd.testing.yml` (server-wrapper starts the server on
   58427 itself). 54 skips (ws, login, OIDC, 400s, Pro workflow endpoints) are the normal baseline.
+- A path parameter's `x-example` in `api-docs.yml` is its 1-based index in `pathSubPatterns`
+  (`.dredd/hooks/capabilities.go`), so two branches that each add parameters take the same numbers
+  and merge without a textual clash in `api-docs.yml`: renumber one side in both files (2026-11-28,
+  `endpoint_id` / `group_id` moved 25/26 → 30/31).
 - A field the server nulls (e.g. `Inventory.repository_id` for non-file types since `6a4a04ba`)
   must be `x-nullable: true` in `api-docs.yml`; the openapi2 parser Dredd uses honours it.
 - Pro Dredd run (2026-10-15, exercises the 14 workflow endpoints the OSS run skips): build server
@@ -88,6 +92,12 @@
   runs. The first run usually ends `2 passing, 130 failing` with every status `401` — that is the
   goodman race, not the code; loop up to three runs and keep the first with zero `got '401'`.
   Baseline on `feat/wf_integrations` (2026-10-16): `104 passing, 1 failing (POST /inventory), 54 skipped`.
+- Dredd hooks (2026-11-01): a capability whose generated body carries `auth_secret_id` must depend on
+  `access_key`, or `alterRequestBody` leaves the example id pointing at another project's key (400);
+  a transaction that creates an object needing several parents must name a capability that resolves
+  them all (POST `/integrations` → `integration`, not `integration_group`). Grep the summary with
+  colour codes stripped (`sed 's/\x1b\[[0-9;]*m//g'`), `grep "^complete:"` misses it otherwise.
+  Baseline on `feat/redesign_integrations` (2026-11-01, SQLite): `117 passing, 0 failing, 71 skipped`.
 
 ## Bookwright `integration-tests/` repo
 
@@ -117,3 +127,7 @@
 - Known red (2026-09-24): `HostConfigSshTaskTest.urlMappingRewritesHttpsRepositoryToSsh` on PR
   sem-272, because `urlRewrite` in `pkg/ssh/host_config.go` hard-codes `git@` and overrides the
   `User` written to the generated ssh config.
+- An endpoint behind a plan flag (`proFeatureGate`) answers 403 on the Dredd stand in both builds,
+  because the stand has no plan: add an `xEnabled()` helper in `.dredd/hooks/helpers.go` and skip
+  its transactions in `main.go` in the same commit as the gate (missed for `IntegrationHistory`,
+  2026-12-06; done before for hosts and global roles).

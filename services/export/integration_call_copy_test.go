@@ -28,8 +28,12 @@ func TestCopyKeepsIntegrationCallHistory(t *testing.T) {
 		Name: "Tpl", Playbook: "t.yml", ProjectID: proj.ID, RepositoryID: repo.ID, App: db.AppBash,
 	})
 	require.NoError(t, err)
+	endpoint, err := src.CreateEndpoint(db.Endpoint{Name: "hooks", ProjectID: proj.ID})
+	require.NoError(t, err)
+	group, err := src.CreateIntegrationGroup(db.IntegrationGroup{Name: "ci", ProjectID: proj.ID, EndpointID: endpoint.ID})
+	require.NoError(t, err)
 	integration, err := src.CreateIntegration(db.Integration{
-		Name: "live", ProjectID: proj.ID, TemplateID: &tpl.ID,
+		Name: "live", ProjectID: proj.ID, GroupID: group.ID, TemplateID: &tpl.ID,
 	})
 	require.NoError(t, err)
 

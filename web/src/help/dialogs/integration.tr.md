@@ -2,18 +2,22 @@
 form: src/components/IntegrationForm.vue, src/components/TaskParamsForm.vue
 ---
 
-# Entegrasyonu düzenle
+# Çalıştırmayı düzenle
 
-Bir entegrasyon, başka bir hizmet Semaphore'un bir webhook URL'sini çağırdığında (örneğin
-GitHub'ın bir push olayı) bir görev şablonunu veya bir iş akışını başlatır. URL bir takma addır:
-`/api/integrations/` ve rastgele bir kod. Projenin takma adları Entegrasyonlar sayfasında, tek
-bir entegrasyonun takma adları ise o entegrasyonun kendi sayfasında bulunur. O sayfa ayrıca
-eşleştiricileri ve entegrasyonun istekten aldığı değerleri de içerir.
+Çalıştırma, başka bir hizmet Semaphore'un bir webhook URL'sini çağırdığında (örneğin GitHub'ın
+bir push olayı) bir entegrasyonun başlattığı şeydir: bir görev şablonunun bir görevi veya bir iş
+akışı. URL ve isteğin denetimi çalıştırmaya değil, entegrasyonun uç noktasına aittir. Bir
+çalıştırmanın sayfası, eşleştiricilerini ve istekten aldığı değerleri içerir.
 
-## Name {#integrationForm-name}
+## Ad {#integrationForm-name}
 
 Entegrasyonun Entegrasyonlar sayfasında listelendiği ad. Entegrasyonun başlattığı görevler
 denetim günlüğünde ona atfedilir. Alan zorunludur.
+
+## Integration {#integrationForm-groupId}
+
+Çalıştırmanın ait olduğu entegrasyon. Çalıştırma, o entegrasyonun uç noktasına ulaşan ve
+yetkilendirmesinden geçen isteklerde başlar. Alan zorunludur.
 
 ## Çalıştırılan {#integrationForm-targetToggle}
 
@@ -95,39 +99,3 @@ Her görev için `ansible-playbook` seçenekleri; her biri şablon izin verdiği
 - **Auto Approve**: şablon otomatik onaya izin veriyorsa plan onay beklemeden uygulanır. Bu
   seçenek olmadan görev, biri onu Semaphore'da onaylayana kadar bekler.
 - **Upgrade** ve **Reconfigure**: `init`, `-upgrade` ve `-reconfigure` ile çalışır.
-
-## Auth method {#integrationForm-authMethod}
-
-Semaphore'un bir isteğin beklediğiniz hizmetten geldiğini nasıl denetlediği. Denetimden geçemeyen
-bir istek hiçbir şey başlatmaz ve webhook bu isteği diğer tüm isteklerle aynı şekilde yanıtlar.
-
-- **None**: denetim yok. URL'yi bilen herkes görevi başlatabilir.
-- **GitHub Webhooks**: `X-Hub-Signature-256` başlığı, gövdenin gizli değerle oluşturulan
-  HMAC-SHA256 imzasını GitHub'ın gönderdiği biçimde içermelidir.
-- **Bitbucket Webhooks**: Bitbucket'ın gönderdiği biçimde, `X-Hub-Signature` başlığında aynı
-  denetim.
-- **Token**: **Auth header** alanında belirtilen başlık, gizli değerin kendisini içermelidir.
-- **HMAC** ve **HMAC (SHA-512)**: **Auth header** alanında belirtilen başlık, gövdenin gizli
-  değerle oluşturulan HMAC-SHA256 veya HMAC-SHA512 değerini küçük harfli onaltılık biçimde ve
-  `sha256=` gibi bir önek olmadan içermelidir.
-- **BasicAuth**: istek, `Authorization` başlığında **Kimlik doğrulama gizli anahtarı** alanındaki
-  anahtarın kullanıcı adını ve parolasını taşımalıdır.
-
-## Auth header {#integrationForm-authHeader}
-
-**Auth method** için **Token**, **HMAC** veya **HMAC (SHA-512)** seçildiğinde gösterilir.
-
-Token'ı veya imzayı taşıyan istek başlığının adı, örneğin `X-Webhook-Token`. Adda büyük/küçük
-harf ayrımı yapılmaz. Bu başlığı içermeyen bir istek reddedilir.
-
-## Kimlik doğrulama gizli anahtarı {#integrationForm-authSecretId}
-
-**Auth method** için **None** dışında bir yöntem seçildiğinde gösterilir.
-
-İsteğin karşılaştırılarak denetlendiği, Anahtar deposundaki anahtar. **BasicAuth** için yalnızca
-**Kullanıcı adı ve parola** türündeki bir anahtar uygundur. Diğer yöntemler için **Metin**
-türündeki bir anahtar da uygundur: denetim bu anahtarın değerini veya bir
-**Kullanıcı adı ve parola** anahtarının parolasını kullanır.
-
-Alan, **None** dışındaki her yöntem için gereklidir: anahtar yoksa veya gizli değer boşsa her
-istek reddedilir.

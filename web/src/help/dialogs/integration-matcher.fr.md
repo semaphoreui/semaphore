@@ -4,14 +4,12 @@ form: src/components/IntegrationMatcherForm.vue
 
 # Edit Matcher
 
-Un correspondant est une condition portant sur la requête entrante. Les correspondants décident
-quelle intégration lance une requête adressée à l'alias du projet, de sorte qu'une seule URL peut
-servir plusieurs intégrations : une intégration ne s'exécute que lorsque tous ses correspondants
-sont satisfaits. Ils ne sont utilisés que lorsque **Utiliser l'alias du projet** est activé pour
-l'intégration ; dans ce cas, l'intégration n'est accessible que par l'alias du projet.
+Un correspondant est une condition portant sur la requête entrante. Une requête qui passe
+l'autorisation de l'intégration ne lance une exécution que lorsque tous les correspondants de
+l'exécution sont satisfaits, de sorte qu'une seule URL d'endpoint peut servir plusieurs exécutions.
 
-Une intégration trouvée par l'alias du projet sans aucun correspondant ne s'exécute jamais :
-ajoutez-en au moins un.
+Une exécution sans correspondant ne démarre jamais. Pour qu'elle démarre à chaque requête laissée
+passer par son intégration, ajoutez un correspondant dont **Match on** vaut **Always**.
 
 ## Name {#integrationMatcherForm-name}
 
@@ -24,6 +22,8 @@ La partie de la requête que le correspondant lit :
 
 - **Header** : la valeur d'un en-tête de la requête.
 - **Body** : le corps de la requête.
+- **Always** : toute requête. Le correspondant ne lit rien ; utilisez-le pour une exécution qui
+  démarre à chaque requête laissée passer par son intégration.
 
 ## Body Data Format {#integrationMatcherForm-bodyDataType}
 
@@ -37,6 +37,8 @@ La manière dont le corps est lu :
 
 ## Key {#integrationMatcherForm-key}
 
+Masqué lorsque **Match on** vaut **Always**.
+
 Ce qu'il faut lire dans la requête. Le champ est obligatoire.
 
 - Pour **Header** : le nom de l'en-tête, par exemple `X-GitHub-Event`. La casse n'a pas
@@ -48,6 +50,8 @@ Ce qu'il faut lire dans la requête. Le champ est obligatoire.
 
 ## Comparison Method {#integrationMatcherForm-method}
 
+Masqué lorsque **Match on** vaut **Always**.
+
 La manière dont la valeur lue dans la requête est comparée à **Value** :
 
 - **==** : les deux sont égales.
@@ -56,6 +60,8 @@ La manière dont la valeur lue dans la requête est comparée à **Value** :
 - **Contains** : la valeur lue dans la requête contient **Value**.
 
 ## Value {#integrationMatcherForm-value}
+
+Masqué lorsque **Match on** vaut **Always**.
 
 Le texte auquel comparer, par exemple `push` ou `refs/heads/main`. La comparaison est exacte et
 sensible à la casse. Un nombre ou un booléen du corps JSON est comparé sous sa forme texte : `42`,

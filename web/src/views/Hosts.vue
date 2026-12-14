@@ -21,31 +21,32 @@
       </v-toolbar-title>
     </v-toolbar>
 
-    <v-divider v-if="!projectId" />
+    <v-divider />
 
-    <v-alert
+    <ProFeatureEmpty
       v-if="!features.hosts"
-      variant="tonal"
-      color="hsl(348deg, 86%, 61%)"
-      class="PageAlert"
-      data-testid="hosts-licenseAlert"
-    >
-      <span v-html="$t('hosts_only_pro')" data-testid="hosts-licenseAlertText"></span>
-      <v-btn
-        v-if="canManageSystem"
-        class="ml-2 text-white"
-        color="hsl(348deg, 86%, 61%)"
-        @click="upgradeToPro('hosts')"
-        data-testid="hosts-upgrade"
-      >
-        {{ $t('upgrade_to_pro') }}
-      </v-btn>
-      <span v-else style="font-weight: bold" data-testid="hosts-contactAdmin">
-        {{ $t('contact_admin_to_upgrade') }}
-      </span>
-    </v-alert>
+      icon="mdi-server"
+      :title="$t('hosts_pro_title')"
+      :text="$t('hosts_pro_text')"
+      feature="hosts"
+      :can-upgrade="canManageSubscription"
+      :plan-tier="(systemInfo || {}).plan_tier"
+      :pro-user="!!(user || {}).pro"
+    />
 
     <template v-else>
+      <div
+        v-if="!projectId && nodesUsed !== null"
+        class="px-4 pt-4 text-medium-emphasis"
+        data-testid="hosts-licenseCount"
+      >
+        {{
+          nodes > 0
+            ? $t('hosts_license_count_of', { used: nodesUsed, limit: nodes })
+            : $t('hosts_license_count', { used: nodesUsed })
+        }}
+      </div>
+
       <v-alert
         v-if="limitExceeded"
         type="warning"
@@ -83,6 +84,23 @@
           data-testid="hosts-template"
           @update:model-value="setList({ templateId: $event })"
         />
+        <v-select
+          v-if="projectId"
+          :model-value="inventoryId"
+          :items="inventories"
+          item-title="name"
+          item-value="id"
+          :label="$t('inventory')"
+          density="compact"
+          variant="outlined"
+          hide-details
+          clearable
+          style="max-width: 260px"
+          data-testid="hosts-inventory"
+          @update:model-value="
+            $router.replace({ query: { ...$route.query, inventory: $event || undefined } })
+          "
+        />
       </div>
 
       <v-chip-group
@@ -116,7 +134,11 @@
         :data-state="state"
       >
         <template v-slot:no-data>
-          <span data-testid="hosts-empty">{{ $t('hosts_empty') }}</span>
+          <span data-testid="hosts-empty">{{
+            inventoryId && !search && !templateId && filter === 'all'
+              ? $t('hosts_empty_inventory')
+              : $t('hosts_empty')
+          }}</span>
         </template>
 
         <template v-slot:item.name="{ item }">
@@ -286,6 +308,7 @@ import PageMixin from '@/components/PageMixin';
 import HostStatus from '@/components/HostStatus.vue';
 import TaskLink from '@/components/TaskLink.vue';
 import YesNoDialog from '@/components/YesNoDialog.vue';
+import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import { GLOBAL_PERMISSIONS } from '@/lib/constants';
 import { hasGlobalPermission } from '@/lib/role-permissions';
 
@@ -301,7 +324,9 @@ const NOT_SEEN_DAYS = 30;
 export default {
   mixins: [ProjectMixin, PageMixin],
 
-  components: { HostStatus, TaskLink, YesNoDialog },
+  components: {
+    HostStatus, TaskLink, YesNoDialog, ProFeatureEmpty,
+  },
 
   props: {
     user: Object,
@@ -314,6 +339,7 @@ export default {
       total: 0,
       loading: false,
       templates: [],
+      inventories: [],
       filter: 'all',
       templateId: null,
       offset: 0,
@@ -322,7 +348,7 @@ export default {
       searchTimer: null,
       loadSeq: 0,
       nodes: 0,
-      nodesUsed: 0,
+      nodesUsed: null,
       decommissionDialog: false,
       decommissionHost: null,
     };
@@ -331,6 +357,10 @@ export default {
   computed: {
     search() {
       return this.$route.query.search || '';
+    },
+
+    inventoryId() {
+      return (this.projectId && Number(this.$route.query.inventory)) || null;
     },
 
     rangeStart() {
@@ -347,6 +377,10 @@ export default {
 
     canManageSystem() {
       return hasGlobalPermission(this.user, GLOBAL_PERMISSIONS.manageSystem);
+    },
+
+    canManageSubscription() {
+      return hasGlobalPermission(this.user, GLOBAL_PERMISSIONS.manageSubscription);
     },
 
     limitExceeded() {
@@ -387,10 +421,16 @@ export default {
       this.load();
     },
 
+    inventoryId() {
+      this.offset = 0;
+      this.load();
+    },
+
     async projectId() {
       this.filter = 'all';
       this.templateId = null;
       this.templates = [];
+      this.inventories = [];
       this.offset = 0;
       await this.open();
     },
@@ -425,8 +465,16 @@ export default {
       }
       this.searchText = this.search;
       if (!this.features.hosts) return;
-      await Promise.all([this.load(), this.projectId ? this.loadTemplates() : null]);
-      if (!this.projectId) await this.loadLimit();
+
+      await Promise.all([
+        this.load(),
+        this.projectId ? this.loadTemplates() : null,
+        this.projectId ? this.loadInventories() : null,
+      ]);
+      // The limit comes with the subscription, which the server gives only to who manages it.
+      if (!this.projectId && this.canManageSubscription) {
+        await this.loadLimit();
+      }
     },
 
     showDrawer() {
@@ -448,6 +496,20 @@ export default {
         const templates = await this.loadProjectResources('templates');
         // An answer for a project the user has already left is dropped
         if (projectId === this.projectId) this.templates = templates;
+      } catch (err) {
+        EventBus.$emit('i-snackbar', { color: 'error', text: getErrorMessage(err) });
+      }
+    },
+
+    async loadInventories() {
+      const { projectId } = this;
+      try {
+        const inventories = await this.loadProjectEndpoint('/inventory?app=ansible');
+        if (projectId !== this.projectId) return;
+        this.inventories = inventories;
+        if (this.inventoryId && !this.inventories.some(({ id }) => id === this.inventoryId)) {
+          this.$router.replace({ query: { ...this.$route.query, inventory: undefined } });
+        }
       } catch (err) {
         EventBus.$emit('i-snackbar', { color: 'error', text: getErrorMessage(err) });
       }
@@ -475,7 +537,7 @@ export default {
         this.nodesUsed = data.nodes_used || 0;
       } catch {
         this.nodes = 0;
-        this.nodesUsed = 0;
+        this.nodesUsed = null;
       }
     },
 
@@ -491,6 +553,7 @@ export default {
             status: this.filter === 'failed' || this.filter === 'unreachable' ? this.filter : undefined,
             not_seen_days: this.filter === 'not_seen' ? NOT_SEEN_DAYS : undefined,
             template_id: this.templateId || undefined,
+            inventory_id: this.inventoryId || undefined,
             offset: this.offset,
             count: this.count,
           },

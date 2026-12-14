@@ -83,11 +83,13 @@ type AuthMethod string
 const (
 	AuthSession  AuthMethod = "session"
 	AuthAPIToken AuthMethod = "api_token"
+	AuthMCPToken AuthMethod = "mcp_token"
 )
 
 const (
 	TargetUser                  = "user"
 	TargetAPIToken              = "api_token"
+	TargetMCPToken              = "mcp_token"
 	TargetRoute                 = "route"
 	TargetRole                  = "role"
 	TargetGlobalRole            = "global_role"
@@ -107,7 +109,10 @@ const (
 	TargetIntegration           = "integration"
 	TargetIntegrationMatcher    = "integration_matcher"
 	TargetIntegrationExtractor  = "integration_extractor"
-	TargetIntegrationAlias      = "integration_alias"
+	TargetIntegrationAlias      = "integration_alias" // Deprecated: aliases belong to endpoints since 2.21.14.
+	TargetEndpoint              = "endpoint"
+	TargetEndpointAlias         = "endpoint_alias"
+	TargetIntegrationGroup      = "integration_group"
 	TargetHostConfig            = "host_config"
 	TargetWorkflow              = "workflow"
 	TargetEnvironment           = "environment"

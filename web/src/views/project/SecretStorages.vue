@@ -61,7 +61,7 @@
             v-bind="props"
             color="primary"
             variant="elevated"
-            v-if="can(USER_PERMISSIONS.manageProjectResources)"
+            v-if="!locked && can(USER_PERMISSIONS.manageProjectResources)"
             data-testid="secretStorages-new"
           >
             New Storage
@@ -176,46 +176,54 @@
       </v-menu>
     </v-toolbar>
 
-    <v-tabs class="pl-4" data-testid="secretStorages-tabs">
-      <v-tab key="keys" :to="`/project/${projectId}/keys`" data-testid="keystore-keys">
-        Keys
-      </v-tab>
-
-      <v-tab
-        key="storages"
-        :to="`/project/${projectId}/secret_storages`"
-        data-testid="keystore-storages"
-      >
-        Storages
-      </v-tab>
-    </v-tabs>
+    <PageTabs
+      class="pl-4"
+      :tabs="[
+        { to: `/project/${projectId}/keys`, title: 'Keys', testId: 'keystore-keys' },
+        {
+          to: `/project/${projectId}/secret_storages`,
+          title: 'Storages',
+          testId: 'keystore-storages',
+        },
+      ]"
+      data-testid="secretStorages-tabs"
+    />
 
     <v-divider style="margin-top: -1px" />
 
-    <v-alert
-      v-if="!features.secret_storage_management"
-      variant="tonal"
-      color="hsl(348deg, 86%, 61%)"
-      class="PageAlert"
-      data-testid="secretStorages-proAlert"
+    <ProFeatureEmpty
+      v-if="locked"
+      icon="mdi-safe"
+      :title="$t('secret_storage_pro_title')"
+      :text="$t('secret_storage_pro_text')"
+      feature="secret_storage_management"
+      :can-upgrade="isAdmin"
+      :plan-tier="(systemInfo || {}).plan_tier"
+      :pro-user="!!(user || {}).pro"
     >
-      <span class="mr-1" v-html="$t('secret_storage_only_pro')"></span>
+      <div class="SecretStoragesLogos" data-testid="secretStorages-logos">
+        <div
+          v-for="kind in STORAGE_KINDS"
+          :key="kind.type"
+          class="SecretStoragesLogos__item"
+          :data-testid="`secretStorages-logo-${kind.type}`"
+        >
+          <v-icon size="40">{{ `$${kind.type}` }}</v-icon>
+          <div class="mt-2 text-body-small">{{ kind.name }}</div>
+          <div v-if="kind.comingSoon" class="text-body-small text-medium-emphasis">
+            {{ $t('secret_storage_coming_soon') }}
+          </div>
+          <div v-else-if="kind.enterprise" class="text-body-small text-medium-emphasis">
+            Enterprise
+          </div>
+        </div>
+      </div>
+    </ProFeatureEmpty>
 
-      <v-btn
-        v-if="isAdmin"
-        color="hsl(348deg, 86%, 61%)"
-        @click="upgradeToPro('secret_storage_management')"
-        data-testid="secretStorages-upgrade"
-      >
-        {{ $t('upgrade_to_pro') }}
-      </v-btn>
-
-      <span v-else style="font-weight: bold" data-testid="secretStorages-contactAdmin">
-        {{ $t('contact_admin_to_upgrade') }}
-      </span>
-    </v-alert>
-
+    <!-- Without the feature the storages the project already has stay listed: the plan only
+         stops adding more. -->
     <v-data-table
+      v-if="!locked || items.length > 0"
       :headers="headers"
       :items="items"
       hide-default-footer
@@ -273,6 +281,18 @@
 </template>
 
 <style scoped lang="scss">
+.SecretStoragesLogos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+}
+
+.SecretStoragesLogos__item {
+  width: 96px;
+  line-height: 1.2;
+}
+
 // Not an inline style: the utility `mt-4` of Vuetify 4 has no `!important` and would lose to it.
 .SecretStoragesTable {
   max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
@@ -337,15 +357,30 @@
 import axios from 'axios';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import SecretStorageForm from '@/components/SecretStorageForm.vue';
+import PageTabs from '@/components/PageTabs.vue';
+import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
 
+// The kinds of storage the New Storage menu offers, shown on the page of a plan without them,
+// and the ones still to come (`comingSoon`), which the menu does not offer yet.
+// The names are product names and stay untranslated.
+const STORAGE_KINDS = [
+  { type: 'hashicorp_vault', name: 'HashiCorp Vault' },
+  { type: 'openbao', name: 'OpenBao' },
+  { type: 'aws_sm', name: 'AWS Secrets Manager', enterprise: true },
+  { type: 'azure_kv', name: 'Azure Key Vault', enterprise: true },
+  { type: 'dvls', name: 'Devolutions Server', enterprise: true },
+  { type: 'cyberark', name: 'CyberArk', comingSoon: true },
+];
+
 export default {
-  components: { SecretStorageForm },
+  components: { SecretStorageForm, PageTabs, ProFeatureEmpty },
   mixins: [ItemListPageBase],
   data() {
     return {
       itemType: 'vault',
+      STORAGE_KINDS,
     };
   },
 
@@ -356,6 +391,11 @@ export default {
   computed: {
     features() {
       return this.systemInfo?.features || {};
+    },
+
+    // A plan without secret storages: the page shows what they give instead of an empty table.
+    locked() {
+      return !this.features.secret_storage_management;
     },
   },
 

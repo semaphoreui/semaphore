@@ -69,8 +69,20 @@ export default {
         icon: 'git',
       }, {
         slug: 'integrations',
-        title: 'Integrations',
+        title: this.$t('integrationRuns'),
         icon: 'connection',
+      }, {
+        slug: 'integration_groups',
+        path: 'integrations',
+        pageless: true,
+        title: this.$t('integrationGroups'),
+        icon: 'folder-outline',
+      }, {
+        slug: 'endpoints',
+        path: 'integrations/endpoints',
+        pageless: true,
+        title: this.$t('endpoints'),
+        icon: 'webhook',
       }, {
         slug: 'access_keys',
         pageless: true,

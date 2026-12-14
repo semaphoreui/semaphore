@@ -237,57 +237,41 @@
           </v-tooltip>
         </div>
 
-        <v-card
+        <HighlightedCard
           v-if="setBranch"
-          style="background: var(--highlighted-card-bg-color); overflow: visible"
-          class="mb-6 pt-3"
+          tick-left="calc(100% - 83px)"
           data-testid="templateForm-branchCard"
         >
-          <div
-            style="
-              position: absolute;
-              background: var(--highlighted-card-bg-color);
-              width: 28px;
-              height: 28px;
-              transform: rotate(45deg);
-              inset-inline-end: 55px;
-              top: -14px;
-              border-radius: 0;
-            "
-          ></div>
-
-          <v-card-text class="pb-0">
-            <div v-if="branches != null">
-              <v-autocomplete
-                clearable
-                :items="branches"
-                data-testid="templateForm-gitBranch"
-                v-model="item.git_branch"
-                :label="fieldLabel('branch')"
-                variant="outlined"
-                density="compact"
-                :disabled="formSaving || isMonorepo"
-                :placeholder="$t('branch')"
-                :hint="isMonorepo ? $t('monorepoBranchHint') : ''"
-                :persistent-hint="isMonorepo"
-              ></v-autocomplete>
-            </div>
-            <div v-else>
-              <v-text-field
-                clearable
-                data-testid="templateForm-gitBranch"
-                v-model="item.git_branch"
-                :label="fieldLabel('branch')"
-                variant="outlined"
-                density="compact"
-                :disabled="formSaving || isMonorepo"
-                :placeholder="$t('branch')"
-                :hint="isMonorepo ? $t('monorepoBranchHint') : ''"
-                :persistent-hint="isMonorepo"
-              ></v-text-field>
-            </div>
-          </v-card-text>
-        </v-card>
+          <div v-if="branches != null">
+            <v-autocomplete
+              clearable
+              :items="branches"
+              data-testid="templateForm-gitBranch"
+              v-model="item.git_branch"
+              :label="fieldLabel('branch')"
+              variant="outlined"
+              density="compact"
+              :disabled="formSaving || isMonorepo"
+              :placeholder="$t('branch')"
+              :hint="isMonorepo ? $t('monorepoBranchHint') : ''"
+              :persistent-hint="isMonorepo"
+            ></v-autocomplete>
+          </div>
+          <div v-else>
+            <v-text-field
+              clearable
+              data-testid="templateForm-gitBranch"
+              v-model="item.git_branch"
+              :label="fieldLabel('branch')"
+              variant="outlined"
+              density="compact"
+              :disabled="formSaving || isMonorepo"
+              :placeholder="$t('branch')"
+              :hint="isMonorepo ? $t('monorepoBranchHint') : ''"
+              :persistent-hint="isMonorepo"
+            ></v-text-field>
+          </div>
+        </HighlightedCard>
 
         <div v-if="needField('playbook')">
           <!-- A combobox, not an autocomplete: a path which is not in the list
@@ -1029,6 +1013,7 @@ import AppFieldsMixin from '@/components/AppFieldsMixin';
 import AppsMixin from '@/components/AppsMixin';
 import RichEditor from '@/components/RichEditor.vue';
 import DropdownCard from '@/components/DropdownCard.vue';
+import HighlightedCard from '@/components/HighlightedCard.vue';
 import CollapsibleSection from '@/components/CollapsibleSection.vue';
 import SurveyVars from './SurveyVars';
 
@@ -1037,6 +1022,7 @@ export default {
 
   components: {
     DropdownCard,
+    HighlightedCard,
     CollapsibleSection,
     RichEditor,
     TemplateVaults,

@@ -42,3 +42,5 @@ n'en a aucune de cochée. Les permissions de tous les rôles globaux d'un utilis
   exécuteurs globaux et les correspondances de groupes ; voir le cluster et les informations sur le
   serveur ; voir et supprimer les tâches de tous les projets ; effacer le cache du serveur.
 - **Can read the audit log** : lire le journal d'audit de l'instance et l'exporter.
+- **Can manage the subscription** : voir l'abonnement de l'instance et sa clé, activer une
+  nouvelle clé, recharger l'abonnement et le supprimer.

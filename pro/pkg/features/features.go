@@ -22,7 +22,7 @@ func CurrentPlan(subscription pro_interfaces.SubscriptionService) (string, error
 		return "", nil
 	case err != nil:
 		return "", err
-	case token.State != "active":
+	case token.State != pro_interfaces.SubscriptionStateActive:
 		return "", nil
 	}
 	return token.Plan, nil

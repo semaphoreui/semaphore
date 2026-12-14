@@ -14,8 +14,9 @@
         {{ $t('dashboard2') }}
       </v-toolbar-title>
       <v-spacer />
+      <!-- Without the feature the page offers it instead (ProFeatureEmpty): nothing to add. -->
       <v-btn
-        :disabled="!features.project_runners"
+        v-if="!locked"
         color="primary"
         variant="elevated"
         @click="editItem('new')"
@@ -460,27 +461,16 @@ semaphore runner start --config ./config.runner.json</pre
 
     <v-divider/>
 
-    <v-alert
-      v-if="projectId && !features.project_runners"
-      variant="tonal"
-      color="hsl(348deg, 86%, 61%)"
-      class="PageAlert"
-      data-testid="runners-licenseAlert"
-    >
-      <span v-html="$t('project_runners_only_pro')" data-testid="runners-licenseAlertText"></span>
-      <v-btn
-        v-if="canManageSystem"
-        class="ml-2 text-white"
-        color="hsl(348deg, 86%, 61%)"
-        @click="upgradeToPro('project_runners')"
-        data-testid="runners-upgrade"
-      >
-        {{ $t('upgrade_to_pro') }}
-      </v-btn>
-      <span v-else style="font-weight: bold" data-testid="runners-contactAdmin">
-        {{ $t('contact_admin_to_upgrade') }}
-      </span>
-    </v-alert>
+    <ProFeatureEmpty
+      v-if="locked"
+      icon="mdi-cogs"
+      :title="$t('project_runners_pro_title')"
+      :text="$t('project_runners_pro_text')"
+      feature="project_runners"
+      :can-upgrade="canManageSubscription"
+      :plan-tier="(systemInfo || {}).plan_tier"
+      :pro-user="!!(user || {}).pro"
+    />
 
     <v-alert
       style="border-radius: 0"
@@ -553,11 +543,14 @@ semaphore runner start --config ./config.runner.json</pre
       </v-chip>
     </div>
 
+    <!-- Without the feature the runners the project already has stay listed, dimmed: they are
+         still the project's, the plan only stops adding more. -->
     <v-data-table
+      v-if="!locked || items.length > 0"
       :headers="headers"
       :items="filteredItems"
       class="mt-4 FixedPageSizeTable RunnersTable"
-      :style="projectId && !features.project_runners ? 'opacity: 0.4' : ''"
+      :style="locked ? 'opacity: 0.4' : ''"
       :items-per-page-options="[20]"
       :items-per-page="20"
       :page-text="filteredItems.length === 0 ? '–' : undefined"
@@ -826,6 +819,7 @@ import axios from 'axios';
 import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
 import PageMixin from '@/components/PageMixin';
 import HighlightedCard from '@/components/HighlightedCard.vue';
+import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import { GLOBAL_PERMISSIONS } from '@/lib/constants';
 import { hasGlobalPermission } from '@/lib/role-permissions';
 
@@ -834,6 +828,7 @@ export default {
 
   components: {
     HighlightedCard,
+    ProFeatureEmpty,
     CopyClipboardButton,
     RunnerForm,
     YesNoDialog,
@@ -853,6 +848,10 @@ export default {
   computed: {
     canManageSystem() {
       return hasGlobalPermission(this.user, GLOBAL_PERMISSIONS.manageSystem);
+    },
+
+    canManageSubscription() {
+      return hasGlobalPermission(this.user, GLOBAL_PERMISSIONS.manageSubscription);
     },
 
     webHost() {
@@ -948,6 +947,11 @@ semaphore runner setup --config ./config.runner.json < /tmp/config.runner.stdin`
       return `SEMAPHORE_WEB_ROOT=${this.webHost} \\
 ${advancedOptions}SEMAPHORE_RUNNER_TOKEN=${(this.newRunner || {}).token} \\
 semaphore runner start --no-config`;
+    },
+
+    // A project page on a plan without project runners: it shows what they give instead.
+    locked() {
+      return !!this.projectId && !this.features.project_runners;
     },
 
     filteredItems() {

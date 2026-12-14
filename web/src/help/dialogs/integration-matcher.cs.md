@@ -4,13 +4,12 @@ form: src/components/IntegrationMatcherForm.vue
 
 # Edit Matcher
 
-Matcher je podmínka pro příchozí požadavek. Matchery rozhodují, kterou integraci požadavek na
-alias projektu spustí, takže jedna URL může sloužit několika integracím: integrace se spustí,
-jen když platí všechny její matchery. Používají se pouze tehdy, když je u integrace zapnutá volba
-**Použít alias projektu**; když je zapnutá, integrace je dostupná pouze přes alias projektu.
+Matcher je podmínka pro příchozí požadavek. Požadavek, který projde autorizací integrace, zahájí
+spuštění, jen když platí všechny matchery tohoto spuštění, takže jedna URL endpointu může sloužit
+několika spuštěním.
 
-Integrace nalezená přes alias projektu, která nemá žádné matchery, se nikdy nespustí: přidejte
-alespoň jeden.
+Spuštění bez matcherů se nikdy nezahájí. Aby se zahájilo při každém požadavku, který jeho integrace
+propustí, přidejte matcher, u kterého je **Match on** nastaveno na **Always**.
 
 ## Name {#integrationMatcherForm-name}
 
@@ -23,6 +22,8 @@ je povinné.
 
 - **Header**: hodnota hlavičky požadavku.
 - **Body**: tělo požadavku.
+- **Always**: jakýkoli požadavek. Matcher nic nečte; použijte ho pro spuštění, které se má zahájit
+  při každém požadavku, který jeho integrace propustí.
 
 ## Body Data Format {#integrationMatcherForm-bodyDataType}
 
@@ -35,6 +36,8 @@ Jak se tělo čte:
 
 ## Key {#integrationMatcherForm-key}
 
+Nezobrazí se, když je **Match on** nastaveno na **Always**.
+
 Co se má z požadavku přečíst. Pole je povinné.
 
 - Pro **Header**: název hlavičky, například `X-GitHub-Event`. Na velikosti písmen nezáleží.
@@ -45,6 +48,8 @@ Co se má z požadavku přečíst. Pole je povinné.
 
 ## Comparison Method {#integrationMatcherForm-method}
 
+Nezobrazí se, když je **Match on** nastaveno na **Always**.
+
 Jak se hodnota přečtená z požadavku porovná s **Value**:
 
 - **==**: obě hodnoty jsou stejné.
@@ -53,6 +58,8 @@ Jak se hodnota přečtená z požadavku porovná s **Value**:
 - **Contains**: hodnota přečtená z požadavku obsahuje **Value**.
 
 ## Value {#integrationMatcherForm-value}
+
+Nezobrazí se, když je **Match on** nastaveno na **Always**.
 
 Text, se kterým se porovnává, například `push` nebo `refs/heads/main`. Porovnání je přesné
 a rozlišuje velikost písmen. Číslo nebo logická hodnota z těla JSON se porovnává ve své textové

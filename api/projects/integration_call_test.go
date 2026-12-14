@@ -12,19 +12,43 @@ import (
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/db/sql"
+	"github.com/semaphoreui/semaphore/pro_interfaces"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func callsRequest(t *testing.T, store db.Store, project db.Project, query string) *httptest.ResponseRecorder {
+// callController serves the history with the build's feature table replaced, so the tests hold
+// for the open-source stub and for Pro alike.
+func callController(subscription pro_interfaces.SubscriptionService, getFeatures func(*db.User, string) pro_interfaces.Features) *IntegrationCallController {
+	return &IntegrationCallController{pro: proFeatureGate{subscription: subscription, getFeatures: getFeatures}}
+}
+
+func callsRequestWith(t *testing.T, c *IntegrationCallController, store db.Store, project db.Project, query string) *httptest.ResponseRecorder {
 	t.Helper()
 	r := httptest.NewRequest(http.MethodGet, "/api/project/1/integrations/calls"+query, nil)
 	r = helpers.SetContextValue(r, "store", store)
 	r = helpers.SetContextValue(r, "project", project)
+	r = helpers.SetContextValue(r, "user", &db.User{ID: 1})
 	w := httptest.NewRecorder()
 
-	GetIntegrationCalls(w, r)
+	c.GetIntegrationCalls(w, r)
 
+	return w
+}
+
+func callsRequest(t *testing.T, store db.Store, project db.Project, query string) *httptest.ResponseRecorder {
+	t.Helper()
+	return callsRequestWith(t, callController(noLicense{}, allFeatures), store, project, query)
+}
+
+func callRequest(c *IntegrationCallController, store db.Store, project db.Project, callID string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(http.MethodGet, "/api/project/1/integrations/calls/"+callID, nil)
+	r = mux.SetURLVars(r, map[string]string{"call_id": callID})
+	r = helpers.SetContextValue(r, "store", store)
+	r = helpers.SetContextValue(r, "project", project)
+	r = helpers.SetContextValue(r, "user", &db.User{ID: 1})
+	w := httptest.NewRecorder()
+	c.GetIntegrationCall(w, r)
 	return w
 }
 
@@ -101,13 +125,7 @@ func TestGetIntegrationCall(t *testing.T) {
 	id := strconv.Itoa(calls[0].ID)
 
 	get := func(p db.Project, callID string) *httptest.ResponseRecorder {
-		r := httptest.NewRequest(http.MethodGet, "/api/project/1/integrations/calls/"+callID, nil)
-		r = mux.SetURLVars(r, map[string]string{"call_id": callID})
-		r = helpers.SetContextValue(r, "store", store)
-		r = helpers.SetContextValue(r, "project", p)
-		w := httptest.NewRecorder()
-		GetIntegrationCall(w, r)
-		return w
+		return callRequest(callController(noLicense{}, allFeatures), store, p, callID)
 	}
 
 	t.Run("returns the body the list leaves out", func(t *testing.T) {
@@ -141,4 +159,53 @@ func TestGetIntegrationCalls_ListLeavesBodiesOut(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.NotContains(t, w.Body.String(), "request_body")
 	assert.Contains(t, w.Body.String(), `"request_size":43`)
+}
+
+func TestIntegrationCallHistory_IsProOnly(t *testing.T) {
+	store := sql.InitConfigCreateTestStore()
+	project, err := store.CreateProject(db.Project{Name: "p"})
+	require.NoError(t, err)
+
+	body := "secret payload"
+	require.NoError(t, store.CreateIntegrationCall(db.IntegrationCall{
+		ProjectID: project.ID, Alias: "a", Created: time.Now(), Method: http.MethodPost,
+		Outcome: db.IntegrationCallOK, RequestSize: len(body), RequestBody: &body,
+	}))
+	calls, err := store.GetIntegrationCalls(project.ID, db.RetrieveQueryParams{}, "", nil, false)
+	require.NoError(t, err)
+	require.Len(t, calls, 1)
+	id := strconv.Itoa(calls[0].ID)
+
+	tests := []struct {
+		name       string
+		controller *IntegrationCallController
+		wantCode   int
+		wantBody   string
+	}{
+		{"without the feature", callController(noLicense{}, noFeatures), http.StatusForbidden, integrationHistoryProOnly},
+		{"subscription store is down", callController(brokenLicense{}, allFeatures), http.StatusInternalServerError, "Failed to read the subscription plan"},
+		{"with the feature", callController(noLicense{}, allFeatures), http.StatusOK, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name+": list", func(t *testing.T) {
+			w := callsRequestWith(t, tt.controller, store, project, "")
+
+			assert.Equal(t, tt.wantCode, w.Code, w.Body.String())
+			if tt.wantCode != http.StatusOK {
+				assert.Contains(t, w.Body.String(), tt.wantBody)
+				assert.NotContains(t, w.Body.String(), `"alias"`, "no call leaks with a refusal")
+				assert.Empty(t, w.Header().Get("X-Has-Next"))
+			}
+		})
+
+		t.Run(tt.name+": one call", func(t *testing.T) {
+			w := callRequest(tt.controller, store, project, id)
+
+			assert.Equal(t, tt.wantCode, w.Code, w.Body.String())
+			if tt.wantCode != http.StatusOK {
+				assert.Contains(t, w.Body.String(), tt.wantBody)
+				assert.NotContains(t, w.Body.String(), body, "no body leaks with a refusal")
+			}
+		})
+	}
 }

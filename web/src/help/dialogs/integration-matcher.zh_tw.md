@@ -4,10 +4,9 @@ form: src/components/IntegrationMatcherForm.vue
 
 # Edit Matcher
 
-比對器是針對傳入請求的條件。比對器決定送往專案別名的請求要啟動哪個整合，因此一個 URL 可以服務多個整合：
-只有當整合的所有比對器都成立時，該整合才會執行。只有在整合開啟**使用專案別名**時才會使用比對器；開啟後，該整合只能透過專案別名觸發。
+比對器是針對傳入請求的條件。通過整合授權的請求，只有在執行的所有比對器都成立時才會啟動該執行，因此一個端點 URL 可以服務多個執行。
 
-透過專案別名找到但沒有任何比對器的整合永遠不會執行：請至少新增一個比對器。
+沒有比對器的執行永遠不會啟動。若要讓它在其整合放行的每個請求上啟動，請新增一個 **Match on** 為 **Always** 的比對器。
 
 ## Name {#integrationMatcherForm-name}
 
@@ -19,6 +18,7 @@ form: src/components/IntegrationMatcherForm.vue
 
 - **Header**：某個請求標頭的值。
 - **Body**：請求的主體。
+- **Always**：任何請求。比對器不讀取任何內容；用於在其整合放行的每個請求上啟動的執行。
 
 ## Body Data Format {#integrationMatcherForm-bodyDataType}
 
@@ -31,6 +31,8 @@ form: src/components/IntegrationMatcherForm.vue
 
 ## Key {#integrationMatcherForm-key}
 
+當 **Match on** 為 **Always** 時不顯示。
+
 要從請求中讀取的內容。此欄位為必填。
 
 - 對於 **Header**：標頭的名稱，例如 `X-GitHub-Event`。大小寫無關緊要。
@@ -40,6 +42,8 @@ form: src/components/IntegrationMatcherForm.vue
 
 ## Comparison Method {#integrationMatcherForm-method}
 
+當 **Match on** 為 **Always** 時不顯示。
+
 從請求讀取的值與 **Value** 的比較方式：
 
 - **==**：兩者相等。
@@ -47,6 +51,8 @@ form: src/components/IntegrationMatcherForm.vue
 - **Contains**：從請求讀取的值包含 **Value**。
 
 ## Value {#integrationMatcherForm-value}
+
+當 **Match on** 為 **Always** 時不顯示。
 
 用來比較的文字，例如 `push` 或 `refs/heads/main`。比較是完全相符且區分大小寫的。JSON 主體中的數字或布林值會以其文字形式比較：
 `42`、`true`。此欄位為必填。

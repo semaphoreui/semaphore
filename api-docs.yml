@@ -358,11 +358,11 @@ definitions:
 
   ProjectBackup:
     type: object
-    example: {"version":6,"meta":{"name":"homelab","alert":true,"alert_chat":"Test","max_parallel_tasks":0,"type":null},"templates":[{"inventory":"Build","repository":"Demo","environment":"Empty","name":"Build","playbook":"build.yml","app":"ansible","working_directory":".","arguments":"[]","allow_override_args_in_task":false,"description":"Build Job","vault_key":null,"type":"build","start_version":"1.0.0","build_template":null,"view":"Build","autorun":false,"survey_vars":[],"suppress_success_alerts":false,"suppress_error_alerts":false,"cron":"* * * * *"}],"repositories":[{"name":"Demo","git_url":"https://github.com/semaphoreui/semaphore-demo.git","git_branch":"main","ssh_key":"None"}],"keys":[{"name":"None","type":"none"},{"name":"Vault Password","type":"login_password"}],"views":[{"title":"Build","position":0}],"inventories":[{"name":"Build","inventory":"","ssh_key":"None","become_key":"None","type":"static"},{"name":"Dev","inventory":"","ssh_key":"None","become_key":"None","type":"file"},{"name":"Prod","inventory":"","ssh_key":"None","become_key":"None","type":"file"}],"environments":[{"name":"Empty","password":null,"json":"{}","env":null}],"roles":[{"slug":"deployer","name":"Deployer","permissions":129}]}
+    example: {"version":7,"meta":{"name":"homelab","alert":true,"alert_chat":"Test","max_parallel_tasks":0,"type":null},"templates":[{"inventory":"Build","repository":"Demo","environment":"Empty","name":"Build","playbook":"build.yml","app":"ansible","working_directory":".","arguments":"[]","allow_override_args_in_task":false,"description":"Build Job","vault_key":null,"type":"build","start_version":"1.0.0","build_template":null,"view":"Build","autorun":false,"survey_vars":[],"suppress_success_alerts":false,"suppress_error_alerts":false,"cron":"* * * * *"}],"repositories":[{"name":"Demo","git_url":"https://github.com/semaphoreui/semaphore-demo.git","git_branch":"main","ssh_key":"None"}],"keys":[{"name":"None","type":"none"},{"name":"Vault Password","type":"login_password"}],"views":[{"title":"Build","position":0}],"inventories":[{"name":"Build","inventory":"","ssh_key":"None","become_key":"None","type":"static"},{"name":"Dev","inventory":"","ssh_key":"None","become_key":"None","type":"file"},{"name":"Prod","inventory":"","ssh_key":"None","become_key":"None","type":"file"}],"environments":[{"name":"Empty","password":null,"json":"{}","env":null}],"roles":[{"slug":"deployer","name":"Deployer","permissions":129}]}
     properties:
       version:
         type: integer
-        description: Format version of the backup file, 6. Files written by a newer version are refused. Version 5 carries the hosts and groups of a managed inventory. Version 6 carries the inventory sources and which source owns each host and group. A version 2 file is accepted and its roles get the workflow verbs the upgrade gives stored roles. A file of version 3 or older is accepted and its roles and permissions get read_project. A file without a version is accepted only when it carries no roles and no template permissions.
+        description: Format version of the backup file, 7. Files written by a newer version are refused. Version 5 carries the hosts and groups of a managed inventory. Version 6 carries the inventory sources and which source owns each host and group. Version 7 keeps the webhook URLs and the auth in endpoints and integration groups, no longer on each integration; an older file is accepted and its integrations get the endpoints and groups the upgrade gives stored ones. A version 2 file is accepted and its roles get the workflow verbs the upgrade gives stored roles. A file of version 3 or older is accepted and its roles and permissions get read_project. A file without a version is accepted only when it carries no roles and no template permissions.
       meta:
         type: object
         properties:
@@ -628,6 +628,9 @@ definitions:
       id:
         type: integer
         description: Node number inside the workflow, referred to by the edges.
+      name:
+        type: string
+        description: Title of the node on the canvas, empty when the node has none.
       template:
         type: string
         description: Name of the template a task node runs.
@@ -741,11 +744,19 @@ definitions:
       #        pattern: ^\d{4}-(?:0[0-9]{1}|1[0-2]{1})-[0-9]{2}T\d{2}:\d{2}:\d{2}Z$
       expired:
         type: boolean
+      expires_at:
+        type: string
+        format: date-time
+        description: When the token expires; absent when it never expires.
       user_id:
         type: integer
         minimum: 1
       name:
         type: string
+      type:
+        type: string
+        enum: [api, mcp]
+        description: Where the token signs in — `api` to the REST API, `mcp` to the MCP server and the REST API.
 
   ProjectRequest:
     type: object
@@ -1450,8 +1461,131 @@ definitions:
         example: 60
         description: Minutes between the end of a sync and the next scheduled one, from 1 to 525600. Left out, it is stored as 0 while the schedule is off and refused while it is on
 
+  Endpoint:
+    type: object
+    description: A webhook entry point of the project. Its aliases are the public URLs requests arrive at; its auth is what every request is checked with, unless an integration group overrides it.
+    properties:
+      id:
+        type: integer
+      project_id:
+        type: integer
+        minimum: 1
+      name:
+        type: string
+        example: GitHub
+      description:
+        type: string
+        example: Pushes from the GitHub organization
+      auth_method:
+        type: string
+        description: One of "" (none), token, hmac, hmac-sha512, github, bitbucket, basic. Any other value is refused with 400.
+        example: ""
+      auth_secret_id:
+        type: integer
+        x-nullable: true
+        description: The project key holding the secret (a string key, or a login/password key).
+      auth_header:
+        type: string
+        description: The request header carrying the token or the HMAC signature (token, hmac, hmac-sha512).
+      aliases:
+        type: array
+        description: The public URLs of the endpoint. Only in the list, and only with with_aliases=true.
+        items:
+          $ref: "#/definitions/EndpointAlias"
+
+  EndpointRequest:
+    type: object
+    properties:
+      id:
+        type: integer
+      project_id:
+        type: integer
+      name:
+        type: string
+        example: GitHub
+      description:
+        type: string
+        example: Pushes from the GitHub organization
+      auth_method:
+        type: string
+        example: ""
+      auth_secret_id:
+        type: integer
+        x-nullable: true
+      auth_header:
+        type: string
+
+  EndpointAlias:
+    type: object
+    description: One public URL of an endpoint. The alias value works as a bearer secret and is only ever shown as the full URL.
+    properties:
+      id:
+        type: integer
+      url:
+        type: string
+
+  ObjectReferrer:
+    type: object
+    description: An object that refers to the one asked about, by id and name.
+    properties:
+      id:
+        type: integer
+      name:
+        type: string
+
+  IntegrationGroup:
+    type: object
+    description: A set of integrations that run from one endpoint. It inherits the endpoint's auth unless auth_override is set, in which case its own auth fields apply.
+    properties:
+      id:
+        type: integer
+      project_id:
+        type: integer
+        minimum: 1
+      name:
+        type: string
+        example: deploys
+      endpoint_id:
+        type: integer
+      auth_override:
+        type: boolean
+      auth_method:
+        type: string
+        example: ""
+      auth_secret_id:
+        type: integer
+        x-nullable: true
+      auth_header:
+        type: string
+
+  IntegrationGroupRequest:
+    type: object
+    properties:
+      id:
+        type: integer
+      project_id:
+        type: integer
+      name:
+        type: string
+        example: deploys
+      endpoint_id:
+        type: integer
+        x-example: 30
+      auth_override:
+        type: boolean
+        example: false
+      auth_method:
+        type: string
+        example: ""
+      auth_secret_id:
+        type: integer
+        x-nullable: true
+      auth_header:
+        type: string
+
   Integration:
     type: object
+    description: What runs when a webhook reaches the group's endpoint. The URL and the auth belong to the endpoint and the group.
     properties:
       id:
         type: integer
@@ -1461,6 +1595,9 @@ definitions:
       project_id:
         type: integer
         minimum: 1
+      group_id:
+        type: integer
+        description: The integration group the integration belongs to.
       template_id:
         type: integer
         x-nullable: true
@@ -1469,17 +1606,6 @@ definitions:
         type: integer
         x-nullable: true
         description: The workflow the integration starts instead of a template (Pro). Extracted values become the answers to the workflow's survey.
-      auth_method:
-        type: string
-        example: ""
-        enum: ['', token, hmac, github, gitlab, bitbucket]
-      auth_secret_id:
-        type: integer
-        x-nullable: true
-      auth_header:
-        type: string
-      searchable:
-        type: boolean
       task_params:
         $ref: '#/definitions/TaskPrams'
 
@@ -1493,6 +1619,10 @@ definitions:
         example: deploy
       project_id:
         type: integer
+      group_id:
+        type: integer
+        x-example: 31
+        description: The integration group the integration belongs to; it must be in the same project.
       template_id:
         type: integer
         x-nullable: true
@@ -1501,17 +1631,6 @@ definitions:
         type: integer
         x-nullable: true
         description: The workflow to start instead of a template (Pro). task_params do not apply to a workflow and are dropped.
-      auth_method:
-        type: string
-        example: ""
-        enum: ['', token, hmac, github, gitlab, bitbucket]
-      auth_secret_id:
-        type: integer
-        x-nullable: true
-      auth_header:
-        type: string
-      searchable:
-        type: boolean
       task_params:
         $ref: '#/definitions/TaskPrams'
 
@@ -1571,7 +1690,8 @@ definitions:
         example: deploy
       match_type:
         type: string
-        enum: [body, header]
+        description: "Where the matcher reads the request. always accepts every request and needs no method, key or value: a run without matchers never starts."
+        enum: [body, header, always]
       method:
         type: string
         enum: [equals, unequals, contains]
@@ -1597,7 +1717,8 @@ definitions:
         example: deploy
       match_type:
         type: string
-        enum: [body, header]
+        description: "Where the matcher reads the request. always accepts every request and needs no method, key or value: a run without matchers never starts."
+        enum: [body, header, always]
       method:
         type: string
         enum: [equals, unequals, contains]
@@ -1610,14 +1731,6 @@ definitions:
       value:
         type: string
         example: value
-
-  IntegrationAlias:
-    type: object
-    properties:
-      id:
-        type: integer
-      url:
-        type: string
 
   IntegrationCall:
     type: object
@@ -2458,6 +2571,12 @@ definitions:
         type: string
       features:
         type: object
+      mcp:
+        type: object
+        properties:
+          enabled:
+            type: boolean
+            description: Whether the built-in MCP server is switched on (mcp.enabled)
 
   ClusterTaskRecord:
     type: object
@@ -2487,6 +2606,12 @@ definitions:
         type: integer
       workflow_template_id:
         type: integer
+      name:
+        type: string
+        maxLength: 255
+        description: >-
+          Title of the node on the canvas. Optional: without it the title is the name of the
+          node's template or inventory, or its kind. Refused for the note kind.
       template_id:
         type: integer
       kind:
@@ -2996,11 +3121,25 @@ parameters:
     x-example: 1
   alias_id:
     name: alias_id
-    description: Integration Alias ID
+    description: Endpoint Alias ID
     in: path
     type: integer
     required: true
     x-example: 15
+  endpoint_id:
+    name: endpoint_id
+    description: Endpoint ID
+    in: path
+    type: integer
+    required: true
+    x-example: 30
+  group_id:
+    name: group_id
+    description: Integration Group ID
+    in: path
+    type: integer
+    required: true
+    x-example: 31
   invite_id:
     name: invite_id
     description: Invite ID
@@ -3291,10 +3430,17 @@ paths:
       tags:
         - authentication
         - user
-      summary: Fetch API tokens for user
+      summary: Fetch the user's tokens
+      description: >
+        The signed-in user's tokens of every type, newest first. An `api`
+        token signs in to the REST API; an `mcp` token to the built-in MCP
+        server (Pro) and to the REST API. The list shows the first 8
+        characters of each token only. The REST API accepts MCP tokens
+        whatever the license, so the list and revoke routes work in every
+        build, with mcp.enabled off and without MCP in the license.
       responses:
         200:
-          description: API Tokens
+          description: Tokens
           schema:
             type: array
             items:
@@ -3303,7 +3449,13 @@ paths:
       tags:
         - authentication
         - user
-      summary: Create an API token
+      summary: Create a token
+      description: >
+        The token value is returned once, in this response. Without a type the
+        route issues an `api` token. An `mcp` token needs MCP: with mcp.enabled
+        off the route answers 404; without MCP in the license it answers 403 —
+        Pro needs a Pro seat, Enterprise does not; a build without the Pro
+        module has no MCP in any license.
       parameters:
         - name: body
           in: body
@@ -3314,27 +3466,125 @@ paths:
               name:
                 type: string
                 example: "my CI token"
+              type:
+                type: string
+                enum: [api, mcp]
+                default: api
+                example: api
+                description: Where the token signs in; `api` when omitted.
+              expires_at:
+                type: string
+                format: date-time
+                example: "2099-01-01T00:00:00Z"
+                description: When the token expires; it never expires when omitted. Must be in the future.
       responses:
         201:
-          description: API Token
+          description: Token
           schema:
             $ref: "#/definitions/APIToken"
+        400:
+          description: Unknown token type, an expiry that is not in the future, or a body that is not JSON
+        403:
+          description: The license gives the user no MCP
+        404:
+          description: MCP is switched off on this server
+        500:
+          description: The subscription plan could not be read
 
-  /user/tokens/{api_token_id}:
+  /user/tokens/{token_id}:
     parameters:
-      - name: api_token_id
+      - name: token_id
         in: path
         type: string
         required: true
+        description: The token or its first 8 or more characters, as the list shows it
         x-example: "kwofd61g93-yuqvex8efmhjkgnbxlo8mp1tin6spyhu="
     delete:
       tags:
         - authentication
         - user
-      summary: Expires API token
+      summary: Revokes tokens by prefix
+      description: >
+        Revokes every token of the signed-in user that starts with the prefix,
+        of every type or of the type in the query. A prefix that matches none
+        of the user's tokens answers 204 as well: revoking is idempotent.
+      parameters:
+        - name: type
+          in: query
+          required: false
+          type: string
+          enum: [api, mcp]
+          description: Revoke tokens of this type only; every type when omitted.
       responses:
         204:
-          description: Expired API Token
+          description: Revoked tokens
+        400:
+          description: Unknown token type, or a prefix shorter than 8 characters
+
+  /mcp/tools:
+    get:
+      summary: List the MCP tools of a set for a connection
+      description: >
+        Every tool of a tool set of the built-in MCP server (Pro), in the
+        order the server registers them, each marked with whether a
+        connection of the signed-in user would get it. The available tools
+        are exactly what tools/list of that connection lists. Every tool of
+        the project set is available; a tool of the admin set is available
+        when the user holds the global permission it needs, decided on every
+        request.
+        With mcp.enabled off, and in a build without the Pro module, the route
+        answers 501.
+      parameters:
+        - name: set
+          in: query
+          required: true
+          type: string
+          enum: [project, admin]
+          x-example: project
+      responses:
+        200:
+          description: Every tool of the set and its availability for the connection
+          schema:
+            type: object
+            properties:
+              tools:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      example: list_projects
+                    description:
+                      type: string
+                      description: The description of the tool as the MCP server registers it
+                    read_only:
+                      type: boolean
+                      description: The readOnlyHint annotation of the tool
+                    destructive:
+                      type: boolean
+                      description: The destructiveHint annotation of the tool, with the default of the MCP specification
+                    available:
+                      type: boolean
+                      description: Whether tools/list of the connection lists the tool
+                    reason:
+                      type: string
+                      enum: [permission]
+                      description: >
+                        Only when the tool is not available. permission: the user lacks the
+                        global permission the tool needs (admin set).
+                    permission:
+                      type: string
+                      example: global.users.manage
+                      description: With the reason permission, the ID of the missing global permission
+                  required: [name, description, read_only, destructive, available]
+            required: [tools]
+        400:
+          description: An unknown parameter, or a set other than project or admin
+        403:
+          description: The license gives the user no MCP
+        501:
+          description: MCP is switched off, or the build has no MCP
 
   /user/options:
     get:
@@ -4253,79 +4503,255 @@ paths:
           schema:
             $ref: "#/definitions/IntegrationCall"
 
-  /project/{project_id}/integrations/aliases:
+  # Webhook endpoints: the public URLs (aliases) and the auth requests are checked with.
+  /project/{project_id}/endpoints:
     parameters:
       - $ref: "#/parameters/project_id"
     get:
       tags:
         - integration
-      summary: Get all integration aliases for the project
+      summary: get all endpoints
+      parameters:
+        - name: with_aliases
+          in: query
+          required: false
+          type: boolean
+          description: Include the aliases (public webhook URLs) of each endpoint, read for the whole project at once
       responses:
         200:
-          description: Integration Aliases
+          description: endpoints
           schema:
             type: array
             items:
-              $ref: "#/definitions/IntegrationAlias"
+              $ref: "#/definitions/Endpoint"
     post:
       tags:
         - integration
-      summary: Create a new integration alias for the project
-      responses:
-        200:
-          description: Integration Alias Created
+      summary: create a new endpoint
+      parameters:
+        - name: Endpoint
+          in: body
+          required: true
           schema:
-            $ref: "#/definitions/IntegrationAlias"
-
-  /project/{project_id}/integrations/aliases/{alias_id}:
-    parameters:
-      - $ref: "#/parameters/project_id"
-      - $ref: "#/parameters/alias_id"
-    delete:
-      tags:
-        - integration
-      summary: Remove integration alias
+            $ref: "#/definitions/EndpointRequest"
       responses:
-        204:
-          description: integration alias removed
+        201:
+          description: Endpoint Created
+          schema:
+            $ref: "#/definitions/Endpoint"
+        400:
+          description: Bad endpoint params, or an auth secret that does not fit the auth method
 
-  /project/{project_id}/integrations/{integration_id}/aliases:
+  /project/{project_id}/endpoints/{endpoint_id}:
     parameters:
       - $ref: "#/parameters/project_id"
-      - $ref: "#/parameters/integration_id"
+      - $ref: "#/parameters/endpoint_id"
     get:
       tags:
         - integration
-      summary: Get all aliases for an integration
+      summary: Get Endpoint
       responses:
         200:
-          description: Integration Aliases
+          description: Endpoint
+          schema:
+            $ref: "#/definitions/Endpoint"
+    put:
+      tags:
+        - integration
+      summary: Update Endpoint
+      parameters:
+        - name: Endpoint
+          in: body
+          required: true
+          schema:
+            $ref: "#/definitions/EndpointRequest"
+      responses:
+        204:
+          description: Endpoint updated
+    delete:
+      tags:
+        - integration
+      summary: Remove endpoint
+      responses:
+        204:
+          description: endpoint removed
+        400:
+          description: Endpoint is used by integration groups (see refs)
+
+  /project/{project_id}/endpoints/{endpoint_id}/refs:
+    parameters:
+      - $ref: "#/parameters/project_id"
+      - $ref: "#/parameters/endpoint_id"
+    get:
+      tags:
+        - integration
+      summary: Get integration groups using the endpoint
+      responses:
+        200:
+          description: references
+          schema:
+            type: object
+            properties:
+              integration_groups:
+                type: array
+                items:
+                  $ref: "#/definitions/ObjectReferrer"
+
+  /project/{project_id}/endpoints/{endpoint_id}/aliases:
+    parameters:
+      - $ref: "#/parameters/project_id"
+      - $ref: "#/parameters/endpoint_id"
+    get:
+      tags:
+        - integration
+      summary: Get all aliases of the endpoint
+      responses:
+        200:
+          description: Endpoint Aliases
           schema:
             type: array
             items:
-              $ref: "#/definitions/IntegrationAlias"
+              $ref: "#/definitions/EndpointAlias"
     post:
       tags:
         - integration
-      summary: Create a new alias for an integration
+      summary: Create a new alias for the endpoint
       responses:
         200:
-          description: Integration Alias Created
+          description: Endpoint Alias Created
           schema:
-            $ref: "#/definitions/IntegrationAlias"
+            $ref: "#/definitions/EndpointAlias"
 
-  /project/{project_id}/integrations/{integration_id}/aliases/{alias_id}:
+  /project/{project_id}/endpoints/{endpoint_id}/aliases/{alias_id}:
     parameters:
       - $ref: "#/parameters/project_id"
-      - $ref: "#/parameters/integration_id"
+      - $ref: "#/parameters/endpoint_id"
       - $ref: "#/parameters/alias_id"
     delete:
       tags:
         - integration
-      summary: Remove integration alias
+      summary: Remove endpoint alias
       responses:
         204:
-          description: integration alias removed
+          description: endpoint alias removed
+
+  # Integration groups: the integrations that run from one endpoint.
+  /project/{project_id}/integration_groups:
+    parameters:
+      - $ref: "#/parameters/project_id"
+    get:
+      tags:
+        - integration
+      summary: get all integration groups
+      responses:
+        200:
+          description: integration groups
+          schema:
+            type: array
+            items:
+              $ref: "#/definitions/IntegrationGroup"
+    post:
+      tags:
+        - integration
+      summary: create a new integration group
+      parameters:
+        - name: Integration Group
+          in: body
+          required: true
+          schema:
+            $ref: "#/definitions/IntegrationGroupRequest"
+      responses:
+        201:
+          description: Integration Group Created
+          schema:
+            $ref: "#/definitions/IntegrationGroup"
+
+  /project/{project_id}/integration_groups/{group_id}:
+    parameters:
+      - $ref: "#/parameters/project_id"
+      - $ref: "#/parameters/group_id"
+    get:
+      tags:
+        - integration
+      summary: Get Integration Group
+      responses:
+        200:
+          description: Integration Group
+          schema:
+            $ref: "#/definitions/IntegrationGroup"
+    put:
+      tags:
+        - integration
+      summary: Update Integration Group
+      parameters:
+        - name: Integration Group
+          in: body
+          required: true
+          schema:
+            $ref: "#/definitions/IntegrationGroupRequest"
+      responses:
+        204:
+          description: Integration Group updated
+    delete:
+      tags:
+        - integration
+      summary: Remove integration group with its integrations
+      responses:
+        204:
+          description: integration group removed
+
+  /project/{project_id}/integration_groups/{group_id}/refs:
+    parameters:
+      - $ref: "#/parameters/project_id"
+      - $ref: "#/parameters/group_id"
+    get:
+      tags:
+        - integration
+      summary: Get integrations of the group
+      responses:
+        200:
+          description: references
+          schema:
+            type: object
+            properties:
+              integrations:
+                type: array
+                items:
+                  $ref: "#/definitions/ObjectReferrer"
+
+  /project/{project_id}/integration_groups/{group_id}/integrations:
+    parameters:
+      - $ref: "#/parameters/project_id"
+      - $ref: "#/parameters/group_id"
+    get:
+      tags:
+        - integration
+      summary: Get integrations of the group in full
+      responses:
+        200:
+          description: integrations
+          schema:
+            type: array
+            items:
+              $ref: "#/definitions/Integration"
+
+  # The public webhook. No session: the alias is the secret, and the response never says what it matched.
+  /integrations/{integration_alias}:
+    parameters:
+      - name: integration_alias
+        in: path
+        type: string
+        required: true
+        x-example: unknown-alias
+    post:
+      security: []   # No session: the alias is the secret
+      tags:
+        - integration
+      summary: Receive a webhook on an endpoint alias
+      description: Runs every integration of the endpoint's groups whose auth passes and whose matchers all accept the request. Always answers 204; the X-Semaphore-* headers name what was started.
+      responses:
+        204:
+          description: Received
 
   # project access keys
   /project/{project_id}/keys:
@@ -5928,6 +6354,11 @@ paths:
           required: false
           type: integer
           description: Only hosts the template ran on
+        - name: inventory_id
+          in: query
+          required: false
+          type: integer
+          description: Only hosts a run with this inventory reached
         - name: offset
           in: query
           required: false

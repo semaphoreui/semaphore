@@ -286,6 +286,14 @@ describe('WhatsNewDialog.vue', () => {
         .to.equal(false);
     });
 
+    it('offers nothing for a feature the server has switched on', async () => {
+      const wrapper = await mountDialog({ canUpgrade: true, features: { hosts: true } });
+      await show(wrapper, 'paid');
+
+      expect(find(wrapper, 'whatsNew-badge-paid').text()).to.equal('Pro');
+      expect(find(wrapper, 'whatsNew-upgrade-paid').exists()).to.equal(false);
+    });
+
     it('names the edition on the button in the language of the interface', async () => {
       i18n.global.locale.value = 'ru';
       const wrapper = await mountDialog({ canUpgrade: true });
@@ -328,6 +336,14 @@ describe('WhatsNewDialog.vue', () => {
       expect(find(wrapper, 'whatsNew-badge-paid').text()).to.equal('Pro');
       expect(wrapper.find('[data-testid^="whatsNew-upgrade-"]').exists()).to.equal(false);
       expect(wrapper.find('[data-testid^="whatsNew-contactAdmin-"]').exists()).to.equal(false);
+    });
+
+    it('lists a feature the server has switched on without a license', async () => {
+      const wrapper = await mountDialog({
+        mode: 'current_plan', tier: '', canUpgrade: true, features: { hosts: true },
+      });
+
+      expect(features(wrapper)).to.deep.equal(['free', 'paid']);
     });
 
     it('lists only the features of every build without a license', async () => {

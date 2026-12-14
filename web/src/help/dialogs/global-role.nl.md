@@ -42,3 +42,5 @@ aangevinkt. De rechten van alle globale rollen van een gebruiker tellen bij elka
   runners en de groepskoppelingen wijzigen; het cluster en de informatie over de server bekijken;
   de taken van alle projecten bekijken en verwijderen; de cache van de server wissen.
 - **Can read the audit log**: het auditlogboek van de instantie lezen en exporteren.
+- **Can manage the subscription**: het abonnement van de instantie en de sleutel ervan bekijken,
+  een nieuwe sleutel activeren, het abonnement opnieuw laden en verwijderen.
