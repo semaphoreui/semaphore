@@ -129,8 +129,16 @@ func (p *runningJob) SetCommit(hash, message string) {
 	}
 }
 
+// SetStatus is also the re-entrant path of every executor: transitionStatus
+// forwards each status to p.job.SetStatus, which calls back into here. A stop
+// recorded between the lock release and that callback must survive, so a
+// non-terminal status never replaces stopping or stopped.
 func (p *runningJob) SetStatus(status task_logger.TaskStatus) {
-	p.transition(status, nil)
+	if status.IsFinished() {
+		p.transition(status, nil)
+		return
+	}
+	p.transitionUnless(status, task_logger.TaskStoppingStatus, task_logger.TaskStoppedStatus)
 }
 
 // finish moves the job to a terminal status and, for success, attaches the

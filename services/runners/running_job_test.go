@@ -292,3 +292,33 @@ func TestRunningJob_TransitionToRunningDoesNotOverwriteStop(t *testing.T) {
 		}, status)
 	}
 }
+
+// interleaveExecutor records a stop at the moment the runningJob forwards a
+// status to it, which is after transitionStatus released its lock and before
+// the executor re-enters runningJob.SetStatus.
+type interleaveExecutor struct {
+	tasks.Executor
+	rj   *runningJob
+	done bool
+}
+
+func (e *interleaveExecutor) SetStatus(status task_logger.TaskStatus) {
+	if !e.done {
+		e.done = true
+		e.rj.transitionUnlessFinished(task_logger.TaskStoppingStatus)
+	}
+	e.rj.SetStatus(status)
+}
+
+func TestRunningJob_DelayedRunningCallbackKeepsStopping(t *testing.T) {
+	ex := &interleaveExecutor{}
+	rj := &runningJob{job: ex, status: task_logger.TaskStartingStatus}
+	ex.rj = rj
+
+	assert.True(t, rj.transitionUnless(task_logger.TaskRunningStatus, task_logger.TaskStoppingStatus, task_logger.TaskStoppedStatus))
+	assert.Equal(t, task_logger.TaskStoppingStatus, rj.getStatus())
+
+	// stopped still lands after stopping.
+	rj.SetStatus(task_logger.TaskStoppedStatus)
+	assert.Equal(t, task_logger.TaskStoppedStatus, rj.getStatus())
+}
