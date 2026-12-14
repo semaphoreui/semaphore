@@ -138,33 +138,17 @@
       data-testid="integrationForm-templateId"
     ></v-autocomplete>
 
-    <v-card
+    <HighlightedCard
       v-if="target === 'template' && item.template_id"
-      style="background: var(--highlighted-card-bg-color); overflow: visible"
-      class="mb-6 pt-3"
+      text-class=""
       data-testid="integrationForm-taskParamsCard"
     >
-      <div
-        style="
-          position: absolute;
-          background: var(--highlighted-card-bg-color);
-          width: 28px;
-          height: 28px;
-          transform: rotate(45deg);
-          left: calc(50% - 14px);
-          top: -14px;
-          border-radius: 0;
-        "
-      ></div>
-
-      <v-card-text>
-        <TaskParamsForm
-          data-testid="integrationForm-taskParams"
-          :template="templates.find((t) => t.id === item.template_id)"
-          v-model="item.task_params"
-        />
-      </v-card-text>
-    </v-card>
+      <TaskParamsForm
+        data-testid="integrationForm-taskParams"
+        :template="templates.find((t) => t.id === item.template_id)"
+        v-model="item.task_params"
+      />
+    </HighlightedCard>
   </v-form>
 </template>
 <style lang="scss">
@@ -202,9 +186,10 @@
 import ItemFormBase from '@/components/ItemFormBase';
 import axios from 'axios';
 import TaskParamsForm from '@/components/TaskParamsForm.vue';
+import HighlightedCard from '@/components/HighlightedCard.vue';
 
 export default {
-  components: { TaskParamsForm },
+  components: { TaskParamsForm, HighlightedCard },
   mixins: [ItemFormBase],
   props: {
     /**

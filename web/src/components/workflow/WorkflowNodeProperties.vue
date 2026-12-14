@@ -79,26 +79,21 @@
           data-testid="workflowNodeProps-templateId"
         />
 
-        <v-card
-          v-if="kind === 'task' && template"
-          :key="`task-params-${node.id}-${node.template_id}`"
-          class="WorkflowNodeProperties__params mb-5 pt-3"
-          flat
+        <HighlightedCard
+            v-if="kind === 'task' && template"
+            :key="`task-params-${node.id}-${node.template_id}`"
         >
-          <v-card-text class="py-0">
-            <TaskParamsForm
+          <TaskParamsForm
               :template="template"
               v-model="node.task_params"
               :workflow-vars="workflowVars"
               :survey-inputs="bindings"
-              class="mt-2"
               @update:model-value="emitChange"
               @bind="setBinding"
               @unbind="setBinding($event, null)"
               data-testid="workflowNodeProps-taskParams"
-            />
-          </v-card-text>
-        </v-card>
+          />
+        </HighlightedCard>
 
         <template v-if="kind === 'approval'">
           <v-text-field
@@ -201,12 +196,13 @@
 <script>
 import TaskParamsForm from '@/components/TaskParamsForm.vue';
 import { APP_ICONS } from '@/lib/constants';
+import HighlightedCard from "@/components/HighlightedCard.vue";
 
 // Right-hand panel of the editor. `modelValue` is the editor's working copy of the
 // node; the fields edit it in place and every change emits `update:modelValue` so the
 // canvas can repaint the card.
 export default {
-  components: { TaskParamsForm },
+  components: {HighlightedCard, TaskParamsForm },
 
   props: {
     modelValue: { type: Object, required: true },
