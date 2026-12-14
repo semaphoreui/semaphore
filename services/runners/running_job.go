@@ -25,9 +25,9 @@ type runningJob struct {
 	// are not reentrant.
 	mu     sync.Mutex
 	status task_logger.TaskStatus
-	// executing is true while runJob is inside Run, including the status update
-	// that follows the return. Stopping and stopped are not published and the
-	// job stays in the pool until this is false: Kill returns before Run does.
+	// executing is set when the job is added to the pool and cleared only after
+	// runJob finishes its status update. Stopping and stopped are not published
+	// and the job stays in the pool until this is false: Kill returns before Run does.
 	executing  bool
 	logRecords []LogRecord
 
@@ -146,18 +146,30 @@ func (p *runningJob) finish(status task_logger.TaskStatus, outputs *string) {
 // transitionUnlessFinished records status unless the job already has a
 // finished result. A later stop must not replace success or failure.
 func (p *runningJob) transitionUnlessFinished(status task_logger.TaskStatus) bool {
-	return p.transitionStatus(status, nil, true)
+	return p.transitionStatus(status, nil, true, nil)
+}
+
+// transitionUnless records status under one lock unless the current status is
+// one of blocked. Used so running cannot overwrite a concurrent stop.
+func (p *runningJob) transitionUnless(status task_logger.TaskStatus, blocked ...task_logger.TaskStatus) bool {
+	return p.transitionStatus(status, nil, false, blocked)
 }
 
 func (p *runningJob) transition(status task_logger.TaskStatus, outputs *string) {
-	p.transitionStatus(status, outputs, false)
+	p.transitionStatus(status, outputs, false, nil)
 }
 
-func (p *runningJob) transitionStatus(status task_logger.TaskStatus, outputs *string, keepFinished bool) bool {
+func (p *runningJob) transitionStatus(status task_logger.TaskStatus, outputs *string, keepFinished bool, blocked []task_logger.TaskStatus) bool {
 	p.mu.Lock()
 	if keepFinished && p.status.IsFinished() {
 		p.mu.Unlock()
 		return false
+	}
+	for _, b := range blocked {
+		if p.status == b {
+			p.mu.Unlock()
+			return false
+		}
 	}
 	if p.status == status {
 		p.mu.Unlock()

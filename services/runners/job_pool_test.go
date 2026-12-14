@@ -414,6 +414,61 @@ func TestJobPool_CheckNewJobsKeepsFinishedResultDuringCancel(t *testing.T) {
 	assert.Equal(t, task_logger.TaskSuccessStatus, rj.getStatus())
 }
 
+// A job registered in Run has executing set before its goroutine starts. A
+// server stop in that gap must not drop it from the pool.
+func TestJobPool_RegisteredJobStaysUntilExecutingClears(t *testing.T) {
+	var reports []RunnerProgress
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, http.MethodPut, r.Method)
+		var body RunnerProgress
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+		reports = append(reports, body)
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(server.Close)
+
+	prev := util.Config
+	t.Cleanup(func() { util.Config = prev })
+	util.Config = &util.ConfigType{
+		WebHost: server.URL,
+		Runner: &util.RunnerConfig{
+			Token:      "test-token",
+			Connection: &util.RunnerConnectionConfig{},
+		},
+	}
+
+	p := &JobPool{
+		runningJobs: map[int]*runningJob{},
+		queue:       []*job{},
+		startedAt:   time.Now(),
+		client:      newHTTPClient(),
+	}
+
+	// Mirrors the JobPool.Run registration path: executing is true before
+	// runJob runs, and a stop can land while status is still starting.
+	rj := &runningJob{
+		job:       &gateExecutor{},
+		taskID:    1,
+		status:    task_logger.TaskStartingStatus,
+		executing: true,
+	}
+	p.addRunningJob(1, rj)
+	rj.SetStatus(task_logger.TaskStoppedStatus)
+
+	require.True(t, p.sendProgress())
+	require.Len(t, reports, 1)
+	require.Len(t, reports[0].Jobs, 1)
+	assert.Equal(t, task_logger.TaskStoppingStatus, reports[0].Jobs[0].Status)
+	assert.NotNil(t, p.getRunningJob(1))
+
+	rj.setExecuting(false)
+	require.True(t, p.sendProgress())
+	require.Len(t, reports, 2)
+	require.Len(t, reports[1].Jobs, 1)
+	assert.Equal(t, task_logger.TaskStoppedStatus, reports[1].Jobs[0].Status)
+	assert.Nil(t, p.getRunningJob(1))
+}
+
 // A server stop must not publish a terminal status or drop the job while Run
 // is still unwinding. The job leaves the pool only after Run returns.
 func TestJobPool_StoppingJobStaysUntilRunReturns(t *testing.T) {

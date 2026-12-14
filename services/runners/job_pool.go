@@ -394,10 +394,13 @@ func (p *JobPool) Run() {
 			// Default to starting so sendProgress never emits an empty status (invalid JSON)
 			// before the job goroutine's first SetStatus(running). A rejected PUT fails the
 			// whole batch and can leave the server stuck on "starting" forever.
+			// executing is true before the goroutine starts so a stop poll in that gap
+			// cannot drop the job from the pool while Run is still about to begin.
 			rj := &runningJob{
-				job:    t.job,
-				taskID: t.taskID,
-				status: task_logger.TaskStartingStatus,
+				job:       t.job,
+				taskID:    t.taskID,
+				status:    task_logger.TaskStartingStatus,
+				executing: true,
 			}
 			p.addRunningJob(t.taskID, rj)
 
@@ -453,11 +456,14 @@ func (p *JobPool) runJob(t *job, running *runningJob) {
 	running.setExecuting(true)
 	defer running.setExecuting(false)
 
-	// A stop can be recorded before this goroutine starts. Do not replace it
-	// with running, or the error branch below treats the cancellation as a failure.
-	if status := running.getStatus(); status != task_logger.TaskStoppingStatus && status != task_logger.TaskStoppedStatus {
-		running.SetStatus(task_logger.TaskRunningStatus)
-	}
+	// A stop can be recorded before this goroutine starts. Check and set under
+	// one lock so a concurrent stop is not overwritten by running (which would
+	// make the error branch below treat the cancellation as a failure).
+	running.transitionUnless(
+		task_logger.TaskRunningStatus,
+		task_logger.TaskStoppingStatus,
+		task_logger.TaskStoppedStatus,
+	)
 
 	log.WithFields(log.Fields{"context": "job_running", "task_id": running.taskID, "username": t.username, "alias": t.alias, "incoming_version": t.incomingVersion}).Debug("Running job")
 
