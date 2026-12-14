@@ -844,6 +844,8 @@ export default {
   workflowConvergence: 'Convergence',
   workflowConvergenceAll: 'All parents',
   workflowConvergenceAny: 'Any parent',
+  workflowConvergenceAllHint: 'Starts when all parent nodes have finished and every connection condition is met.',
+  workflowConvergenceAnyHint: 'Starts as soon as one parent node has finished and its connection condition is met.',
   workflowApprovalTimeout: 'Approval timeout (seconds)',
   workflowApprovalMessage: 'Approval message',
   workflowApprovalActions: 'Approval',

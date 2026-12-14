@@ -149,6 +149,70 @@ describe('WorkflowNodeProperties.vue — node kind', () => {
   });
 });
 
+describe('WorkflowNodeProperties.vue — convergence', () => {
+  const toggle = '[data-testid="workflowNodeProps-convergenceMode"]';
+  const hint = '[data-testid="workflowNodeProps-convergenceHint"]';
+
+  it('shows the switch for every kind but a note', () => {
+    ['task', 'approval', 'delay', 'inventory_sync'].forEach((kind) => {
+      const w = mountPanel({ id: 3, kind, delay_seconds: 60 });
+      expect(w.find(toggle).exists(), kind).to.equal(true);
+    });
+    const note = mountPanel({ id: 4, kind: 'note', note: 'Ask ops first' });
+    expect(note.find(toggle).exists()).to.equal(false);
+  });
+
+  it('offers both modes, each with an icon and its name', () => {
+    const w = mountPanel(taskNode());
+    const all = w.find('[data-testid="workflowNodeProps-convergenceMode-all"]');
+    const any = w.find('[data-testid="workflowNodeProps-convergenceMode-any"]');
+    expect(all.text()).to.equal('workflowConvergenceAll');
+    expect(all.find('.mdi-check-all').exists()).to.equal(true);
+    expect(any.text()).to.equal('workflowConvergenceAny');
+    expect(any.find('.mdi-check').exists()).to.equal(true);
+  });
+
+  it('selects the mode of the node and explains it', () => {
+    const w = mountPanel(taskNode({ convergence_mode: 'any' }));
+    expect(w.findComponent(toggle).props('modelValue')).to.equal('any');
+    expect(w.find(hint).text()).to.equal('workflowConvergenceAnyHint');
+  });
+
+  it('selects "all parents" for a node saved without a mode', () => {
+    const w = mountPanel(taskNode());
+    expect(w.findComponent(toggle).props('modelValue')).to.equal('all');
+    expect(w.find(hint).text()).to.equal('workflowConvergenceAllHint');
+  });
+
+  it('emits the node with the chosen mode', async () => {
+    const w = mountPanel(taskNode({ convergence_mode: 'all' }));
+    await w.find('[data-testid="workflowNodeProps-convergenceMode-any"]').trigger('click');
+    expect(lastEmitted(w).convergence_mode).to.equal('any');
+    expect(w.find(hint).text()).to.equal('workflowConvergenceAnyHint');
+  });
+
+  it('keeps the mode when the selected option is clicked again', async () => {
+    const w = mountPanel(taskNode({ convergence_mode: 'any' }));
+    await w.find('[data-testid="workflowNodeProps-convergenceMode-any"]').trigger('click');
+    expect(w.vm.node.convergence_mode).to.equal('any');
+    expect(w.findComponent(toggle).props('modelValue')).to.equal('any');
+  });
+
+  it('is disabled for a member who cannot manage the workflow', () => {
+    const w = mount(WorkflowNodeProperties, {
+      props: {
+        modelValue: taskNode(), templates, inventories, surveyVars: workflowVars, canManage: false,
+      },
+      global: {
+        mocks: { $t: (k) => k },
+        stubs: { TaskParamsForm: true },
+      },
+    });
+    const any = w.find('[data-testid="workflowNodeProps-convergenceMode-any"]');
+    expect(any.attributes('disabled')).to.not.equal(undefined);
+  });
+});
+
 describe('WorkflowNodeProperties.vue — inventory sync node', () => {
   it('names the node by its kind until an inventory is chosen', () => {
     const w = mountPanel({ id: 5, kind: 'inventory_sync' });

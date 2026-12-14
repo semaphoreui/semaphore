@@ -805,6 +805,8 @@ export default {
   workflowConvergence: 'Birleşme',
   workflowConvergenceAll: 'Tüm üst düğümler',
   workflowConvergenceAny: 'Herhangi bir üst düğüm',
+  workflowConvergenceAllHint: 'Tüm üst düğümler tamamlandığında ve her bağlantının koşulu sağlandığında başlar.',
+  workflowConvergenceAnyHint: 'Bir üst düğüm tamamlanıp bağlantısının koşulu sağlanır sağlanmaz başlar.',
   workflowApprovalTimeout: 'Onay zaman aşımı (saniye)',
   workflowApprovalMessage: 'Onay mesajı',
   workflowApprovalActions: 'Onay',
