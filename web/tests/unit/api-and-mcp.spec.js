@@ -3,6 +3,7 @@ import { expect } from 'chai';
 import { mount } from '@vue/test-utils';
 import { createRouter, createMemoryHistory } from 'vue-router';
 import i18n from '@/plugins/i18';
+import EventBus from '@/event-bus';
 import mockAxios from './helpers/axiosMock';
 
 describe('ApiAndMcp.vue', () => {
@@ -27,37 +28,10 @@ describe('ApiAndMcp.vue', () => {
     expect(available({ mcp: true }, undefined), 'a server that does not report MCP').to.equal(false);
   });
 
-  it('tells a user without a Pro seat on a Pro license apart from a missing license', () => {
-    const withoutSeat = (state, features) => ApiAndMcp.computed.proLicenseWithoutSeat.call({
-      features,
-      systemInfo: { subscription_state: state },
-    });
-    expect(withoutSeat('active', { task_summary: true, mcp: false }), 'Pro, no seat').to.equal(true);
-    expect(withoutSeat('active', { task_summary: true, mcp: true }), 'Pro with a seat or Enterprise').to.equal(false);
-    expect(withoutSeat('', {}), 'no license').to.equal(false);
-    expect(withoutSeat('expired', {}), 'an expired license').to.equal(false);
-    expect(withoutSeat('active', {}), 'a plan the server does not know').to.equal(false);
-  });
-
-  it('asks for a Pro seat only while MCP is switched on', () => {
-    const needsProSeat = (proLicenseWithoutSeat, enabled) => ApiAndMcp.computed.needsProSeat.call({
-      proLicenseWithoutSeat,
-      systemInfo: { mcp: { enabled } },
-    });
-    expect(needsProSeat(true, true)).to.equal(true);
-    expect(needsProSeat(true, false), 'switched off: the page says so instead').to.equal(false);
-    expect(needsProSeat(false, true)).to.equal(false);
-  });
-
-  it('tells the new token dialog why it offers no MCP token, in the words of the banner', () => {
-    const reason = (ctx) => ApiAndMcp.computed.mcpUnavailable.call({ $t: (key) => key, ...ctx });
-    expect(reason({ available: true }), 'MCP available').to.equal('');
-    expect(reason({ available: false, needsProSeat: true, features: {} })).to.equal('mcp_token_needs_pro_seat');
-    expect(reason({ available: false, features: {}, proLicenseWithoutSeat: false }), 'no license')
-      .to.equal('mcp_token_needs_pro');
-    expect(reason({ available: false, features: { mcp: true } }), 'switched off').to.equal('mcp_token_switched_off');
-    expect(reason({ available: false, features: {}, proLicenseWithoutSeat: true }), 'a seat, but switched off')
-      .to.equal('mcp_token_switched_off');
+  it('marks the MCP token type with PRO only while MCP is missing for want of PRO', () => {
+    const needsPro = (features) => ApiAndMcp.computed.mcpNeedsPro.call({ features });
+    expect(needsPro({}), 'no license or no seat').to.equal(true);
+    expect(needsPro({ mcp: true }), 'MCP in the license, even if switched off').to.equal(false);
   });
 
   it('takes the tab from the address and changes the address with the tab', () => {
@@ -726,27 +700,74 @@ describe('ApiAndMcp.vue tokens and banners', () => {
     expect(wrapper.find('[data-testid="tokens-rowToken"]').text()).to.equal('mcptoken-full-value');
   });
 
-  it('lists the MCP tokens left for revoking without a license, and shows the upgrade on the MCP tabs', async () => {
-    const tokens = [mcpToken];
-    const list = await mountWith({ features: {}, mcp: { enabled: true } }, tokens);
-    expect(has(list, 'api-and-mcp-tabs'), 'the tabs are always there').to.equal(true);
+  it('keeps existing MCP tokens available for revocation without a license', async () => {
+    const list = await mountWith({ features: {}, mcp: { enabled: true } }, [mcpToken]);
+    expect(has(list, 'api-and-mcp-tabs')).to.equal(true);
     expect(has(list, 'tokens-rowDelete')).to.equal(true);
-    expect(has(list, 'mcp-only-pro'), 'no banner on the tokens tab').to.equal(false);
-
-    const tab = await mountWith({ features: {}, mcp: { enabled: true } }, tokens, { admin: true }, '/tokens/mcp/project');
-    expect(has(tab, 'mcp-only-pro')).to.equal(true);
-    expect(has(tab, 'mcp-connect-project')).to.equal(false);
-    expect(has(tab, 'tokens-new'), 'new tokens only on the tokens tab').to.equal(false);
+    expect(has(list, 'proFeatureEmpty')).to.equal(false);
   });
 
-  it('asks for a Pro seat on the MCP tabs', async () => {
+  it('explains the missing MCP token option for each plan and server setting', async () => {
+    const wrapper = await mountWith(mcpOn);
+    const reason = () => wrapper.findComponent({ name: 'Tokens' }).props('mcpUnavailable');
+    expect(reason()).to.equal('');
+    await wrapper.setProps({ systemInfo: { features: {}, plan_tier: '' } });
+    expect(reason()).to.equal(i18n.global.t('mcp_token_needs_pro'));
+    await wrapper.setProps({ systemInfo: { features: {}, plan_tier: 'pro', mcp: { enabled: true } } });
+    expect(reason()).to.equal(i18n.global.t('mcp_token_needs_pro_seat'));
+    await wrapper.setProps({ systemInfo: { features: {}, plan_tier: 'pro', mcp: { enabled: false } } });
+    expect(reason()).to.equal(i18n.global.t('mcp_token_switched_off'));
+  });
+
+  ['project', 'admin'].forEach((tab) => {
+    it(`describes ${tab} MCP without a license and requests no tools`, async () => {
+      const wrapper = await mountWith({ features: {} }, [], { admin: true }, `/tokens/mcp/${tab}`);
+      const title = wrapper.get('[data-testid="proFeatureEmpty-title"]').text();
+      expect(title).to.contain(i18n.global.t(`mcp_tab_${tab}`));
+      expect(title).to.contain('PRO');
+      expect(wrapper.get('[data-testid="proFeatureEmpty-text"]').text())
+        .to.equal(i18n.global.t(`mcp_intro_${tab}`));
+      expect(has(wrapper, 'proFeatureEmpty-upgrade')).to.equal(true);
+      expect(has(wrapper, `mcp-connect-${tab}`)).to.equal(false);
+      expect(has(wrapper, 'tokens-new')).to.equal(false);
+      expect(http.requests).to.have.length(0);
+    });
+  });
+
+  it('opens the MCP subscription dialog for a subscription manager', async () => {
+    const wrapper = await mountWith({ features: {} }, [], { global_permissions: 16 }, '/tokens/mcp/admin');
+    const events = [];
+    const listener = (event) => events.push(event);
+    EventBus.$on('i-subscription', listener);
+    try {
+      await wrapper.get('[data-testid="proFeatureEmpty-upgrade"]').trigger('click');
+      expect(events).to.deep.equal([{ feature: 'mcp' }]);
+    } finally {
+      EventBus.$off('i-subscription', listener);
+    }
+  });
+
+  it('directs users without subscription permissions to an admin', async () => {
+    const wrapper = await mountWith({ features: {} }, [], { global_permissions: 8 }, '/tokens/mcp/admin');
+    expect(has(wrapper, 'proFeatureEmpty-contactAdmin')).to.equal(true);
+    expect(has(wrapper, 'proFeatureEmpty-upgrade')).to.equal(false);
+  });
+
+  it('asks for a Pro seat on a licensed server and lets admins assign it', async () => {
     const wrapper = await mountWith({
-      features: { task_summary: true, mcp: false },
-      subscription_state: 'active',
+      features: { mcp: false },
+      plan_tier: 'pro',
       mcp: { enabled: true },
-    }, {}, { admin: true }, '/tokens/mcp/project');
-    expect(has(wrapper, 'mcp-needs-pro-seat')).to.equal(true);
-    expect(has(wrapper, 'mcp-assign-pro-seat')).to.equal(true);
+    }, [], { admin: false, pro: false }, '/tokens/mcp/project');
+    expect(wrapper.get('[data-testid="proFeatureEmpty-askProUser"]').text())
+      .to.equal(i18n.global.t('contact_admin_to_make_pro_user'));
+    expect(has(wrapper, 'mcp-assign-pro-seat')).to.equal(false);
+    expect(has(wrapper, 'proFeatureEmpty-upgrade')).to.equal(false);
+
+    await wrapper.setProps({ user: { admin: true, pro: false } });
+    expect(wrapper.get('[data-testid="mcp-assign-pro-seat"]').attributes('href')).to.equal('/users');
+    expect(has(wrapper, 'proFeatureEmpty-upgrade')).to.equal(false);
+    expect(http.requests).to.have.length(0);
   });
 
   it('lets the user add a token only once the list is loaded', async () => {
@@ -795,7 +816,7 @@ describe('ApiAndMcp.vue tokens and banners', () => {
     expect(state(wrapper), 'opened straight on the tab, the token list never loads').to.equal('ready');
 
     const banner = await mountWith({ features: {}, mcp: { enabled: true } }, [], { admin: true }, '/tokens/mcp/project');
-    expect(has(banner, 'mcp-only-pro')).to.equal(true);
+    expect(has(banner, 'proFeatureEmpty')).to.equal(true);
     expect(state(banner)).to.equal('ready');
   });
 
@@ -938,11 +959,19 @@ describe('ApiAndMcp.vue tokens and banners', () => {
     expect(has(wrapper, 'mcp-connect-project')).to.equal(true);
   });
 
-  it('says MCP is switched off on the MCP tabs', async () => {
-    const wrapper = await mountWith({ features: { mcp: true }, mcp: { enabled: false } }, {}, {
-      admin: false,
-    }, '/tokens/mcp/project');
+  it('shows the disabled message on a licensed server with or without a seat', async () => {
+    const wrapper = await mountWith({
+      features: { mcp: true }, plan_tier: 'pro', mcp: { enabled: false },
+    }, [], { pro: true }, '/tokens/mcp/project');
     expect(has(wrapper, 'mcp-disabled')).to.equal(true);
-    expect(has(wrapper, 'mcp-only-pro')).to.equal(false);
+    expect(has(wrapper, 'proFeatureEmpty')).to.equal(false);
+
+    await wrapper.setProps({
+      user: { pro: false },
+      systemInfo: { features: { mcp: false }, plan_tier: 'pro', mcp: { enabled: false } },
+    });
+    expect(has(wrapper, 'mcp-disabled')).to.equal(true);
+    expect(has(wrapper, 'proFeatureEmpty')).to.equal(false);
+    expect(http.requests).to.have.length(0);
   });
 });

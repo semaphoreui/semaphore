@@ -71,6 +71,7 @@
       v-bind="$attrs"
       :user="user"
       :mcp-unavailable="mcpUnavailable"
+      :mcp-needs-pro="mcpNeedsPro"
       @ready="tokensReady = $event"
       @load-error="tokensLoadError = $event"
     />
@@ -207,51 +208,28 @@
       </div>
     </template>
 
-    <v-alert
-      v-else-if="needsProSeat"
-      variant="tonal"
-      color="hsl(348deg, 86%, 61%)"
-      class="PageAlert"
-      data-testid="mcp-needs-pro-seat"
+    <ProFeatureEmpty
+      v-else-if="showMcpPro"
+      :icon="tab === 'admin' ? 'mdi-shield-account-outline' : 'mdi-folder-cog-outline'"
+      :title="$t(`mcp_tab_${mcpSet.id}`)"
+      :text="$t(`mcp_intro_${mcpSet.id}`)"
+      feature="mcp"
+      :can-upgrade="canManageSubscription"
+      :plan-tier="systemInfo?.plan_tier"
+      :pro-user="!!user?.pro"
     >
-      <span v-html="$t('mcp_needs_pro_seat')"></span>
-      <v-btn
-        v-if="user && user.admin"
-        class="ml-2 text-white"
-        color="hsl(348deg, 86%, 61%)"
-        to="/users"
-        data-testid="mcp-assign-pro-seat"
-      >
-        {{ $t('mcp_assign_pro_seat') }}
-      </v-btn>
-      <span v-else style="font-weight: bold" data-testid="mcp-contact-admin-for-seat">
-        {{ $t('mcp_contact_admin_for_seat') }}
-      </span>
-    </v-alert>
+      <template v-if="user?.admin" v-slot:pro-seat>
+        <v-btn
+          class="text-white"
+          color="hsl(348deg, 86%, 61%)"
+          to="/users"
+          data-testid="mcp-assign-pro-seat"
+        >
+          {{ $t('mcp_assign_pro_seat') }}
+        </v-btn>
+      </template>
+    </ProFeatureEmpty>
 
-    <v-alert
-      v-else-if="!features.mcp && !proLicenseWithoutSeat"
-      variant="tonal"
-      color="hsl(348deg, 86%, 61%)"
-      class="PageAlert"
-      data-testid="mcp-only-pro"
-    >
-      <span v-html="$t('mcp_only_pro')"></span>
-      <v-btn
-        v-if="canManageSubscription"
-        class="ml-2 text-white"
-        color="hsl(348deg, 86%, 61%)"
-        @click="upgradeToPro('mcp')"
-        data-testid="mcp-upgrade"
-      >
-        {{ $t('upgrade_to_pro_plan') }}
-      </v-btn>
-      <span v-else style="font-weight: bold" data-testid="mcp-contact-admin">
-        {{ $t('contact_admin_to_upgrade') }}
-      </span>
-    </v-alert>
-
-    <!-- Less prominent than the Pro banner above: the feature is paid, only switched off. -->
     <v-alert
       v-else
       variant="tonal"
@@ -269,6 +247,7 @@ import EventBus from '@/event-bus';
 import Tokens from '@/views/Tokens.vue';
 import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
 import PageMixin from '@/components/PageMixin';
+import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import { GLOBAL_PERMISSIONS } from '@/lib/constants';
 import { hasGlobalPermission } from '@/lib/role-permissions';
 import axios from 'axios';
@@ -294,6 +273,7 @@ export default {
   components: {
     Tokens,
     CopyClipboardButton,
+    ProFeatureEmpty,
   },
 
   inheritAttrs: false,
@@ -309,32 +289,25 @@ export default {
       return !!this.features.mcp && !!this.systemInfo?.mcp?.enabled;
     },
 
-    // Why the new token dialog offers no MCP token, in the words of the banner of the MCP tabs;
-    // empty while MCP is available.
+    // On a licensed server, assigning a seat only helps if MCP is switched on.
+    showMcpPro() {
+      return this.mcpNeedsPro && (!this.systemInfo?.plan_tier || !!this.systemInfo?.mcp?.enabled);
+    },
+
     mcpUnavailable() {
       if (this.available) {
         return '';
       }
-      if (this.needsProSeat) {
-        return this.$t('mcp_token_needs_pro_seat');
-      }
-      if (!this.features.mcp && !this.proLicenseWithoutSeat) {
-        return this.$t('mcp_token_needs_pro');
+      if (this.showMcpPro) {
+        return this.$t(this.systemInfo?.plan_tier ? 'mcp_token_needs_pro_seat' : 'mcp_token_needs_pro');
       }
       return this.$t('mcp_token_switched_off');
     },
 
-    // An active Pro or Enterprise license turns on task_summary for everyone, and an Enterprise
-    // one turns on MCP for everyone too: so without MCP here the license is Pro and the user has
-    // no Pro seat.
-    proLicenseWithoutSeat() {
-      return this.systemInfo?.subscription_state === 'active'
-        && !!this.features.task_summary && !this.features.mcp;
-    },
-
-    // A seat gives nothing while MCP is switched off: the page says it is off instead.
-    needsProSeat() {
-      return this.proLicenseWithoutSeat && !!this.systemInfo?.mcp?.enabled;
+    // MCP is missing for want of Pro: no Pro license, or a Pro license without a seat for the user.
+    // MCP switched off by an administrator is not this, whatever the license.
+    mcpNeedsPro() {
+      return !this.features.mcp;
     },
 
     canManageSubscription() {
@@ -381,7 +354,7 @@ export default {
         }
         return this.tokensReady ? 'ready' : 'loading';
       }
-      // An MCP tab loads its tool list, or shows a banner and loads nothing.
+      // An unavailable MCP tab loads nothing.
       if (!this.available) {
         return 'ready';
       }

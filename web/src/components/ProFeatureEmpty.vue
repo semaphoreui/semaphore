@@ -28,7 +28,7 @@
 
     <!-- The license is there, the user has no Pro seat: nothing to upgrade, an admin gives it. -->
     <div v-if="needsProUser" class="mt-6 text-grey" data-testid="proFeatureEmpty-askProUser">
-      {{ $t('contact_admin_to_make_pro_user') }}
+      <slot name="pro-seat">{{ $t('contact_admin_to_make_pro_user') }}</slot>
     </div>
 
     <v-btn

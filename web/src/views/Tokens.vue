@@ -48,7 +48,24 @@
             density="compact"
             class="mb-4"
             data-testid="token-type"
-          />
+          >
+            <!-- The item slot draws the whole list item; in Vuetify 4 `item` is the option
+                 itself. A PRO chip marks the MCP option while it is out of reach for want of
+                 a PRO license. -->
+            <template v-slot:item="{ item, props }">
+              <v-list-item v-bind="props">
+                <template v-if="item.value === 'mcp' && mcpNeedsPro" v-slot:append>
+                  <v-chip
+                    size="small"
+                    color="hsl(348deg, 86%, 61%)"
+                    variant="flat"
+                    class="text-white"
+                    data-testid="token-type-mcp-pro"
+                  >PRO</v-chip>
+                </template>
+              </v-list-item>
+            </template>
+          </v-select>
 
           <v-text-field
             v-model="newTokenName"
@@ -271,6 +288,12 @@ export default {
     mcpUnavailable: {
       type: String,
       default: '',
+    },
+    // Whether MCP is out of reach for want of a PRO license (or a PRO seat), not because an
+    // administrator switched it off: the MCP option of the type select then carries a PRO chip.
+    mcpNeedsPro: {
+      type: Boolean,
+      default: false,
     },
   },
 
