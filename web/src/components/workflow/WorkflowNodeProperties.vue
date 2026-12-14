@@ -49,6 +49,19 @@
       />
 
       <template v-else>
+        <v-text-field
+          v-model="node.name"
+          :label="$t('name')"
+          :disabled="!canManage"
+          maxlength="255"
+          variant="outlined"
+          density="compact"
+          hide-details="auto"
+          class="mb-5"
+          @update:model-value="emitChange"
+          data-testid="workflowNodeProps-name"
+        />
+
         <v-select
           v-model="node.kind"
           :items="kindOptions"

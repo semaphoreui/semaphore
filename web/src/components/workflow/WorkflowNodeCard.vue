@@ -218,10 +218,15 @@ export default {
       if (this.app && APP_SHORT_TITLE[this.app]) return APP_SHORT_TITLE[this.app];
       return this.app || '';
     },
+    // The name the node was given in the editor; empty when it has none.
+    name() {
+      return (this.node.name || '').trim();
+    },
     titleIsPlaceholder() {
-      return this.kind === 'task' && !this.template;
+      return !this.name && this.kind === 'task' && !this.template;
     },
     title() {
+      if (this.name) return this.name;
       if (this.kind === 'approval') return this.$t('workflowNodeKindApproval');
       if (this.kind === 'delay') return this.$t('workflowNodeKindDelay');
       if (this.kind === 'inventory_sync') {

@@ -119,6 +119,40 @@ describe('WorkflowNodeProperties.vue — workflow variable bindings', () => {
   });
 });
 
+describe('WorkflowNodeProperties.vue — node name', () => {
+  it('shows the name field for every kind but a note', () => {
+    ['task', 'approval', 'delay', 'inventory_sync'].forEach((kind) => {
+      const w = mountPanel({ id: 3, kind, delay_seconds: 60 });
+      expect(w.find('[data-testid="workflowNodeProps-name"]').exists(), kind).to.equal(true);
+    });
+    const note = mountPanel({ id: 4, kind: 'note', note: 'Ask ops first' });
+    expect(note.find('[data-testid="workflowNodeProps-name"]').exists()).to.equal(false);
+  });
+
+  it('shows the name of the node in the field', () => {
+    const w = mountPanel(taskNode({ name: 'Deploy to production' }));
+    const field = w.findComponent('[data-testid="workflowNodeProps-name"]');
+    expect(field.props('modelValue')).to.equal('Deploy to production');
+  });
+
+  it('emits the node with the typed name and with the name cleared', async () => {
+    const w = mountPanel(taskNode());
+    const field = w.findComponent('[data-testid="workflowNodeProps-name"]');
+    await field.setValue('Deploy to production');
+    expect(lastEmitted(w).name).to.equal('Deploy to production');
+
+    await field.setValue('');
+    expect(lastEmitted(w).name).to.equal('');
+  });
+
+  it('keeps the name when the kind changes', () => {
+    const w = mountPanel(taskNode({ name: 'Night window' }));
+    w.vm.node.kind = 'delay';
+    w.vm.onKindChanged();
+    expect(lastEmitted(w).name).to.equal('Night window');
+  });
+});
+
 describe('WorkflowNodeProperties.vue — inventory sync node', () => {
   it('offers the kind', () => {
     const w = mountPanel(taskNode());
