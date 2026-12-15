@@ -200,4 +200,72 @@ describe('InventoryView.vue', () => {
       expect(text(wrapper, 'groupCount')).to.equal('1');
     });
   });
+
+  describe('a Terraform or OpenTofu workspace', () => {
+    let replaced;
+
+    // The view on the address `path`, over a router that only records where it is sent.
+    function mountOn(path) {
+      replaced = [];
+      const wrapper = mount(InventoryView, {
+        props: { projectId: 7 },
+        global: {
+          mocks: {
+            $t: (k) => k,
+            $route: { params: { inventoryId: '3' }, path },
+            $router: { replace: async (to) => { replaced.push(to); } },
+          },
+          stubs: { RouterLink: true, RouterView: true },
+        },
+      });
+      wrappers.push(wrapper);
+      return wrapper;
+    }
+
+    const state = (wrapper) => wrapper.get('[data-testid="inventoryView-page"]').attributes('data-state');
+
+    it('has the header of an inventory, no tabs and nothing to count', async () => {
+      http = mockAxios();
+      http.respond(() => ({ id: 3, type: 'tofu-workspace', name: 'Production EU' }));
+      const wrapper = mountOn('/project/7/inventory/3/state');
+      await flush();
+
+      expect(state(wrapper)).to.equal('ready');
+      expect(wrapper.get('[data-testid="inventoryView-name"]').text()).to.equal('Production EU');
+      expect(wrapper.find('[data-testid="inventoryView-tabs"]').exists()).to.equal(false);
+      expect(replaced).to.deep.equal([]);
+      // The workspace itself: no hosts, groups or sources are asked for.
+      expect(http.requests.map((r) => r.url)).to.deep.equal(['/api/project/7/inventory/3']);
+    });
+
+    it('is sent to its state from the address that leads to hosts', async () => {
+      http = mockAxios();
+      http.respond(() => ({ id: 3, type: 'terraform-workspace', name: 'ws' }));
+      const wrapper = mountOn('/project/7/inventory/3/hosts');
+      await flush();
+
+      expect(replaced).to.deep.equal(['/project/7/inventory/3/state']);
+      expect(state(wrapper)).to.equal('ready');
+    });
+
+    it('gives its state page to no managed inventory', async () => {
+      http = mockAxios();
+      http.respond((c) => (c.url.endsWith('/inventory/3') ? { id: 3, type: 'managed' } : []));
+      const wrapper = mountOn('/project/7/inventory/3/state');
+      await flush();
+
+      expect(replaced).to.deep.equal(['/project/7/inventory/3/hosts']);
+      expect(wrapper.find('[data-testid="inventoryView-tabs"]').exists()).to.equal(true);
+    });
+
+    it('leaves an inventory of another kind without a page', async () => {
+      http = mockAxios();
+      http.respond(() => ({ id: 3, type: 'static' }));
+      const wrapper = mountOn('/project/7/inventory/3/state');
+      await flush();
+
+      expect(state(wrapper)).to.equal('error');
+      expect(replaced).to.deep.equal([]);
+    });
+  });
 });

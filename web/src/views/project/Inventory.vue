@@ -165,6 +165,12 @@
           :to="`/project/${projectId}/hosts?inventory=${item.id}`"
           data-testid="inventory-rowHostsLink"
         >{{ item.name }}</router-link>
+        <!-- A workspace opens on its aliases and its state history -->
+        <router-link
+          v-else-if="WORKSPACE_INVENTORY_TYPES.includes(item.type)"
+          :to="`/project/${projectId}/inventory/${item.id}/state`"
+          data-testid="inventory-rowStateLink"
+        >{{ item.name }}</router-link>
         <template v-else>{{ item.name }}</template>
 
         <v-chip
@@ -243,7 +249,7 @@ import InventoryForm from '@/components/InventoryForm.vue';
 import McpInventoryForm from '@/components/McpInventoryForm.vue';
 import TerraformInventoryForm from '@/components/TerraformInventoryForm.vue';
 import {
-  AGENT_APPS, APP_INVENTORY_TITLE, MCP_INVENTORY, WORKSPACE_APPS,
+  AGENT_APPS, APP_INVENTORY_TITLE, MCP_INVENTORY, WORKSPACE_APPS, WORKSPACE_INVENTORY_TYPES,
 } from '@/lib/constants';
 import AppsMixin from '@/components/AppsMixin';
 import axios from 'axios';
@@ -257,6 +263,10 @@ export default {
 
     WORKSPACE_APPS() {
       return WORKSPACE_APPS;
+    },
+
+    WORKSPACE_INVENTORY_TYPES() {
+      return WORKSPACE_INVENTORY_TYPES;
     },
 
     // The kinds of inventory the menu creates: the Ansible inventory, a workspace of each active

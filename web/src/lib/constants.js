@@ -177,6 +177,13 @@ export const AGENT_APPS = ['claude', 'codex'];
 // among them: the server takes no `terragrunt-workspace` from the inventory API.
 export const WORKSPACE_APPS = ['terraform', 'tofu'];
 
+// The inventory types that are a workspace with a state in the HTTP backend of Semaphore; a
+// Terragrunt one is made with its template and is listed with the others once the template is
+// gone.
+export const WORKSPACE_INVENTORY_TYPES = [
+  'terraform-workspace', 'tofu-workspace', 'terragrunt-workspace',
+];
+
 // The apps whose template form has a column of their own options next to the common and the
 // advanced ones; their template editor is the wide one. '' is an old Ansible template.
 export const APPS_WITH_OPTIONS_COLUMN = ['', 'ansible', 'terraform', 'tofu', ...AGENT_APPS];

@@ -52,10 +52,21 @@ describe('Inventory.vue', () => {
     expect(wrapper.find('[data-testid="inventory-rowHostsLink"]').exists()).to.equal(false);
   });
 
-  it('keeps a terraform workspace as text', async () => {
-    await mountList([{ id: 7, name: 'ws', type: 'terraform-workspace' }], { hosts: true });
+  it('links a workspace to its state, not to hosts', async () => {
+    await mountList([
+      { id: 7, name: 'ws', type: 'terraform-workspace' },
+      { id: 8, name: 'tofu ws', type: 'tofu-workspace' },
+    ], { hosts: true });
 
     expect(wrapper.find('[data-testid="inventory-rowHostsLink"]').exists()).to.equal(false);
+    expect(wrapper.findAll('[data-testid="inventory-rowStateLink"]').map((a) => a.attributes('href')))
+      .to.deep.equal(['/project/1/inventory/7/state', '/project/1/inventory/8/state']);
+  });
+
+  it('keeps an inventory without a page of its own as text', async () => {
+    await mountList([{ id: 7, name: 'servers', type: 'mcp' }], { hosts: true });
+
+    expect(wrapper.find('a').exists()).to.equal(false);
   });
 
   it('offers a workspace of every active app that has them', async () => {

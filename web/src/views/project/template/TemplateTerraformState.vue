@@ -1,33 +1,11 @@
 <template>
   <div
-    v-if="inventories != null && states != null"
+    v-if="inventories != null"
     class="pt-8"
     style="background: var(--highlighted-card-bg-color); min-height: calc(100vh - 133px);"
     data-testid="templateState-page"
     :data-state="inventories.length === 0 ? 'empty' : 'ready'"
   >
-
-    <EditDialog
-      v-model="editDialog"
-      :save-button-text="aliasId === 'new' ? $t('create') : $t('save')"
-      :title="`${aliasId === 'new' ? $t('nnew') : $t('edit')} Key`"
-      :max-width="450"
-      test-id="tfAliasDialog"
-      help-doc="terraform-alias"
-      @save="loadAliases()"
-    >
-      <template v-slot:form="{ onSave, onError, needSave, needReset }">
-        <TerraformAliasForm
-          :project-id="template.project_id"
-          :item-id="aliasId"
-          :inventory-id="inventoryId"
-          @save="onSave"
-          @error="onError"
-          :need-save="needSave"
-          :need-reset="needReset"
-        />
-      </template>
-    </EditDialog>
 
     <YesNoDialog
       :title="$t('deleteInventory')"
@@ -230,151 +208,14 @@
 
         <v-divider />
 
-        <v-alert
-          v-if="!features.terraform_backend"
-          variant="tonal"
-          color="hsl(348deg, 86%, 61%)"
-          class="PageAlert"
-          data-testid="templateState-proAlert"
-        >
-          <span
-            class="mr-1"
-            v-html="$t('terraform_backend_only_pro')"
-            data-testid="templateState-proAlertText"
-          ></span>
-
-          <v-btn
-            variant="flat"
-            v-if="isAdmin"
-            color="hsl(348deg, 86%, 61%)"
-            @click="upgradeToPro('terraform_backend')"
-            data-testid="templateState-upgrade"
-          >
-            {{ $t('upgrade_to_pro') }}
-          </v-btn>
-
-          <span v-else style="font-weight: bold" data-testid="templateState-contactAdmin">
-            {{ $t('contact_admin_to_upgrade') }}
-          </span>
-        </v-alert>
-        <v-card-text>
-
-          <h3 data-testid="templateState-aliasesTitle">Aliases</h3>
-          <div
-            class="mb-6"
-            data-testid="templateState-aliasesHint"
-          >Unique endpoints (aliases) to access your Terraform HTTP backend.</div>
-
-          <div
-            v-for="alias of (aliases || [])"
-            :key="alias.id"
-            data-testid="templateState-alias"
-          >
-            <code class="mr-2" data-testid="templateState-aliasUrl">{{ alias.url }}</code>
-            <CopyClipboardButton
-              :text="alias.url"
-              :success-message="$t('aliasUrlCopied')"
-              test-id="templateState-aliasCopy"
-            />
-            <v-btn
-              icon
-              variant="text"
-              @click="editAlias(alias.id)"
-              data-testid="templateState-aliasEdit"
-            >
-              <v-icon>mdi-pencil</v-icon>
-            </v-btn>
-            <v-btn
-              icon
-              variant="text"
-              @click="deleteAlias(alias.id)"
-              data-testid="templateState-aliasDelete"
-            >
-              <v-icon>mdi-delete</v-icon>
-            </v-btn>
-          </div>
-
-          <v-btn
-            color="primary"
-            @click="addAlias()"
-            :disabled="!features.terraform_backend"
-            class="mb-8"
-            data-testid="templateState-addAlias"
-            :data-state="aliases == null ? 'error' : (aliases.length === 0 ? 'empty' : 'ready')"
-          >
-            {{ aliases == null ? $t('LoadAlias') : $t('AddAlias') }}
-          </v-btn>
-
-          <v-divider class="mb-4" />
-
-          <h3 data-testid="templateState-historyTitle">State history</h3>
-          <div
-            class="mb-6"
-            data-testid="templateState-historyHint"
-          >Chronological history of the workspace state changes.</div>
-
-          <v-data-table
-            style="
-              background: transparent;
-            "
-            v-if="features.terraform_backend"
-            :headers="headers"
-            :items="states"
-            :items-per-page-options="[20]"
-            :items-per-page="20"
-            show-expand
-            v-model:expanded="expanded"
-            expand-strategy="single"
-            class="mt-4 TaskListTable TaskListTable TerraformStateTable FixedPageSizeTable"
-            data-testid="templateState-table"
-            :data-state="states.length === 0 ? 'empty' : 'ready'"
-          >
-            <template v-slot:item.id="{ item }">
-              #{{ item.id }}
-            </template>
-
-            <template v-slot:item.task_id="{ item }">
-              <TaskLink
-                v-if="item.task_id"
-                :task-id="item.task_id"
-                :label="'#' + item.task_id"
-                data-testid="templateState-rowTask"
-              />
-              <div v-else data-testid="templateState-rowNoTask">&mdash;</div>
-            </template>
-
-            <template v-slot:item.status="{ item }">
-              <TaskStatus :status="item.status" />
-            </template>
-
-            <template v-slot:item.created="{ item }">
-              {{ $filters.formatDate(item.created) }}
-            </template>
-
-            <!-- the slot draws the whole row: Vuetify 3 does not wrap it in a <tr> -->
-            <template v-slot:expanded-row="{ columns, item }">
-              <tr>
-                <td
-                  :colspan="columns.length"
-                  style="max-width: 400px"
-                  data-testid="templateState-rowState"
-                >
-                  <TerraformStateView
-                    class="mb-1"
-                    :project-id="template.project_id"
-                    :inventory-id="inventoryId"
-                    :state-id="item.id"
-                  />
-                </td>
-              </tr>
-            </template>
-          </v-data-table>
-
-          <v-container v-else data-testid="templateState-noBackend">
-            <div style="text-align: center; color: grey;">No state available.</div>
-          </v-container>
-
-        </v-card-text>
+        <!-- The aliases and the state history of the selected workspace; the page of a workspace
+          shows the same -->
+        <TerraformWorkspaceState
+          :project-id="template.project_id"
+          :inventory-id="inventoryId"
+          :features="features"
+          :is-admin="isAdmin"
+        />
       </v-card>
 
     </div>
@@ -382,59 +223,6 @@
   </div>
 </template>
 <style lang="scss">
-.TerraformStateTable {
-
-  .v-table__wrapper {
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-  }
-
-  .v-data-table-footer {
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-  }
-
-  // The line over the footer as wide as the footer: here the whole card (the shared footer —
-  // assets/scss/vuetify2.scss — insets it 16 px with the footer of App.vue).
-  &.v-data-table > .v-divider {
-    margin: 0;
-  }
-
-  // The expand column of Vuetify 2: the 24 px chevron icon (`.v-data-table__expand-icon`) in a
-  // cell padded 2 px (App.vue) and 16 px, not a small icon button of 28 px in a 48 px cell.
-  > .v-table__wrapper > table > thead > tr > th:first-child,
-  .v-data-table__td--expanded-row {
-    padding-right: 16px;
-  }
-
-  .v-data-table__td--expanded-row > .v-btn {
-    width: 24px;
-    height: 24px;
-
-    // A focused toggle (after a click, too) in a circle 1.3 times its size at .12, as the link
-    // icon of Vuetify 2 (`.v-icon--link::after`); Vuetify 4 shows the overlay on
-    // `:focus-visible` only.
-    &:focus > .v-btn__overlay {
-      border-radius: 50%;
-      opacity: .12;
-      transform: scale(1.3);
-    }
-  }
-
-  // Rows as cards on a phone: the value at the right end of the row, as the shrink-to-fit
-  // `.v-data-table__mobile-row__cell` of Vuetify 2 (the expand chevron, too); Vuetify 4 stretches
-  // it over the second grid column.
-  @media (max-width: 599.98px) {
-    .v-data-table__tr--mobile > td > .v-data-table__td-value {
-      justify-self: end;
-    }
-
-    .v-data-table__tr--mobile > .v-data-table__td--expanded-row {
-      justify-content: end;
-    }
-  }
-}
-
 // The workspace toggle on the text baseline of its line, as `.v-item-group` of Vuetify 2
 // (Vuetify 4: `vertical-align: middle`): the line is 45 px high and the "+" sits 1 px over the
 // toggle's top.
@@ -467,11 +255,7 @@ import AppsMixin from '@/components/AppsMixin';
 import ProjectMixin from '@/components/ProjectMixin';
 import YesNoDialog from '@/components/YesNoDialog.vue';
 import InventorySelectForm from '@/components/InventorySelectForm.vue';
-import TerraformAliasForm from '@/components/TerraformAliasForm.vue';
-import TaskStatus from '@/components/TaskStatus.vue';
-import TaskLink from '@/components/TaskLink.vue';
-import TerraformStateView from '@/components/TerraformStateView.vue';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import TerraformWorkspaceState from '@/components/TerraformWorkspaceState.vue';
 
 export default {
   mixins: [AppsMixin, ProjectMixin],
@@ -487,11 +271,7 @@ export default {
   },
 
   components: {
-    CopyClipboardButton,
-    TerraformStateView,
-    TaskLink,
-    TaskStatus,
-    TerraformAliasForm,
+    TerraformWorkspaceState,
     InventorySelectForm,
     YesNoDialog,
     EditDialog,
@@ -514,53 +294,17 @@ export default {
         return;
       }
       this.inventory = (this.inventories || []).find((inv) => inv.id === this.inventoryId);
-      await this.loadAliases();
-      await this.loadStates();
     },
   },
 
   data() {
     return {
-      aliases: [],
-      states: null,
       inventory: null,
       inventories: null,
       inventoryDialog: null,
       inventoryId: null,
       deleteInventoryDialog: null,
       attachInventoryDialog: null,
-      aliasId: null,
-      editDialog: null,
-      // single-expand of Vuetify 2 (expand-strategy="single"): one expanded row at a time
-      expanded: [],
-      headers: [
-        // the expand column first, as Vuetify 2 drew it (Vuetify 3 adds it last), and as narrow
-        // as its toggle (`width: '1px'` of the Vuetify 2 expand header)
-        {
-          key: 'data-table-expand',
-          width: '1px',
-        },
-        {
-          title: 'ID',
-          key: 'id',
-          sortable: false,
-        },
-        {
-          title: this.$t('taskId'),
-          key: 'task_id',
-          sortable: false,
-        },
-        {
-          title: this.$t('created'),
-          key: 'created',
-          sortable: false,
-        },
-        {
-          key: 'actions',
-          sortable: false,
-          width: '0%',
-        },
-      ],
       itemId: null,
     };
   },
@@ -572,8 +316,6 @@ export default {
     }
     await this.loadInventories();
     this.inventory = this.inventories.find((inv) => inv.id === this.inventoryId);
-    await this.loadAliases();
-    await this.loadStates();
   },
 
   methods: {
@@ -623,14 +365,6 @@ export default {
       this.inventoryId = inventoryId;
     },
 
-    async loadStates() {
-      if (!this.inventoryId) {
-        this.states = [];
-        return;
-      }
-      this.states = (await axios.get(`/api/project/${this.template.project_id}/inventory/${this.inventoryId}/terraform/states`)).data;
-    },
-
     async loadInventories() {
       // The workspaces the template owns and the shared ones attached to it.
       this.inventories = (await axios({
@@ -647,39 +381,6 @@ export default {
 
       // The selected workspace as it is now: a save may have renamed or shared it.
       this.inventory = this.inventories.find((inv) => inv.id === this.inventoryId);
-    },
-
-    async loadAliases() {
-      if (!this.inventoryId) {
-        this.aliases = [];
-        return;
-      }
-      try {
-        this.aliases = (await axios({
-          url: `/api/project/${this.template.project_id}/inventory/${this.inventoryId}/terraform/aliases`,
-          responseType: 'json',
-        })).data;
-      } catch {
-        this.aliases = null;
-      }
-    },
-
-    async deleteAlias(alias) {
-      await axios({
-        method: 'delete',
-        url: `/api/project/${this.template.project_id}/inventory/${this.inventoryId}/terraform/aliases/${alias}`,
-      });
-      await this.loadAliases();
-    },
-
-    editAlias(alias) {
-      this.aliasId = alias;
-      this.editDialog = true;
-    },
-
-    async addAlias() {
-      this.aliasId = 'new';
-      this.editDialog = true;
     },
   },
 };
