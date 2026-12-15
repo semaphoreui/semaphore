@@ -8,7 +8,6 @@ import (
 	"os/exec"
 	"path"
 	"strings"
-	"sync"
 	"time"
 
 	log "github.com/sirupsen/logrus"
@@ -31,21 +30,8 @@ type TerraformApp struct {
 
 type terraformReader struct {
 	EOF    bool
-	mu     sync.Mutex
 	status task_logger.TaskStatus
 	logger task_logger.Logger
-}
-
-func (r *terraformReader) setStatus(status task_logger.TaskStatus) {
-	r.mu.Lock()
-	r.status = status
-	r.mu.Unlock()
-}
-
-func (r *terraformReader) getStatus() task_logger.TaskStatus {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.status
 }
 
 func (r *terraformReader) Read(p []byte) (n int, err error) {
@@ -53,31 +39,23 @@ func (r *terraformReader) Read(p []byte) (n int, err error) {
 		return 0, io.EOF
 	}
 
-	status := r.getStatus()
-	if status != task_logger.TaskWaitingConfirmation {
-		if !status.IsFinished() &&
-			status != task_logger.TaskConfirmed &&
-			status != task_logger.TaskRejected &&
-			status != task_logger.TaskStoppingStatus {
-			time.Sleep(time.Second * 3)
-			return 0, nil
-		}
-	} else {
-		for {
-			time.Sleep(time.Second * 3)
-			status = r.getStatus()
-			if status.IsFinished() ||
-				status == task_logger.TaskConfirmed ||
-				status == task_logger.TaskRejected ||
-				status == task_logger.TaskStoppingStatus {
-				break
-			}
+	if r.status != task_logger.TaskWaitingConfirmation {
+		time.Sleep(time.Second * 3)
+		return 0, nil
+	}
+
+	for {
+		time.Sleep(time.Second * 3)
+		if r.status.IsFinished() ||
+			r.status == task_logger.TaskConfirmed ||
+			r.status == task_logger.TaskRejected {
+			break
 		}
 	}
 
 	r.EOF = true
 
-	switch r.getStatus() {
+	switch r.status {
 	case task_logger.TaskConfirmed:
 		copy(p, "yes\n")
 		r.logger.SetStatus(task_logger.TaskRunningStatus)
@@ -146,7 +124,7 @@ func (t *TerraformApp) GetFullPath() string {
 
 func (t *TerraformApp) SetLogger(logger task_logger.Logger) task_logger.Logger {
 	logger.AddStatusListener(func(status task_logger.TaskStatus) {
-		t.reader.setStatus(status)
+		t.reader.status = status
 	})
 
 	t.reader.logger = logger
@@ -434,16 +412,15 @@ func (t *TerraformApp) Run(args LocalAppRunningArgs) error {
 
 	for {
 		time.Sleep(time.Second * 3)
-		status := t.reader.getStatus()
-		if status.IsFinished() ||
-			status == task_logger.TaskConfirmed ||
-			status == task_logger.TaskRejected ||
-			status == task_logger.TaskStoppingStatus {
+		if t.reader.status.IsFinished() ||
+			t.reader.status == task_logger.TaskConfirmed ||
+			t.reader.status == task_logger.TaskRejected ||
+			t.reader.status == task_logger.TaskStoppingStatus {
 			break
 		}
 	}
 
-	switch t.reader.getStatus() {
+	switch t.reader.status {
 	case task_logger.TaskRejected:
 		t.Logger.SetStatus(task_logger.TaskFailStatus)
 	case task_logger.TaskConfirmed:

@@ -16,19 +16,14 @@ import (
 )
 
 type runningJob struct {
-	// mu guards status, executing, logRecords, commit and the listener slices.
-	// All of these are touched concurrently by the job's own goroutine, the
-	// log-pipe goroutines and the runner's progress/poll goroutine, so every
-	// access must hold the lock. Listener callbacks are invoked WITHOUT the
-	// lock held because they re-enter this type (e.g. LocalJob.SetStatus ->
-	// SetStatus and the Terraform log listener calls SetStatus); Go mutexes
-	// are not reentrant.
-	mu     sync.Mutex
-	status task_logger.TaskStatus
-	// executing is set when the job is added to the pool and cleared only after
-	// runJob finishes its status update. Stopping and stopped are not published
-	// and the job stays in the pool until this is false: Kill returns before Run does.
-	executing  bool
+	// mu guards status, logRecords, commit and the listener slices. All of
+	// these are touched concurrently by the job's own goroutine, the log-pipe
+	// goroutines and the runner's progress/poll goroutine, so every access must
+	// hold the lock. Listener callbacks are invoked WITHOUT the lock held
+	// because they re-enter this type (e.g. LocalJob.SetStatus -> SetStatus and
+	// the Terraform log listener calls SetStatus); Go mutexes are not reentrant.
+	mu         sync.Mutex
+	status     task_logger.TaskStatus
 	logRecords []LogRecord
 
 	// taskID is captured at enqueue time so log/error paths don't need to reach into
@@ -129,16 +124,8 @@ func (p *runningJob) SetCommit(hash, message string) {
 	}
 }
 
-// SetStatus is also the re-entrant path of every executor: transitionStatus
-// forwards each status to p.job.SetStatus, which calls back into here. A stop
-// recorded between the lock release and that callback must survive, so a
-// non-terminal status never replaces stopping or stopped.
 func (p *runningJob) SetStatus(status task_logger.TaskStatus) {
-	if status.IsFinished() {
-		p.transition(status, nil)
-		return
-	}
-	p.transitionUnless(status, task_logger.TaskStoppingStatus, task_logger.TaskStoppedStatus)
+	p.transition(status, nil)
 }
 
 // finish moves the job to a terminal status and, for success, attaches the
@@ -151,37 +138,11 @@ func (p *runningJob) finish(status task_logger.TaskStatus, outputs *string) {
 	p.transition(status, outputs)
 }
 
-// transitionUnlessFinished records status unless the job already has a
-// finished result. A later stop must not replace success or failure.
-func (p *runningJob) transitionUnlessFinished(status task_logger.TaskStatus) bool {
-	return p.transitionStatus(status, nil, true, nil)
-}
-
-// transitionUnless records status under one lock unless the current status is
-// one of blocked. Used so running cannot overwrite a concurrent stop.
-func (p *runningJob) transitionUnless(status task_logger.TaskStatus, blocked ...task_logger.TaskStatus) bool {
-	return p.transitionStatus(status, nil, false, blocked)
-}
-
 func (p *runningJob) transition(status task_logger.TaskStatus, outputs *string) {
-	p.transitionStatus(status, outputs, false, nil)
-}
-
-func (p *runningJob) transitionStatus(status task_logger.TaskStatus, outputs *string, keepFinished bool, blocked []task_logger.TaskStatus) bool {
 	p.mu.Lock()
-	if keepFinished && p.status.IsFinished() {
-		p.mu.Unlock()
-		return false
-	}
-	for _, b := range blocked {
-		if p.status == b {
-			p.mu.Unlock()
-			return false
-		}
-	}
 	if p.status == status {
 		p.mu.Unlock()
-		return true
+		return
 	}
 	p.status = status
 	if outputs != nil {
@@ -198,20 +159,6 @@ func (p *runningJob) transitionStatus(status task_logger.TaskStatus, outputs *st
 	for _, l := range listeners {
 		l(status)
 	}
-	return true
-}
-
-func (p *runningJob) setExecuting(executing bool) {
-	p.mu.Lock()
-	p.executing = executing
-	p.mu.Unlock()
-}
-
-// runInProgress reports whether Run has not returned yet.
-func (p *runningJob) runInProgress() bool {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return p.executing
 }
 
 func (p *runningJob) setHosts(hosts *string) {
