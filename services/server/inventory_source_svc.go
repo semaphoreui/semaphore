@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
 	"runtime/debug"
 	"time"
 
@@ -28,9 +29,13 @@ type InventorySourceService struct {
 	subscription pro_interfaces.SubscriptionService
 	now          func() time.Time
 	slots        chan struct{}
+	checks       chan struct{}
 	// timeout is how long a run may take, after it the sync is shown as interrupted and another one may start
 	timeout time.Duration
 }
+
+// maxInventoryChecksAtOnce is apart from the syncs, a person who repeats a check must not hold them up
+const maxInventoryChecksAtOnce = 2
 
 // maxInventorySyncsAtOnce keeps the memory of a server bounded, a parsed inventory may take hundreds of megabytes
 const maxInventorySyncsAtOnce = 4
@@ -41,7 +46,16 @@ func NewInventorySourceService(
 	secrets db_lib.SecretDeserializer,
 	subscription pro_interfaces.SubscriptionService,
 ) *InventorySourceService {
-	return &InventorySourceService{store: store, git: git, secrets: secrets, subscription: subscription, now: tz.Now, slots: make(chan struct{}, maxInventorySyncsAtOnce), timeout: db.InventorySourceStaleAfter}
+	return &InventorySourceService{
+		store:        store,
+		git:          git,
+		secrets:      secrets,
+		subscription: subscription,
+		now:          tz.Now,
+		slots:        make(chan struct{}, maxInventorySyncsAtOnce),
+		checks:       make(chan struct{}, maxInventoryChecksAtOnce),
+		timeout:      db.InventorySourceStaleAfter,
+	}
 }
 
 func (s *InventorySourceService) Validate(source db.InventorySource) error {
@@ -73,6 +87,85 @@ func (s *InventorySourceService) checkLicense() error {
 		return db.ErrInventorySourceNoLicense
 	}
 	return nil
+}
+
+// inventoryCheckTimeout is how long a person waits for the answer of a check
+const inventoryCheckTimeout = time.Minute
+
+// Check reads the outside system of a source that is not saved yet and counts what a sync would do, it saves nothing
+// A check that finds no free place does not wait, the document of a check is as large as of a sync
+func (s *InventorySourceService) Check(ctx context.Context, source db.InventorySource) (db.InventorySourceCheck, error) {
+	if source.Type == db.InventorySourceGit {
+		return db.InventorySourceCheck{}, db.ErrInventorySourceTypeUnsupported
+	}
+
+	select {
+	case s.checks <- struct{}{}:
+	default:
+		return db.InventorySourceCheck{Error: "too many checks are running, try again later"}, nil
+	}
+	defer func() { <-s.checks }()
+
+	ctx, cancel := context.WithTimeout(ctx, inventoryCheckTimeout)
+	defer cancel()
+
+	doc, err := proServer.CheckInventorySource(ctx, s.store, s.secrets, source)
+	if err != nil {
+		return db.InventorySourceCheck{Error: sanitizeSourceError(err.Error())}, nil
+	}
+
+	content, err := s.store.GetInventoryContent(source.ProjectID, source.InventoryID)
+	if err != nil {
+		return db.InventorySourceCheck{}, err
+	}
+	state := db.InventoryState{Hosts: content.Hosts, Groups: content.Groups, Members: content.Members, Children: map[int][]int{}}
+	for _, group := range content.Groups {
+		state.Children[group.ID] = group.Children
+	}
+
+	plan, err := db.PlanInventorySync(source.ID, state, doc)
+	if errors.Is(err, db.ErrInventorySourceEmpty) {
+		text := fmt.Sprintf("none of the %d hosts found can be imported, they belong to another source or have an invalid name", len(doc.Hosts))
+		return db.InventorySourceCheck{Error: text}, nil
+	}
+	// The plan fails on what the source brought, a sync would fail the same way
+	if err != nil {
+		return db.InventorySourceCheck{Error: err.Error()}, nil
+	}
+
+	skipped := map[string]bool{}
+	for _, skip := range plan.Result.Skipped {
+		skipped[skip.Kind+" "+skip.Name] = true
+	}
+
+	manual := map[int]bool{}
+	for _, host := range content.Hosts {
+		manual[host.ID] = host.SourceID == nil
+	}
+
+	// The plan counts the adopted groups too, the check warns about the hosts
+	check := db.InventorySourceCheck{Removed: plan.Result.HostsRemoved}
+	for _, host := range plan.UpdateHosts {
+		if manual[host.ID] {
+			check.Adopted++
+		}
+	}
+	for _, host := range doc.Hosts {
+		if skipped["host "+host.Name] {
+			continue
+		}
+		check.Hosts++
+		if len(check.Sample) < 3 {
+			check.Sample = append(check.Sample, host.Name)
+		}
+	}
+	for _, group := range doc.Groups {
+		if !skipped["group "+group.Name] {
+			check.Groups++
+		}
+	}
+
+	return check, nil
 }
 
 // Sync returns false when the source is already syncing, done is called once when the sync ends

@@ -50,6 +50,10 @@ Das Verzeichnisfeld, aus dem der Hostname genommen wird. Der Standard ist `dNSHo
 
 Weitere Verzeichnisfelder, die als `ad_<Name>` in Host-Variablen kopiert werden. Zum Beispiel wird `description` zu `ad_description`.
 
+## Verbindung prüfen {#inventorySourceForm-check}
+
+Liest das Verzeichnis mit den Einstellungen auf dem Bildschirm und speichert nichts. Zeigt, wie viele Hosts und Gruppen eine Synchronisierung bringt, die ersten Namen und was mit den Hosts geschieht, die schon im Inventar sind. Lehnt das Verzeichnis ab, wird der Grund angezeigt.
+
 ## Nach Zeitplan synchronisieren {#inventorySourceForm-syncEnabled}
 
 Die Quelle wird ohne Klick auf Sync synchronisiert. Schalten Sie die Option aus, um den Zeitplan anzuhalten, das Intervall bleibt erhalten.

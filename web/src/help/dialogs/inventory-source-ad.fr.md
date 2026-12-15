@@ -50,6 +50,10 @@ Le champ de l'annuaire d'où vient le nom d'hôte. La valeur par défaut est `dN
 
 D'autres champs de l'annuaire à copier dans les variables de l'hôte sous la forme `ad_<nom>`. Par exemple, `description` devient `ad_description`.
 
+## Vérifier la connexion {#inventorySourceForm-check}
+
+Lit l'annuaire avec les paramètres affichés et n'enregistre rien. Affiche combien d'hôtes et de groupes une synchronisation apporterait, les premiers noms et ce qui arriverait aux hôtes déjà présents dans l'inventaire. Si l'annuaire refuse, la raison est affichée.
+
 ## Synchroniser selon une planification {#inventorySourceForm-syncEnabled}
 
 La source est synchronisée sans cliquer sur Sync. Désactivez l'option pour suspendre la planification, l'intervalle est conservé.

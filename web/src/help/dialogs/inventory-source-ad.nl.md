@@ -50,6 +50,10 @@ Het veld van de directory waaruit de hostnaam wordt gehaald. De standaardwaarde 
 
 Meer velden van de directory die als `ad_<naam>` in hostvariabelen worden gekopieerd. `description` wordt bijvoorbeeld `ad_description`.
 
+## Verbinding controleren {#inventorySourceForm-check}
+
+Leest de directory met de instellingen op het scherm en slaat niets op. Toont hoeveel hosts en groepen een synchronisatie zou opleveren, de eerste namen en wat er gebeurt met hosts die al in de inventaris staan. Als de directory weigert, wordt de reden getoond.
+
 ## Synchroniseren volgens een schema {#inventorySourceForm-syncEnabled}
 
 De bron wordt gesynchroniseerd zonder op Sync te drukken. Zet de optie uit om het schema te pauzeren, het interval blijft bewaard.

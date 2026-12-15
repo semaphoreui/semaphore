@@ -103,6 +103,19 @@ type InventorySyncResult struct {
 	VariablesChanged bool `json:"variables_changed"`
 }
 
+// InventorySourceCheck is what a sync of the source would do to the hosts now, a check saves nothing
+type InventorySourceCheck struct {
+	// Hosts is how many hosts the source would own after the sync
+	Hosts  int      `json:"hosts"`
+	Groups int      `json:"groups"`
+	Sample []string `json:"sample"`
+	// Adopted is how many manual hosts the source would take and overwrite
+	Adopted int `json:"adopted"`
+	Removed int `json:"removed"`
+	// Error is why the outside system gave no hosts, the other fields are empty then
+	Error string `json:"error"`
+}
+
 // InventorySyncSkip is a host or group the sync left out, Kind is "host" or "group"
 type InventorySyncSkip struct {
 	Kind   string `json:"kind"`

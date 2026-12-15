@@ -50,6 +50,10 @@ Pole adresáře, ze kterého se bere název hostitele. Výchozí je `dNSHostName
 
 Další pole adresáře, která se zkopírují do proměnných hostitele jako `ad_<název>`. Například `description` se stane `ad_description`.
 
+## Ověřit připojení {#inventorySourceForm-check}
+
+Přečte adresář s nastavením na obrazovce a nic neuloží. Ukáže, kolik hostitelů a skupin synchronizace přinese, první názvy a co se stane s hostiteli, kteří už v inventáři jsou. Pokud adresář odmítne, ukáže důvod.
+
 ## Synchronizace podle plánu {#inventorySourceForm-syncEnabled}
 
 Zdroj se synchronizuje bez stisku Sync. Vypnutím plán pozastavíte, interval zůstane uložen.
