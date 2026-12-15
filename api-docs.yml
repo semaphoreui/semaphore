@@ -1449,6 +1449,7 @@ definitions:
         type: integer
       error:
         type: string
+        description: why the check failed, empty when it passed. The counts mean nothing when it is set
 
   InventorySourceCheckRequest:
     allOf:
@@ -5452,7 +5453,10 @@ paths:
         403:
           description: The license does not include sources of this type
         200:
-          description: the result of the check, error is set when the outside system gave no hosts
+          description: >-
+            The result of the check. A check that failed also answers 200, with the reason in error:
+            the outside system refused or gave no hosts, a sync would fail, or too many checks are
+            running. Read error before the counts
           schema:
             $ref: "#/definitions/InventorySourceCheck"
 
