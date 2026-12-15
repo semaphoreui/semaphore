@@ -52,7 +52,7 @@
         <TerraformInventoryForm
           :template-id="template.id"
           :project-id="template.project_id"
-          :name-prefix="`${template.name} - `"
+          :name-prefix="namePrefix"
           :item-id="itemId"
           :type="`${template.app}-workspace`"
           @save="onSave"
@@ -107,7 +107,7 @@
             style="border-radius: 0"
             data-testid="templateState-workspace"
           >
-            {{ inv.inventory }}
+            {{ workspaceLabel(inv) }}
             <v-icon
               v-if="inv.id === template.inventory_id"
               class="ml-1"
@@ -479,6 +479,11 @@ export default {
     APP_INVENTORY_TITLE() {
       return APP_INVENTORY_TITLE;
     },
+
+    // What the default display name of a workspace of this template starts with.
+    namePrefix() {
+      return `${this.template.name} - `;
+    },
   },
 
   components: {
@@ -572,6 +577,13 @@ export default {
   },
 
   methods: {
+
+    // The display name of a workspace on its tab. The name of this template in front of a
+    // default display name says nothing on the page of the template, so the tab leaves it out.
+    workspaceLabel(inv) {
+      const name = inv.name || inv.inventory;
+      return name.startsWith(this.namePrefix) ? name.slice(this.namePrefix.length) : name;
+    },
 
     async setDefaultInventory() {
       await axios({

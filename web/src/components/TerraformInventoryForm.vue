@@ -21,6 +21,19 @@
       required
       :disabled="formSaving"
       data-testid="tfWorkspace-inventory"
+      @update:model-value="followWorkspaceName()"
+    ></v-text-field>
+
+    <!-- Follows the workspace name until it is typed over; left empty, it is that name again,
+      shown as the placeholder -->
+    <v-text-field
+      v-model="item.name"
+      label="Display name"
+      :placeholder="defaultName"
+      :persistent-placeholder="!!defaultName"
+      :disabled="formSaving"
+      data-testid="tfWorkspace-name"
+      @update:model-value="nameFollows = false"
     ></v-text-field>
 
     <v-select
@@ -47,6 +60,7 @@
       density="compact"
       :disabled="formSaving || wasShared"
       data-testid="tfWorkspace-shared"
+      @update:model-value="followWorkspaceName()"
     ></v-checkbox>
 
   </v-form>
@@ -87,8 +101,8 @@ export default {
   mixins: [ItemFormBase],
 
   props: {
-    // What the name of a workspace a template owns starts with; a shared workspace and one made
-    // on the Inventory page have none.
+    // What the default display name of a workspace a template owns starts with; a shared
+    // workspace and one made on the Inventory page have none.
     namePrefix: {
       type: String,
       default: '',
@@ -105,6 +119,9 @@ export default {
       keys: null,
       // The workspace was shared when the form loaded it: the server never takes that back.
       wasShared: false,
+      // The display name is the default one, so it changes with the workspace name; a name the
+      // user typed stays as typed.
+      nameFollows: true,
       // The list over the field from its top edge (the default of plugins/vuetify.js), at most
       // 304 px high (Vuetify 2 `menuProps`; Vuetify 4: 310).
       keyMenu: { location: 'top', origin: 'top', maxHeight: 304 },
@@ -120,6 +137,14 @@ export default {
       }
       return this.keys.filter((key) => ['ssh', 'login_password', 'none'].includes(key.type));
     },
+
+    // The display name of a workspace that was given none: the workspace name, after the name
+    // of the template when the template owns the workspace. A shared workspace belongs to no
+    // template, so it has no such prefix.
+    defaultName() {
+      const workspace = this.item?.inventory || '';
+      return (this.item?.shared ? '' : this.namePrefix) + workspace;
+    },
   },
 
   async created() {
@@ -133,16 +158,28 @@ export default {
   methods: {
     afterLoadData() {
       this.wasShared = !!this.item.shared;
+      // A stored name is the default one when it is the workspace name, bare or after the name
+      // of the template: a workspace made on the Inventory page keeps the bare one in a template.
+      this.nameFollows = this.isNew
+        || [this.defaultName, this.item.inventory].includes(this.item.name);
+    },
+
+    // The workspace was renamed or shared: a default display name changes with it.
+    followWorkspaceName() {
+      if (this.nameFollows) {
+        this.item.name = this.defaultName;
+      }
     },
 
     async beforeSave() {
       const shared = !!this.item.shared;
-      // A shared workspace belongs to no template: it leaves its owner and the name of that
-      // template goes from its own name. One that is not shared belongs to the template of the
-      // page, or to none on the Inventory page: a free workspace, which a template can take.
-      this.item.name = (shared ? '' : this.namePrefix) + this.item.inventory;
+      // A display name left empty is the default one.
+      this.item.name = (this.item.name || '').trim() || this.defaultName;
       this.item.type = this.type;
       this.item.shared = shared;
+      // A shared workspace belongs to no template: it leaves its owner. One that is not shared
+      // belongs to the template of the page, or to none on the Inventory page: a free workspace,
+      // which a template can take.
       this.item.template_id = shared ? null : (this.templateId ?? this.item.template_id ?? null);
     },
 

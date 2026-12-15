@@ -54,6 +54,7 @@ describe('TerraformInventoryForm.vue', () => {
   }
 
   const shared = () => wrapper.get('[data-testid="tfWorkspace-shared"] input');
+  const displayName = () => wrapper.get('[data-testid="tfWorkspace-name"] input');
 
   // The form takes the values as a user types them; the select has no list in jsdom.
   async function fill(name) {
@@ -179,5 +180,72 @@ describe('TerraformInventoryForm.vue', () => {
     expect(requests).to.have.length(1);
     expect(requests[0].data).to.include({ name: 'staging', shared: true });
     expect(requests[0].data.template_id).to.equal(null);
+  });
+
+  describe('display name', () => {
+    it('follows the workspace name until it is typed over', async () => {
+      await mountForm({ templateId: 5, namePrefix: 'Infra - ' });
+      await fill('prod');
+
+      expect(displayName().element.value).to.equal('Infra - prod');
+
+      // A shared workspace belongs to no template: the default name has no template in it.
+      await shared().setValue(true);
+      expect(displayName().element.value).to.equal('prod');
+    });
+
+    it('is saved as typed, whatever the workspace is renamed to', async () => {
+      await mountForm({ templateId: 5, namePrefix: 'Infra - ' });
+      await fill('prod');
+      await displayName().setValue('Production EU');
+      await fill('prod-eu');
+      await shared().setValue(true);
+
+      const requests = await save();
+
+      expect(requests[0].data).to.include({ name: 'Production EU', inventory: 'prod-eu' });
+    });
+
+    it('of a stored workspace stays as it was given', async () => {
+      await mountForm({ templateId: 5, namePrefix: 'Infra - ' }, {
+        ...owned(), name: 'Production EU',
+      });
+
+      expect(displayName().element.value).to.equal('Production EU');
+      await fill('staging');
+      await shared().setValue(true);
+
+      const requests = await save();
+
+      expect(requests[0].data).to.include({ name: 'Production EU', inventory: 'staging' });
+    });
+
+    it('left empty is the default one again', async () => {
+      await mountForm({ templateId: 5, namePrefix: 'Infra - ' }, {
+        ...owned(), name: 'Production EU',
+      });
+      await displayName().setValue('  ');
+
+      expect(displayName().element.placeholder).to.equal('Infra - prod');
+      await fill('staging');
+
+      const requests = await save();
+
+      expect(requests[0].data).to.include({ name: 'Infra - staging' });
+    });
+
+    it('is not changed by a save that renames nothing', async () => {
+      // A workspace made on the Inventory page and attached to the template keeps its bare name.
+      await mountForm({ templateId: 5, namePrefix: 'Infra - ' }, { ...owned(), name: 'prod' });
+
+      expect((await save())[0].data).to.include({ name: 'prod' });
+    });
+
+    it('that is the bare workspace name is a default one: it follows a rename', async () => {
+      await mountForm({ templateId: 5, namePrefix: 'Infra - ' }, { ...owned(), name: 'prod' });
+      await fill('staging');
+
+      expect((await save())[0].data).to.include({ name: 'Infra - staging' });
+    });
   });
 });

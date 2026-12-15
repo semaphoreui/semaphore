@@ -22,11 +22,22 @@ Przed planem Semaphore uruchamia `workspace select -or-create=true` z tą nazwą
 tworzony, gdy jeszcze nie istnieje. Gdy `workspace list` kończy się niepowodzeniem, na przykład
 dlatego, że backend nie obsługuje workspace, Semaphore pomija wybór.
 
-Semaphore przechowuje workspace należący do szablonu jako `TEMPLATE - NAME`, czyli nazwę szablonu
-i tę nazwę. Współdzielony workspace i workspace utworzony na stronie Inwentarz są przechowywane
-tylko pod tą nazwą. Przechowywana nazwa to ta, którą widzisz na stronie Inwentarz i podczas
-dołączania workspace do szablonu. Zmiana nazwy workspace nie zmienia jej w Terraform: następne
-zadanie wybiera lub tworzy workspace o nowej nazwie.
+Zmiana nazwy workspace nie zmienia jej w Terraform: następne zadanie wybiera lub tworzy workspace
+o nowej nazwie.
+
+## Display name {#tfWorkspace-name}
+
+Nazwa, pod którą Semaphore pokazuje workspace: na stronie Inwentarz, na karcie workspace w
+szablonie, podczas dołączania workspace do szablonu oraz na liście inwentarzy zadania. Terraform
+nigdy jej nie widzi. Podaj ją, aby odróżnić od siebie workspace, które mają tę samą nazwę
+workspace, na przykład dwa współdzielone workspace o nazwie `default`.
+
+Dopóki nie wpiszesz nazwy, pole powtarza wartość pola **Workspace name**. Dla workspace należącego
+do szablonu domyślna nazwa to `TEMPLATE - NAME`, czyli nazwa szablonu i nazwa workspace; dla
+współdzielonego workspace i dla workspace utworzonego na stronie Inwentarz jest to sama nazwa
+workspace. Wpisana nazwa pozostaje bez zmian, gdy zmienisz nazwę workspace lub go udostępnisz.
+Pozostaw pole puste, aby przywrócić nazwę domyślną. Jeśli nazwa zaczyna się od nazwy szablonu,
+karta w tym szablonie pokazuje ją bez nazwy szablonu.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 

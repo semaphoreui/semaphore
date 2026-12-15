@@ -22,11 +22,22 @@ Bir plandan önce Semaphore bu adla `workspace select -or-create=true` komutunu 
 çalışma alanı henüz yoksa oluşturulur. `workspace list` başarısız olursa (örneğin backend çalışma
 alanlarını desteklemediği için) Semaphore seçimi atlar.
 
-Semaphore bir şablona ait çalışma alanını `TEMPLATE - NAME` biçiminde, yani şablonun adı ve bu adla
-saklar. Paylaşılan bir çalışma alanı ve Envanter sayfasında oluşturulan bir çalışma alanı yalnızca
-bu adla saklanır. Saklanan ad, Envanter sayfasında ve çalışma alanını bir şablona bağlarken
-gördüğünüz addır. Bir çalışma alanını yeniden adlandırmak onu Terraform'da yeniden adlandırmaz:
-sonraki görev yeni adı taşıyan bir çalışma alanını seçer veya oluşturur.
+Bir çalışma alanını yeniden adlandırmak onu Terraform'da yeniden adlandırmaz: sonraki görev yeni
+adı taşıyan bir çalışma alanını seçer veya oluşturur.
+
+## Display name {#tfWorkspace-name}
+
+Semaphore'un çalışma alanı için gösterdiği ad: Envanter sayfasında, bir şablondaki çalışma alanı
+sekmesinde, çalışma alanını bir şablona bağlarken ve bir görevin envanter listesinde. Terraform bu
+adı hiç görmez. Aynı çalışma alanı adını taşıyan çalışma alanlarını, örneğin `default` adlı iki
+paylaşılan çalışma alanını birbirinden ayırt etmek için bir ad verin.
+
+Siz bir ad yazana kadar alan **Workspace name** alanını izler. Bir şablona ait çalışma alanı için
+varsayılan ad `TEMPLATE - NAME` biçimindedir, yani şablonun adı ve çalışma alanı adı; paylaşılan
+bir çalışma alanı ve Envanter sayfasında oluşturulan bir çalışma alanı için ise yalnızca çalışma
+alanı adıdır. Yazdığınız ad, çalışma alanı yeniden adlandırıldığında veya paylaşılan yapıldığında
+yazdığınız gibi kalır. Varsayılan adı yeniden almak için alanı boş bırakın. Bir şablondaki sekme,
+o şablonun adıyla başlayan bir adı şablon adı olmadan gösterir.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 

@@ -22,12 +22,24 @@ Vor einem Plan führt Semaphore `workspace select -or-create=true` mit diesem Na
 Workspace erstellt wird, wenn er noch nicht existiert. Wenn `workspace list` fehlschlägt, zum
 Beispiel weil das Backend keine Workspaces unterstützt, überspringt Semaphore die Auswahl.
 
-Semaphore speichert einen Workspace, der zu einer Vorlage gehört, als `TEMPLATE - NAME`, den Namen
-der Vorlage und diesen Namen. Ein freigegebener Workspace und einer, der auf der Seite Inventory
-erstellt wurde, werden nur unter diesem Namen gespeichert. Der gespeicherte Name ist der, den Sie
-auf der Seite Inventory sehen und wenn Sie den Workspace einer Vorlage zuordnen. Das Umbenennen
-eines Workspace benennt ihn in Terraform nicht um: Der nächste Task wählt einen Workspace mit dem
-neuen Namen aus oder erstellt ihn.
+Das Umbenennen eines Workspace benennt ihn in Terraform nicht um: Der nächste Task wählt einen
+Workspace mit dem neuen Namen aus oder erstellt ihn.
+
+## Display name {#tfWorkspace-name}
+
+Der Name, unter dem Semaphore den Workspace anzeigt: auf der Seite Inventory, auf dem Tab des
+Workspace in einer Vorlage, wenn Sie den Workspace einer Vorlage zuordnen, und in der
+Inventory-Liste eines Tasks. Terraform sieht ihn nie. Vergeben Sie einen, um Workspaces mit
+demselben Workspace-Namen zu unterscheiden, zum Beispiel zwei freigegebene Workspaces namens
+`default`.
+
+Solange Sie keinen Namen eingeben, folgt das Feld dem Feld **Workspace name**. Für einen
+Workspace, der zu einer Vorlage gehört, ist der Standard `TEMPLATE - NAME`, der Name der Vorlage
+und der Workspace-Name; für einen freigegebenen Workspace und für einen, der auf der Seite
+Inventory erstellt wurde, ist es der Workspace-Name allein. Ein Name, den Sie eingegeben haben,
+bleibt unverändert, wenn der Workspace umbenannt oder freigegeben wird. Lassen Sie das Feld leer,
+um wieder den Standardnamen zu erhalten. Beginnt ein Name mit dem Namen einer Vorlage, zeigt der
+Tab in dieser Vorlage ihn ohne diesen Teil an.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 

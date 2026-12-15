@@ -69,6 +69,19 @@ describe('the workspaces of a template', () => {
     expect(ctx.inventory.name).to.equal('own');
   });
 
+  it('names a tab by the display name, without the name of the template in a default one', () => {
+    const ctx = { namePrefix: 'Infra - ' };
+    const label = (name) => TemplateTerraformState.methods.workspaceLabel.call(ctx, {
+      name, inventory: 'prod',
+    });
+
+    expect(label('Infra - prod')).to.equal('prod');
+    expect(label('Production EU')).to.equal('Production EU');
+    // A workspace another template had owned keeps the name of that template.
+    expect(label('Network - prod')).to.equal('Network - prod');
+    expect(label('')).to.equal('prod');
+  });
+
   it('offers to attach the free workspaces and the shared ones the template does not have yet', async () => {
     http.respond(() => [
       workspace(3, 'attached', null, true),

@@ -22,11 +22,23 @@ Antes de un plan, Semaphore ejecuta `workspace select -or-create=true` con este 
 el workspace se crea cuando todavía no existe. Cuando `workspace list` falla, por ejemplo porque el
 backend no admite workspaces, Semaphore omite la selección.
 
-Semaphore guarda un workspace que pertenece a una plantilla como `TEMPLATE - NAME`, el nombre de
-la plantilla y este nombre. Un workspace compartido y uno creado en la página Inventario se
-guardan solo con este nombre. El nombre guardado es el que ve en la página Inventario y al
-vincular el workspace a una plantilla. Renombrar un workspace no lo renombra en Terraform: la
-siguiente tarea selecciona, o crea, un workspace con el nuevo nombre.
+Renombrar un workspace no lo renombra en Terraform: la siguiente tarea selecciona, o crea, un
+workspace con el nuevo nombre.
+
+## Display name {#tfWorkspace-name}
+
+El nombre que Semaphore muestra para el workspace: en la página Inventario, en la pestaña del
+workspace en una plantilla, al vincular el workspace a una plantilla y en la lista de inventarios
+de una tarea. Terraform nunca lo ve. Indique uno para distinguir workspaces con el mismo nombre de
+workspace, por ejemplo dos workspaces compartidos llamados `default`.
+
+Hasta que escriba un nombre, el campo sigue a **Workspace name**. Para un workspace que pertenece
+a una plantilla, el valor predeterminado es `TEMPLATE - NAME`, el nombre de la plantilla y el
+nombre del workspace; para un workspace compartido y para uno creado en la página Inventario es
+solo el nombre del workspace. Un nombre que haya escrito se conserva tal cual cuando el workspace
+se renombra o se comparte. Deje el campo vacío para volver a obtener el nombre predeterminado. En
+la pestaña de una plantilla, un nombre que empieza por el nombre de esa plantilla se muestra sin
+él.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 

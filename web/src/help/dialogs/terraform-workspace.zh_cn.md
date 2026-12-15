@@ -17,9 +17,17 @@ Terraform 工作区的名称，例如 `production`。此字段为必填项。
 在执行 plan 之前，Semaphore 会使用此名称运行 `workspace select -or-create=true`，因此当工作区尚不存在时会创建它。
 如果 `workspace list` 失败，例如因为后端不支持工作区，Semaphore 会跳过选择这一步。
 
-Semaphore 以 `TEMPLATE - NAME` 的形式保存属于某个模板的工作区，即模板的名称加上此名称。
-共享工作区和在库存页面创建的工作区只以此名称保存。您在库存页面以及将工作区附加到模板时看到的就是保存的名称。
 重命名工作区不会在 Terraform 中重命名它：下一个任务会选择或创建一个使用新名称的工作区。
+
+## Display name {#tfWorkspace-name}
+
+Semaphore 为工作区显示的名称：在库存页面、模板中该工作区的标签页上、将工作区附加到模板时，以及任务的库存列表中。
+Terraform 永远看不到它。当多个工作区的工作区名称相同时，可以用它来区分，例如两个都名为 `default` 的共享工作区。
+
+在您输入名称之前，此字段跟随 **Workspace name**。对于属于某个模板的工作区，默认名称为 `TEMPLATE - NAME`，
+即模板的名称加上工作区名称；对于共享工作区和在库存页面创建的工作区，默认名称只是工作区名称。
+您输入的名称在工作区被重命名或设为共享时保持不变。将此字段留空即可恢复默认名称。
+如果名称以某个模板的名称开头，该模板中的标签页显示时会去掉模板名称。
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 

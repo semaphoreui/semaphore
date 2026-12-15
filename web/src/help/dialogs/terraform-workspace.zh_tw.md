@@ -17,9 +17,17 @@ Terraform 工作區的名稱，例如 `production`。此欄位為必填。
 在執行 plan 之前，Semaphore 會以此名稱執行 `workspace select -or-create=true`，因此若工作區尚不存在就會被建立。當
 `workspace list` 失敗時（例如因為後端不支援工作區），Semaphore 會略過選取步驟。
 
-Semaphore 會將屬於某個範本的工作區儲存為 `TEMPLATE - NAME`，即範本名稱加上此名稱。
-共用工作區和在「清單」頁面建立的工作區只以此名稱儲存。您在「清單」頁面上，以及將工作區附加到範本時，看到的就是儲存的名稱。
 重新命名工作區並不會在 Terraform 中將其重新命名：下一個任務會選取（或建立）新名稱的工作區。
+
+## Display name {#tfWorkspace-name}
+
+Semaphore 為工作區顯示的名稱：在「清單」頁面、範本中該工作區的分頁上、將工作區附加到範本時，以及任務的清單列表中。
+Terraform 永遠看不到它。當多個工作區的工作區名稱相同時，可用它來區分，例如兩個都名為 `default` 的共用工作區。
+
+在您輸入名稱之前，此欄位會跟隨 **Workspace name**。對於屬於某個範本的工作區，預設名稱為 `TEMPLATE - NAME`，
+即範本名稱加上工作區名稱；對於共用工作區和在「清單」頁面建立的工作區，預設名稱就只是工作區名稱。
+您輸入的名稱在工作區重新命名或設為共用時維持不變。將此欄位留空即可恢復預設名稱。
+若名稱以某個範本的名稱開頭，該範本中的分頁顯示時會省略範本名稱。
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 

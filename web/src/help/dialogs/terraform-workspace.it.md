@@ -22,11 +22,22 @@ Prima di un piano, Semaphore esegue `workspace select -or-create=true` con quest
 workspace viene creato quando non esiste ancora. Quando `workspace list` fallisce, ad esempio perché
 il backend non supporta i workspace, Semaphore salta la selezione.
 
-Semaphore memorizza un workspace che appartiene a un modello come `TEMPLATE - NAME`, il nome del
-modello e questo nome. Un workspace condiviso e uno creato nella pagina Inventario vengono
-memorizzati solo con questo nome. Il nome memorizzato è quello che vedi nella pagina Inventario e
-quando colleghi il workspace a un modello. Rinominare un workspace non lo rinomina in Terraform:
-il compito successivo seleziona, o crea, un workspace con il nuovo nome.
+Rinominare un workspace non lo rinomina in Terraform: il compito successivo seleziona, o crea, un
+workspace con il nuovo nome.
+
+## Display name {#tfWorkspace-name}
+
+Il nome che Semaphore mostra per il workspace: nella pagina Inventario, nella scheda del workspace
+in un modello, quando colleghi il workspace a un modello e nell'elenco degli inventari di un
+compito. Terraform non lo vede mai. Assegnane uno per distinguere workspace con lo stesso nome di
+workspace, ad esempio due workspace condivisi chiamati `default`.
+
+Finché non digiti un nome, il campo segue **Workspace name**. Per un workspace che appartiene a un
+modello il valore predefinito è `TEMPLATE - NAME`, il nome del modello e il nome del workspace;
+per un workspace condiviso e per uno creato nella pagina Inventario è solo il nome del workspace.
+Un nome che hai digitato resta invariato quando il workspace viene rinominato o condiviso. Lascia
+il campo vuoto per riavere il nome predefinito. Se un nome inizia con il nome di un modello, la
+scheda in quel modello lo mostra senza quella parte.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 

@@ -22,12 +22,23 @@ Vóór een plan voert Semaphore `workspace select -or-create=true` uit met deze 
 workspace wordt aangemaakt wanneer hij nog niet bestaat. Wanneer `workspace list` mislukt,
 bijvoorbeeld omdat de backend geen workspaces ondersteunt, slaat Semaphore de selectie over.
 
-Semaphore slaat een workspace die bij een sjabloon hoort op als `TEMPLATE - NAME`, de naam van het
-sjabloon en deze naam. Een gedeelde workspace en een workspace die op de pagina Inventaris is
-aangemaakt, worden alleen onder deze naam opgeslagen. De opgeslagen naam is de naam die u ziet op
-de pagina Inventaris en wanneer u de workspace aan een sjabloon koppelt. Het hernoemen van een
-workspace hernoemt hem niet in Terraform: de volgende taak selecteert, of maakt, een workspace met
-de nieuwe naam.
+Het hernoemen van een workspace hernoemt hem niet in Terraform: de volgende taak selecteert, of
+maakt, een workspace met de nieuwe naam.
+
+## Display name {#tfWorkspace-name}
+
+De naam die Semaphore voor de workspace toont: op de pagina Inventaris, op het tabblad van de
+workspace in een sjabloon, wanneer u de workspace aan een sjabloon koppelt en in de lijst met
+inventarissen van een taak. Terraform ziet hem nooit. Geef er een op om workspaces met dezelfde
+workspacenaam uit elkaar te houden, bijvoorbeeld twee gedeelde workspaces met de naam `default`.
+
+Zolang u geen naam typt, volgt het veld **Workspace name**. Voor een workspace die bij een
+sjabloon hoort, is de standaardnaam `TEMPLATE - NAME`, de naam van het sjabloon en de
+workspacenaam; voor een gedeelde workspace en voor een workspace die op de pagina Inventaris is
+aangemaakt, is het alleen de workspacenaam. Een naam die u hebt getypt, blijft ongewijzigd wanneer
+de workspace wordt hernoemd of gedeeld. Laat het veld leeg om de standaardnaam terug te krijgen.
+Begint een naam met de naam van een sjabloon, dan toont het tabblad in dat sjabloon hem zonder dat
+deel.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 

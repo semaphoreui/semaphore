@@ -20,11 +20,22 @@ Before a plan, Semaphore runs `workspace select -or-create=true` with this name,
 is created when it does not exist yet. When `workspace list` fails, for example because the
 backend does not support workspaces, Semaphore skips the selection.
 
-Semaphore stores a workspace that belongs to a template as `TEMPLATE - NAME`, the name of the
-template and this name. A shared workspace and one created on the Inventory page are stored under
-this name alone. The stored name is the one you see on the Inventory page and when you attach the
-workspace to a template. Renaming a workspace does not rename it in Terraform: the next task
-selects, or creates, a workspace of the new name.
+Renaming a workspace does not rename it in Terraform: the next task selects, or creates, a
+workspace of the new name.
+
+## Display name {#tfWorkspace-name}
+
+The name Semaphore shows for the workspace: on the Inventory page, on the tab of the workspace in
+a template, when you attach the workspace to a template and in the list of inventories of a task.
+Terraform never sees it. Give one to tell apart workspaces of the same workspace name, for example
+two shared workspaces named `default`.
+
+Until you type a name, the field follows **Workspace name**. For a workspace that belongs to a
+template the default is `TEMPLATE - NAME`, the name of the template and the workspace name; for a
+shared workspace and for one created on the Inventory page it is the workspace name alone. A name
+you typed stays as typed when the workspace is renamed or shared. Leave the field empty to get the
+default name again. The tab in a template shows a name that starts with the name of that template
+without it.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 

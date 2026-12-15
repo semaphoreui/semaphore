@@ -20,11 +20,22 @@ Před plánem Semaphore spustí `workspace select -or-create=true` s tímto náz
 workspace vytvoří, když ještě neexistuje. Když `workspace list` selže, například proto, že backend
 workspaces nepodporuje, Semaphore výběr přeskočí.
 
-Semaphore ukládá workspace, který patří šabloně, jako `TEMPLATE - NAME`, tedy název šablony a
-tento název. Sdílený workspace a workspace vytvořený na stránce Inventář se ukládají jen pod
-tímto názvem. Uložený název je ten, který uvidíte na stránce Inventář a při připojování workspace
-k šabloně. Přejmenování workspace ho v Terraformu nepřejmenuje: další úloha vybere, nebo vytvoří,
-workspace s novým názvem.
+Přejmenování workspace ho v Terraformu nepřejmenuje: další úloha vybere, nebo vytvoří, workspace
+s novým názvem.
+
+## Display name {#tfWorkspace-name}
+
+Název, pod kterým Semaphore workspace zobrazuje: na stránce Inventář, na kartě workspace
+v šabloně, při připojování workspace k šabloně a v seznamu inventářů úlohy. Terraform ho nikdy
+nevidí. Zadejte ho, abyste od sebe odlišili workspaces se stejným názvem workspace, například dva
+sdílené workspaces s názvem `default`.
+
+Dokud název nezadáte, pole se řídí polem **Workspace name**. U workspace, který patří šabloně, je
+výchozí název `TEMPLATE - NAME`, tedy název šablony a název workspace; u sdíleného workspace a
+u workspace vytvořeného na stránce Inventář je to jen název workspace. Název, který jste zadali,
+zůstane beze změny, i když workspace přejmenujete nebo označíte jako sdílený. Chcete-li znovu
+získat výchozí název, nechte pole prázdné. Název, který začíná názvem šablony, se na kartě v této
+šabloně zobrazuje bez něj.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 
