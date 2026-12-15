@@ -1,7 +1,8 @@
 <template>
   <div
     v-if="inventories != null && states != null"
-    class="mt-8"
+    class="pt-8"
+    style="background: var(--highlighted-card-bg-color); min-height: calc(100vh - 133px);"
     data-testid="templateState-page"
     :data-state="inventories.length === 0 ? 'empty' : 'ready'"
   >
@@ -41,7 +42,7 @@
       :save-button-text="itemId === 'new' ? $t('create') : $t('save')"
       :icon="getAppIcon(template.app)"
       :icon-color="getAppColor(template.app)"
-      :title="`${$t('nnew')} ${APP_INVENTORY_TITLE[template.app]}`"
+      :title="`${itemId === 'new' ? $t('nnew') : $t('edit')} ${APP_INVENTORY_TITLE[template.app]}`"
       :max-width="450"
       test-id="tfWorkspaceDialog"
       help-doc="terraform-workspace"
@@ -77,6 +78,7 @@
         <InventorySelectForm
           :app="template.app"
           :project-id="template.project_id"
+          :exclude-ids="inventories.map((inv) => inv.id)"
           @save="onSave"
           :need-save="needSave"
           :need-reset="needReset"
@@ -156,7 +158,6 @@
       </div>
 
       <v-card
-        style="background-color: var(--highlighted-card-bg-color);"
         v-if="inventories.length > 0"
         data-testid="templateState-workspaceCard"
       >
@@ -169,7 +170,14 @@
 
           <span data-testid="templateState-workspaceTitle">Workspace: <strong
             data-testid="templateState-workspaceName"
-          >{{ inventory.inventory }}</strong></span>
+          >{{ inventory.inventory }}</strong>
+            <v-chip
+              v-if="inventory.shared"
+              size="small"
+              class="ml-2"
+              data-testid="templateState-workspaceSharedChip"
+            >Shared</v-chip>
+          </span>
 
           <div>
 
@@ -183,6 +191,8 @@
               Make default
             </v-btn>
 
+            <!-- Detach takes a shared workspace from this template only, the other templates
+              attached to it keep it; a workspace the template owns becomes free -->
             <v-btn
               class="mr-4"
               color="primary"
@@ -193,12 +203,13 @@
               Detach
             </v-btn>
 
+            <!-- Other templates may run in a shared workspace: the Inventory page deletes it -->
             <v-btn
               icon
               variant="text"
               class="mr-2"
               color="error"
-              :disabled="inventoryId === template.inventory_id"
+              :disabled="inventoryId === template.inventory_id || inventory.shared"
               @click="deleteInventoryDialog = true;"
               data-testid="templateState-delete"
             >
@@ -220,24 +231,31 @@
         <v-divider />
 
         <v-alert
-          type="info"
+          v-if="!features.terraform_backend"
           variant="tonal"
           color="hsl(348deg, 86%, 61%)"
-          style="border-radius: 0;"
-          v-if="!features.terraform_backend"
+          class="PageAlert"
           data-testid="templateState-proAlert"
         >
-            <span class="mr-2">
-              Terraform/OpenTofu HTTP backend available only in <b>PRO</b> version.
-            </span>
+          <span
+            class="mr-1"
+            v-html="$t('terraform_backend_only_pro')"
+            data-testid="templateState-proAlertText"
+          ></span>
+
           <v-btn
+            variant="flat"
+            v-if="isAdmin"
             color="hsl(348deg, 86%, 61%)"
-            href="https://semaphoreui.com/pro#runners"
-            data-testid="templateState-learnMore"
+            @click="upgradeToPro('terraform_backend')"
+            data-testid="templateState-upgrade"
           >
-            Learn more
-            <v-icon>mdi-chevron-right</v-icon>
+            {{ $t('upgrade_to_pro') }}
           </v-btn>
+
+          <span v-else style="font-weight: bold" data-testid="templateState-contactAdmin">
+            {{ $t('contact_admin_to_upgrade') }}
+          </span>
         </v-alert>
         <v-card-text>
 
@@ -422,6 +440,14 @@
 // toggle's top.
 .TerraformState__workspaces {
   vertical-align: baseline;
+  .v-btn:first-child {
+    border-top-left-radius: 6px !important;
+    border-bottom-left-radius: 6px !important;
+  }
+  .v-btn:last-child {
+    border-top-right-radius: 6px !important;
+    border-bottom-right-radius: 6px !important;
+  }
 }
 
 // The shadow of a Vuetify 2 fab: elevation 6 (`.v-btn--fab`); Vuetify 4 has elevation classes up
@@ -438,6 +464,7 @@ import TerraformInventoryForm from '@/components/TerraformInventoryForm.vue';
 import EditDialog from '@/components/EditDialog.vue';
 import { APP_INVENTORY_TITLE } from '@/lib/constants';
 import AppsMixin from '@/components/AppsMixin';
+import ProjectMixin from '@/components/ProjectMixin';
 import YesNoDialog from '@/components/YesNoDialog.vue';
 import InventorySelectForm from '@/components/InventorySelectForm.vue';
 import TerraformAliasForm from '@/components/TerraformAliasForm.vue';
@@ -447,7 +474,7 @@ import TerraformStateView from '@/components/TerraformStateView.vue';
 import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
 
 export default {
-  mixins: [AppsMixin],
+  mixins: [AppsMixin, ProjectMixin],
   computed: {
     APP_INVENTORY_TITLE() {
       return APP_INVENTORY_TITLE;
@@ -470,6 +497,8 @@ export default {
     template: Object,
     features: Object,
     canRead: Boolean,
+    // Only an administrator can activate a subscription; anyone else is sent to one.
+    isAdmin: Boolean,
   },
 
   emits: ['update-template'],
@@ -591,6 +620,7 @@ export default {
     },
 
     async loadInventories() {
+      // The workspaces the template owns and the shared ones attached to it.
       this.inventories = (await axios({
         url: `/api/project/${this.template.project_id}/inventory?template_id=${this.template.id}`,
         responseType: 'json',
@@ -602,6 +632,9 @@ export default {
         && this.inventories.length > 0) {
         this.inventoryId = this.inventories[0].id;
       }
+
+      // The selected workspace as it is now: a save may have renamed or shared it.
+      this.inventory = this.inventories.find((inv) => inv.id === this.inventoryId);
     },
 
     async loadAliases() {

@@ -6,10 +6,13 @@ form: src/components/TerraformInventoryForm.vue
 
 Um workspace é o inventário de um modelo Terraform, OpenTofu ou Terragrunt: indica o workspace
 que uma tarefa seleciona depois de `init` e a chave com que `init` transfere os módulos privados.
-O workspace que cria aqui fica associado a este modelo e aparece listado acima do seu estado. As
-tarefas do modelo são executadas no seu workspace predefinido, o que está marcado com um visto;
-**Make default** altera-o. A mesma caixa de diálogo edita um workspace quando a abre com o botão
-do lápis.
+Um workspace que cria num modelo pertence a esse modelo e aparece listado acima do seu estado; um
+que cria na página Inventário não pertence a nenhum modelo até o associar a um. Um workspace
+partilhado também não pertence a nenhum modelo, mas podem ser-lhe associados vários modelos ao
+mesmo tempo.
+As tarefas de um modelo são executadas no seu workspace predefinido, o que está marcado com um
+visto; **Make default** altera-o. A mesma caixa de diálogo edita um workspace quando a abre com o
+botão do lápis.
 
 ## Workspace name {#tfWorkspace-inventory}
 
@@ -19,10 +22,11 @@ Antes de um plano, o Semaphore executa `workspace select -or-create=true` com es
 o workspace é criado quando ainda não existe. Quando `workspace list` falha, por exemplo porque o
 backend não suporta workspaces, o Semaphore salta a seleção.
 
-O Semaphore guarda o workspace como `TEMPLATE - NAME`, o nome do modelo seguido deste nome: vê
-esse nome completo na página Inventário e quando associa o workspace a um modelo. Mudar o nome de
-um workspace não lhe muda o nome no Terraform: a tarefa seguinte seleciona, ou cria, um workspace
-com o novo nome.
+O Semaphore guarda um workspace que pertence a um modelo como `TEMPLATE - NAME`, o nome do modelo
+seguido deste nome. Um workspace partilhado e um criado na página Inventário são guardados apenas
+com este nome. O nome guardado é o que vê na página Inventário e quando associa o workspace a um
+modelo. Mudar o nome de um workspace não lhe muda o nome no Terraform: a tarefa seguinte
+seleciona, ou cria, um workspace com o novo nome.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 
@@ -34,3 +38,21 @@ Só uma **Chave SSH** tem efeito: o Semaphore carrega-a num agente SSH durante `
 utiliza-a para origens de módulos como `git::ssh://git@example.com/modules/vpc.git`. Uma chave do
 tipo **Login com senha** não transmite credenciais ao Git. Escolha **Nenhum** quando os módulos
 não precisam de chave.
+
+## Shared {#tfWorkspace-shared}
+
+Partilha o workspace. Um workspace partilhado não pertence a nenhum modelo, e vários modelos do
+projeto criados para a mesma aplicação, Terraform ou OpenTofu, podem ser-lhe associados ao mesmo
+tempo: com **Attach existing workspace** num modelo, ou com o botão de associar na página
+Inventário. As tarefas desses modelos são então executadas num só workspace e, com o backend HTTP
+do Semaphore, leem e escrevem um só estado. Um workspace que partilha num modelo continua
+associado a esse modelo.
+
+A partilha não pode ser anulada: a caixa fica assinalada e um workspace partilhado nunca mais pode
+pertencer a um só modelo. **Detach** desassocia-o apenas deste modelo; os outros modelos
+mantêm-no. Um modelo não pode eliminar um workspace partilhado: elimine-o na página Inventário. O
+Semaphore não bloqueia o estado, por isso não execute ao mesmo tempo tarefas de dois modelos num
+mesmo workspace partilhado.
+
+Deixe a caixa por assinalar para um workspace de um só modelo. **Detach** não partilha um
+workspace desses: ele passa para a página Inventário, de onde o pode associar a outro modelo.

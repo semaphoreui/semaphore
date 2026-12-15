@@ -13,7 +13,26 @@ func (d *SqlDb) GetInventory(projectID int, inventoryID int) (inventory db.Inven
 
 func (d *SqlDb) GetInventories(projectID int, params db.RetrieveQueryParams, types []db.InventoryType) ([]db.Inventory, error) {
 	var inventories []db.Inventory
+
+	// The inventories of a template are the ones it owns and the shared
+	// workspaces attached to it, so this filter replaces the owner filter of
+	// getObjects, which knows the template_id column only.
+	templateID := params.Ownership.TemplateID
+	if params.Ownership.WithoutOwnerOnly {
+		templateID = nil
+	}
+	params.Ownership.TemplateID = nil
+
 	err := d.getObjects(projectID, db.InventoryProps, params, func(builder squirrel.SelectBuilder) squirrel.SelectBuilder {
+		if templateID != nil {
+			builder = builder.Where(squirrel.Or{
+				squirrel.Eq{"pe.template_id": *templateID},
+				squirrel.Expr(
+					"pe.id in (select inventory_id from project__template_inventory where project_id=? and template_id=?)",
+					projectID, *templateID),
+			})
+		}
+
 		if len(types) == 0 {
 			return builder
 		}
@@ -35,7 +54,7 @@ func (d *SqlDb) DeleteInventory(projectID int, inventoryID int) error {
 // the transactional (MCP) writes of an inventory row.
 const inventoryUpdateQuery = "update project__inventory set " +
 	"name=?, type=?, runner_tag=?, ssh_key_id=?, inventory=?, " +
-	"become_key_id=?, template_id=?, repository_id=? " +
+	"become_key_id=?, template_id=?, shared=?, repository_id=? " +
 	"where id=? and project_id=?"
 
 func inventoryUpdateArgs(inventory db.Inventory) []any {
@@ -47,6 +66,7 @@ func inventoryUpdateArgs(inventory db.Inventory) []any {
 		inventory.Inventory,
 		inventory.BecomeKeyID,
 		inventory.TemplateID,
+		inventory.Shared,
 		inventory.RepositoryID,
 		inventory.ID,
 		inventory.ProjectID,
@@ -63,6 +83,7 @@ func inventoryInsert(inventory db.Inventory) (string, []any, error) {
 			"inventory":      inventory.Inventory,
 			"become_key_id":  inventory.BecomeKeyID,
 			"template_id":    inventory.TemplateID,
+			"shared":         inventory.Shared,
 			"repository_id":  inventory.RepositoryID,
 			"runner_tag":     inventory.RunnerTag,
 			"variables":      inventory.Variables,

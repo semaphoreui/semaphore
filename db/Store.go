@@ -312,12 +312,28 @@ type TemplateManager interface {
 type InventoryManager interface {
 	GetInventory(projectID int, inventoryID int) (Inventory, error)
 	GetInventoryRefs(projectID int, inventoryID int) (ObjectReferrers, error)
+	// GetInventories with params.Ownership.TemplateID returns the inventories
+	// the template owns and the shared workspaces attached to it
 	GetInventories(projectID int, params RetrieveQueryParams, types []InventoryType) ([]Inventory, error)
 	// UpdateInventory leaves the variables as they are
 	UpdateInventory(inventory Inventory) error
 	SetInventoryVariables(projectID, inventoryID int, variables string) error
 	CreateInventory(inventory Inventory) (Inventory, error)
 	DeleteInventory(projectID int, inventoryID int) error
+
+	// AttachSharedInventory attaches a shared workspace to a template, next
+	// to the other templates attached to it; attaching twice changes nothing.
+	// It returns ErrNotFound when the project has no such template or no
+	// shared inventory under that id.
+	AttachSharedInventory(projectID, templateID, inventoryID int) error
+	// DetachSharedInventory returns ErrNotFound when the workspace is not attached to the template
+	DetachSharedInventory(projectID, templateID, inventoryID int) error
+	IsSharedInventoryAttached(projectID, templateID, inventoryID int) (bool, error)
+	// ShareInventory saves the inventory as shared, without an owner, and
+	// attaches it to templateID, the template that owned it, in one
+	// transaction: the template keeps running in the workspace it has just
+	// shared.
+	ShareInventory(inventory Inventory, templateID int) error
 }
 
 // McpServerManager handles the MCP servers of InventoryMcp inventories and

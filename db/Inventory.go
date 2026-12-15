@@ -23,6 +23,12 @@ func (i InventoryType) IsStatic() bool {
 	return i == InventoryStatic || i == InventoryStaticYaml
 }
 
+// IsWorkspace reports whether the inventory is a workspace of Terraform,
+// OpenTofu or Terragrunt.
+func (i InventoryType) IsWorkspace() bool {
+	return i == InventoryTerraformWorkspace || i == InventoryTofuWorkspace || i == InventoryTerragruntWorkspace
+}
+
 // Inventory is the model of an ansible inventory file
 type Inventory struct {
 	ID        int    `db:"id" json:"id" backup:"-"`
@@ -50,6 +56,13 @@ type Inventory struct {
 	// inventories which can not be used more than one template
 	// at once.
 	TemplateID *int `db:"template_id" json:"template_id" backup:"-"`
+
+	// Shared marks a workspace several templates can be attached to at once,
+	// through InventoryManager.AttachSharedInventory. A shared workspace has
+	// no TemplateID and never gets one again: the templates attached to it
+	// would lose it. A workspace with neither is free: one template can take
+	// it for its own.
+	Shared bool `db:"shared" json:"shared"`
 
 	// RepositoryID is an ID of repo where inventory stored.
 	// If null than inventory will be got from template repository.
@@ -80,6 +93,30 @@ func (e Inventory) VariablesText() string {
 	}
 
 	return *e.Variables
+}
+
+// ValidateSharing checks the Shared flag of an inventory about to be saved;
+// old is the stored inventory, nil when the inventory is created. Sharing is
+// one-way: several templates may already run in a shared workspace, so it can
+// be neither taken back nor given to one template for its own.
+func (e Inventory) ValidateSharing(old *Inventory) error {
+	if old != nil && old.Shared && !e.Shared {
+		return common_errors.NewValidationError("a shared workspace can not be made not shared")
+	}
+
+	if !e.Shared {
+		return nil
+	}
+
+	if !e.Type.IsWorkspace() {
+		return common_errors.NewValidationError("only a workspace can be shared")
+	}
+
+	if e.TemplateID != nil {
+		return common_errors.NewValidationError("a shared workspace can not be owned by a template")
+	}
+
+	return nil
 }
 
 func (e Inventory) Validate() error {

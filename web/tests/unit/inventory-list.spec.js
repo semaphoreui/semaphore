@@ -22,10 +22,11 @@ describe('Inventory.vue', () => {
     http.restore();
   });
 
-  async function mountList(items, features) {
+  // The actions column is there only for a user who manages the resources of the project.
+  async function mountList(items, features, isAdmin = false) {
     http.respond(() => items);
     wrapper = mount(Inventory, {
-      props: { projectId: 1, features },
+      props: { projectId: 1, features, isAdmin },
       global: {
         mocks: { $t: (k) => k, $route: { query: {}, params: {} } },
         stubs: {
@@ -55,5 +56,69 @@ describe('Inventory.vue', () => {
     await mountList([{ id: 7, name: 'ws', type: 'terraform-workspace' }], { hosts: true });
 
     expect(wrapper.find('[data-testid="inventory-rowHostsLink"]').exists()).to.equal(false);
+  });
+
+  it('offers a workspace of every active app that has them', async () => {
+    const apps = [
+      { id: 'ansible', active: true },
+      { id: 'terraform', active: false },
+      { id: 'tofu', active: true },
+      { id: 'terragrunt', active: true },
+    ];
+    http.respond((c) => (c.url.endsWith('/api/apps') ? apps : []));
+    wrapper = mount(Inventory, {
+      props: { projectId: 1, features: {} },
+      global: {
+        mocks: { $t: (k) => k, $route: { query: {}, params: {} } },
+        stubs: { EditDialog: true, YesNoDialog: true },
+      },
+    });
+    await flush();
+
+    // Terraform is switched off, and the inventory API takes no Terragrunt workspace.
+    expect(wrapper.vm.kinds).to.deep.equal(['ansible', 'tofu']);
+    expect(wrapper.vm.kindTitle('tofu')).to.equal('OpenTofu Workspace');
+  });
+
+  // The page lists the workspaces no template owns: the free ones and the shared ones.
+  it('edits a free workspace and attaches it to a template', async () => {
+    await mountList([{
+      id: 7, name: 'ws', type: 'tofu-workspace', inventory: 'prod', template_id: null, shared: false,
+    }], {}, true);
+
+    expect(wrapper.find('[data-testid="inventory-rowEdit"]').exists()).to.equal(true);
+    expect(wrapper.find('[data-testid="inventory-rowAttach"]').exists()).to.equal(true);
+    expect(wrapper.find('[data-testid="inventory-rowShared"]').exists()).to.equal(false);
+    expect(wrapper.get('[data-testid="inventory-table"]').text()).to.contain('prod');
+
+    await wrapper.get('[data-testid="inventory-rowEdit"]').trigger('click');
+
+    expect(wrapper.vm.itemApp).to.equal('tofu');
+    expect(wrapper.vm.isWorkspace).to.equal(true);
+    expect(wrapper.vm.itemId).to.equal(7);
+  });
+
+  it('marks a shared workspace and attaches it to the template picked in the dialog', async () => {
+    await mountList([{
+      id: 7, name: 'ws', type: 'terraform-workspace', inventory: 'prod', template_id: null, shared: true,
+    }], {}, true);
+
+    expect(wrapper.get('[data-testid="inventory-rowShared"]').text()).to.equal('Shared');
+
+    await wrapper.get('[data-testid="inventory-rowAttach"]').trigger('click');
+    expect(wrapper.vm.itemApp).to.equal('terraform');
+    expect(wrapper.vm.attachInventoryDialog).to.equal(true);
+
+    await wrapper.vm.attachInventory(5);
+
+    const request = http.requests.find((r) => r.method === 'post');
+    expect(request.url).to.equal('/api/project/1/templates/5/inventory/7/attach');
+  });
+
+  it('attaches no Ansible inventory', async () => {
+    await mountList([{ id: 7, name: 'prod', type: 'static' }], {}, true);
+
+    expect(wrapper.find('[data-testid="inventory-rowEdit"]').exists()).to.equal(true);
+    expect(wrapper.find('[data-testid="inventory-rowAttach"]').exists()).to.equal(false);
   });
 });

@@ -173,6 +173,10 @@ export const APP_TITLE = {
 // The apps which run an AI agent CLI (db.TemplateApp.IsAgent).
 export const AGENT_APPS = ['claude', 'codex'];
 
+// The apps whose inventory is a workspace the Inventory page creates and edits. Terragrunt is not
+// among them: the server takes no `terragrunt-workspace` from the inventory API.
+export const WORKSPACE_APPS = ['terraform', 'tofu'];
+
 // The apps whose template form has a column of their own options next to the common and the
 // advanced ones; their template editor is the wide one. '' is an old Ansible template.
 export const APPS_WITH_OPTIONS_COLUMN = ['', 'ansible', 'terraform', 'tofu', ...AGENT_APPS];

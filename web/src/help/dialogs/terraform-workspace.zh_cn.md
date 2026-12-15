@@ -5,7 +5,9 @@ form: src/components/TerraformInventoryForm.vue
 # 新建 Terraform Workspace
 
 工作区是 Terraform、OpenTofu 或 Terragrunt 模板的库存：它指定任务在 `init` 之后选择的工作区，以及
-`init` 下载私有模块时使用的密钥。在此创建的工作区会附加到此模板，并列在其状态上方。模板的任务在其默认工作区中运行，
+`init` 下载私有模块时使用的密钥。在模板中创建的工作区属于该模板，并列在其状态上方。
+在库存页面创建的工作区在附加到某个模板之前不属于任何模板。共享工作区同样不属于任何模板，但可以同时将多个模板附加到它。
+模板的任务在其默认工作区中运行，
 即带有对勾标记的那个；**Make default** 可以更改它。用铅笔按钮打开同一个对话框时，可以编辑工作区。
 
 ## Workspace name {#tfWorkspace-inventory}
@@ -15,7 +17,8 @@ Terraform 工作区的名称，例如 `production`。此字段为必填项。
 在执行 plan 之前，Semaphore 会使用此名称运行 `workspace select -or-create=true`，因此当工作区尚不存在时会创建它。
 如果 `workspace list` 失败，例如因为后端不支持工作区，Semaphore 会跳过选择这一步。
 
-Semaphore 以 `TEMPLATE - NAME` 的形式保存工作区，即模板的名称加上此名称：您在库存页面以及将工作区附加到模板时看到的就是这个完整名称。
+Semaphore 以 `TEMPLATE - NAME` 的形式保存属于某个模板的工作区，即模板的名称加上此名称。
+共享工作区和在库存页面创建的工作区只以此名称保存。您在库存页面以及将工作区附加到模板时看到的就是保存的名称。
 重命名工作区不会在 Terraform 中重命名它：下一个任务会选择或创建一个使用新名称的工作区。
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
@@ -26,3 +29,17 @@ Semaphore 以 `TEMPLATE - NAME` 的形式保存工作区，即模板的名称加
 只有 **SSH 密钥**才会起作用：Semaphore 会在 `init` 期间将其加载到 SSH 代理中，Git 会将其用于
 `git::ssh://git@example.com/modules/vpc.git` 这样的模块源。类型为**使用密码登录**的密钥不会向 Git
 传递任何凭据。当模块不需要密钥时，请选择**无**。
+
+## Shared {#tfWorkspace-shared}
+
+将工作区设为共享。共享工作区不属于任何模板，项目中为同一应用（Terraform 或 OpenTofu）创建的多个模板可以同时附加到它：
+在模板中使用 **Attach existing workspace**，或者使用库存页面上的附加按钮。
+这些模板的任务随后在同一个工作区中运行，并通过 Semaphore 的 HTTP 后端读写同一份状态。
+在模板中设为共享的工作区仍然附加在该模板上。
+
+共享无法撤销：复选框保持勾选，共享工作区再也不能只属于某一个模板。**Detach** 只将它从当前模板分离，其他模板仍保留它。
+模板不能删除共享工作区：请在库存页面删除它。
+Semaphore 不会锁定状态，因此不要让两个模板的任务同时在同一个共享工作区中运行。
+
+对于只属于一个模板的工作区，请不要勾选此复选框。
+**Detach** 不会将这样的工作区设为共享：它会转到库存页面，您可以从那里将它附加到另一个模板。

@@ -35,7 +35,8 @@
       :icon-color="kindColor(itemApp)"
       :title="`${itemId === 'new' ? $t('nnew') : $t('edit')} ${kindTitle(itemApp)}`"
       :max-width="itemApp === MCP_INVENTORY.type ? 760 : 450"
-      :help-doc="isAnsibleInventory ? 'inventory-ansible' : null"
+      :help-doc="isAnsibleInventory
+        ? 'inventory-ansible' : (isWorkspace ? 'terraform-workspace' : null)"
       @save="loadItems"
     >
       <template v-slot:form="{ onSave, onError, needSave, needReset }">
@@ -48,6 +49,16 @@
           :need-save="needSave"
           :need-reset="needReset"
           :features="features"
+        />
+        <TerraformInventoryForm
+          v-else-if="isWorkspace"
+          :project-id="projectId"
+          :item-id="itemId"
+          :type="`${itemApp}-workspace`"
+          @save="onSave"
+          @error="onError"
+          :need-save="needSave"
+          :need-reset="needReset"
         />
         <InventoryForm
           v-else
@@ -155,19 +166,42 @@
           data-testid="inventory-rowHostsLink"
         >{{ item.name }}</router-link>
         <template v-else>{{ item.name }}</template>
+
+        <v-chip
+          v-if="item.shared"
+          size="x-small"
+          class="ml-2"
+          data-testid="inventory-rowShared"
+        >Shared</v-chip>
       </template>
 
       <template v-slot:item.type="{ item }">
         <code data-testid="inventory-rowType">{{ item.type }}</code>
       </template>
       <template v-slot:item.inventory="{ item }">
-        {{ ['file', 'terraform-workspace'].includes(item.type) ? item.inventory : '&mdash;' }}
+        {{
+          ['file', 'terraform-workspace', 'tofu-workspace'].includes(item.type)
+            ? item.inventory : '&mdash;'
+        }}
       </template>
       <template v-slot:item.actions="{ item }">
         <v-btn-group
           density="compact"
           data-testid="inventory-rowActions"
         >
+          <!-- The page lists the workspaces no template owns. A shared one is attached to several
+            templates and stays here; any other becomes the template's own and leaves the page -->
+          <v-btn
+              v-if="WORKSPACE_APPS.includes(getAppByType(item.type))"
+              @click="
+              itemId = item.id;
+              itemApp = getAppByType(item.type);
+              attachInventoryDialog = true;
+            "
+              data-testid="inventory-rowAttach"
+          >
+            <v-icon>mdi-connection</v-icon>
+          </v-btn>
           <v-btn
             @click="askDeleteItem(item.id)"
             data-testid="inventory-rowDelete"
@@ -176,21 +210,9 @@
           </v-btn>
           <v-btn
             @click="itemApp = getAppByType(item.type); editItem(item.id)"
-            v-if="!['tofu', 'terraform'].includes(getAppByType(item.type))"
             data-testid="inventory-rowEdit"
           >
             <v-icon>mdi-pencil</v-icon>
-          </v-btn>
-          <v-btn
-            v-else
-            @click="
-              itemId = item.id;
-              itemApp = getAppByType(item.type);
-              attachInventoryDialog = true;
-            "
-            data-testid="inventory-rowAttach"
-          >
-            <v-icon>mdi-connection</v-icon>
           </v-btn>
         </v-btn-group>
       </template>
@@ -219,7 +241,10 @@
 import ItemListPageBase from '@/components/ItemListPageBase';
 import InventoryForm from '@/components/InventoryForm.vue';
 import McpInventoryForm from '@/components/McpInventoryForm.vue';
-import { AGENT_APPS, APP_INVENTORY_TITLE, MCP_INVENTORY } from '@/lib/constants';
+import TerraformInventoryForm from '@/components/TerraformInventoryForm.vue';
+import {
+  AGENT_APPS, APP_INVENTORY_TITLE, MCP_INVENTORY, WORKSPACE_APPS,
+} from '@/lib/constants';
 import AppsMixin from '@/components/AppsMixin';
 import axios from 'axios';
 import TemplateSelectForm from '@/components/TemplateSelectForm.vue';
@@ -230,25 +255,40 @@ export default {
       return MCP_INVENTORY;
     },
 
-    // The kinds of inventory the menu creates: the Ansible inventory, and the MCP servers once an
-    // AI agent app is active (one kind for all of them).
+    WORKSPACE_APPS() {
+      return WORKSPACE_APPS;
+    },
+
+    // The kinds of inventory the menu creates: the Ansible inventory, a workspace of each active
+    // app that has them, and the MCP servers once an AI agent app is active (one kind for all of
+    // them).
     kinds() {
       const kinds = ['ansible'];
+      WORKSPACE_APPS.forEach((app) => {
+        if (this.appsMixin.activeAppIds.includes(app)) {
+          kinds.push(app);
+        }
+      });
       if (AGENT_APPS.some((app) => this.appsMixin.activeAppIds.includes(app))) {
         kinds.push(MCP_INVENTORY.type);
       }
       return kinds;
     },
 
-    // The dialog also edits the workspaces of Terraform, OpenTofu and Terragrunt, which have no
-    // help document. A computed property, not a comparison in the template: the build takes
-    // every string literal of a `help-doc` expression for the key of a document (vite/help).
+    // Computed properties, not comparisons in the template: the build takes every string literal
+    // of a `help-doc` expression for the key of a document (vite/help).
     isAnsibleInventory() {
       return this.itemApp === 'ansible';
     },
+
+    isWorkspace() {
+      return WORKSPACE_APPS.includes(this.itemApp);
+    },
   },
   mixins: [ItemListPageBase, AppsMixin],
-  components: { TemplateSelectForm, InventoryForm, McpInventoryForm },
+  components: {
+    TemplateSelectForm, InventoryForm, McpInventoryForm, TerraformInventoryForm,
+  },
 
   props: {
     features: Object,
@@ -319,6 +359,7 @@ export default {
         key: 'actions',
         sortable: false,
         width: '0%',
+        align: 'end',
       },
       ];
     },

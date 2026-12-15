@@ -5,10 +5,12 @@ form: src/components/TerraformInventoryForm.vue
 # New Terraform Workspace
 
 A workspace is the inventory of a Terraform, OpenTofu or Terragrunt template: it names the
-workspace a task selects after `init`, and the key `init` downloads private modules with. The
-workspace you create here is attached to this template and listed above its state. Tasks of the
-template run in its default workspace, the one marked with a check; **Make default** changes it.
-The same dialog edits a workspace when you open it with the pencil button.
+workspace a task selects after `init`, and the key `init` downloads private modules with. A
+workspace you create in a template belongs to that template and is listed above its state; one
+you create on the Inventory page belongs to no template until you attach it to one. A shared
+workspace belongs to no template either, but several templates can be attached to it at once.
+Tasks of a template run in its default workspace, the one marked with a check; **Make default**
+changes it. The same dialog edits a workspace when you open it with the pencil button.
 
 ## Workspace name {#tfWorkspace-inventory}
 
@@ -18,10 +20,11 @@ Before a plan, Semaphore runs `workspace select -or-create=true` with this name,
 is created when it does not exist yet. When `workspace list` fails, for example because the
 backend does not support workspaces, Semaphore skips the selection.
 
-Semaphore stores the workspace as `TEMPLATE - NAME`, the name of the template and this name: you
-see that full name on the Inventory page and when you attach the workspace to a template.
-Renaming a workspace does not rename it in Terraform: the next task selects, or creates, a
-workspace of the new name.
+Semaphore stores a workspace that belongs to a template as `TEMPLATE - NAME`, the name of the
+template and this name. A shared workspace and one created on the Inventory page are stored under
+this name alone. The stored name is the one you see on the Inventory page and when you attach the
+workspace to a template. Renaming a workspace does not rename it in Terraform: the next task
+selects, or creates, a workspace of the new name.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 
@@ -33,3 +36,19 @@ Only an **SSH Key** has an effect: Semaphore loads it into an SSH agent for the 
 and Git takes it for module sources such as `git::ssh://git@example.com/modules/vpc.git`. A key of
 the type **Login with password** passes no credentials to Git. Choose **None** when the modules
 need no key.
+
+## Shared {#tfWorkspace-shared}
+
+Makes the workspace shared. A shared workspace belongs to no template, and several templates of
+the project made for the same app, Terraform or OpenTofu, can be attached to it at once: with
+**Attach existing workspace** in a template, or with the attach button on the Inventory page.
+Tasks of those templates then run in one workspace and, with the HTTP backend of Semaphore, read
+and write one state. A workspace you share in a template stays attached to that template.
+
+Sharing can not be undone: the box stays ticked, and a shared workspace can never belong to one
+template again. **Detach** takes it from this template only, the other templates keep it. A
+template can not delete a shared workspace: delete it on the Inventory page. Semaphore does not
+lock the state, so do not run tasks of two templates in one shared workspace at the same time.
+
+Leave the box empty for a workspace of one template. **Detach** does not share such a workspace:
+it goes to the Inventory page, from where you can attach it to another template.

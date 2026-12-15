@@ -1,0 +1,82 @@
+package sql
+
+import (
+	"github.com/go-gorp/gorp/v3"
+	"github.com/semaphoreui/semaphore/db"
+)
+
+// A shared workspace is an inventory with the shared flag, which has no
+// template_id. The templates attached to it are the rows of
+// project__template_inventory.
+
+func (d *SqlDb) IsSharedInventoryAttached(projectID, templateID, inventoryID int) (bool, error) {
+	count, err := d.Sql().SelectInt(d.PrepareQuery(
+		"select count(*) from project__template_inventory "+
+			"where project_id=? and template_id=? and inventory_id=?"),
+		projectID, templateID, inventoryID)
+
+	return count > 0, err
+}
+
+func (d *SqlDb) AttachSharedInventory(projectID, templateID, inventoryID int) error {
+	return d.mcpTx(func(tx *gorp.Transaction) error {
+		return d.attachSharedInventoryTx(tx, projectID, templateID, inventoryID)
+	})
+}
+
+// attachSharedInventoryTx checks both ends in the project itself, so a caller
+// can never tie a template to an inventory of another project or to one that
+// is not shared.
+func (d *SqlDb) attachSharedInventoryTx(tx *gorp.Transaction, projectID, templateID, inventoryID int) error {
+	templates, err := tx.SelectInt(d.PrepareQuery(
+		"select count(*) from project__template where project_id=? and id=?"),
+		projectID, templateID)
+	if err != nil {
+		return err
+	}
+
+	inventories, err := tx.SelectInt(d.PrepareQuery(
+		"select count(*) from project__inventory where project_id=? and id=? and shared=? and template_id is null"),
+		projectID, inventoryID, true)
+	if err != nil {
+		return err
+	}
+
+	if templates == 0 || inventories == 0 {
+		return db.ErrNotFound
+	}
+
+	// Delete first: attaching twice leaves one row instead of failing on the key.
+	_, err = d.execTx(tx,
+		"delete from project__template_inventory where project_id=? and template_id=? and inventory_id=?",
+		projectID, templateID, inventoryID)
+	if err != nil {
+		return err
+	}
+
+	_, err = d.execTx(tx,
+		"insert into project__template_inventory (project_id, template_id, inventory_id) values (?, ?, ?)",
+		projectID, templateID, inventoryID)
+
+	return err
+}
+
+func (d *SqlDb) DetachSharedInventory(projectID, templateID, inventoryID int) error {
+	return requireDeletedRow(d.exec(
+		"delete from project__template_inventory where project_id=? and template_id=? and inventory_id=?",
+		projectID, templateID, inventoryID))
+}
+
+func (d *SqlDb) ShareInventory(inventory db.Inventory, templateID int) error {
+	inventory.TemplateID = nil
+	inventory.Shared = true
+
+	return d.mcpTx(func(tx *gorp.Transaction) error {
+		_, err := d.execTx(tx, inventoryUpdateQuery, inventoryUpdateArgs(inventory)...)
+		if err != nil {
+			return err
+		}
+
+		return d.attachSharedInventoryTx(tx, inventory.ProjectID, templateID, inventory.ID)
+	})
+}

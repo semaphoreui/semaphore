@@ -260,9 +260,11 @@ type HostConfigMetadata struct {
 // InventoryMetadata names the inventory type. For an mcp inventory it also
 // counts its MCP servers after the save and the token changes the save made;
 // never a URL or a token. For a managed inventory it names the top-level
-// variable keys the save changed; never their values.
+// variable keys the save changed; never their values. Shared is set by the
+// save that made a workspace shared, which can not be undone.
 type InventoryMetadata struct {
 	Type             string   `json:"type"`
+	Shared           bool     `json:"shared,omitempty"`
 	McpServers       int      `json:"mcp_servers,omitempty"`
 	TokensCreated    int      `json:"tokens_created,omitempty"`
 	TokensUpdated    int      `json:"tokens_updated,omitempty"`

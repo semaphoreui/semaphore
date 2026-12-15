@@ -38,6 +38,17 @@
       data-testid="tfWorkspace-sshKeyId"
     ></v-select>
 
+    <!-- One-way: a workspace that is already shared keeps the box ticked and locked -->
+    <v-checkbox
+      v-model="item.shared"
+      label="Shared"
+      hint="Several templates can be attached to it. Sharing can not be undone."
+      persistent-hint
+      density="compact"
+      :disabled="formSaving || wasShared"
+      data-testid="tfWorkspace-shared"
+    ></v-checkbox>
+
   </v-form>
 </template>
 <style lang="scss">
@@ -76,7 +87,12 @@ export default {
   mixins: [ItemFormBase],
 
   props: {
-    namePrefix: String,
+    // What the name of a workspace a template owns starts with; a shared workspace and one made
+    // on the Inventory page have none.
+    namePrefix: {
+      type: String,
+      default: '',
+    },
     type: String,
     templateId: Number,
   },
@@ -87,6 +103,8 @@ export default {
   data() {
     return {
       keys: null,
+      // The workspace was shared when the form loaded it: the server never takes that back.
+      wasShared: false,
       // The list over the field from its top edge (the default of plugins/vuetify.js), at most
       // 304 px high (Vuetify 2 `menuProps`; Vuetify 4: 310).
       keyMenu: { location: 'top', origin: 'top', maxHeight: 304 },
@@ -113,10 +131,30 @@ export default {
   },
 
   methods: {
+    afterLoadData() {
+      this.wasShared = !!this.item.shared;
+    },
+
     async beforeSave() {
-      this.item.name = this.namePrefix + this.item.inventory;
+      const shared = !!this.item.shared;
+      // A shared workspace belongs to no template: it leaves its owner and the name of that
+      // template goes from its own name. One that is not shared belongs to the template of the
+      // page, or to none on the Inventory page: a free workspace, which a template can take.
+      this.item.name = (shared ? '' : this.namePrefix) + this.item.inventory;
       this.item.type = this.type;
-      this.item.template_id = this.templateId;
+      this.item.shared = shared;
+      this.item.template_id = shared ? null : (this.templateId ?? this.item.template_id ?? null);
+    },
+
+    async afterSave(item) {
+      // A shared workspace made on the page of a template is attached to it; one that has just
+      // left its owner is kept attached to it by the server.
+      if (this.isNew && this.item.shared && this.templateId != null) {
+        await axios({
+          method: 'post',
+          url: `/api/project/${this.projectId}/templates/${this.templateId}/inventory/${item.id}/attach`,
+        });
+      }
     },
 
     getItemsUrl() {

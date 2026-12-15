@@ -206,8 +206,14 @@ func AddTemplate(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 
-			inv.TemplateID = &newTemplate.ID
-			err = helpers.Store(r).UpdateInventory(inv)
+			// A shared workspace stays shared: the template is attached to
+			// it, next to the templates that already run in it.
+			if inv.Shared {
+				err = helpers.Store(r).AttachSharedInventory(project.ID, newTemplate.ID, inv.ID)
+			} else {
+				inv.TemplateID = &newTemplate.ID
+				err = helpers.Store(r).UpdateInventory(inv)
+			}
 		}
 
 		if err != nil {
@@ -366,9 +372,17 @@ func SetTemplateInventory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if tpl.App.IsTerraform() && (inv.TemplateID == nil || *inv.TemplateID != tpl.ID) {
-		helpers.WriteErrorStatus(w, "Inventory is not attached to this template", http.StatusBadRequest)
-		return
+	if tpl.App.IsTerraform() {
+		attached, err := isInventoryAttached(helpers.Store(r), tpl, inv)
+		if err != nil {
+			helpers.WriteError(w, err)
+			return
+		}
+
+		if !attached {
+			helpers.WriteErrorStatus(w, "Inventory is not attached to this template", http.StatusBadRequest)
+			return
+		}
 	}
 
 	tpl.InventoryID = &inv.ID
@@ -388,6 +402,24 @@ func SetTemplateInventory(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// isInventoryAttached reports whether the template runs with the inventory:
+// it owns it, or the inventory is a shared workspace the template is attached
+// to.
+func isInventoryAttached(store db.Store, tpl db.Template, inv db.Inventory) (bool, error) {
+	if inv.TemplateID != nil {
+		return *inv.TemplateID == tpl.ID, nil
+	}
+
+	if !inv.Shared {
+		return false, nil
+	}
+
+	return store.IsSharedInventoryAttached(tpl.ProjectID, tpl.ID, inv.ID)
+}
+
+// AttachInventory attaches an inventory without an owner to the template. A
+// shared workspace stays shared and takes the template next to the ones it
+// already has; any other inventory gets the template as its owner.
 func AttachInventory(w http.ResponseWriter, r *http.Request) {
 	tpl := helpers.GetFromContext(r, "template").(db.Template)
 	inv := helpers.GetFromContext(r, "inventory").(db.Inventory)
@@ -402,8 +434,27 @@ func AttachInventory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	inv.TemplateID = &tpl.ID
-	err := helpers.Store(r).UpdateInventory(inv)
+	var err error
+
+	if inv.Shared {
+		var attached bool
+		attached, err = helpers.Store(r).IsSharedInventoryAttached(tpl.ProjectID, tpl.ID, inv.ID)
+		if err != nil {
+			helpers.WriteError(w, err)
+			return
+		}
+
+		if attached {
+			helpers.WriteErrorStatus(w, "Inventory is already attached to this template", http.StatusBadRequest)
+			return
+		}
+
+		err = helpers.Store(r).AttachSharedInventory(tpl.ProjectID, tpl.ID, inv.ID)
+	} else {
+		inv.TemplateID = &tpl.ID
+		err = helpers.Store(r).UpdateInventory(inv)
+	}
+
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
@@ -423,13 +474,35 @@ func DetachInventory(w http.ResponseWriter, r *http.Request) {
 	tpl := helpers.GetFromContext(r, "template").(db.Template)
 	inv := helpers.GetFromContext(r, "inventory").(db.Inventory)
 
-	if inv.TemplateID == nil || *inv.TemplateID != tpl.ID {
+	attached, err := isInventoryAttached(helpers.Store(r), tpl, inv)
+	if err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+
+	if !attached {
 		helpers.WriteErrorStatus(w, "Inventory is not attached to this template", http.StatusBadRequest)
 		return
 	}
 
-	inv.TemplateID = nil
-	err := helpers.Store(r).UpdateInventory(inv)
+	// A workspace template runs its tasks in the default workspace: without
+	// it among its workspaces the template could not start one.
+	if tpl.App.IsTerraform() && tpl.InventoryID != nil && *tpl.InventoryID == inv.ID {
+		helpers.WriteErrorStatus(w, "The default workspace of a template can not be detached", http.StatusBadRequest)
+		return
+	}
+
+	if inv.Shared {
+		// A shared workspace leaves this template only; the other templates
+		// attached to it keep it.
+		err = helpers.Store(r).DetachSharedInventory(tpl.ProjectID, tpl.ID, inv.ID)
+	} else {
+		// An inventory that leaves its owner is free: another template, or
+		// this one again, can take it.
+		inv.TemplateID = nil
+		err = helpers.Store(r).UpdateInventory(inv)
+	}
+
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
