@@ -9,7 +9,7 @@ estado e os seus aliases. Um workspace que não é partilhado pertence a um úni
 vez: depois de associado, sai da página Inventário e passa a ser gerido no modelo. Um workspace
 partilhado, assinalado com **Shared** na lista, pode ser associado a vários modelos ao mesmo
 tempo e permanece na página Inventário. Associá-lo não o torna o workspace predefinido do modelo:
-para isso, abra o modelo e prima **Make default**.
+para isso, abra o modelo e ative o interruptor **Default** do workspace.
 
 ## Template {#inventoryAttach-templateId}
 

@@ -6,11 +6,13 @@ form: src/components/TerraformInventoryForm.vue
 
 A workspace is the inventory of a Terraform, OpenTofu or Terragrunt template: it names the
 workspace a task selects after `init`, and the key `init` downloads private modules with. A
-workspace you create in a template belongs to that template and is listed above its state; one
-you create on the Inventory page belongs to no template until you attach it to one. A shared
-workspace belongs to no template either, but several templates can be attached to it at once.
-Tasks of a template run in its default workspace, the one marked with a check; **Make default**
-changes it. The same dialog edits a workspace when you open it with the pencil button.
+workspace you create in a template belongs to that template and is listed on its **Workspaces**
+tab; one you create on the Inventory page belongs to no template until you attach it to one. A
+shared workspace belongs to no template either, but several templates can be attached to it at
+once. Tasks of a template run in its default workspace, the one whose **Default** switch is on;
+turn on the switch of another workspace to make that one the default. The name of a workspace
+opens its page with the aliases and the state history. The same dialog edits a workspace when you
+open it with the pencil button.
 
 ## Workspace name {#tfWorkspace-inventory}
 
@@ -25,8 +27,8 @@ workspace of the new name.
 
 ## Display name {#tfWorkspace-name}
 
-The name Semaphore shows for the workspace: on the Inventory page, on the tab of the workspace in
-a template, when you attach the workspace to a template and in the list of inventories of a task.
+The name Semaphore shows for the workspace: on the Inventory page, in the list of workspaces of a
+template, when you attach the workspace to a template and in the list of inventories of a task.
 Terraform never sees it. Give one to tell apart workspaces of the same workspace name, for example
 two shared workspaces named `default`.
 
@@ -34,8 +36,8 @@ Until you type a name, the field follows **Workspace name**. For a workspace tha
 template the default is `TEMPLATE - NAME`, the name of the template and the workspace name; for a
 shared workspace and for one created on the Inventory page it is the workspace name alone. A name
 you typed stays as typed when the workspace is renamed or shared. Leave the field empty to get the
-default name again. The tab in a template shows a name that starts with the name of that template
-without it.
+default name again. The list in a template shows a name that starts with the name of that
+template without it.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 

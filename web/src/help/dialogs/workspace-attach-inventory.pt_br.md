@@ -9,7 +9,7 @@ workspaces do modelo com o seu estado e os seus aliases. Um workspace que não �
 pertence a um modelo por vez: depois de anexado, ele sai da página Inventário. Um workspace
 compartilhado pode ser anexado a vários modelos ao mesmo tempo: ele permanece nos outros modelos
 e na página Inventário. Anexar não torna o workspace o padrão: as tarefas continuam sendo
-executadas no workspace padrão até você clicar em **Make default**.
+executadas no workspace padrão até você ativar o interruptor **Default** do workspace anexado.
 
 ## Workspace {#workspaceSelect-inventoryId}
 

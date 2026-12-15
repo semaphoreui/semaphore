@@ -9,7 +9,8 @@ workspace del modello con il suo stato e i suoi alias. Un workspace non condivis
 solo modello alla volta: una volta collegato, lascia la pagina Inventario. Un workspace condiviso
 può essere collegato a più modelli contemporaneamente: resta negli altri modelli e nella pagina
 Inventario. Il collegamento non rende il workspace quello predefinito: i compiti continuano a
-essere eseguiti nel workspace predefinito finché non premi **Make default**.
+essere eseguiti nel workspace predefinito finché non attivi l'interruttore **Default** di questo
+workspace.
 
 ## Workspace {#workspaceSelect-inventoryId}
 

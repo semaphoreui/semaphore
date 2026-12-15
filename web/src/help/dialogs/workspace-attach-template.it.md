@@ -9,7 +9,8 @@ stato e i suoi alias. Un workspace che non è condiviso appartiene a un solo mod
 una volta collegato, lascia la pagina Inventario e viene gestito nel modello. Un workspace
 condiviso, contrassegnato con **Shared** nell'elenco, può essere collegato a più modelli
 contemporaneamente e resta nella pagina Inventario. Il collegamento non lo rende il workspace
-predefinito del modello: per farlo, apri il modello e premi **Make default**.
+predefinito del modello: per farlo, apri il modello e attiva l'interruttore **Default** del
+workspace.
 
 ## Template {#inventoryAttach-templateId}
 

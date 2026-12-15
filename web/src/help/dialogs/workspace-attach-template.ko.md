@@ -8,7 +8,7 @@ form: src/components/TemplateSelectForm.vue
 공유되지 않은 워크스페이스는 한 번에 하나의 템플릿에만 속합니다. 연결되면 인벤토리 페이지에서 빠지고 템플릿에서
 관리됩니다. 목록에 **Shared**로 표시된 공유 워크스페이스는 여러 템플릿에 동시에 연결할 수 있으며 인벤토리
 페이지에 그대로 남습니다. 연결해도 템플릿의 기본 워크스페이스가 되지는 않습니다. 기본으로 만들려면 템플릿을 열고
-**Make default**를 누르세요.
+워크스페이스의 **Default** 스위치를 켜세요.
 
 ## Template {#inventoryAttach-templateId}
 

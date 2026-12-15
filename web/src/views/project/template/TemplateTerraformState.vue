@@ -1,8 +1,6 @@
 <template>
   <div
     v-if="inventories != null"
-    class="pt-8"
-    style="background: var(--highlighted-card-bg-color); min-height: calc(100vh - 133px);"
     data-testid="templateState-page"
     :data-state="inventories.length === 0 ? 'empty' : 'ready'"
   >
@@ -24,7 +22,7 @@
       :max-width="450"
       test-id="tfWorkspaceDialog"
       help-doc="terraform-workspace"
-      @save="onNewInventory"
+      @save="loadInventories()"
     >
       <template v-slot:form="{ onSave, onError, needSave, needReset }">
         <TerraformInventoryForm
@@ -64,58 +62,25 @@
       </template>
     </EditDialog>
 
-    <div
-      class="px-4 py-3 CenterToScreen"
-      style="max-width: 1000px; margin: auto;"
-    >
-      <div class="mb-6">
-        <v-btn-toggle
-          density="compact"
-          v-model="inventoryId"
-          v-if="inventories.length > 0"
-          mandatory="force"
-          style="overflow: auto"
-          class="TerraformState__workspaces mb-2"
-          data-testid="templateState-workspaces"
-        >
-          <v-btn
-            v-for="inv in inventories"
-            :key="inv.id"
-            :value="inv.id"
-            style="border-radius: 0"
-            data-testid="templateState-workspace"
-          >
-            {{ workspaceLabel(inv) }}
-            <v-icon
-              v-if="inv.id === template.inventory_id"
-              class="ml-1"
-              color="success"
-              data-testid="templateState-workspaceDefault"
-            >mdi-check
-            </v-icon>
-          </v-btn>
-        </v-btn-toggle>
+    <div class="PagePanel">
+      <div class="PagePanel__main">
+        <v-spacer></v-spacer>
 
-        <span v-else data-testid="templateState-empty">No workspaces.</span>
-
-        <v-menu location="bottom">
+        <v-menu location="bottom end" :offset="[0, 4]">
           <template v-slot:activator="{ props }">
-            <!-- `fab small` of Vuetify 2: a round 40 px button (shadow: .TerraformState__fab) -->
             <v-btn
-              color="primary"
-              icon
-              size="40"
-              class="TerraformState__fab ml-3"
-              v-bind="props"
-              data-testid="templateState-new"
-            >
-              <v-icon>mdi-plus</v-icon>
+                class="pr-2"
+                color="primary"
+                v-bind="props"
+                data-testid="templateState-new"
+            >Add Workspace
+              <v-icon>mdi-chevron-down</v-icon>
             </v-btn>
           </template>
-          <v-list>
+          <v-list data-testid="templateState-newMenu">
             <v-list-item
-              @click="itemId = 'new'; inventoryDialog = true"
-              data-testid="templateState-new-workspace"
+                @click="editInventory('new')"
+                data-testid="templateState-new-workspace"
             >
               <template v-slot:prepend>
                 <v-icon>mdi-pencil</v-icon>
@@ -123,8 +88,8 @@
               <v-list-item-title>New workspace</v-list-item-title>
             </v-list-item>
             <v-list-item
-              @click="attachInventoryDialog = true"
-              data-testid="templateState-new-attach"
+                @click="attachInventoryDialog = true"
+                data-testid="templateState-new-attach"
             >
               <template v-slot:prepend>
                 <v-icon>mdi-connection</v-icon>
@@ -134,120 +99,127 @@
           </v-list>
         </v-menu>
       </div>
-
-      <v-card
-        v-if="inventories.length > 0"
-        data-testid="templateState-workspaceCard"
-      >
-
-        <!-- flex-wrap, text-wrap: v-card__title of Vuetify 2 wrapped on narrow screens -->
-        <v-card-title
-          class="d-flex flex-wrap text-wrap justify-space-between align-center"
-          style="font-weight: normal;"
-        >
-
-          <span data-testid="templateState-workspaceTitle">Workspace: <strong
-            data-testid="templateState-workspaceName"
-          >{{ inventory.inventory }}</strong>
-            <v-chip
-              v-if="inventory.shared"
-              size="small"
-              class="ml-2"
-              data-testid="templateState-workspaceSharedChip"
-            >Shared</v-chip>
-          </span>
-
-          <div>
-
-            <v-btn
-              class="mr-4"
-              :disabled="inventoryId === template.inventory_id"
-              color="success"
-              @click="setDefaultInventory()"
-              data-testid="templateState-makeDefault"
-            >
-              Make default
-            </v-btn>
-
-            <!-- Detach takes a shared workspace from this template only, the other templates
-              attached to it keep it; a workspace the template owns becomes free -->
-            <v-btn
-              class="mr-4"
-              color="primary"
-              :disabled="inventoryId === template.inventory_id"
-              @click="detachInventory()"
-              data-testid="templateState-detach"
-            >
-              Detach
-            </v-btn>
-
-            <!-- Other templates may run in a shared workspace: the Inventory page deletes it -->
-            <v-btn
-              icon
-              variant="text"
-              class="mr-2"
-              color="error"
-              :disabled="inventoryId === template.inventory_id || inventory.shared"
-              @click="deleteInventoryDialog = true;"
-              data-testid="templateState-delete"
-            >
-              <v-icon>mdi-delete</v-icon>
-            </v-btn>
-
-            <v-btn
-              icon
-              variant="text"
-              @click="itemId = inventoryId; inventoryDialog = true;"
-              data-testid="templateState-edit"
-            >
-              <v-icon>mdi-pencil</v-icon>
-            </v-btn>
-          </div>
-
-        </v-card-title>
-
-        <v-divider />
-
-        <!-- The aliases and the state history of the selected workspace; the page of a workspace
-          shows the same -->
-        <TerraformWorkspaceState
-          :project-id="template.project_id"
-          :inventory-id="inventoryId"
-          :features="features"
-          :is-admin="isAdmin"
-        />
-      </v-card>
-
     </div>
+
+    <v-divider />
+
+    <v-data-table
+      :headers="headers"
+      :items="inventories"
+      hide-default-footer
+      class="mt-4 TemplateWorkspacesTable"
+      :items-per-page="-1"
+      data-testid="templateState-table"
+      :data-state="inventories.length === 0 ? 'empty' : 'ready'"
+    >
+      <template v-slot:item.name="{ item }">
+        <!-- The page of the workspace: its aliases and its state history -->
+        <router-link
+          :to="`/project/${template.project_id}/inventory/${item.id}/state`"
+          data-testid="templateState-rowLink"
+        >{{ workspaceLabel(item) }}</router-link>
+
+        <v-chip
+          v-if="item.shared"
+          size="x-small"
+          class="ml-2"
+          data-testid="templateState-rowShared"
+        >Shared</v-chip>
+      </template>
+
+      <template v-slot:item.inventory="{ item }">
+        <code data-testid="templateState-rowWorkspace">{{ item.inventory }}</code>
+      </template>
+
+      <template v-slot:item.default="{ item }">
+        <!-- A template always has a default workspace: the switch of that one is on and does
+          not turn off, the switch of any other one makes it the default -->
+        <v-switch
+          :model-value="item.id === template.inventory_id"
+          inset
+          :readonly="item.id === template.inventory_id"
+          :disabled="settingDefaultId != null"
+          :loading="settingDefaultId === item.id"
+          @update:model-value="setDefaultInventory(item.id)"
+          data-testid="templateState-rowDefault"
+        ></v-switch>
+      </template>
+
+      <template v-slot:item.actions="{ item }">
+        <v-btn-group
+          density="compact"
+          data-testid="templateState-rowActions"
+        >
+          <!-- Detach takes a shared workspace from this template only, the other templates
+            attached to it keep it; a workspace the template owns becomes free -->
+          <v-btn
+            title="Detach"
+            :disabled="item.id === template.inventory_id"
+            @click="detachInventory(item.id)"
+            data-testid="templateState-rowDetach"
+          >
+            <v-icon>mdi-link-off</v-icon>
+          </v-btn>
+          <!-- Other templates may run in a shared workspace: the Inventory page deletes it -->
+          <v-btn
+            :disabled="item.id === template.inventory_id || item.shared"
+            @click="askDeleteInventory(item.id)"
+            data-testid="templateState-rowDelete"
+          >
+            <v-icon>mdi-delete</v-icon>
+          </v-btn>
+          <v-btn
+            @click="editInventory(item.id)"
+            data-testid="templateState-rowEdit"
+          >
+            <v-icon>mdi-pencil</v-icon>
+          </v-btn>
+        </v-btn-group>
+      </template>
+    </v-data-table>
 
   </div>
 </template>
 <style lang="scss">
-// The workspace toggle on the text baseline of its line, as `.v-item-group` of Vuetify 2
-// (Vuetify 4: `vertical-align: middle`): the line is 45 px high and the "+" sits 1 px over the
-// toggle's top.
-.TerraformState__workspaces {
-  vertical-align: baseline;
-  .v-btn:first-child {
-    border-top-left-radius: 6px !important;
-    border-bottom-left-radius: 6px !important;
-  }
-  .v-btn:last-child {
-    border-top-right-radius: 6px !important;
-    border-bottom-right-radius: 6px !important;
-  }
-}
+.TemplateWorkspacesTable {
+  max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
+  margin: auto;
 
-// The shadow of a Vuetify 2 fab: elevation 6 (`.v-btn--fab`); Vuetify 4 has elevation classes up
-// to 5 only, and the elevated variant draws level 2.
-.v-btn.TerraformState__fab {
-  box-shadow: 0 3px 5px -1px rgba(0, 0, 0, .2), 0 6px 10px 0 rgba(0, 0, 0, .14),
-    0 1px 18px 0 rgba(0, 0, 0, .12);
+  // The inset switch of Vuetify 2 (`.v-input--switch--inset`): the control 48 × 24 px and 8 px
+  // after it, the track (48 × 28) 4 px out to the left at .32, a white thumb when off. Vuetify 4
+  // makes the control 40 px high (a row 16 px higher) and starts the track at the control.
+  // The column of the switch keeps its width: a Vuetify 4 `v-input` may shrink to 0 px beside
+  // the wide name column.
+  .v-switch--inset {
+    min-width: max-content;
+
+    .v-selection-control__wrapper {
+      height: 24px;
+      margin-inline: -4px 12px;
+    }
+
+    .v-switch__track {
+      opacity: .32;
+    }
+  }
+
+  .v-switch--inset.v-theme--light
+    .v-selection-control:not(.v-selection-control--dirty) .v-switch__thumb {
+    background-color: #fff;
+  }
+
+  // Mobile rows: the value at the right end of the row (`.v-data-table__mobile-row__cell`, a
+  // shrink-to-fit flex item); Vuetify 4 stretches it over the second grid column.
+  .v-data-table__tr--mobile > td > .v-data-table__td-value {
+    justify-self: end;
+  }
 }
 </style>
 <script>
 
 import axios from 'axios';
+import EventBus from '@/event-bus';
+import { getErrorMessage } from '@/lib/error';
 import TerraformInventoryForm from '@/components/TerraformInventoryForm.vue';
 import EditDialog from '@/components/EditDialog.vue';
 import { APP_INVENTORY_TITLE } from '@/lib/constants';
@@ -255,8 +227,12 @@ import AppsMixin from '@/components/AppsMixin';
 import ProjectMixin from '@/components/ProjectMixin';
 import YesNoDialog from '@/components/YesNoDialog.vue';
 import InventorySelectForm from '@/components/InventorySelectForm.vue';
-import TerraformWorkspaceState from '@/components/TerraformWorkspaceState.vue';
 
+/**
+ * The Workspaces tab of a Terraform or OpenTofu template: the workspaces the template owns and
+ * the shared ones attached to it, and which of them its tasks run in. The aliases and the state
+ * history of a workspace are on the page of the workspace, which its name leads to.
+ */
 export default {
   mixins: [AppsMixin, ProjectMixin],
   computed: {
@@ -268,101 +244,137 @@ export default {
     namePrefix() {
       return `${this.template.name} - `;
     },
+
+    // The switch first, as in the other tables with one. The column of the buttons has no
+    // title: the «Add Workspace» button lies over its header.
+    headers() {
+      return [{
+        title: this.$t('name'),
+        key: 'name',
+        width: '50%',
+      }, {
+        title: 'Workspace',
+        key: 'inventory',
+        width: '50%',
+      }, {
+        title: this.$t('default'),
+        key: 'default',
+        sortable: false,
+      }, {
+        key: 'actions',
+        sortable: false,
+      }];
+    },
   },
 
   components: {
-    TerraformWorkspaceState,
     InventorySelectForm,
     YesNoDialog,
     EditDialog,
     TerraformInventoryForm,
   },
 
+  // The view gives every tab the same props; this one needs the template only.
   props: {
     template: Object,
     features: Object,
     canRead: Boolean,
-    // Only an administrator can activate a subscription; anyone else is sent to one.
     isAdmin: Boolean,
   },
 
   emits: ['update-template'],
 
-  watch: {
-    async inventoryId() {
-      if (!this.canRead) {
-        return;
-      }
-      this.inventory = (this.inventories || []).find((inv) => inv.id === this.inventoryId);
-    },
-  },
-
   data() {
     return {
-      inventory: null,
       inventories: null,
       inventoryDialog: null,
-      inventoryId: null,
       deleteInventoryDialog: null,
       attachInventoryDialog: null,
+      // The workspace of the dialog that is open: the one edited or asked about.
       itemId: null,
+      // The workspace being made the default one, until the server has answered.
+      settingDefaultId: null,
     };
   },
 
   async created() {
-    this.inventoryId = this.template.inventory_id;
     if (!this.canRead) {
       return;
     }
     await this.loadInventories();
-    this.inventory = this.inventories.find((inv) => inv.id === this.inventoryId);
   },
 
   methods: {
 
-    // The display name of a workspace on its tab. The name of this template in front of a
-    // default display name says nothing on the page of the template, so the tab leaves it out.
+    // The display name of a workspace in the list. The name of this template in front of a
+    // default display name says nothing on the page of the template, so the list leaves it out.
     workspaceLabel(inv) {
       const name = inv.name || inv.inventory;
       return name.startsWith(this.namePrefix) ? name.slice(this.namePrefix.length) : name;
     },
 
-    async setDefaultInventory() {
-      await axios({
-        method: 'post',
-        url: `/api/project/${this.template.project_id}/templates/${this.template.id}/inventory/${this.inventoryId}/set_default`,
-      });
-      this.$emit('update-template', {});
+    templateUrl() {
+      return `/api/project/${this.template.project_id}/templates/${this.template.id}`;
     },
 
-    async detachInventory() {
-      await axios({
-        method: 'post',
-        url: `/api/project/${this.template.project_id}/templates/${this.template.id}/inventory/${this.inventoryId}/detach`,
-      });
+    // What the server refused is said in the snackbar; the list is read again either way.
+    async change(request) {
+      try {
+        await axios(request);
+      } catch (err) {
+        EventBus.$emit('i-snackbar', { color: 'error', text: getErrorMessage(err) });
+      }
       await this.loadInventories();
+    },
+
+    editInventory(id) {
+      this.itemId = id;
+      this.inventoryDialog = true;
+    },
+
+    askDeleteInventory(id) {
+      this.itemId = id;
+      this.deleteInventoryDialog = true;
+    },
+
+    // The view reads the template again, and the switches follow its default workspace.
+    async setDefaultInventory(id) {
+      if (id === this.template.inventory_id || this.settingDefaultId != null) {
+        return;
+      }
+      this.settingDefaultId = id;
+      try {
+        await axios({
+          method: 'post',
+          url: `${this.templateUrl()}/inventory/${id}/set_default`,
+        });
+        this.$emit('update-template', {});
+      } catch (err) {
+        EventBus.$emit('i-snackbar', { color: 'error', text: getErrorMessage(err) });
+      } finally {
+        this.settingDefaultId = null;
+      }
+    },
+
+    async detachInventory(id) {
+      await this.change({
+        method: 'post',
+        url: `${this.templateUrl()}/inventory/${id}/detach`,
+      });
     },
 
     async deleteInventory() {
-      await axios({
+      await this.change({
         method: 'delete',
-        url: `/api/project/${this.template.project_id}/inventory/${this.inventoryId}`,
+        url: `/api/project/${this.template.project_id}/inventory/${this.itemId}`,
       });
-      await this.loadInventories();
     },
 
-    async onNewInventory(e) {
-      await this.loadInventories();
-      this.inventoryId = e.item.id;
-    },
-
-    async attachInventory(inventoryId) {
-      await axios({
+    async attachInventory(id) {
+      await this.change({
         method: 'post',
-        url: `/api/project/${this.template.project_id}/templates/${this.template.id}/inventory/${inventoryId}/attach`,
+        url: `${this.templateUrl()}/inventory/${id}/attach`,
       });
-      await this.loadInventories();
-      this.inventoryId = inventoryId;
     },
 
     async loadInventories() {
@@ -371,16 +383,6 @@ export default {
         url: `/api/project/${this.template.project_id}/inventory?template_id=${this.template.id}`,
         responseType: 'json',
       })).data;
-
-      if (
-        (this.inventoryId == null
-          || !this.inventories.some((inv) => inv.id === this.inventoryId))
-        && this.inventories.length > 0) {
-        this.inventoryId = this.inventories[0].id;
-      }
-
-      // The selected workspace as it is now: a save may have renamed or shared it.
-      this.inventory = this.inventories.find((inv) => inv.id === this.inventoryId);
     },
   },
 };

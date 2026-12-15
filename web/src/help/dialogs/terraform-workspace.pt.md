@@ -6,13 +6,14 @@ form: src/components/TerraformInventoryForm.vue
 
 Um workspace é o inventário de um modelo Terraform, OpenTofu ou Terragrunt: indica o workspace
 que uma tarefa seleciona depois de `init` e a chave com que `init` transfere os módulos privados.
-Um workspace que cria num modelo pertence a esse modelo e aparece listado acima do seu estado; um
-que cria na página Inventário não pertence a nenhum modelo até o associar a um. Um workspace
-partilhado também não pertence a nenhum modelo, mas podem ser-lhe associados vários modelos ao
-mesmo tempo.
-As tarefas de um modelo são executadas no seu workspace predefinido, o que está marcado com um
-visto; **Make default** altera-o. A mesma caixa de diálogo edita um workspace quando a abre com o
-botão do lápis.
+Um workspace que cria num modelo pertence a esse modelo e aparece listado no seu separador
+**Workspaces**; um que cria na página Inventário não pertence a nenhum modelo até o associar a um.
+Um workspace partilhado também não pertence a nenhum modelo, mas podem ser-lhe associados vários
+modelos ao mesmo tempo.
+As tarefas de um modelo são executadas no seu workspace predefinido, aquele cujo interruptor
+**Default** está ativado; ative o interruptor de outro workspace para que passe a ser esse o
+predefinido. O nome de um workspace abre a respetiva página, com os aliases e o histórico do
+estado. A mesma caixa de diálogo edita um workspace quando a abre com o botão do lápis.
 
 ## Workspace name {#tfWorkspace-inventory}
 
@@ -27,8 +28,8 @@ cria, um workspace com o novo nome.
 
 ## Display name {#tfWorkspace-name}
 
-O nome que o Semaphore mostra para o workspace: na página Inventário, no separador do workspace
-num modelo, quando associa o workspace a um modelo e na lista de inventários de uma tarefa. O
+O nome que o Semaphore mostra para o workspace: na página Inventário, na lista de workspaces de
+um modelo, quando associa o workspace a um modelo e na lista de inventários de uma tarefa. O
 Terraform nunca o vê. Indique um para distinguir workspaces com o mesmo nome de workspace, por
 exemplo dois workspaces partilhados chamados `default`.
 
@@ -37,7 +38,7 @@ pertence a um modelo, o nome predefinido é `TEMPLATE - NAME`, o nome do modelo 
 workspace; para um workspace partilhado e para um criado na página Inventário, é apenas o nome do
 workspace. Um nome que escreveu mantém-se tal como o escreveu quando o workspace muda de nome ou
 é partilhado. Deixe o campo vazio para voltar a ter o nome predefinido. Se o nome começar pelo
-nome do modelo, o separador nesse modelo mostra-o sem essa parte.
+nome do modelo, a lista nesse modelo mostra-o sem essa parte.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 

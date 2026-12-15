@@ -9,7 +9,7 @@ Bu çalışma alanını bir şablona bağlar; böylece çalışma alanı, durumu
 şablona ait olur: bağlandıktan sonra Envanter sayfasından ayrılır ve şablonda yönetilir. Listede
 **Shared** olarak işaretlenen paylaşılan bir çalışma alanı aynı anda birkaç şablona bağlanabilir
 ve Envanter sayfasında kalır. Bağlamak, onu şablonun varsayılan çalışma alanı yapmaz: bunun için
-şablonu açın ve **Make default** düğmesine basın.
+şablonu açın ve çalışma alanının **Varsayılan** düğmesini açık konuma getirin.
 
 ## Template {#inventoryAttach-templateId}
 

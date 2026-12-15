@@ -9,7 +9,8 @@ modèle avec son état et ses alias. Un espace de travail qui n'est pas partagé
 modèle à la fois : une fois rattaché, il quitte la page Inventaire et se gère dans le modèle. Un
 espace de travail partagé, marqué **Shared** dans la liste, peut être rattaché à plusieurs modèles
 à la fois et il reste sur la page Inventaire. Le rattachement n'en fait pas l'espace de travail par
-défaut du modèle : pour cela, ouvrez le modèle et appuyez sur **Make default**.
+défaut du modèle : pour cela, ouvrez le modèle et activez l'interrupteur **Default** de l'espace de
+travail.
 
 ## Template {#inventoryAttach-templateId}
 

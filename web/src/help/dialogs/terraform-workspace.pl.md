@@ -6,13 +6,14 @@ form: src/components/TerraformInventoryForm.vue
 
 Workspace to inwentarz szablonu Terraform, OpenTofu lub Terragrunt: wskazuje workspace, który
 zadanie wybiera po `init`, oraz klucz, za pomocą którego `init` pobiera prywatne moduły. Workspace
-utworzony w szablonie należy do tego szablonu i jest wyświetlany nad jego stanem; workspace
-utworzony na stronie Inwentarz nie należy do żadnego szablonu, dopóki nie dołączysz go do któregoś
-z nich. Współdzielony workspace również nie należy do żadnego szablonu, ale można do niego
+utworzony w szablonie należy do tego szablonu i jest wyświetlany na jego karcie **Workspaces**;
+workspace utworzony na stronie Inwentarz nie należy do żadnego szablonu, dopóki nie dołączysz go do
+któregoś z nich. Współdzielony workspace również nie należy do żadnego szablonu, ale można do niego
 dołączyć kilka szablonów jednocześnie.
-Zadania szablonu są wykonywane w jego domyślnym workspace, oznaczonym znacznikiem wyboru;
-**Make default** go zmienia. To samo okno dialogowe edytuje workspace, gdy otworzysz go
-przyciskiem z ołówkiem.
+Zadania szablonu są wykonywane w jego domyślnym workspace, czyli tym, którego przełącznik
+**Default** jest włączony; włącz przełącznik innego workspace, aby to on stał się domyślny.
+Kliknięcie nazwy workspace otwiera jego stronę z aliasami i historią stanu. To samo okno dialogowe
+edytuje workspace, gdy otworzysz go przyciskiem z ołówkiem.
 
 ## Workspace name {#tfWorkspace-inventory}
 
@@ -27,8 +28,8 @@ o nowej nazwie.
 
 ## Display name {#tfWorkspace-name}
 
-Nazwa, pod którą Semaphore pokazuje workspace: na stronie Inwentarz, na karcie workspace w
-szablonie, podczas dołączania workspace do szablonu oraz na liście inwentarzy zadania. Terraform
+Nazwa, pod którą Semaphore pokazuje workspace: na stronie Inwentarz, na liście workspace
+szablonu, podczas dołączania workspace do szablonu oraz na liście inwentarzy zadania. Terraform
 nigdy jej nie widzi. Podaj ją, aby odróżnić od siebie workspace, które mają tę samą nazwę
 workspace, na przykład dwa współdzielone workspace o nazwie `default`.
 
@@ -37,7 +38,7 @@ do szablonu domyślna nazwa to `TEMPLATE - NAME`, czyli nazwa szablonu i nazwa w
 współdzielonego workspace i dla workspace utworzonego na stronie Inwentarz jest to sama nazwa
 workspace. Wpisana nazwa pozostaje bez zmian, gdy zmienisz nazwę workspace lub go udostępnisz.
 Pozostaw pole puste, aby przywrócić nazwę domyślną. Jeśli nazwa zaczyna się od nazwy szablonu,
-karta w tym szablonie pokazuje ją bez nazwy szablonu.
+lista w tym szablonie pokazuje ją bez nazwy szablonu.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 

@@ -9,7 +9,7 @@ workspace szablonu wraz ze swoim stanem i aliasami. Workspace, który nie jest w
 należy w danej chwili do jednego szablonu: po dołączeniu znika ze strony Inwentarz. Współdzielony
 workspace może być dołączony do kilku szablonów jednocześnie: pozostaje w innych szablonach i na
 stronie Inwentarz. Dołączenie nie czyni workspace domyślnym: zadania nadal są wykonywane
-w domyślnym workspace, dopóki nie naciśniesz **Make default**.
+w domyślnym workspace, dopóki nie włączysz przełącznika **Default** dołączonego workspace.
 
 ## Workspace {#workspaceSelect-inventoryId}
 

@@ -9,8 +9,8 @@ Workspaces der Vorlage mit seinem State und seinen Aliasen erscheint. Ein nicht 
 Workspace gehört jeweils nur zu einer Vorlage: Sobald er zugeordnet ist, verschwindet er von der
 Seite Inventory. Ein freigegebener Workspace kann mehreren Vorlagen gleichzeitig zugeordnet sein:
 Er bleibt in den anderen Vorlagen und auf der Seite Inventory erhalten. Das Zuordnen macht den
-Workspace nicht zum Standard: Tasks laufen weiterhin im Standard-Workspace, bis Sie auf
-**Make default** klicken.
+Workspace nicht zum Standard: Tasks laufen weiterhin im Standard-Workspace, bis Sie den Schalter
+**Default** dieses Workspace einschalten.
 
 ## Workspace {#workspaceSelect-inventoryId}
 

@@ -9,7 +9,7 @@ do modelo com o seu estado e os seus aliases. Um workspace que não é partilhad
 modelo de cada vez: depois de associado, sai da página Inventário. Um workspace partilhado pode
 estar associado a vários modelos em simultâneo: permanece nos outros modelos e na página
 Inventário. Associá-lo não o torna o workspace predefinido: as tarefas continuam a ser executadas
-no workspace predefinido até premir **Make default**.
+no workspace predefinido até ativar o interruptor **Default** do workspace associado.
 
 ## Workspace {#workspaceSelect-inventoryId}
 

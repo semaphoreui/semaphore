@@ -9,7 +9,7 @@ estado e os seus aliases. Um workspace que não é compartilhado pertence a um m
 depois de anexado, ele sai da página Inventário e passa a ser gerenciado no modelo. Um workspace
 compartilhado, marcado como **Shared** na lista, pode ser anexado a vários modelos ao mesmo tempo
 e permanece na página Inventário. Anexar não o torna o workspace padrão do modelo: para isso,
-abra o modelo e clique em **Make default**.
+abra o modelo e ative o interruptor **Default** do workspace.
 
 ## Template {#inventoryAttach-templateId}
 

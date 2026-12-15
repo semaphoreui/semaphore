@@ -8,7 +8,7 @@ Připojí tento workspace k šabloně, takže se objeví mezi workspaces šablon
 a aliasy. Workspace, který není sdílený, patří vždy jen jedné šabloně: po připojení zmizí ze
 stránky Inventář a spravuje se v šabloně. Sdílený workspace, v seznamu označený **Shared**, lze
 připojit k několika šablonám současně a na stránce Inventář zůstává. Připojení z něj neudělá
-výchozí workspace šablony: k tomu otevřete šablonu a stiskněte **Make default**.
+výchozí workspace šablony: k tomu otevřete šablonu a zapněte u workspace přepínač **Výchozí**.
 
 ## Template {#inventoryAttach-templateId}
 

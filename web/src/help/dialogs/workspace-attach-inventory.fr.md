@@ -10,7 +10,7 @@ partagé n'appartient qu'à un seul modèle à la fois : une fois rattaché, il 
 Inventaire. Un espace de travail partagé peut être rattaché à plusieurs modèles à la fois : il
 reste dans les autres modèles et sur la page Inventaire. Le rattachement ne fait pas de l'espace
 de travail celui par défaut : les tâches continuent de s'exécuter dans l'espace de travail par
-défaut jusqu'à ce que vous appuyiez sur **Make default**.
+défaut jusqu'à ce que vous activiez l'interrupteur **Default** de l'espace de travail rattaché.
 
 ## Workspace {#workspaceSelect-inventoryId}
 

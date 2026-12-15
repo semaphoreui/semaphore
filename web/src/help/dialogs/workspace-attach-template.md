@@ -9,7 +9,7 @@ its state and aliases. A workspace that is not shared belongs to one template at
 attached, it leaves the Inventory page and is managed in the template. A shared workspace, marked
 **Shared** in the list, can be attached to several templates at once, and it stays on the
 Inventory page. Attaching does not make it the default workspace of the template: open the
-template and press **Make default** for that.
+template and turn on the **Default** switch of the workspace for that.
 
 ## Template {#inventoryAttach-templateId}
 

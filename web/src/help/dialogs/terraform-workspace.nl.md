@@ -6,13 +6,14 @@ form: src/components/TerraformInventoryForm.vue
 
 Een workspace is de inventaris van een Terraform-, OpenTofu- of Terragrunt-sjabloon: hij noemt de
 workspace die een taak na `init` selecteert, en de sleutel waarmee `init` privémodules downloadt.
-Een workspace die u in een sjabloon aanmaakt, hoort bij dat sjabloon en wordt boven de state
-ervan vermeld; een workspace die u op de pagina Inventaris aanmaakt, hoort bij geen enkel sjabloon
-totdat u hem aan een sjabloon koppelt. Een gedeelde workspace hoort ook bij geen enkel sjabloon,
-maar er kunnen meerdere sjablonen tegelijk aan worden gekoppeld.
-Taken van een sjabloon draaien in de standaardworkspace, die met een vinkje is gemarkeerd;
-**Make default** wijzigt die. Hetzelfde dialoogvenster bewerkt een workspace wanneer u het opent
-met de potloodknop.
+Een workspace die u in een sjabloon aanmaakt, hoort bij dat sjabloon en wordt op het tabblad
+**Workspaces** ervan vermeld; een workspace die u op de pagina Inventaris aanmaakt, hoort bij geen
+enkel sjabloon totdat u hem aan een sjabloon koppelt. Een gedeelde workspace hoort ook bij geen
+enkel sjabloon, maar er kunnen meerdere sjablonen tegelijk aan worden gekoppeld. Taken van een
+sjabloon draaien in de standaardworkspace, de workspace waarvan de schakelaar **Default** aanstaat;
+zet de schakelaar van een andere workspace aan om die de standaardworkspace te maken. De naam van
+een workspace opent de pagina ervan met de aliassen en de state-geschiedenis. Hetzelfde
+dialoogvenster bewerkt een workspace wanneer u het opent met de potloodknop.
 
 ## Workspace name {#tfWorkspace-inventory}
 
@@ -27,8 +28,8 @@ maakt, een workspace met de nieuwe naam.
 
 ## Display name {#tfWorkspace-name}
 
-De naam die Semaphore voor de workspace toont: op de pagina Inventaris, op het tabblad van de
-workspace in een sjabloon, wanneer u de workspace aan een sjabloon koppelt en in de lijst met
+De naam die Semaphore voor de workspace toont: op de pagina Inventaris, in de lijst met
+workspaces van een sjabloon, wanneer u de workspace aan een sjabloon koppelt en in de lijst met
 inventarissen van een taak. Terraform ziet hem nooit. Geef er een op om workspaces met dezelfde
 workspacenaam uit elkaar te houden, bijvoorbeeld twee gedeelde workspaces met de naam `default`.
 
@@ -37,7 +38,7 @@ sjabloon hoort, is de standaardnaam `TEMPLATE - NAME`, de naam van het sjabloon 
 workspacenaam; voor een gedeelde workspace en voor een workspace die op de pagina Inventaris is
 aangemaakt, is het alleen de workspacenaam. Een naam die u hebt getypt, blijft ongewijzigd wanneer
 de workspace wordt hernoemd of gedeeld. Laat het veld leeg om de standaardnaam terug te krijgen.
-Begint een naam met de naam van een sjabloon, dan toont het tabblad in dat sjabloon hem zonder dat
+Begint een naam met de naam van een sjabloon, dan toont de lijst in dat sjabloon hem zonder dat
 deel.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}

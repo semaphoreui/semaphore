@@ -9,7 +9,8 @@ workspaces de la plantilla con su estado y sus alias. Un workspace no compartido
 sola plantilla a la vez: una vez vinculado, desaparece de la página Inventario. Un workspace
 compartido puede estar vinculado a varias plantillas a la vez: permanece en las demás plantillas
 y en la página Inventario. Vincularlo no lo convierte en el workspace predeterminado: las tareas
-se siguen ejecutando en el workspace predeterminado hasta que pulse **Make default**.
+se siguen ejecutando en el workspace predeterminado hasta que active el interruptor **Default** de
+este workspace.
 
 ## Workspace {#workspaceSelect-inventoryId}
 

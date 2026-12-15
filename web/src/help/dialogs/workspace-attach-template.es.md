@@ -9,7 +9,7 @@ con su estado y sus alias. Un workspace que no es compartido pertenece a una sol
 vez: una vez vinculado, sale de la página Inventario y se gestiona en la plantilla. Un workspace
 compartido, marcado como **Shared** en la lista, se puede vincular a varias plantillas a la vez y
 permanece en la página Inventario. Vincularlo no lo convierte en el workspace predeterminado de la
-plantilla: para ello, abra la plantilla y pulse **Make default**.
+plantilla: para ello, abra la plantilla y active el interruptor **Default** del workspace.
 
 ## Template {#inventoryAttach-templateId}
 

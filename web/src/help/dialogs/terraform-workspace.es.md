@@ -6,13 +6,14 @@ form: src/components/TerraformInventoryForm.vue
 
 Un workspace es el inventario de una plantilla de Terraform, OpenTofu o Terragrunt: indica el
 workspace que una tarea selecciona después de `init`, y la clave con la que `init` descarga los
-módulos privados. Un workspace que crea en una plantilla pertenece a esa plantilla y aparece
-encima de su estado; uno que crea en la página Inventario no pertenece a ninguna plantilla hasta
-que lo vincule a una. Un workspace compartido tampoco pertenece a ninguna plantilla, pero se le
-pueden vincular varias plantillas a la vez.
-Las tareas de una plantilla se ejecutan en su workspace predeterminado, el marcado con una marca
-de verificación; **Make default** lo cambia. El mismo diálogo edita un workspace cuando lo abre
-con el botón del lápiz.
+módulos privados. Un workspace que crea en una plantilla pertenece a esa plantilla y aparece en su
+pestaña **Workspaces**; uno que crea en la página Inventario no pertenece a ninguna plantilla
+hasta que lo vincule a una. Un workspace compartido tampoco pertenece a ninguna plantilla, pero se
+le pueden vincular varias plantillas a la vez. Las tareas de una plantilla se ejecutan en su
+workspace predeterminado, el que tiene activado el interruptor **Default**; active el interruptor
+de otro workspace para convertirlo en el predeterminado. El nombre de un workspace abre su página
+con los alias y el historial del estado. El mismo diálogo edita un workspace cuando lo abre con el
+botón del lápiz.
 
 ## Workspace name {#tfWorkspace-inventory}
 
@@ -27,8 +28,8 @@ workspace con el nuevo nombre.
 
 ## Display name {#tfWorkspace-name}
 
-El nombre que Semaphore muestra para el workspace: en la página Inventario, en la pestaña del
-workspace en una plantilla, al vincular el workspace a una plantilla y en la lista de inventarios
+El nombre que Semaphore muestra para el workspace: en la página Inventario, en la lista de
+workspaces de una plantilla, al vincular el workspace a una plantilla y en la lista de inventarios
 de una tarea. Terraform nunca lo ve. Indique uno para distinguir workspaces con el mismo nombre de
 workspace, por ejemplo dos workspaces compartidos llamados `default`.
 
@@ -37,8 +38,7 @@ a una plantilla, el valor predeterminado es `TEMPLATE - NAME`, el nombre de la p
 nombre del workspace; para un workspace compartido y para uno creado en la página Inventario es
 solo el nombre del workspace. Un nombre que haya escrito se conserva tal cual cuando el workspace
 se renombra o se comparte. Deje el campo vacío para volver a obtener el nombre predeterminado. En
-la pestaña de una plantilla, un nombre que empieza por el nombre de esa plantilla se muestra sin
-él.
+la lista de una plantilla, un nombre que empieza por el nombre de esa plantilla se muestra sin él.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 

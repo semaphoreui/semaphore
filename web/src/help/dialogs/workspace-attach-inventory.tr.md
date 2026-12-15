@@ -9,7 +9,8 @@ Projede zaten var olan bir çalışma alanını bu şablona bağlar; böylece ç
 çalışma alanı aynı anda tek bir şablona aittir: bağlandıktan sonra Envanter sayfasından çıkar.
 Paylaşılan bir çalışma alanı aynı anda birkaç şablona bağlanabilir: diğer şablonlarda ve Envanter
 sayfasında kalmaya devam eder. Bağlamak, çalışma alanını varsayılan çalışma alanı yapmaz: siz
-**Make default** düğmesine basana kadar görevler varsayılan çalışma alanında çalışmaya devam eder.
+bağladığınız çalışma alanının **Varsayılan** düğmesini açana kadar görevler varsayılan çalışma
+alanında çalışmaya devam eder.
 
 ## Workspace {#workspaceSelect-inventoryId}
 

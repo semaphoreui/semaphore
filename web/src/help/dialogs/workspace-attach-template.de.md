@@ -9,8 +9,8 @@ State und seinen Aliasen erscheint. Ein nicht freigegebener Workspace gehört je
 Vorlage: Einmal zugeordnet, verlässt er die Seite Inventory und wird in der Vorlage verwaltet. Ein
 freigegebener Workspace, in der Liste mit **Shared** gekennzeichnet, kann mehreren Vorlagen
 gleichzeitig zugeordnet werden und bleibt auf der Seite Inventory. Das Zuordnen macht ihn nicht
-zum Standard-Workspace der Vorlage: Öffnen Sie dafür die Vorlage und klicken Sie auf
-**Make default**.
+zum Standard-Workspace der Vorlage: Öffnen Sie dafür die Vorlage und schalten Sie den Schalter
+**Default** des Workspace ein.
 
 ## Template {#inventoryAttach-templateId}
 

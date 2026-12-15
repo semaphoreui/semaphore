@@ -6,13 +6,15 @@ form: src/components/TerraformInventoryForm.vue
 
 Çalışma alanı, bir Terraform, OpenTofu veya Terragrunt şablonunun envanteridir: bir görevin `init`
 sonrasında seçtiği çalışma alanını ve `init` komutunun özel modülleri indirirken kullandığı anahtarı
-belirtir. Bir şablonda oluşturduğunuz çalışma alanı o şablona aittir ve şablonun state'inin
-üstünde listelenir; Envanter sayfasında oluşturduğunuz çalışma alanı ise siz onu bir şablona
-bağlayana kadar hiçbir şablona ait değildir. Paylaşılan bir çalışma alanı da hiçbir şablona ait
-değildir, ancak ona aynı anda birden çok şablon bağlanabilir.
-Bir şablonun görevleri, onay işaretiyle gösterilen varsayılan çalışma alanında çalışır;
-**Make default** varsayılanı değiştirir. Bir çalışma alanını kalem düğmesiyle açtığınızda aynı
-iletişim kutusu o çalışma alanını düzenler.
+belirtir. Bir şablonda oluşturduğunuz çalışma alanı o şablona aittir ve şablonun
+**Çalışma alanları** sekmesinde listelenir; Envanter sayfasında oluşturduğunuz çalışma alanı ise
+siz onu bir şablona bağlayana kadar hiçbir şablona ait değildir. Paylaşılan bir çalışma alanı da
+hiçbir şablona ait değildir, ancak ona aynı anda birden çok şablon bağlanabilir.
+Bir şablonun görevleri, şablonun varsayılan çalışma alanında, yani **Varsayılan** düğmesi açık
+olan çalışma alanında çalışır; başka bir çalışma alanını varsayılan yapmak için onun düğmesini
+açın. Bir çalışma alanının adına tıkladığınızda, takma adlarını ve state geçmişini içeren sayfası
+açılır. Bir çalışma alanını kalem düğmesiyle açtığınızda aynı iletişim kutusu o çalışma alanını
+düzenler.
 
 ## Workspace name {#tfWorkspace-inventory}
 
@@ -27,8 +29,8 @@ adı taşıyan bir çalışma alanını seçer veya oluşturur.
 
 ## Display name {#tfWorkspace-name}
 
-Semaphore'un çalışma alanı için gösterdiği ad: Envanter sayfasında, bir şablondaki çalışma alanı
-sekmesinde, çalışma alanını bir şablona bağlarken ve bir görevin envanter listesinde. Terraform bu
+Semaphore'un çalışma alanı için gösterdiği ad: Envanter sayfasında, bir şablonun çalışma alanları
+listesinde, çalışma alanını bir şablona bağlarken ve bir görevin envanter listesinde. Terraform bu
 adı hiç görmez. Aynı çalışma alanı adını taşıyan çalışma alanlarını, örneğin `default` adlı iki
 paylaşılan çalışma alanını birbirinden ayırt etmek için bir ad verin.
 
@@ -36,7 +38,7 @@ Siz bir ad yazana kadar alan **Workspace name** alanını izler. Bir şablona ai
 varsayılan ad `TEMPLATE - NAME` biçimindedir, yani şablonun adı ve çalışma alanı adı; paylaşılan
 bir çalışma alanı ve Envanter sayfasında oluşturulan bir çalışma alanı için ise yalnızca çalışma
 alanı adıdır. Yazdığınız ad, çalışma alanı yeniden adlandırıldığında veya paylaşılan yapıldığında
-yazdığınız gibi kalır. Varsayılan adı yeniden almak için alanı boş bırakın. Bir şablondaki sekme,
+yazdığınız gibi kalır. Varsayılan adı yeniden almak için alanı boş bırakın. Bir şablondaki liste,
 o şablonun adıyla başlayan bir adı şablon adı olmadan gösterir.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}

@@ -6,11 +6,12 @@ form: src/components/TerraformInventoryForm.vue
 
 Workspace je inventář šablony Terraform, OpenTofu nebo Terragrunt: určuje workspace, který úloha
 vybere po `init`, a klíč, kterým `init` stahuje soukromé moduly. Workspace, který vytvoříte
-v šabloně, patří této šabloně a je uveden nad jejím stavem; workspace, který vytvoříte na stránce
-Inventář, nepatří žádné šabloně, dokud ho k některé nepřipojíte. Sdílený workspace také nepatří
-žádné šabloně, ale lze k němu připojit několik šablon najednou.
-Úlohy šablony běží v jejím výchozím workspace, tom označeném zaškrtnutím; **Make default** ho
-změní. Stejný dialog upravuje workspace, když ho otevřete tlačítkem s tužkou.
+v šabloně, patří této šabloně a je uveden na její kartě **Workspaces**; workspace, který vytvoříte
+na stránce Inventář, nepatří žádné šabloně, dokud ho k některé nepřipojíte. Sdílený workspace také
+nepatří žádné šabloně, ale lze k němu připojit několik šablon najednou. Úlohy šablony běží v jejím
+výchozím workspace, tom, který má zapnutý přepínač **Výchozí**; zapnutím přepínače u jiného
+workspace z něj uděláte výchozí. Název workspace otevírá jeho stránku s aliasy a historií stavu.
+Stejný dialog upravuje workspace, když ho otevřete tlačítkem s tužkou.
 
 ## Workspace name {#tfWorkspace-inventory}
 
@@ -25,8 +26,8 @@ s novým názvem.
 
 ## Display name {#tfWorkspace-name}
 
-Název, pod kterým Semaphore workspace zobrazuje: na stránce Inventář, na kartě workspace
-v šabloně, při připojování workspace k šabloně a v seznamu inventářů úlohy. Terraform ho nikdy
+Název, pod kterým Semaphore workspace zobrazuje: na stránce Inventář, v seznamu workspaces
+šablony, při připojování workspace k šabloně a v seznamu inventářů úlohy. Terraform ho nikdy
 nevidí. Zadejte ho, abyste od sebe odlišili workspaces se stejným názvem workspace, například dva
 sdílené workspaces s názvem `default`.
 
@@ -34,7 +35,7 @@ Dokud název nezadáte, pole se řídí polem **Workspace name**. U workspace, k
 výchozí název `TEMPLATE - NAME`, tedy název šablony a název workspace; u sdíleného workspace a
 u workspace vytvořeného na stránce Inventář je to jen název workspace. Název, který jste zadali,
 zůstane beze změny, i když workspace přejmenujete nebo označíte jako sdílený. Chcete-li znovu
-získat výchozí název, nechte pole prázdné. Název, který začíná názvem šablony, se na kartě v této
+získat výchozí název, nechte pole prázdné. Název, který začíná názvem šablony, se v seznamu v této
 šabloně zobrazuje bez něj.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}

@@ -7,7 +7,7 @@ form: src/components/InventorySelectForm.vue
 將專案中已存在的工作區附加到此範本，使其連同狀態和別名出現在範本的工作區之中。
 非共用的工作區同一時間只屬於一個範本：附加之後，它會離開「清單」頁面。一個共用工作區可以同時附加到多個範本：
 它仍會保留在其他範本和「清單」頁面中。附加並不會讓該工作區成為預設工作區：
-在您按下 **Make default** 之前，任務會繼續在預設工作區中執行。
+在您打開它的 **Default** 開關之前，任務會繼續在預設工作區中執行。
 
 ## Workspace {#workspaceSelect-inventoryId}
 

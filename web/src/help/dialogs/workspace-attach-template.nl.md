@@ -9,7 +9,8 @@ met zijn state en aliassen. Een workspace die niet gedeeld is, hoort bij één s
 zodra hij is gekoppeld, verdwijnt hij van de pagina Inventaris en wordt hij in het sjabloon
 beheerd. Een gedeelde workspace, in de lijst gemarkeerd met **Shared**, kan aan meerdere sjablonen
 tegelijk worden gekoppeld en blijft op de pagina Inventaris staan. Koppelen maakt hem niet de
-standaardworkspace van het sjabloon: open daarvoor het sjabloon en druk op **Make default**.
+standaardworkspace van het sjabloon: open daarvoor het sjabloon en zet de schakelaar **Default**
+van de workspace aan.
 
 ## Template {#inventoryAttach-templateId}
 

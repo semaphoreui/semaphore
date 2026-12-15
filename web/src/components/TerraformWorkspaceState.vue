@@ -238,8 +238,8 @@ import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
 
 /**
  * The state of a Terraform or OpenTofu workspace in the HTTP backend of Semaphore: the aliases
- * the backend is reached by and the history of the state. The page of a template shows it for
- * the selected workspace, the page of a workspace for that workspace.
+ * the backend is reached by and the history of the state. The page of a workspace shows it; the
+ * Workspaces tab of a template leads there from the name of a workspace.
  */
 export default {
   components: {

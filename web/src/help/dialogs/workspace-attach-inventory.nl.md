@@ -9,8 +9,8 @@ workspaces van het sjabloon verschijnt met zijn state en aliassen. Een workspace
 is, hoort bij één sjabloon tegelijk: zodra hij is gekoppeld, verdwijnt hij van de pagina
 Inventaris. Een gedeelde workspace kan aan meerdere sjablonen tegelijk zijn gekoppeld: hij blijft
 in de andere sjablonen en op de pagina Inventaris staan. Koppelen maakt de workspace niet de
-standaardworkspace: taken blijven in de standaardworkspace draaien totdat u op **Make default**
-drukt.
+standaardworkspace: taken blijven in de standaardworkspace draaien totdat u de schakelaar
+**Default** van deze workspace aanzet.
 
 ## Workspace {#workspaceSelect-inventoryId}
 

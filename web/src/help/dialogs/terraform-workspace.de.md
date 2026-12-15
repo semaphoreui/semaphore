@@ -7,12 +7,13 @@ form: src/components/TerraformInventoryForm.vue
 Ein Workspace ist das Inventory einer Terraform-, OpenTofu- oder Terragrunt-Vorlage: Er nennt den
 Workspace, den ein Task nach `init` auswählt, und den Schlüssel, mit dem `init` private Module
 herunterlädt. Ein Workspace, den Sie in einer Vorlage erstellen, gehört zu dieser Vorlage und wird
-über ihrem State aufgeführt; einer, den Sie auf der Seite Inventory erstellen, gehört zu keiner
-Vorlage, bis Sie ihn einer zuordnen. Auch ein freigegebener Workspace gehört zu keiner Vorlage,
-ihm können aber mehrere Vorlagen gleichzeitig zugeordnet werden.
-Tasks einer Vorlage laufen in ihrem Standard-Workspace, dem mit einem Häkchen markierten;
-**Make default** ändert ihn. Derselbe Dialog bearbeitet einen Workspace, wenn Sie ihn mit der
-Stift-Schaltfläche öffnen.
+auf ihrem Tab **Workspaces** aufgeführt; einer, den Sie auf der Seite Inventory erstellen, gehört
+zu keiner Vorlage, bis Sie ihn einer zuordnen. Auch ein freigegebener Workspace gehört zu keiner
+Vorlage, ihm können aber mehrere Vorlagen gleichzeitig zugeordnet werden. Tasks einer Vorlage
+laufen in ihrem Standard-Workspace, dem, dessen Schalter **Default** eingeschaltet ist; schalten
+Sie den Schalter eines anderen Workspace ein, um diesen zum Standard-Workspace zu machen. Der Name
+eines Workspace öffnet dessen Seite mit den Aliasen und dem State-Verlauf. Derselbe Dialog
+bearbeitet einen Workspace, wenn Sie ihn mit der Stift-Schaltfläche öffnen.
 
 ## Workspace name {#tfWorkspace-inventory}
 
@@ -27,8 +28,8 @@ Workspace mit dem neuen Namen aus oder erstellt ihn.
 
 ## Display name {#tfWorkspace-name}
 
-Der Name, unter dem Semaphore den Workspace anzeigt: auf der Seite Inventory, auf dem Tab des
-Workspace in einer Vorlage, wenn Sie den Workspace einer Vorlage zuordnen, und in der
+Der Name, unter dem Semaphore den Workspace anzeigt: auf der Seite Inventory, in der
+Workspace-Liste einer Vorlage, wenn Sie den Workspace einer Vorlage zuordnen, und in der
 Inventory-Liste eines Tasks. Terraform sieht ihn nie. Vergeben Sie einen, um Workspaces mit
 demselben Workspace-Namen zu unterscheiden, zum Beispiel zwei freigegebene Workspaces namens
 `default`.
@@ -38,8 +39,8 @@ Workspace, der zu einer Vorlage gehört, ist der Standard `TEMPLATE - NAME`, der
 und der Workspace-Name; für einen freigegebenen Workspace und für einen, der auf der Seite
 Inventory erstellt wurde, ist es der Workspace-Name allein. Ein Name, den Sie eingegeben haben,
 bleibt unverändert, wenn der Workspace umbenannt oder freigegeben wird. Lassen Sie das Feld leer,
-um wieder den Standardnamen zu erhalten. Beginnt ein Name mit dem Namen einer Vorlage, zeigt der
-Tab in dieser Vorlage ihn ohne diesen Teil an.
+um wieder den Standardnamen zu erhalten. Beginnt ein Name mit dem Namen einer Vorlage, zeigt die
+Liste in dieser Vorlage ihn ohne diesen Teil an.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 

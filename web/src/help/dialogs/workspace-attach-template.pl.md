@@ -9,7 +9,7 @@ stanem i aliasami. Workspace, który nie jest współdzielony, należy jednocze�
 szablonu: po dołączeniu znika ze strony Inwentarz i jest zarządzany w szablonie. Współdzielony
 workspace, oznaczony na liście jako **Shared**, można dołączyć do kilku szablonów jednocześnie
 i pozostaje on na stronie Inwentarz. Dołączenie nie czyni go domyślnym workspace szablonu: aby to
-zrobić, otwórz szablon i naciśnij **Make default**.
+zrobić, otwórz szablon i włącz przełącznik **Default** tego workspace.
 
 ## Template {#inventoryAttach-templateId}
 

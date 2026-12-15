@@ -8,7 +8,8 @@ Připojí k této šabloně workspace, který v projektu již existuje, takže s
 šablony se svým stavem a aliasy. Workspace, který není sdílený, patří vždy jen jedné šabloně: po
 připojení zmizí ze stránky Inventář. Sdílený workspace může být připojen k několika šablonám
 současně: zůstává v ostatních šablonách i na stránce Inventář. Připojení z workspace neudělá
-výchozí: úlohy dál běží ve výchozím workspace, dokud nestisknete **Make default**.
+výchozí: úlohy dál běží ve výchozím workspace, dokud u připojeného workspace nezapnete přepínač
+**Výchozí**.
 
 ## Workspace {#workspaceSelect-inventoryId}
 

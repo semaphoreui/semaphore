@@ -9,7 +9,7 @@ the workspaces of the template with its state and aliases. A workspace that is n
 to one template at a time: once attached, it leaves the Inventory page. A shared workspace can be
 attached to several templates at once: it stays in the other templates and on the Inventory page.
 Attaching does not make the workspace the default one: tasks keep running in the default
-workspace until you press **Make default**.
+workspace until you turn on the **Default** switch of this one.
 
 ## Workspace {#workspaceSelect-inventoryId}
 
