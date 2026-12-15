@@ -22,7 +22,7 @@
     <v-alert
       :value="formError"
       color="error"
-      class="pb-2"
+      class="mb-6"
     >{{ formError }}
     </v-alert>
 
