@@ -93,6 +93,8 @@ export default {
   sudoCredentialsOptional: 'Sudo 憑證（選填）',
   type: '類型',
   pathToInventoryFile: '清單檔案路徑',
+  inventoryFilePathHelp:
+    '路徑相對於上方所選儲存庫的根目錄。如果未選擇儲存庫，則使用範本的儲存庫。要使用伺服器上的檔案，請用其所在資料夾的路徑建立儲存庫並選擇它。',
   enterInventory: '輸入清單...',
   staticInventoryExample: '靜態清單範例：',
   staticYamlInventoryExample: '靜態 YAML 清單範例：',
@@ -251,6 +253,10 @@ export default {
   user_credentials_required: '使用者憑證是必填的',
   type_required: '類型是必填的',
   path_required: '清單檔案路徑是必填的',
+  inventory_path_absolute:
+    '不允許使用絕對路徑。請建立路徑為 {dir} 的儲存庫，在上方選擇它，並在此處輸入 {file}。',
+  inventory_path_outside:
+    '路徑必須是相對路徑且位於儲存庫內。對於儲存庫之外的檔案，請用其所在資料夾的路徑建立儲存庫，並在上方選擇它。',
   private_key_required: '私鑰是必填的',
   project_name_required: '專案名稱是必填的',
   repository_required: '儲存庫是必填的',

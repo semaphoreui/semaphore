@@ -92,6 +92,8 @@ export default {
   sudoCredentialsOptional: 'Identifiants sudo (optionnel)',
   type: 'Type',
   pathToInventoryFile: 'Chemin vers le fichier d\'inventaire',
+  inventoryFilePathHelp:
+    'Le chemin est relatif à la racine du dépôt sélectionné ci-dessus. Si aucun dépôt n’est sélectionné, celui du modèle est utilisé. Pour utiliser un fichier stocké sur le serveur, créez un dépôt avec le chemin de son dossier et sélectionnez-le.',
   enterInventory: 'Entrez l\'inventaire...',
   staticInventoryExample: 'Exemple d\'inventaire statique :',
   staticYamlInventoryExample: 'Exemple d\'inventaire YAML statique :',
@@ -249,6 +251,10 @@ export default {
   user_credentials_required: 'Les identifiants de l\'utilisateur sont requis',
   type_required: 'Le type est requis',
   path_required: 'Le chemin vers le fichier d\'inventaire est requis',
+  inventory_path_absolute:
+    'Les chemins absolus ne sont pas autorisés. Créez un dépôt avec le chemin {dir}, sélectionnez-le ci-dessus et saisissez {file} ici.',
+  inventory_path_outside:
+    'Le chemin doit être relatif et rester dans le dépôt. Pour un fichier situé en dehors, créez un dépôt avec le chemin de son dossier et sélectionnez-le ci-dessus.',
   private_key_required: 'La clé privée est requise',
   project_name_required: 'Le nom du projet est requis',
   repository_required: 'Le dépôt est requis',

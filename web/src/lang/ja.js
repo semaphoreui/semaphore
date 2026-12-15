@@ -92,6 +92,8 @@ export default {
   sudoCredentialsOptional: 'Sudo資格情報（オプション）',
   type: 'タイプ',
   pathToInventoryFile: 'インベントリファイルへのパス',
+  inventoryFilePathHelp:
+    'パスは、上で選択したリポジトリのルートからの相対パスです。選択していない場合は、テンプレートのリポジトリが使用されます。サーバー上のファイルを使うには、そのフォルダーへのパスでリポジトリを作成し、選択してください。',
   enterInventory: 'インベントリを入力...',
   staticInventoryExample: '静的インベントリの例:',
   staticYamlInventoryExample: '静的YAMLインベントリの例:',
@@ -249,6 +251,10 @@ export default {
   user_credentials_required: 'ユーザー資格情報は必須です',
   type_required: 'タイプは必須です',
   path_required: 'インベントリファイルへのパスは必須です',
+  inventory_path_absolute:
+    '絶対パスは使用できません。パス {dir} のリポジトリを作成し、上で選択して、ここに {file} を入力してください。',
+  inventory_path_outside:
+    'パスは相対パスで、リポジトリ内に収まっている必要があります。リポジトリ外のファイルを使うには、そのフォルダーへのパスでリポジトリを作成し、上で選択してください。',
   private_key_required: '秘密鍵は必須です',
   project_name_required: 'プロジェクト名は必須です',
   repository_required: 'リポジトリは必須です',

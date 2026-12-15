@@ -92,6 +92,8 @@ export default {
   sudoCredentialsOptional: 'Sudo 자격 증명 (선택 사항)',
   type: '유형',
   pathToInventoryFile: '인벤토리 파일 경로',
+  inventoryFilePathHelp:
+    '경로는 위에서 선택한 리포지토리의 루트를 기준으로 한 상대 경로입니다. 선택하지 않으면 템플릿의 리포지토리가 사용됩니다. 서버에 있는 파일을 사용하려면 해당 폴더 경로로 리포지토리를 만들고 선택하세요.',
   enterInventory: '인벤토리 입력...',
   staticInventoryExample: '정적 인벤토리 예:',
   staticYamlInventoryExample: '정적 YAML 인벤토리 예:',
@@ -249,6 +251,10 @@ export default {
   user_credentials_required: '사용자 자격 증명은 필수입니다',
   type_required: '유형은 필수입니다',
   path_required: '인벤토리 파일 경로는 필수입니다',
+  inventory_path_absolute:
+    '절대 경로는 사용할 수 없습니다. 경로가 {dir}인 리포지토리를 만들고 위에서 선택한 다음 여기에 {file}을(를) 입력하세요.',
+  inventory_path_outside:
+    '경로는 상대 경로여야 하며 리포지토리 안에 있어야 합니다. 리포지토리 밖의 파일은 해당 폴더 경로로 리포지토리를 만들고 위에서 선택하세요.',
   private_key_required: '개인 키는 필수입니다',
   project_name_required: '프로젝트 이름은 필수입니다',
   repository_required: '리포지토리는 필수입니다',

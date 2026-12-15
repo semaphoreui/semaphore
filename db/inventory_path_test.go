@@ -34,3 +34,31 @@ func TestValidateInventoryPath(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateInventoryPath_ErrorTellsTheRemedy(t *testing.T) {
+	tests := []struct {
+		name     string
+		file     string
+		expected string
+	}{
+		{
+			"absolute path",
+			"/etc/ansible/hosts",
+			"inventory file must be a relative path inside the repository",
+		},
+		{
+			"parent escape",
+			"../hosts",
+			"inventory file must not point outside the repository",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := ValidateInventoryPath(tt.file)
+			assert.EqualError(t, err, tt.expected+
+				"; to use a file outside a Git repository, create a local repository"+
+				" for its folder and select it in the inventory")
+		})
+	}
+}

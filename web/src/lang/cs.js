@@ -98,6 +98,8 @@ export default {
   sudoCredentialsOptional: 'Přihlašovací údaje sudo (volitelné)',
   type: 'Typ',
   pathToInventoryFile: 'Cesta k souboru inventáře',
+  inventoryFilePathHelp:
+    'Cesta je relativní ke kořeni repozitáře vybraného výše. Pokud žádný není vybrán, použije se repozitář šablony. Chcete-li použít soubor uložený na serveru, vytvořte repozitář s cestou k jeho složce a vyberte jej.',
   enterInventory: 'Zadejte inventář...',
   staticInventoryExample: 'Příklad statického inventáře:',
   staticYamlInventoryExample: 'Příklad statického inventáře YAML:',
@@ -253,6 +255,10 @@ export default {
   user_credentials_required: 'Přihlašovací údaje uživatele jsou povinné',
   type_required: 'Typ je povinný',
   path_required: 'Cesta k souboru inventáře je povinná',
+  inventory_path_absolute:
+    'Absolutní cesty nejsou povoleny. Vytvořte repozitář s cestou {dir}, vyberte jej výše a sem zadejte {file}.',
+  inventory_path_outside:
+    'Cesta musí být relativní a zůstat uvnitř repozitáře. Pro soubor mimo něj vytvořte repozitář s cestou k jeho složce a vyberte jej výše.',
   private_key_required: 'Soukromý klíč je povinný',
   project_name_required: 'Název projektu je povinný',
   repository_required: 'Repozitář je povinný',

@@ -92,6 +92,8 @@ export default {
   sudoCredentialsOptional: 'Credenziali Sudo (Opzionale)',
   type: 'Tipo',
   pathToInventoryFile: 'Percorso del file di inventario',
+  inventoryFilePathHelp:
+    'Il percorso è relativo alla radice del repository selezionato sopra. Se non ne è selezionato nessuno, viene usato il repository del modello. Per usare un file presente sul server, crea un repository con il percorso della sua cartella e selezionalo.',
   enterInventory: 'Inserisci inventario...',
   staticInventoryExample: 'Esempio di inventario statico:',
   staticYamlInventoryExample: 'Esempio di inventario YAML statico:',
@@ -249,6 +251,10 @@ export default {
   user_credentials_required: 'Le credenziali dell\'utente sono obbligatorie',
   type_required: 'Il tipo è obbligatorio',
   path_required: 'Il percorso del file di inventario è obbligatorio',
+  inventory_path_absolute:
+    'I percorsi assoluti non sono consentiti. Crea un repository con il percorso {dir}, selezionalo qui sopra e inserisci qui {file}.',
+  inventory_path_outside:
+    'Il percorso deve essere relativo e rimanere dentro il repository. Per un file esterno, crea un repository con il percorso della sua cartella e selezionalo qui sopra.',
   private_key_required: 'La chiave privata è obbligatoria',
   project_name_required: 'Il nome del progetto è obbligatorio',
   repository_required: 'Il repository è obbligatorio',

@@ -92,6 +92,8 @@ export default {
   sudoCredentialsOptional: 'Sudo 凭据（可选）',
   type: '类型',
   pathToInventoryFile: '库存文件路径',
+  inventoryFilePathHelp:
+    '路径相对于上方所选仓库的根目录。如果未选择仓库，则使用模板的仓库。要使用服务器上的文件，请用其所在文件夹的路径创建仓库并选择它。',
   enterInventory: '输入库存...',
   staticInventoryExample: '静态库存示例：',
   staticYamlInventoryExample: '静态 YAML 库存示例：',
@@ -249,6 +251,10 @@ export default {
   user_credentials_required: '用户凭据是必需的',
   type_required: '类型是必需的',
   path_required: '库存文件路径是必需的',
+  inventory_path_absolute:
+    '不允许使用绝对路径。请创建路径为 {dir} 的仓库，在上方选择它，并在此处输入 {file}。',
+  inventory_path_outside:
+    '路径必须是相对路径且位于仓库内。对于仓库之外的文件，请用其所在文件夹的路径创建仓库，并在上方选择它。',
   private_key_required: '私钥是必需的',
   project_name_required: '项目名称是必需的',
   repository_required: '仓库是必需的',

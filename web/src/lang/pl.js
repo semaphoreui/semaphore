@@ -92,6 +92,8 @@ export default {
   sudoCredentialsOptional: 'Dane logowania sudo (opcjonalnie)',
   type: 'Typ',
   pathToInventoryFile: 'Ścieżka do pliku inwentarza',
+  inventoryFilePathHelp:
+    'Ścieżka jest względna wobec katalogu głównego repozytorium wybranego powyżej. Jeśli żadne nie jest wybrane, używane jest repozytorium szablonu. Aby użyć pliku znajdującego się na serwerze, utwórz repozytorium ze ścieżką do jego folderu i wybierz je.',
   enterInventory: 'Wprowadź inwentarz...',
   staticInventoryExample: 'Przykład statycznego inwentarza:',
   staticYamlInventoryExample: 'Przykład statycznego inwentarza YAML:',
@@ -249,6 +251,10 @@ export default {
   user_credentials_required: 'Dane logowania użytkownika są wymagane',
   type_required: 'Typ jest wymagany',
   path_required: 'Ścieżka do pliku inwentarza jest wymagana',
+  inventory_path_absolute:
+    'Ścieżki bezwzględne nie są dozwolone. Utwórz repozytorium ze ścieżką {dir}, wybierz je powyżej i wpisz tutaj {file}.',
+  inventory_path_outside:
+    'Ścieżka musi być względna i pozostawać wewnątrz repozytorium. Dla pliku spoza niego utwórz repozytorium ze ścieżką do jego folderu i wybierz je powyżej.',
   private_key_required: 'Klucz prywatny jest wymagany',
   project_name_required: 'Nazwa projektu jest wymagana',
   repository_required: 'Repozytorium jest wymagane',

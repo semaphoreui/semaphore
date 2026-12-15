@@ -92,6 +92,8 @@ export default {
   sudoCredentialsOptional: 'Sudo Referenties (Optioneel)',
   type: 'Type',
   pathToInventoryFile: 'Pad naar Inventarisbestand',
+  inventoryFilePathHelp:
+    'Het pad is relatief ten opzichte van de hoofdmap van de hierboven geselecteerde repository. Als er geen is geselecteerd, wordt de repository van het sjabloon gebruikt. Maak voor een bestand op de server een repository met het pad naar de map ervan en selecteer deze.',
   enterInventory: 'Voer inventaris in...',
   staticInventoryExample: 'Statische inventarisvoorbeeld:',
   staticYamlInventoryExample: 'Statisch YAML inventarisvoorbeeld:',
@@ -249,6 +251,10 @@ export default {
   user_credentials_required: 'Gebruikersreferenties zijn vereist',
   type_required: 'Type is vereist',
   path_required: 'Pad naar Inventarisbestand is vereist',
+  inventory_path_absolute:
+    'Absolute paden zijn niet toegestaan. Maak een repository met het pad {dir}, selecteer deze hierboven en vul hier {file} in.',
+  inventory_path_outside:
+    'Het pad moet relatief zijn en binnen de repository blijven. Maak voor een bestand daarbuiten een repository met het pad naar de map ervan en selecteer deze hierboven.',
   private_key_required: 'Privésleutel is vereist',
   project_name_required: 'Projectnaam is vereist',
   repository_required: 'Repository is vereist',

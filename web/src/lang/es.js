@@ -92,6 +92,8 @@ export default {
   sudoCredentialsOptional: 'Credenciales de Sudo (Opcional)',
   type: 'Tipo',
   pathToInventoryFile: 'Ruta al archivo de Inventario',
+  inventoryFilePathHelp:
+    'La ruta es relativa a la raíz del repositorio seleccionado arriba. Si no se selecciona ninguno, se usa el repositorio de la plantilla. Para usar un archivo almacenado en el servidor, cree un repositorio con la ruta a su carpeta y selecciónelo.',
   enterInventory: 'Ingresa inventario...',
   staticInventoryExample: 'Ejemplo de inventario estático:',
   staticYamlInventoryExample: 'Ejemplo de inventario YAML estático:',
@@ -249,6 +251,10 @@ export default {
   user_credentials_required: 'Se requieren credenciales de usuario',
   type_required: 'Se requiere tipo',
   path_required: 'Se requiere ruta al archivo de Inventario',
+  inventory_path_absolute:
+    'No se permiten rutas absolutas. Cree un repositorio con la ruta {dir}, selecciónelo arriba e introduzca {file} aquí.',
+  inventory_path_outside:
+    'La ruta debe ser relativa y permanecer dentro del repositorio. Para un archivo fuera de él, cree un repositorio con la ruta a su carpeta y selecciónelo arriba.',
   private_key_required: 'Se requiere clave privada',
   project_name_required: 'Se requiere nombre del proyecto',
   repository_required: 'Se requiere repositorio',

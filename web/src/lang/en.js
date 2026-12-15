@@ -128,6 +128,8 @@ export default {
   sudoCredentialsOptional: 'Sudo Credentials (Optional)',
   type: 'Type',
   pathToInventoryFile: 'Path to Inventory file',
+  inventoryFilePathHelp:
+    'The path is relative to the root of the repository selected above. If none is selected, the repository of the template is used. To use a file stored on the server, create a repository with the path to its folder and select it.',
   enterInventory: 'Enter inventory...',
   staticInventoryExample: 'Static inventory example:',
   staticYamlInventoryExample: 'Static YAML inventory example:',
@@ -306,6 +308,10 @@ export default {
   user_credentials_required: 'User credentials are required',
   type_required: 'Type is required',
   path_required: 'Path to Inventory file is required',
+  inventory_path_absolute:
+    'Absolute paths are not allowed. Create a repository with the path {dir}, select it above and enter {file} here.',
+  inventory_path_outside:
+    'The path must be relative and stay inside the repository. For a file outside it, create a repository with the path to its folder and select it above.',
   private_key_required: 'Private key is required',
   project_name_required: 'Project name is required',
   repository_required: 'Repository is required',

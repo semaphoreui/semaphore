@@ -94,6 +94,8 @@ export default {
   sudoCredentialsOptional: 'Sudo-Credentials (optional)',
   type: 'Typ',
   pathToInventoryFile: 'Pfad zur Inventory-Datei',
+  inventoryFilePathHelp:
+    'Der Pfad ist relativ zum Stammverzeichnis des oben ausgewählten Repositorys. Ist keines ausgewählt, wird das Repository der Vorlage verwendet. Um eine Datei auf dem Server zu verwenden, erstellen Sie ein Repository mit dem Pfad zu ihrem Ordner und wählen Sie es aus.',
   enterInventory: 'Inventory eingeben...',
   staticInventoryExample: 'Beispiel statisches Inventory:',
   staticYamlInventoryExample: 'Beispiel statisches YAML-Inventory:',
@@ -258,6 +260,10 @@ export default {
   user_credentials_required: 'Benutzer-Credentials erforderlich',
   type_required: 'Typ ist erforderlich',
   path_required: 'Pfad zur Inventory-Datei ist erforderlich',
+  inventory_path_absolute:
+    'Absolute Pfade sind nicht erlaubt. Erstellen Sie ein Repository mit dem Pfad {dir}, wählen Sie es oben aus und geben Sie hier {file} ein.',
+  inventory_path_outside:
+    'Der Pfad muss relativ sein und innerhalb des Repositorys bleiben. Für eine Datei außerhalb erstellen Sie ein Repository mit dem Pfad zu ihrem Ordner und wählen Sie es oben aus.',
   private_key_required: 'Privater Schlüssel ist erforderlich',
   project_name_required: 'Projektname ist erforderlich',
   repository_required: 'Repository ist erforderlich',

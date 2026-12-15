@@ -88,29 +88,35 @@
       dense
     ></v-select>
 
-    <v-text-field
-      v-model.trim="item.inventory"
-      :label="$t('pathToInventoryFile')"
-      :rules="[v => !!v || $t('path_required')]"
-      required
-      :disabled="formSaving"
-      v-if="item.type === 'file'"
-      outlined
-      dense
-    ></v-text-field>
+    <HighlightedCard v-if="item.type === 'file'" class="pb-1" style="padding-top: 5px !important;">
+      <template>
+        <v-select
+          v-model="item.repository_id"
+          :label="$t('repository')"
+          clearable
+          :items="repositories"
+          item-value="id"
+          item-text="name"
+          :disabled="formSaving"
+          outlined
+          dense
+        ></v-select>
 
-    <v-select
-      v-model="item.repository_id"
-      :label="$t('repository') + ' (Optional)'"
-      clearable
-      :items="repositories"
-      item-value="id"
-      item-text="name"
-      :disabled="formSaving"
-      v-if="item.type === 'file'"
-      outlined
-      dense
-    ></v-select>
+        <v-text-field
+          v-model.trim="item.inventory"
+          :label="$t('pathToInventoryFile')"
+          :rules="[v => !!v || $t('path_required'), inventoryPathRule]"
+          required
+          :disabled="formSaving"
+          outlined
+          dense
+        ></v-text-field>
+
+        <v-alert dense text color="info">
+          {{ $t('inventoryFilePathHelp') }}
+        </v-alert>
+      </template>
+    </HighlightedCard>
 
     <div
       style="position: relative"
@@ -166,6 +172,8 @@ import 'codemirror/lib/codemirror.css';
 import 'codemirror/mode/vue/vue.js';
 import 'codemirror/addon/display/placeholder.js';
 import RichEditor from '@/components/RichEditor.vue';
+import { checkInventoryPath } from '@/lib/inventoryPath';
+import HighlightedCard from '@/components/HighlightedCard.vue';
 
 export default {
   mixins: [ItemFormBase],
@@ -173,6 +181,7 @@ export default {
   components: {
     RichEditor,
     codemirror,
+    HighlightedCard,
   },
 
   props: {
@@ -250,6 +259,19 @@ export default {
   },
 
   methods: {
+    // Tells the same as the API would on save, but names the repository folder
+    // and the path to enter, taken from what was typed.
+    inventoryPathRule(v) {
+      const problem = checkInventoryPath(v);
+      if (problem == null) {
+        return true;
+      }
+      if (problem.reason === 'absolute' && problem.dir != null) {
+        return this.$t('inventory_path_absolute', { dir: problem.dir, file: problem.file });
+      }
+      return this.$t('inventory_path_outside');
+    },
+
     beforeSave() {
       // The repository selector is only shown for "file" inventories; a value
       // left over from a previous type must not be submitted.
