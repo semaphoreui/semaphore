@@ -25,33 +25,21 @@
         data-testid="inventorySourceForm-name"
       ></v-text-field>
 
-      <v-select
-        v-model="item.repository_id"
-        :label="$t('repository')"
-        :items="repositories"
-        item-value="id"
-        item-title="name"
-        :rules="[v => !!v || $t('repository_required')]"
-        required
+      <InventorySourceGitFields
+        v-if="item.type === 'git'"
+        :item="item"
+        :project-id="projectId"
         :disabled="formSaving"
-        variant="outlined"
-        density="compact"
-        class="mb-2"
-        data-testid="inventorySourceForm-repository"
-      ></v-select>
+        @error="formError = $event"
+      />
 
-      <v-text-field
-        v-model.trim="item.params.path"
-        :label="$t('path')"
-        :rules="[v => !!v || $t('path_required')]"
-        required
-        placeholder="inventory/prod.yml"
-        persistent-placeholder
+      <InventorySourceAdFields
+        v-else-if="item.type === 'active_directory'"
+        :item="item"
+        :project-id="projectId"
         :disabled="formSaving"
-        variant="outlined"
-        density="compact"
-        data-testid="inventorySourceForm-path"
-      ></v-text-field>
+        @error="formError = $event"
+      />
 
       <v-checkbox
         v-model="item.sync_enabled"
@@ -83,21 +71,24 @@
 </template>
 <script>
 import ItemFormBase from '@/components/ItemFormBase';
+import InventorySourceGitFields from '@/components/InventorySourceGitFields.vue';
+import InventorySourceAdFields from '@/components/InventorySourceAdFields.vue';
+
+const AD_DEFAULTS = { encryption: 'ldaps', windows_connection: 'winrm' };
+const AD_LISTS = { servers: [], search_bases: [], extra_attributes: [] };
 
 export default {
   mixins: [ItemFormBase],
 
+  components: { InventorySourceGitFields, InventorySourceAdFields },
+
   props: {
     inventoryId: [Number, String],
+    // The type of a new source, an existing one keeps its own
+    type: { type: String, default: 'git' },
   },
 
   emits: ['error'],
-
-  data() {
-    return {
-      repositories: [],
-    };
-  },
 
   watch: {
     // A schedule turned on for the first time starts with an hour
@@ -107,8 +98,10 @@ export default {
   },
 
   methods: {
-    async beforeLoadData() {
-      this.repositories = await this.loadProjectResources('repositories');
+    afterLoadData() {
+      if (this.item.type === 'active_directory') {
+        this.item.params = { ...AD_LISTS, ...AD_DEFAULTS, ...this.item.params };
+      }
     },
 
     validInterval(v) {
@@ -121,10 +114,30 @@ export default {
       if (!item.sync_enabled && !this.validInterval(item.sync_interval)) item.sync_interval = 0;
     },
 
+    // A directory source sends no params that are empty or at their default, a list is trimmed
+    save() {
+      if (!this.item || this.item.type !== 'active_directory') return ItemFormBase.methods.save.call(this);
+      const params = {};
+      Object.entries(this.item.params).forEach(([key, value]) => {
+        let v = typeof value === 'string' ? value.trim() : value;
+        if (Array.isArray(v)) v = v.map((x) => x.trim()).filter(Boolean);
+        if (v !== '' && v !== false && v !== AD_DEFAULTS[key] && !(Array.isArray(v) && v.length === 0)) params[key] = v;
+      });
+      return ItemFormBase.methods.save.call(this, { params });
+    },
+
     getNewItem() {
-      return {
-        name: '', type: 'git', repository_id: null, params: { path: '' }, sync_enabled: false, sync_interval: 0,
+      const item = {
+        name: '', type: this.type, sync_enabled: false, sync_interval: 0,
       };
+      if (this.type === 'active_directory') {
+        item.key_id = null;
+        item.params = { ...AD_LISTS, ...AD_DEFAULTS };
+      } else {
+        item.repository_id = null;
+        item.params = { path: '' };
+      }
+      return item;
     },
 
     getItemsUrl() {

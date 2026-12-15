@@ -10,7 +10,9 @@ import (
 	"github.com/semaphoreui/semaphore/db_lib"
 	"github.com/semaphoreui/semaphore/pkg/common_errors"
 	"github.com/semaphoreui/semaphore/pkg/tz"
+	proFeatures "github.com/semaphoreui/semaphore/pro/pkg/features"
 	proServer "github.com/semaphoreui/semaphore/pro/services/server"
+	"github.com/semaphoreui/semaphore/pro_interfaces"
 	log "github.com/sirupsen/logrus"
 )
 
@@ -20,11 +22,12 @@ type InventorySourceFetcher interface {
 
 // InventorySourceService imports the document of an inventory source in the background
 type InventorySourceService struct {
-	store   db.Store
-	git     InventorySourceFetcher
-	secrets db_lib.SecretDeserializer
-	now     func() time.Time
-	slots   chan struct{}
+	store        db.Store
+	git          InventorySourceFetcher
+	secrets      db_lib.SecretDeserializer
+	subscription pro_interfaces.SubscriptionService
+	now          func() time.Time
+	slots        chan struct{}
 	// timeout is how long a run may take, after it the sync is shown as interrupted and another one may start
 	timeout time.Duration
 }
@@ -32,8 +35,13 @@ type InventorySourceService struct {
 // maxInventorySyncsAtOnce keeps the memory of a server bounded, a parsed inventory may take hundreds of megabytes
 const maxInventorySyncsAtOnce = 4
 
-func NewInventorySourceService(store db.Store, git InventorySourceFetcher, secrets db_lib.SecretDeserializer) *InventorySourceService {
-	return &InventorySourceService{store: store, git: git, secrets: secrets, now: tz.Now, slots: make(chan struct{}, maxInventorySyncsAtOnce), timeout: db.InventorySourceStaleAfter}
+func NewInventorySourceService(
+	store db.Store,
+	git InventorySourceFetcher,
+	secrets db_lib.SecretDeserializer,
+	subscription pro_interfaces.SubscriptionService,
+) *InventorySourceService {
+	return &InventorySourceService{store: store, git: git, secrets: secrets, subscription: subscription, now: tz.Now, slots: make(chan struct{}, maxInventorySyncsAtOnce), timeout: db.InventorySourceStaleAfter}
 }
 
 func (s *InventorySourceService) Validate(source db.InventorySource) error {
@@ -42,13 +50,28 @@ func (s *InventorySourceService) Validate(source db.InventorySource) error {
 	}
 
 	if source.Type != db.InventorySourceGit {
-		return proServer.ValidateInventorySource(source)
+		if err := proServer.ValidateInventorySource(source); err != nil {
+			return err
+		}
+		return s.checkLicense()
 	}
 
 	if source.RepositoryID == nil {
 		return common_errors.NewValidationError("source repository must not be empty")
 	}
 
+	return nil
+}
+
+// checkLicense is asked at every save and sync, a license that ended stops the import and keeps the hosts
+func (s *InventorySourceService) checkLicense() error {
+	plan, err := proFeatures.CurrentPlan(s.subscription)
+	if err != nil {
+		return err
+	}
+	if !proFeatures.GetFeatures(&db.User{}, plan).InventoryExternalSources {
+		return db.ErrInventorySourceNoLicense
+	}
 	return nil
 }
 
@@ -145,7 +168,7 @@ func (s *InventorySourceService) run(source db.InventorySource, run int, done fu
 	var doc db.InventoryDocument
 	if source.Type == db.InventorySourceGit {
 		doc, err = s.git.Fetch(ctx, source)
-	} else {
+	} else if err = s.checkLicense(); err == nil {
 		doc, err = proServer.FetchInventorySource(ctx, s.store, s.secrets, source)
 	}
 	if err != nil {
