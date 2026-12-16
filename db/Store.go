@@ -335,9 +335,10 @@ type InventoryManager interface {
 	// DetachSharedInventory returns ErrNotFound when the workspace is not attached to the template
 	DetachSharedInventory(projectID, templateID, inventoryID int) error
 	IsSharedInventoryAttached(projectID, templateID, inventoryID int) (bool, error)
-	// GetSharedInventoryAttachments returns the ids of the shared workspaces
-	// attached to each template of the project, by the id of the template.
-	GetSharedInventoryAttachments(projectID int) (map[int][]int, error)
+	// GetInventoriesWithAttachments reads every inventory of the project and
+	// the shared workspaces attached to its templates as one state: a save
+	// that shares a workspace can not come between the two.
+	GetInventoriesWithAttachments(projectID int) (InventoriesWithAttachments, error)
 }
 
 // McpServerManager handles the MCP servers of InventoryMcp inventories and

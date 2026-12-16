@@ -67,18 +67,42 @@ func (d *SqlDb) DetachSharedInventory(projectID, templateID, inventoryID int) er
 		projectID, templateID, inventoryID))
 }
 
-func (d *SqlDb) GetSharedInventoryAttachments(projectID int) (map[int][]int, error) {
+// GetInventoriesWithAttachments reads the inventories and the links in one
+// snapshot. Read apart, a save that shares a workspace between the two reads
+// would give the workspace as not shared and yet attached to its templates.
+func (d *SqlDb) GetInventoriesWithAttachments(projectID int) (db.InventoriesWithAttachments, error) {
+	builder, err := d.makeObjectsQuery(projectID, db.InventoryProps, db.RetrieveQueryParams{})
+	if err != nil {
+		return db.InventoriesWithAttachments{}, err
+	}
+
+	query, args, err := builder.ToSql()
+	if err != nil {
+		return db.InventoriesWithAttachments{}, err
+	}
+
+	tx, err := d.beginSnapshot()
+	if err != nil {
+		return db.InventoriesWithAttachments{}, err
+	}
+	defer tx.Rollback() //nolint:errcheck
+
+	var inventories []db.Inventory
+	if _, err = tx.Select(&inventories, d.PrepareQuery(query), args...); err != nil {
+		return db.InventoriesWithAttachments{}, err
+	}
+
 	var links []struct {
 		TemplateID  int `db:"template_id"`
 		InventoryID int `db:"inventory_id"`
 	}
 
-	_, err := d.selectAll(&links,
+	_, err = tx.Select(&links, d.PrepareQuery(
 		"select template_id, inventory_id from project__template_inventory "+
-			"where project_id=? order by template_id, inventory_id",
+			"where project_id=? order by template_id, inventory_id"),
 		projectID)
 	if err != nil {
-		return nil, err
+		return db.InventoriesWithAttachments{}, err
 	}
 
 	attachments := make(map[int][]int)
@@ -86,5 +110,5 @@ func (d *SqlDb) GetSharedInventoryAttachments(projectID int) (map[int][]int, err
 		attachments[link.TemplateID] = append(attachments[link.TemplateID], link.InventoryID)
 	}
 
-	return attachments, nil
+	return db.InventoriesWithAttachments{Inventories: inventories, Attachments: attachments}, tx.Commit()
 }

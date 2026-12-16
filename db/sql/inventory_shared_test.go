@@ -319,7 +319,7 @@ func TestGetInventoryRefs_TemplatesAttachedToASharedWorkspace(t *testing.T) {
 	})
 }
 
-func TestGetSharedInventoryAttachments(t *testing.T) {
+func TestGetInventoriesWithAttachments(t *testing.T) {
 	store := InitConfigCreateTestStore()
 	project, err := store.CreateProject(db.Project{Name: "test project"})
 	require.NoError(t, err)
@@ -340,12 +340,45 @@ func TestGetSharedInventoryAttachments(t *testing.T) {
 	require.NoError(t, store.AttachSharedInventory(project.ID, second, prod.ID))
 	require.NoError(t, store.AttachSharedInventory(foreign.ID, outsider, theirs.ID))
 
-	attachments, err := store.GetSharedInventoryAttachments(project.ID)
+	state, err := store.GetInventoriesWithAttachments(project.ID)
 	require.NoError(t, err)
 	assert.Equal(t, map[int][]int{
 		first:  {prod.ID, staging.ID},
 		second: {prod.ID},
-	}, attachments)
+	}, state.Attachments)
+
+	// The inventories are the ones the list of the project gives, in its order.
+	listed, err := store.GetInventories(project.ID, db.RetrieveQueryParams{}, nil)
+	require.NoError(t, err)
+	require.Len(t, listed, 3)
+	assert.Equal(t, listed, state.Inventories)
+
+	t.Run("a project with no inventories", func(t *testing.T) {
+		empty, err := store.CreateProject(db.Project{Name: "empty project"})
+		require.NoError(t, err)
+
+		state, err := store.GetInventoriesWithAttachments(empty.ID)
+
+		require.NoError(t, err)
+		assert.Empty(t, state.Inventories)
+		assert.Empty(t, state.Attachments)
+	})
+
+	t.Run("a workspace shared by a save comes with the template that owned it", func(t *testing.T) {
+		own := createTestWorkspace(t, store, project.ID, "to share", &second, false)
+		own.Shared, own.TemplateID = true, nil
+		require.NoError(t, store.UpdateInventory(own))
+
+		state, err := store.GetInventoriesWithAttachments(project.ID)
+
+		require.NoError(t, err)
+		assert.Equal(t, []int{prod.ID, own.ID}, state.Attachments[second])
+		for _, inventory := range state.Inventories {
+			if inventory.ID == own.ID {
+				assert.True(t, inventory.Shared)
+			}
+		}
+	})
 }
 
 func TestGetInventories_OfATemplate(t *testing.T) {

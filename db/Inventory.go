@@ -78,6 +78,16 @@ type Inventory struct {
 	McpServers []McpServer `db:"-" json:"mcp_servers,omitempty" backup:"-"`
 }
 
+// InventoriesWithAttachments is the inventories of a project at one moment,
+// with the templates attached to the shared workspaces among them: every
+// workspace of Attachments is in Inventories and is shared there.
+type InventoriesWithAttachments struct {
+	Inventories []Inventory
+	// Attachments are the ids of the shared workspaces attached to each
+	// template, by the id of the template.
+	Attachments map[int][]int
+}
+
 func (e Inventory) GetFilename() string {
 	if e.Type != InventoryFile {
 		return ""

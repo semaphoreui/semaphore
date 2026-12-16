@@ -201,10 +201,13 @@ func (b *BackupDB) load(projectID int, store db.Store, workflowStore db.Workflow
 		return
 	}
 
-	b.inventories, err = store.GetInventories(projectID, db.RetrieveQueryParams{}, []db.InventoryType{})
+	// One state: a save that shares a workspace between two reads would leave
+	// it not shared here and attached to templates, a file no restore takes
+	inventories, err := store.GetInventoriesWithAttachments(projectID)
 	if err != nil {
 		return
 	}
+	b.inventories, b.templateSharedInventories = inventories.Inventories, inventories.Attachments
 
 	b.inventoryHosts = make(map[int][]db.InventoryHost)
 	b.inventoryGroups = make(map[int][]db.InventoryGroup)
@@ -303,11 +306,6 @@ func (b *BackupDB) load(projectID int, store db.Store, workflowStore db.Workflow
 		if err != nil {
 			return
 		}
-	}
-
-	b.templateSharedInventories, err = store.GetSharedInventoryAttachments(projectID)
-	if err != nil {
-		return
 	}
 
 	b.runners, err = store.GetRunners(projectID, false, db.RunnerFilterIgnoreTags, nil)
@@ -535,7 +533,7 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 
 		var sharedInventories []string
 		for _, inventoryID := range b.templateSharedInventories[o.ID] {
-			// A workspace attached after the inventories were read has no name here
+			// The links are read with the inventories, so each has a name; one without is left out, not written as a blank
 			if name, _ := findNameByID[db.Inventory](inventoryID, b.inventories); name != nil {
 				sharedInventories = append(sharedInventories, *name)
 			}

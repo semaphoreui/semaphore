@@ -193,3 +193,77 @@ func TestBackupInventory_VerifyRejectsASharedInventoryThatIsNoWorkspace(t *testi
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), `inventory "hosts": only a workspace can be shared`)
 }
+
+// sharingStore shares a workspace in the middle of a backup: share runs once,
+// in the read that follows the inventories.
+type sharingStore struct {
+	db.Store
+	share func()
+}
+
+func (s *sharingStore) GetEnvironments(projectID int, params db.RetrieveQueryParams) ([]db.Environment, error) {
+	if s.share != nil {
+		share := s.share
+		s.share = nil
+		share()
+	}
+	return s.Store.GetEnvironments(projectID, params)
+}
+
+func TestBackupRestore_AWorkspaceSharedDuringTheBackup(t *testing.T) {
+	store := sql.InitConfigCreateTestStore()
+	proj, err := store.CreateProject(db.Project{Name: "Sharing"})
+	require.NoError(t, err)
+	key, err := store.CreateAccessKey(db.AccessKey{ProjectID: &proj.ID, Name: "none", Type: db.AccessKeyNone})
+	require.NoError(t, err)
+	repo, err := store.CreateRepository(db.Repository{ProjectID: proj.ID, SSHKeyID: key.ID, Name: "infra", GitURL: "git@example.com:infra", GitBranch: "main"})
+	require.NoError(t, err)
+	network, err := store.CreateTemplate(db.Template{Name: "network", Playbook: "network", ProjectID: proj.ID, RepositoryID: repo.ID})
+	require.NoError(t, err)
+	compute, err := store.CreateTemplate(db.Template{Name: "compute", Playbook: "compute", ProjectID: proj.ID, RepositoryID: repo.ID})
+	require.NoError(t, err)
+	// The workspace of "network" alone when the backup starts.
+	prod, err := store.CreateInventory(db.Inventory{
+		ProjectID: proj.ID, Name: "prod", Type: db.InventoryTofuWorkspace, Inventory: "prod", TemplateID: &network.ID,
+	})
+	require.NoError(t, err)
+	user, err := store.CreateUser(db.UserWithPwd{Pwd: "3412341234123", User: db.User{Username: "u", Name: "U", Email: "u@example.com", Admin: true}})
+	require.NoError(t, err)
+
+	// What a save that shares the workspace and an attach of a second template do.
+	racing := &sharingStore{Store: store, share: func() {
+		shared := prod
+		shared.Shared = true
+		shared.TemplateID = nil
+		require.NoError(t, store.UpdateInventory(shared))
+		require.NoError(t, store.AttachSharedInventory(proj.ID, compute.ID, prod.ID))
+	}}
+
+	backup, err := GetBackup(proj.ID, racing, proFactory.NewWorkflowStore(store))
+	require.NoError(t, err)
+
+	require.Nil(t, racing.share, "the workspace was not shared during the backup")
+	assert.Equal(t, []string{"prod"}, inventoryNames(t, store, proj.ID, compute.ID))
+
+	// The file holds the workspace as it was before the save: not shared and
+	// attached to no template, not the flag of one moment with the links of another.
+	require.Len(t, backup.Inventories, 1)
+	assert.False(t, backup.Inventories[0].Shared)
+	for _, template := range backup.Templates {
+		assert.Empty(t, template.SharedInventories, "template %q", template.Name)
+	}
+
+	str, err := backup.Marshal()
+	require.NoError(t, err)
+	restoredBackup := &BackupFormat{}
+	require.NoError(t, restoredBackup.Unmarshal(str))
+	restoredBackup.Meta.Name = "Sharing restored"
+	require.NoError(t, restoredBackup.Verify())
+	restored, err := restoredBackup.Restore(user, store, proFactory.NewWorkflowStore(store))
+	require.NoError(t, err)
+
+	inventories, err := store.GetInventories(restored.ID, db.RetrieveQueryParams{}, nil)
+	require.NoError(t, err)
+	require.Len(t, inventories, 1)
+	assert.False(t, inventories[0].Shared)
+}
