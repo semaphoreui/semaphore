@@ -118,7 +118,9 @@ func TestSharedInventory_ShareKeepsTheTemplateAttached(t *testing.T) {
 	workspace := createTestWorkspace(t, store, project.ID, "tpl.prod", &template, false)
 
 	workspace.Name = "prod"
-	require.NoError(t, store.ShareInventory(workspace, template))
+	workspace.Shared = true
+	workspace.TemplateID = nil
+	require.NoError(t, store.UpdateInventory(workspace))
 
 	stored, err := store.GetInventory(project.ID, workspace.ID)
 	require.NoError(t, err)
@@ -126,6 +128,224 @@ func TestSharedInventory_ShareKeepsTheTemplateAttached(t *testing.T) {
 	assert.Nil(t, stored.TemplateID)
 	assert.Equal(t, "prod", stored.Name)
 	assert.Equal(t, []string{"prod"}, templateInventoryNames(t, store, project.ID, template))
+}
+
+// Two saves that both read the workspace before either wrote it: the second
+// one validated its changes against a copy the first has made stale.
+func TestUpdateInventory_AStaleCopyCanNotUndoSharing(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, err := store.CreateProject(db.Project{Name: "test project"})
+	require.NoError(t, err)
+	first := createTestWorkspaceTemplate(t, store, project.ID, "first")
+	second := createTestWorkspaceTemplate(t, store, project.ID, "second")
+	workspace := createTestWorkspace(t, store, project.ID, "prod", &first, false)
+
+	// Both saves read the workspace: not shared, owned by the first template.
+	sharing, err := store.GetInventory(project.ID, workspace.ID)
+	require.NoError(t, err)
+	stale, err := store.GetInventory(project.ID, workspace.ID)
+	require.NoError(t, err)
+
+	sharing.Shared = true
+	sharing.TemplateID = nil
+	require.NoError(t, store.UpdateInventory(sharing))
+	require.NoError(t, store.AttachSharedInventory(project.ID, second, workspace.ID))
+
+	tests := []struct {
+		name   string
+		change func(inventory *db.Inventory)
+		want   string
+	}{
+		{"a rename that carries the old owner and no flag", func(inventory *db.Inventory) {
+			inventory.Name = "renamed"
+		}, "a shared workspace can not be made not shared"},
+		{"a detach from the old owner", func(inventory *db.Inventory) {
+			inventory.TemplateID = nil
+		}, "a shared workspace can not be made not shared"},
+		{"an attach to another template", func(inventory *db.Inventory) {
+			inventory.TemplateID = &second
+		}, "a shared workspace can not be made not shared"},
+		{"a share that keeps the old owner", func(inventory *db.Inventory) {
+			inventory.Shared = true
+		}, "a shared workspace can not be owned by a template"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			inventory := stale
+			tt.change(&inventory)
+
+			err := store.UpdateInventory(inventory)
+
+			require.Error(t, err)
+			assert.ErrorContains(t, err, tt.want)
+
+			// Nothing of the refused save is stored, and both templates keep the workspace.
+			stored, err := store.GetInventory(project.ID, workspace.ID)
+			require.NoError(t, err)
+			assert.True(t, stored.Shared)
+			assert.Nil(t, stored.TemplateID)
+			assert.Equal(t, "prod", stored.Name)
+			assert.Equal(t, []string{"prod"}, templateInventoryNames(t, store, project.ID, first))
+			assert.Equal(t, []string{"prod"}, templateInventoryNames(t, store, project.ID, second))
+		})
+	}
+
+	t.Run("a save that knows the workspace is shared goes through", func(t *testing.T) {
+		fresh, err := store.GetInventory(project.ID, workspace.ID)
+		require.NoError(t, err)
+		fresh.Name = "renamed"
+
+		require.NoError(t, store.UpdateInventory(fresh))
+
+		stored, err := store.GetInventory(project.ID, workspace.ID)
+		require.NoError(t, err)
+		assert.True(t, stored.Shared)
+		assert.Equal(t, "renamed", stored.Name)
+		assert.Equal(t, []string{"renamed"}, templateInventoryNames(t, store, project.ID, first))
+		assert.Equal(t, []string{"renamed"}, templateInventoryNames(t, store, project.ID, second))
+	})
+}
+
+// The owner a sharing save keeps attached is the stored one: the workspace
+// may have changed hands after the caller read it.
+func TestUpdateInventory_SharingAttachesTheStoredOwner(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, err := store.CreateProject(db.Project{Name: "test project"})
+	require.NoError(t, err)
+	first := createTestWorkspaceTemplate(t, store, project.ID, "first")
+	second := createTestWorkspaceTemplate(t, store, project.ID, "second")
+	workspace := createTestWorkspace(t, store, project.ID, "prod", &first, false)
+
+	sharing, err := store.GetInventory(project.ID, workspace.ID)
+	require.NoError(t, err)
+
+	moved := sharing
+	moved.TemplateID = &second
+	require.NoError(t, store.UpdateInventory(moved))
+
+	sharing.Shared = true
+	sharing.TemplateID = nil
+	require.NoError(t, store.UpdateInventory(sharing))
+
+	assert.Empty(t, templateInventoryNames(t, store, project.ID, first))
+	assert.Equal(t, []string{"prod"}, templateInventoryNames(t, store, project.ID, second))
+
+	t.Run("a free workspace is shared attached to no template", func(t *testing.T) {
+		free := createTestWorkspace(t, store, project.ID, "free", nil, false)
+		free.Shared = true
+		require.NoError(t, store.UpdateInventory(free))
+
+		stored, err := store.GetInventory(project.ID, free.ID)
+		require.NoError(t, err)
+		assert.True(t, stored.Shared)
+		assert.NotContains(t, templateInventoryNames(t, store, project.ID, first), "free")
+		assert.NotContains(t, templateInventoryNames(t, store, project.ID, second), "free")
+	})
+}
+
+func TestUpdateInventory_InventoryOfAnotherProject(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, err := store.CreateProject(db.Project{Name: "test project"})
+	require.NoError(t, err)
+	other, err := store.CreateProject(db.Project{Name: "other project"})
+	require.NoError(t, err)
+	workspace := createTestWorkspace(t, store, project.ID, "prod", nil, false)
+
+	foreign := workspace
+	foreign.ProjectID = other.ID
+	foreign.Name = "taken"
+	assert.ErrorIs(t, store.UpdateInventory(foreign), db.ErrNotFound)
+
+	missing := workspace
+	missing.ID += 1000
+	assert.ErrorIs(t, store.UpdateInventory(missing), db.ErrNotFound)
+
+	stored, err := store.GetInventory(project.ID, workspace.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "prod", stored.Name)
+}
+
+func TestGetInventoryRefs_TemplatesAttachedToASharedWorkspace(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, err := store.CreateProject(db.Project{Name: "test project"})
+	require.NoError(t, err)
+	shared := createTestWorkspace(t, store, project.ID, "shared", nil, true)
+	other := createTestWorkspace(t, store, project.ID, "other", nil, true)
+
+	// "both" runs in the workspace by default and is attached to it, "attached"
+	// is attached only, "default" runs in it without a link, "none" has
+	// another workspace.
+	both := createTestWorkspaceTemplate(t, store, project.ID, "both")
+	attached := createTestWorkspaceTemplate(t, store, project.ID, "attached")
+	byDefault := createTestWorkspaceTemplate(t, store, project.ID, "default")
+	none := createTestWorkspaceTemplate(t, store, project.ID, "none")
+	for _, templateID := range []int{both, byDefault} {
+		_, err = store.Sql().Exec(store.PrepareQuery("update project__template set inventory_id=? where id=?"), shared.ID, templateID)
+		require.NoError(t, err)
+	}
+	require.NoError(t, store.AttachSharedInventory(project.ID, both, shared.ID))
+	require.NoError(t, store.AttachSharedInventory(project.ID, attached, shared.ID))
+	require.NoError(t, store.AttachSharedInventory(project.ID, none, other.ID))
+
+	refs, err := store.GetInventoryRefs(project.ID, shared.ID)
+	require.NoError(t, err)
+
+	names := make([]string, 0, len(refs.Templates))
+	for _, template := range refs.Templates {
+		names = append(names, template.Name)
+	}
+	// Every template once, also the one that is attached and runs in it by default.
+	assert.ElementsMatch(t, []string{"both", "attached", "default"}, names)
+
+	t.Run("a workspace attached to no template has no referrers", func(t *testing.T) {
+		free := createTestWorkspace(t, store, project.ID, "free", nil, true)
+
+		refs, err := store.GetInventoryRefs(project.ID, free.ID)
+
+		require.NoError(t, err)
+		assert.Empty(t, refs.Templates)
+		// An empty list, not null: the API returns it as it is.
+		assert.NotNil(t, refs.Templates)
+	})
+
+	t.Run("the links of another project are not read", func(t *testing.T) {
+		foreign, err := store.CreateProject(db.Project{Name: "foreign project"})
+		require.NoError(t, err)
+
+		refs, err := store.GetInventoryRefs(foreign.ID, shared.ID)
+
+		require.NoError(t, err)
+		assert.Empty(t, refs.Templates)
+	})
+}
+
+func TestGetSharedInventoryAttachments(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, err := store.CreateProject(db.Project{Name: "test project"})
+	require.NoError(t, err)
+	foreign, err := store.CreateProject(db.Project{Name: "foreign project"})
+	require.NoError(t, err)
+	first := createTestWorkspaceTemplate(t, store, project.ID, "first")
+	second := createTestWorkspaceTemplate(t, store, project.ID, "second")
+	createTestWorkspaceTemplate(t, store, project.ID, "third")
+	outsider := createTestWorkspaceTemplate(t, store, foreign.ID, "outsider")
+	prod := createTestWorkspace(t, store, project.ID, "prod", nil, true)
+	staging := createTestWorkspace(t, store, project.ID, "staging", nil, true)
+	theirs := createTestWorkspace(t, store, foreign.ID, "theirs", nil, true)
+	// An owned workspace is not a link: it is the template_id of the inventory.
+	createTestWorkspace(t, store, project.ID, "own", &first, false)
+
+	require.NoError(t, store.AttachSharedInventory(project.ID, first, staging.ID))
+	require.NoError(t, store.AttachSharedInventory(project.ID, first, prod.ID))
+	require.NoError(t, store.AttachSharedInventory(project.ID, second, prod.ID))
+	require.NoError(t, store.AttachSharedInventory(foreign.ID, outsider, theirs.ID))
+
+	attachments, err := store.GetSharedInventoryAttachments(project.ID)
+	require.NoError(t, err)
+	assert.Equal(t, map[int][]int{
+		first:  {prod.ID, staging.ID},
+		second: {prod.ID},
+	}, attachments)
 }
 
 func TestGetInventories_OfATemplate(t *testing.T) {

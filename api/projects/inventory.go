@@ -441,14 +441,12 @@ func (c *InventoryController) UpdateInventory(w http.ResponseWriter, r *http.Req
 
 	meta := audit.InventoryMetadata{Type: string(inventory.Type), Shared: shares}
 
-	if shares && oldInventory.TemplateID != nil {
-		// The template that owned the workspace stays attached to it: it may
-		// be the default workspace of that template.
-		if err := helpers.Store(r).ShareInventory(inventory, *oldInventory.TemplateID); err != nil {
-			helpers.WriteError(w, err)
-			return
-		}
-	} else if inventory.Type == db.InventoryMcp && req.McpServers != nil {
+	// oldInventory is what the middleware read, and a save that shared the
+	// workspace may have come after it. UpdateInventory validates the sharing
+	// once more against the stored row, in the transaction of the write, and
+	// keeps the template that owned a workspace attached to the workspace it
+	// has just shared.
+	if inventory.Type == db.InventoryMcp && req.McpServers != nil {
 		changes, mcpMeta, err := c.mcpServerChanges(inventory.ProjectID, req.McpServers)
 		if err != nil {
 			helpers.WriteError(w, err)

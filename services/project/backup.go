@@ -305,6 +305,11 @@ func (b *BackupDB) load(projectID int, store db.Store, workflowStore db.Workflow
 		}
 	}
 
+	b.templateSharedInventories, err = store.GetSharedInventoryAttachments(projectID)
+	if err != nil {
+		return
+	}
+
 	b.runners, err = store.GetRunners(projectID, false, db.RunnerFilterIgnoreTags, nil)
 	if err != nil {
 		return
@@ -528,6 +533,15 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 			Inventory, _ = findNameByID[db.Inventory](*o.InventoryID, b.inventories)
 		}
 
+		var sharedInventories []string
+		for _, inventoryID := range b.templateSharedInventories[o.ID] {
+			// A workspace attached after the inventories were read has no name here
+			if name, _ := findNameByID[db.Inventory](inventoryID, b.inventories); name != nil {
+				sharedInventories = append(sharedInventories, *name)
+			}
+		}
+		slices.Sort(sharedInventories)
+
 		if o.SurveyVarsJSON != nil {
 			surveyVars := make([]db.SurveyVar, 0)
 			err := json.Unmarshal([]byte(*o.SurveyVarsJSON), &surveyVars)
@@ -543,14 +557,15 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 		}
 
 		templates[i] = BackupTemplate{
-			Template:      o,
-			View:          View,
-			Repository:    *Repository,
-			Inventory:     Inventory,
-			Environments:  Environments,
-			BuildTemplate: BuildTemplate,
-			Vaults:        vaults,
-			Roles:         roles,
+			Template:          o,
+			View:              View,
+			Repository:        *Repository,
+			Inventory:         Inventory,
+			SharedInventories: sharedInventories,
+			Environments:      Environments,
+			BuildTemplate:     BuildTemplate,
+			Vaults:            vaults,
+			Roles:             roles,
 		}
 	}
 

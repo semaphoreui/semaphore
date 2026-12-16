@@ -215,6 +215,77 @@ func TestUpdateInventory_AFreeWorkspace(t *testing.T) {
 	})
 }
 
+// The handlers get the inventory as the middleware read it. A save that
+// shares the workspace between that read and the write of a second request
+// must not be undone by the second one.
+func TestSharedWorkspace_ARequestThatReadItBeforeItWasSharedCanNotUndoSharing(t *testing.T) {
+	f := newResourceFixture(t)
+	first := f.tofuTemplate(t, "first")
+	second := f.tofuTemplate(t, "second")
+	// What the second request read: not shared, owned by the first template.
+	stale := f.workspace(t, "prod", &first.ID, false)
+
+	w, _ := f.putWorkspace(stale, "true", "null")
+	require.Equal(t, http.StatusNoContent, w.Code, w.Body.String())
+	require.NoError(t, f.store.AttachSharedInventory(f.project.ID, second.ID, stale.ID))
+
+	stillShared := func(t *testing.T) {
+		t.Helper()
+		_, stored := f.stored(t, first, stale)
+		assert.True(t, stored.Shared)
+		assert.Nil(t, stored.TemplateID)
+		assert.Equal(t, []string{"prod"}, f.workspaceNames(t, first))
+		assert.Equal(t, []string{"prod"}, f.workspaceNames(t, second))
+	}
+
+	t.Run("an edit that does not send the flag", func(t *testing.T) {
+		w, _ := f.putWorkspace(stale, "", fmt.Sprint(first.ID))
+		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Contains(t, w.Body.String(), "a shared workspace can not be made not shared")
+		stillShared(t)
+	})
+
+	t.Run("an edit that sends it as it was", func(t *testing.T) {
+		w, _ := f.putWorkspace(stale, "false", fmt.Sprint(first.ID))
+		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Contains(t, w.Body.String(), "a shared workspace can not be made not shared")
+		stillShared(t)
+	})
+
+	t.Run("a detach from the template that owned it", func(t *testing.T) {
+		w := f.templateInventory(DetachInventory, first, stale)
+		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Contains(t, w.Body.String(), "a shared workspace can not be made not shared")
+		stillShared(t)
+	})
+
+	t.Run("an attach of a workspace that was free", func(t *testing.T) {
+		free := stale
+		free.TemplateID = nil
+
+		w := f.templateInventory(AttachInventory, second, free)
+		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Contains(t, w.Body.String(), "a shared workspace can not be made not shared")
+		stillShared(t)
+	})
+
+	t.Run("a second share is the same share", func(t *testing.T) {
+		w, _ := f.putWorkspace(stale, "true", "null")
+		assert.Equal(t, http.StatusNoContent, w.Code, w.Body.String())
+		stillShared(t)
+	})
+}
+
+func TestUpdateInventory_AnInventoryDeletedMeanwhile(t *testing.T) {
+	f := newResourceFixture(t)
+	inventory := f.workspace(t, "prod", nil, false)
+	require.NoError(t, f.store.DeleteInventory(f.project.ID, inventory.ID))
+
+	w, _ := f.putWorkspace(inventory, "", "null")
+
+	assert.Equal(t, http.StatusNotFound, w.Code)
+}
+
 func TestAttachInventory_ASharedWorkspaceTakesSeveralTemplates(t *testing.T) {
 	f := newResourceFixture(t)
 	first := f.tofuTemplate(t, "first")

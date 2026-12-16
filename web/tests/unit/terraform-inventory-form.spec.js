@@ -2,7 +2,7 @@ import './setup';
 import { expect } from 'chai';
 import { mount } from '@vue/test-utils';
 import TerraformInventoryForm from '@/components/TerraformInventoryForm.vue';
-import mockAxios from './helpers/axiosMock';
+import mockAxios, { httpError } from './helpers/axiosMock';
 
 async function flush() {
   for (let i = 0; i < 3; i += 1) {
@@ -125,6 +125,118 @@ describe('TerraformInventoryForm.vue', () => {
     expect(requests[0].data.template_id).to.equal(null);
     expect(requests[1].method).to.equal('post');
     expect(requests[1].url).to.equal('/api/project/1/templates/5/inventory/9/attach');
+  });
+
+  describe('a save repeated after the attach failed', () => {
+    const ATTACH = '/api/project/1/templates/5/inventory/9/attach';
+
+    // The workspaces of the template as the server lists them, and how many attaches it refuses
+    // before it takes one.
+    let attachedIds;
+    let failures;
+
+    // The first save creates the workspace 9 and fails to attach it.
+    async function failToAttach() {
+      attachedIds = [];
+      failures = 1;
+      await mountForm({ templateId: 5, namePrefix: 'Infra - ' });
+      http.respond((c) => {
+        if (c.url.endsWith('/keys')) return KEYS;
+        if (c.url.endsWith('/inventory?template_id=5')) return attachedIds.map((id) => ({ id }));
+        if (c.url === ATTACH) {
+          if (failures > 0) {
+            failures -= 1;
+            throw httpError(500, { error: 'attach failed' });
+          }
+          attachedIds.push(9);
+          return '';
+        }
+        return c.method === 'post' ? { ...c.data, id: 9 } : '';
+      });
+      await fill('prod');
+      await shared().setValue(true);
+
+      const requests = await save();
+
+      expect(requests.map((r) => `${r.method} ${r.url}`)).to.deep.equal([
+        'post /api/project/1/inventory',
+        `post ${ATTACH}`,
+      ]);
+      expect(wrapper.get('[data-testid="tfWorkspace-error"]').text()).to.equal('attach failed');
+      expect(wrapper.emitted('save')).to.equal(undefined);
+      http.requests.length = 0;
+    }
+
+    it('saves and attaches the workspace it has created, and creates no other', async () => {
+      await failToAttach();
+      await displayName().setValue('Production');
+
+      const requests = await save();
+
+      expect(requests.map((r) => `${r.method} ${r.url}`)).to.deep.equal([
+        'put /api/project/1/inventory/9',
+        `post ${ATTACH}`,
+      ]);
+      // What was typed after the first save is not lost.
+      expect(requests[0].data).to.include({ id: 9, name: 'Production', shared: true });
+      expect(requests[0].data.template_id).to.equal(null);
+
+      // The page gets one new workspace, the one of the first save.
+      const saved = wrapper.emitted('save');
+      expect(saved).to.have.length(1);
+      expect(saved[0][0].action).to.equal('new');
+      expect(saved[0][0].item).to.include({ id: 9, name: 'Production' });
+    });
+
+    it('does not attach a second time a workspace the server has attached', async () => {
+      await failToAttach();
+      // The answer of the first attach was lost, the attach was made.
+      attachedIds = [9];
+
+      const requests = await save();
+
+      expect(requests.map((r) => `${r.method} ${r.url}`)).to.deep.equal([
+        'put /api/project/1/inventory/9',
+      ]);
+      expect(wrapper.emitted('save')).to.have.length(1);
+      expect(wrapper.find('[data-testid="tfWorkspace-error"]').text()).to.equal('');
+    });
+
+    it('keeps the workspace through any number of failures', async () => {
+      await failToAttach();
+      failures = 1;
+
+      expect((await save()).map((r) => r.method)).to.deep.equal(['put', 'post']);
+      expect(wrapper.emitted('save')).to.equal(undefined);
+      http.requests.length = 0;
+
+      expect((await save()).map((r) => r.method)).to.deep.equal(['put', 'post']);
+      expect(wrapper.emitted('save')).to.have.length(1);
+    });
+
+    it('locks the box: the workspace it has created is shared for good', async () => {
+      await failToAttach();
+
+      expect(shared().element.checked).to.equal(true);
+      expect(shared().element.disabled).to.equal(true);
+    });
+
+    it('creates a workspace again once the form is opened anew', async () => {
+      await failToAttach();
+
+      await wrapper.vm.reset();
+      await flush();
+      expect(shared().element.disabled).to.equal(false);
+      await fill('staging');
+
+      const requests = await save();
+
+      expect(requests).to.have.length(1);
+      expect(requests[0].method).to.equal('post');
+      expect(requests[0].url).to.equal('/api/project/1/inventory');
+      expect(requests[0].data).to.include({ inventory: 'staging', shared: false, template_id: 5 });
+      expect(requests[0].data.id).to.equal(undefined);
+    });
   });
 
   it('shares a workspace of a template: it loses its owner and the name of it', async () => {

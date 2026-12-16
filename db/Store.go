@@ -315,7 +315,13 @@ type InventoryManager interface {
 	// GetInventories with params.Ownership.TemplateID returns the inventories
 	// the template owns and the shared workspaces attached to it
 	GetInventories(projectID int, params RetrieveQueryParams, types []InventoryType) ([]Inventory, error)
-	// UpdateInventory leaves the variables as they are
+	// UpdateInventory leaves the variables as they are. It checks
+	// Inventory.ValidateSharing against the stored inventory in the
+	// transaction of the write: the copy the caller has read may be older
+	// than a save that shared the workspace. A save that shares a workspace
+	// attaches the template that owned it, in the same transaction: the
+	// template keeps running in the workspace it has just shared. It returns
+	// ErrNotFound when the project has no such inventory.
 	UpdateInventory(inventory Inventory) error
 	SetInventoryVariables(projectID, inventoryID int, variables string) error
 	CreateInventory(inventory Inventory) (Inventory, error)
@@ -329,11 +335,9 @@ type InventoryManager interface {
 	// DetachSharedInventory returns ErrNotFound when the workspace is not attached to the template
 	DetachSharedInventory(projectID, templateID, inventoryID int) error
 	IsSharedInventoryAttached(projectID, templateID, inventoryID int) (bool, error)
-	// ShareInventory saves the inventory as shared, without an owner, and
-	// attaches it to templateID, the template that owned it, in one
-	// transaction: the template keeps running in the workspace it has just
-	// shared.
-	ShareInventory(inventory Inventory, templateID int) error
+	// GetSharedInventoryAttachments returns the ids of the shared workspaces
+	// attached to each template of the project, by the id of the template.
+	GetSharedInventoryAttachments(projectID int) (map[int][]int, error)
 }
 
 // McpServerManager handles the MCP servers of InventoryMcp inventories and

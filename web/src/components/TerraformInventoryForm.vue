@@ -119,6 +119,10 @@ export default {
       keys: null,
       // The workspace was shared when the form loaded it: the server never takes that back.
       wasShared: false,
+      // The id of the shared workspace this form has created for its template. The save goes on
+      // to attach it, and that can fail: the next save then saves and attaches this workspace,
+      // and does not create another one.
+      createdId: null,
       // The display name is the default one, so it changes with the workspace name; a name the
       // user typed stays as typed.
       nameFollows: true,
@@ -129,6 +133,11 @@ export default {
   },
 
   computed: {
+    // Over the one of ItemFormBase: a workspace the form has already created is saved with PUT.
+    isNew() {
+      return this.itemId === 'new' && this.createdId == null;
+    },
+
     // A string key is a bare value with no login or private key, so it can not
     // authenticate a user; the picker offers only the types the executor accepts.
     sshKeys() {
@@ -183,15 +192,47 @@ export default {
       this.item.template_id = shared ? null : (this.templateId ?? this.item.template_id ?? null);
     },
 
+    // The form is opened again: the workspace of a save that failed is no longer its concern.
+    afterReset() {
+      this.createdId = null;
+    },
+
     async afterSave(item) {
       // A shared workspace made on the page of a template is attached to it; one that has just
       // left its owner is kept attached to it by the server.
-      if (this.isNew && this.item.shared && this.templateId != null) {
-        await axios({
-          method: 'post',
-          url: `/api/project/${this.projectId}/templates/${this.templateId}/inventory/${item.id}/attach`,
-        });
+      if (this.itemId !== 'new' || !this.item.shared || this.templateId == null) {
+        return;
       }
+
+      if (this.createdId == null) {
+        // The workspace exists from here on, whatever becomes of the attach. It is shared for
+        // good, so the box is locked like the one of a stored workspace.
+        this.createdId = item.id;
+        this.item.id = item.id;
+        this.wasShared = true;
+      } else if (await this.isAttached()) {
+        // The answer of the first attach was lost, not the attach: a second one is refused.
+        return;
+      }
+
+      await axios({
+        method: 'post',
+        url: `/api/project/${this.projectId}/templates/${this.templateId}/inventory/${this.createdId}/attach`,
+      });
+    },
+
+    async isAttached() {
+      const inventories = (await axios({
+        method: 'get',
+        url: `/api/project/${this.projectId}/inventory?template_id=${this.templateId}`,
+        responseType: 'json',
+      })).data;
+      return inventories.some((inventory) => inventory.id === this.createdId);
+    },
+
+    // A save repeated after a failed attach still makes a new workspace for the page.
+    getSaveAction() {
+      return this.itemId === 'new' ? 'new' : 'edit';
     },
 
     getItemsUrl() {
@@ -199,7 +240,7 @@ export default {
     },
 
     getSingleItemUrl() {
-      return `/api/project/${this.projectId}/inventory/${this.itemId}`;
+      return `/api/project/${this.projectId}/inventory/${this.createdId ?? this.itemId}`;
     },
   },
 };

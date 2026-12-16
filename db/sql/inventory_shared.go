@@ -67,16 +67,24 @@ func (d *SqlDb) DetachSharedInventory(projectID, templateID, inventoryID int) er
 		projectID, templateID, inventoryID))
 }
 
-func (d *SqlDb) ShareInventory(inventory db.Inventory, templateID int) error {
-	inventory.TemplateID = nil
-	inventory.Shared = true
+func (d *SqlDb) GetSharedInventoryAttachments(projectID int) (map[int][]int, error) {
+	var links []struct {
+		TemplateID  int `db:"template_id"`
+		InventoryID int `db:"inventory_id"`
+	}
 
-	return d.mcpTx(func(tx *gorp.Transaction) error {
-		_, err := d.execTx(tx, inventoryUpdateQuery, inventoryUpdateArgs(inventory)...)
-		if err != nil {
-			return err
-		}
+	_, err := d.selectAll(&links,
+		"select template_id, inventory_id from project__template_inventory "+
+			"where project_id=? order by template_id, inventory_id",
+		projectID)
+	if err != nil {
+		return nil, err
+	}
 
-		return d.attachSharedInventoryTx(tx, inventory.ProjectID, templateID, inventory.ID)
-	})
+	attachments := make(map[int][]int)
+	for _, link := range links {
+		attachments[link.TemplateID] = append(attachments[link.TemplateID], link.InventoryID)
+	}
+
+	return attachments, nil
 }

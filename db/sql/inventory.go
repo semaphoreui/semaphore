@@ -1,7 +1,11 @@
 package sql
 
 import (
+	"database/sql"
+	"errors"
+
 	"github.com/Masterminds/squirrel"
+	"github.com/go-gorp/gorp/v3"
 	"github.com/semaphoreui/semaphore/db"
 )
 
@@ -42,8 +46,41 @@ func (d *SqlDb) GetInventories(projectID int, params db.RetrieveQueryParams, typ
 	return inventories, err
 }
 
-func (d *SqlDb) GetInventoryRefs(projectID int, inventoryID int) (db.ObjectReferrers, error) {
-	return d.getObjectRefs(projectID, db.InventoryProps, inventoryID)
+func (d *SqlDb) GetInventoryRefs(projectID int, inventoryID int) (refs db.ObjectReferrers, err error) {
+	refs, err = d.getObjectRefs(projectID, db.InventoryProps, inventoryID)
+	if err != nil {
+		return
+	}
+
+	// A shared workspace is used by every template attached to it, and
+	// getObjectRefs knows only the templates it is the default workspace of.
+	var attached []struct {
+		ID   int    `db:"id"`
+		Name string `db:"name"`
+	}
+	_, err = d.selectAll(&attached,
+		"select t.id, t.name from project__template t "+
+			"join project__template_inventory ti on ti.template_id = t.id "+
+			"where t.project_id = ? and ti.project_id = ? and ti.inventory_id = ? "+
+			"order by t.name, t.id",
+		projectID, projectID, inventoryID)
+	if err != nil {
+		return
+	}
+
+	known := make(map[int]bool, len(refs.Templates))
+	for _, template := range refs.Templates {
+		known[template.ID] = true
+	}
+
+	for _, template := range attached {
+		// Attached and the default workspace at once: one template, listed once.
+		if !known[template.ID] {
+			refs.Templates = append(refs.Templates, db.ObjectReferrer{ID: template.ID, Name: template.Name})
+		}
+	}
+
+	return
 }
 
 func (d *SqlDb) DeleteInventory(projectID int, inventoryID int) error {
@@ -93,9 +130,50 @@ func inventoryInsert(inventory db.Inventory) (string, []any, error) {
 }
 
 func (d *SqlDb) UpdateInventory(inventory db.Inventory) error {
-	_, err := d.exec(inventoryUpdateQuery, inventoryUpdateArgs(inventory)...)
+	return d.mcpTx(func(tx *gorp.Transaction) error {
+		return d.updateInventoryTx(tx, inventory)
+	})
+}
 
-	return err
+// updateInventoryTx writes the inventory while it holds its row, and checks
+// the sharing against the row as it is stored at that moment. The copy the
+// caller has validated may be older than a save that shared the workspace
+// meanwhile: writing shared=false or a template_id taken from that copy would
+// take the workspace from the templates attached to it.
+func (d *SqlDb) updateInventoryTx(tx *gorp.Transaction, inventory db.Inventory) error {
+	var stored struct {
+		Shared     bool `db:"shared"`
+		TemplateID *int `db:"template_id"`
+	}
+
+	err := tx.SelectOne(&stored, d.PrepareQuery(
+		"select shared, template_id from project__inventory where id=? and project_id=?"+d.forUpdate()),
+		inventory.ID, inventory.ProjectID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return db.ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+
+	err = inventory.ValidateSharing(&db.Inventory{Shared: stored.Shared, TemplateID: stored.TemplateID})
+	if err != nil {
+		return err
+	}
+
+	_, err = d.execTx(tx, inventoryUpdateQuery, inventoryUpdateArgs(inventory)...)
+	if err != nil {
+		return err
+	}
+
+	// The template that owned the workspace stays attached to the workspace it
+	// has just shared: it may be the default workspace of that template. The
+	// owner is the stored one, the caller may know an older.
+	if inventory.Shared && !stored.Shared && stored.TemplateID != nil {
+		return d.attachSharedInventoryTx(tx, inventory.ProjectID, *stored.TemplateID, inventory.ID)
+	}
+
+	return nil
 }
 
 func (d *SqlDb) SetInventoryVariables(projectID, inventoryID int, variables string) error {
