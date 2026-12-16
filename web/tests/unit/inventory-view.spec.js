@@ -205,14 +205,16 @@ describe('InventoryView.vue', () => {
     let replaced;
 
     // The view on the address `path`, over a router that only records where it is sent.
-    function mountOn(path) {
+    function mountOn(path, query = {}, hash = '') {
       replaced = [];
       const wrapper = mount(InventoryView, {
         props: { projectId: 7 },
         global: {
           mocks: {
             $t: (k) => k,
-            $route: { params: { inventoryId: '3' }, path },
+            $route: {
+              params: { inventoryId: '3' }, path, query, hash,
+            },
             $router: { replace: async (to) => { replaced.push(to); } },
           },
           stubs: { RouterLink: true, RouterView: true },
@@ -244,8 +246,21 @@ describe('InventoryView.vue', () => {
       const wrapper = mountOn('/project/7/inventory/3/hosts');
       await flush();
 
-      expect(replaced).to.deep.equal(['/project/7/inventory/3/state']);
+      expect(replaced).to.deep.equal([{ path: '/project/7/inventory/3/state', query: {}, hash: '' }]);
       expect(state(wrapper)).to.equal('ready');
+    });
+
+    // `/project/7/inventory/3?t=42` reaches the view as the hosts address with the query:
+    // without `t` on the state address the task dialog of the link would close.
+    it('takes the query and the hash of a link to its state', async () => {
+      http = mockAxios();
+      http.respond(() => ({ id: 3, type: 'tofu-workspace', name: 'ws' }));
+      mountOn('/project/7/inventory/3/hosts', { t: '42' }, '#log');
+      await flush();
+
+      expect(replaced).to.deep.equal([
+        { path: '/project/7/inventory/3/state', query: { t: '42' }, hash: '#log' },
+      ]);
     });
 
     it('gives its state page to no managed inventory', async () => {
@@ -254,7 +269,7 @@ describe('InventoryView.vue', () => {
       const wrapper = mountOn('/project/7/inventory/3/state');
       await flush();
 
-      expect(replaced).to.deep.equal(['/project/7/inventory/3/hosts']);
+      expect(replaced).to.deep.equal([{ path: '/project/7/inventory/3/hosts', query: {}, hash: '' }]);
       expect(wrapper.find('[data-testid="inventoryView-tabs"]').exists()).to.equal(true);
     });
 

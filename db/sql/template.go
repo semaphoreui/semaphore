@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 
 	sq "github.com/Masterminds/squirrel"
+	"github.com/go-gorp/gorp/v3"
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/pkg/common_errors"
 	log "github.com/sirupsen/logrus"
@@ -154,7 +155,15 @@ func (d *SqlDb) UpdateTemplate(tmpl db.Template) error {
 		return err
 	}
 
-	_, err = d.exec(query, args...)
+	// The write holds the row of the template, so a detach of the workspace
+	// the template is saved with comes before this save or after it
+	err = d.mcpTx(func(tx *gorp.Transaction) error {
+		if _, e := d.execTx(tx, query, args...); e != nil {
+			return e
+		}
+
+		return d.attachDefaultWorkspaceTx(tx, tmpl)
+	})
 	if err != nil {
 		return err
 	}

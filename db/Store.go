@@ -288,7 +288,18 @@ type TemplateManager interface {
 	GetTemplatesWithPermissions(projectID int, userID int, filter TemplateFilter, params RetrieveQueryParams) ([]TemplateWithPerms, error)
 	GetTemplateRefs(projectID int, templateID int) (ObjectReferrers, error)
 	CreateTemplate(template Template) (Template, error)
+	// UpdateTemplate attaches a workspace template to the shared workspace
+	// it is saved with as its default, in the transaction that writes the
+	// template: its tasks run there, so the workspace is one of its own.
 	UpdateTemplate(template Template) error
+	// SetTemplateInventory makes the inventory the default one of the
+	// template and writes nothing else of it. A workspace template takes only
+	// a workspace it owns or is attached to, checked while the row of the
+	// template is locked: DetachSharedInventory can not take the workspace
+	// away between the check and the write. It returns ErrNotFound when the
+	// project has no such template or inventory, and a validation error when
+	// the workspace is not attached.
+	SetTemplateInventory(projectID, templateID, inventoryID int) error
 	GetTemplate(projectID int, templateID int) (Template, error)
 	GetTemplateByName(projectID int, name string) (Template, error)
 	DeleteTemplate(projectID int, templateID int) error
@@ -332,7 +343,11 @@ type InventoryManager interface {
 	// It returns ErrNotFound when the project has no such template or no
 	// shared inventory under that id.
 	AttachSharedInventory(projectID, templateID, inventoryID int) error
-	// DetachSharedInventory returns ErrNotFound when the workspace is not attached to the template
+	// DetachSharedInventory returns ErrNotFound when the workspace is not
+	// attached to the template, and a validation error when it is the default
+	// workspace of a workspace template. The default is the stored one, read
+	// while the row of the template is locked: a request that makes the
+	// workspace the default can not come between the check and the detach.
 	DetachSharedInventory(projectID, templateID, inventoryID int) error
 	IsSharedInventoryAttached(projectID, templateID, inventoryID int) (bool, error)
 	// GetInventoriesWithAttachments reads every inventory of the project and

@@ -78,6 +78,18 @@ type Inventory struct {
 	McpServers []McpServer `db:"-" json:"mcp_servers,omitempty" backup:"-"`
 }
 
+// The refusals of the store to change which workspaces a template runs in.
+// They are validation errors, so the API answers them with 400 and their text.
+var (
+	// ErrInventoryNotAttached: a workspace template takes as its default
+	// only a workspace it owns or is attached to.
+	ErrInventoryNotAttached error = common_errors.NewValidationError("Inventory is not attached to this template")
+	// ErrDefaultWorkspaceDetach: a workspace template runs its tasks in the
+	// default workspace, so without it among its workspaces it could not
+	// start one.
+	ErrDefaultWorkspaceDetach error = common_errors.NewValidationError("The default workspace of a template can not be detached")
+)
+
 // InventoriesWithAttachments is the inventories of a project at one moment,
 // with the templates attached to the shared workspaces among them: every
 // workspace of Attachments is in Inventories and is shared there.

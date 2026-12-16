@@ -191,12 +191,17 @@ export default {
 
     // A workspace has the state page only and a managed inventory every other one. An address
     // of the wrong kind, as the one without a page that leads to the hosts, is replaced before
-    // the page is drawn.
+    // the page is drawn. The query and the hash go with it, as in the redirects of the router:
+    // `?t=<task>` keeps the task dialog of a link open.
     async openOwnPage() {
       const onStatePage = /\/state\/?$/.test(this.$route.path || '');
       if (onStatePage !== this.isWorkspace) {
         const page = this.isWorkspace ? 'state' : 'hosts';
-        await this.$router.replace(`${this.listPath}/${this.inventoryId}/${page}`);
+        await this.$router.replace({
+          path: `${this.listPath}/${this.inventoryId}/${page}`,
+          query: this.$route.query,
+          hash: this.$route.hash,
+        });
       }
     },
 

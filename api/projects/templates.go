@@ -312,6 +312,9 @@ func UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 		template.StartVersion = nil
 	}
 
+	// The form offers a workspace template every shared workspace of the
+	// project: the store attaches the template to the one it is saved with,
+	// as AddTemplate does for a new template.
 	err := helpers.Store(r).UpdateTemplate(template)
 	if err != nil {
 		helpers.WriteError(w, err)
@@ -380,13 +383,15 @@ func SetTemplateInventory(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if !attached {
-			helpers.WriteErrorStatus(w, "Inventory is not attached to this template", http.StatusBadRequest)
+			helpers.WriteError(w, db.ErrInventoryNotAttached)
 			return
 		}
 	}
 
-	tpl.InventoryID = &inv.ID
-	err := helpers.Store(r).UpdateTemplate(tpl)
+	// The template and the inventory were read when the request came in, and
+	// a detach may have come since: the store checks the attachment again
+	// while it holds the template, and writes the default inventory only.
+	err := helpers.Store(r).SetTemplateInventory(tpl.ProjectID, tpl.ID, inv.ID)
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
@@ -481,21 +486,28 @@ func DetachInventory(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !attached {
-		helpers.WriteErrorStatus(w, "Inventory is not attached to this template", http.StatusBadRequest)
+		helpers.WriteError(w, db.ErrInventoryNotAttached)
 		return
 	}
 
 	// A workspace template runs its tasks in the default workspace: without
 	// it among its workspaces the template could not start one.
 	if tpl.App.IsTerraform() && tpl.InventoryID != nil && *tpl.InventoryID == inv.ID {
-		helpers.WriteErrorStatus(w, "The default workspace of a template can not be detached", http.StatusBadRequest)
+		helpers.WriteError(w, db.ErrDefaultWorkspaceDetach)
 		return
 	}
 
 	if inv.Shared {
 		// A shared workspace leaves this template only; the other templates
-		// attached to it keep it.
+		// attached to it keep it. The default above is the one this request
+		// has read: the store checks the stored one while it holds the
+		// template, so a request that makes the workspace the default
+		// meanwhile does not lose it.
 		err = helpers.Store(r).DetachSharedInventory(tpl.ProjectID, tpl.ID, inv.ID)
+		if errors.Is(err, db.ErrNotFound) {
+			// Detached by another request since the check above.
+			err = db.ErrInventoryNotAttached
+		}
 	} else {
 		// An inventory that leaves its owner is free: another template, or
 		// this one again, can take it.

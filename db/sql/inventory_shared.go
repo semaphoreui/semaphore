@@ -1,6 +1,9 @@
 package sql
 
 import (
+	"database/sql"
+	"errors"
+
 	"github.com/go-gorp/gorp/v3"
 	"github.com/semaphoreui/semaphore/db"
 )
@@ -61,10 +64,119 @@ func (d *SqlDb) attachSharedInventoryTx(tx *gorp.Transaction, projectID, templat
 	return err
 }
 
+// templateDefault is what decides which workspaces a template may lose or
+// take as its default: its app and its default inventory, as they are stored.
+type templateDefault struct {
+	App         db.TemplateApp `db:"app"`
+	InventoryID *int           `db:"inventory_id"`
+}
+
+// lockTemplateDefaultTx reads the default inventory of a template and holds
+// the row of the template to the end of the transaction. Every write that
+// sets the default writes this row, and a detach locks it here, so the two
+// come one after the other: the copy of the template a request has read at
+// its start may be older than either.
+func (d *SqlDb) lockTemplateDefaultTx(tx *gorp.Transaction, projectID, templateID int) (templateDefault, error) {
+	var stored templateDefault
+
+	err := tx.SelectOne(&stored, d.PrepareQuery(
+		"select app, inventory_id from project__template where id=? and project_id=?"+d.forUpdate()),
+		templateID, projectID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return stored, db.ErrNotFound
+	}
+
+	return stored, err
+}
+
 func (d *SqlDb) DetachSharedInventory(projectID, templateID, inventoryID int) error {
-	return requireDeletedRow(d.exec(
-		"delete from project__template_inventory where project_id=? and template_id=? and inventory_id=?",
-		projectID, templateID, inventoryID))
+	return d.mcpTx(func(tx *gorp.Transaction) error {
+		template, err := d.lockTemplateDefaultTx(tx, projectID, templateID)
+		if err != nil {
+			return err
+		}
+
+		if template.App.IsTerraform() && template.InventoryID != nil && *template.InventoryID == inventoryID {
+			return db.ErrDefaultWorkspaceDetach
+		}
+
+		return requireDeletedRow(d.execTx(tx,
+			"delete from project__template_inventory where project_id=? and template_id=? and inventory_id=?",
+			projectID, templateID, inventoryID))
+	})
+}
+
+func (d *SqlDb) SetTemplateInventory(projectID, templateID, inventoryID int) error {
+	return d.mcpTx(func(tx *gorp.Transaction) error {
+		template, err := d.lockTemplateDefaultTx(tx, projectID, templateID)
+		if err != nil {
+			return err
+		}
+
+		// Read in the project itself: an id taken from a request never makes
+		// an inventory of another project the default one.
+		var inventory struct {
+			Shared     bool `db:"shared"`
+			TemplateID *int `db:"template_id"`
+		}
+
+		err = tx.SelectOne(&inventory, d.PrepareQuery(
+			"select shared, template_id from project__inventory where id=? and project_id=?"),
+			inventoryID, projectID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return db.ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+
+		if template.App.IsTerraform() {
+			attached := inventory.TemplateID != nil && *inventory.TemplateID == templateID
+
+			if inventory.TemplateID == nil && inventory.Shared {
+				var links int64
+				links, err = tx.SelectInt(d.PrepareQuery(
+					"select count(*) from project__template_inventory "+
+						"where project_id=? and template_id=? and inventory_id=?"),
+					projectID, templateID, inventoryID)
+				if err != nil {
+					return err
+				}
+				attached = links > 0
+			}
+
+			if !attached {
+				return db.ErrInventoryNotAttached
+			}
+		}
+
+		_, err = d.execTx(tx,
+			"update project__template set inventory_id=? where id=? and project_id=?",
+			inventoryID, templateID, projectID)
+
+		return err
+	})
+}
+
+// attachDefaultWorkspaceTx attaches a workspace template to the shared
+// workspace it is saved with as its default. The editor of a template offers
+// every shared workspace of the project, attached to the template or not, and
+// the tasks of the template run in the one it is saved with: left unattached,
+// that workspace would be missing from the workspaces of the template. Any
+// other inventory is left as it is.
+func (d *SqlDb) attachDefaultWorkspaceTx(tx *gorp.Transaction, tmpl db.Template) error {
+	if !tmpl.App.IsTerraform() || tmpl.InventoryID == nil {
+		return nil
+	}
+
+	shared, err := tx.SelectInt(d.PrepareQuery(
+		"select count(*) from project__inventory where project_id=? and id=? and shared=? and template_id is null"),
+		tmpl.ProjectID, *tmpl.InventoryID, true)
+	if err != nil || shared == 0 {
+		return err
+	}
+
+	return d.attachSharedInventoryTx(tx, tmpl.ProjectID, tmpl.ID, *tmpl.InventoryID)
 }
 
 // GetInventoriesWithAttachments reads the inventories and the links in one
