@@ -22,10 +22,10 @@ form: src/components/InventoryHostForm.vue
 
 Необов’язкове поле. Нотатка для людей, її видно у списку хостів. Ansible її не отримує.
 
-## Groups {#inventoryHostForm-groups}
+## Групи {#inventoryHostForm-groups}
 
 Необов’язкове поле. Групи, до яких входить хост. Хост може входити до кількох груп. Групи
-створюються на вкладці Groups.
+створюються на вкладці «Групи».
 
 ## Змінні {#inventoryHostForm-variables}
 
