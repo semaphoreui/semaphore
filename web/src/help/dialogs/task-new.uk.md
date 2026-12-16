@@ -46,7 +46,7 @@ Semaphore передає відповіді в завдання як змінн�
 Playbook може прочитати її як `semaphore_vars.task_details.message`, а скрипт — як змінну
 середовища `SEMAPHORE_TASK_DETAILS_MESSAGE`.
 
-## Гілка {#newTask-gitBranch}
+## Гілка / тег {#newTask-gitBranch}
 
 Відображається, коли шаблон дозволяє перевизначати гілку, якщо репозиторій не є
 монорепозиторієм.
