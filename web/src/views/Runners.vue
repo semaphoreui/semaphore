@@ -466,7 +466,7 @@ semaphore runner start --config ./config.runner.json</pre
       :title="$t('project_runners_pro_title')"
       :text="$t('project_runners_pro_text')"
       feature="project_runners"
-      :can-upgrade="canManageSystem"
+      :can-upgrade="canManageSubscription"
       :plan-tier="(systemInfo || {}).plan_tier"
       :pro-user="!!(user || {}).pro"
     />
@@ -847,6 +847,10 @@ export default {
   computed: {
     canManageSystem() {
       return hasGlobalPermission(this.user, GLOBAL_PERMISSIONS.manageSystem);
+    },
+
+    canManageSubscription() {
+      return hasGlobalPermission(this.user, GLOBAL_PERMISSIONS.manageSubscription);
     },
 
     webHost() {

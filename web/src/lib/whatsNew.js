@@ -72,24 +72,26 @@ export function tierRank(tier) {
 /**
  * @param {string|null|undefined} edition the edition a feature requires
  * @param {string|null|undefined} tier the edition the license unlocks
- * @returns {boolean} whether the license does not include the feature
+ * @param {boolean} [enabled] whether the server has the feature switched on
+ * @returns {boolean} whether the license does not include the feature and the server has it off
  */
-export function isLocked(edition, tier) {
-  return tierRank(edition) > tierRank(tier);
+export function isLocked(edition, tier, enabled) {
+  return !enabled && tierRank(edition) > tierRank(tier);
 }
 
 /**
  * The features of a release to list. In the `current_plan` mode the administrator asked for no
- * upgrade offers, so features the license does not include are left out.
+ * upgrade offers, so locked features are left out.
  *
- * @param {{ items: { edition?: string }[] }} release
+ * @param {{ items: { edition?: string, feature?: string }[] }} release
  * @param {string} tier
  * @param {string} mode
+ * @param {object} [features] `features` of GET /api/info
  */
-export function visibleItems(release, tier, mode) {
+export function visibleItems(release, tier, mode, features = {}) {
   const items = (release && release.items) || [];
   return mode === WHATS_NEW_MODES.currentPlan
-    ? items.filter((item) => !isLocked(item.edition, tier))
+    ? items.filter((item) => !isLocked(item.edition, tier, features[item.feature]))
     : items;
 }
 
@@ -100,10 +102,10 @@ export function visibleItems(release, tier, mode) {
  * @param {{ version: string, items: object[] }[]} list every release of the build
  * @param {string} current `release` of GET /api/info; '' for a development build
  */
-export function shownReleases(list, current, tier, mode) {
+export function shownReleases(list, current, tier, mode, features) {
   return (list || [])
     .filter((release) => !parseRelease(current) || compareRelease(release.version, current) <= 0)
-    .filter((release) => visibleItems(release, tier, mode).length > 0)
+    .filter((release) => visibleItems(release, tier, mode, features).length > 0)
     .sort((a, b) => compareRelease(b.version, a.version));
 }
 
@@ -114,11 +116,11 @@ export function shownReleases(list, current, tier, mode) {
  *
  * @returns {{ version: string, items: object[] }|null}
  */
-export function pickRelease(list, current, seen, tier, mode) {
+export function pickRelease(list, current, seen, tier, mode, features) {
   if (!parseRelease(current)) {
     return null;
   }
-  return shownReleases(list, current, tier, mode)
+  return shownReleases(list, current, tier, mode, features)
     .find((release) => compareRelease(release.version, seen) > 0) || null;
 }
 
@@ -151,11 +153,14 @@ export const UPGRADE_ACTIONS = Object.freeze({
  * @param {object} options
  * @param {string} [options.edition] the edition the feature requires
  * @param {string} [options.tier] the edition the license unlocks
+ * @param {boolean} [options.enabled] whether the server has the feature switched on
  * @param {boolean} options.canUpgrade whether the user manages the license of the instance
  * @returns {string} one of UPGRADE_ACTIONS
  */
-export function upgradeAction({ edition, tier, canUpgrade }) {
-  if (!isLocked(edition, tier)) {
+export function upgradeAction({
+  edition, tier, enabled, canUpgrade,
+}) {
+  if (!isLocked(edition, tier, enabled)) {
     return UPGRADE_ACTIONS.none;
   }
   return canUpgrade ? UPGRADE_ACTIONS.dialog : UPGRADE_ACTIONS.contact;

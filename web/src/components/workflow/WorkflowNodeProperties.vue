@@ -49,20 +49,17 @@
       />
 
       <template v-else>
-        <v-select
-          v-model="node.kind"
-          :items="kindOptions"
-          item-value="value"
-          item-title="text"
-          :label="$t('workflowNodeKind')"
+        <v-text-field
+          v-model="node.name"
+          :label="$t('name')"
           :disabled="!canManage"
+          maxlength="255"
           variant="outlined"
           density="compact"
           hide-details="auto"
           class="mb-5"
-          @update:model-value="onKindChanged"
-          :menu-props="selectMenuProps"
-          data-testid="workflowNodeProps-kind"
+          @update:model-value="emitChange"
+          data-testid="workflowNodeProps-name"
         />
 
         <v-autocomplete
@@ -82,26 +79,21 @@
           data-testid="workflowNodeProps-templateId"
         />
 
-        <v-card
-          v-if="kind === 'task' && template"
-          :key="`task-params-${node.id}-${node.template_id}`"
-          class="WorkflowNodeProperties__params mb-5 pt-3"
-          flat
+        <HighlightedCard
+            v-if="kind === 'task' && template"
+            :key="`task-params-${node.id}-${node.template_id}`"
         >
-          <v-card-text class="py-0">
-            <TaskParamsForm
+          <TaskParamsForm
               :template="template"
               v-model="node.task_params"
               :workflow-vars="workflowVars"
               :survey-inputs="bindings"
-              class="mt-2"
               @update:model-value="emitChange"
               @bind="setBinding"
               @unbind="setBinding($event, null)"
               data-testid="workflowNodeProps-taskParams"
-            />
-          </v-card-text>
-        </v-card>
+          />
+        </HighlightedCard>
 
         <template v-if="kind === 'approval'">
           <v-text-field
@@ -164,20 +156,36 @@
           data-testid="workflowNodeProps-inventoryId"
         />
 
-        <v-select
-          v-model="node.convergence_mode"
-          :items="convergenceOptions"
-          item-value="value"
-          item-title="text"
-          :label="$t('workflowConvergence')"
-          :disabled="!canManage"
-          variant="outlined"
-          density="compact"
-          hide-details="auto"
-          @update:model-value="emitChange"
-          :menu-props="selectMenuProps"
-          data-testid="workflowNodeProps-convergenceMode"
-        />
+        <div class="WorkflowNodeProperties__convergence">
+          <div
+            class="text-body-small text-medium-emphasis mb-1"
+            data-testid="workflowNodeProps-convergenceLabel"
+          >{{ $t('workflowConvergence') }}</div>
+          <v-btn-toggle
+            :model-value="convergenceMode"
+            mandatory
+            divided
+            variant="outlined"
+            color="primary"
+            :disabled="!canManage"
+            class="WorkflowNodeProperties__convergenceToggle"
+            @update:model-value="setConvergenceMode"
+            data-testid="workflowNodeProps-convergenceMode"
+          >
+            <v-btn
+              v-for="option in convergenceOptions"
+              :key="option.value"
+              :value="option.value"
+              size="small"
+              :prepend-icon="option.icon"
+              :data-testid="`workflowNodeProps-convergenceMode-${option.value}`"
+            ><span class="text-truncate">{{ option.text }}</span></v-btn>
+          </v-btn-toggle>
+          <div
+            class="text-body-small text-medium-emphasis mt-2"
+            data-testid="workflowNodeProps-convergenceHint"
+          >{{ convergenceHint }}</div>
+        </div>
       </template>
     </div>
 
@@ -204,12 +212,13 @@
 <script>
 import TaskParamsForm from '@/components/TaskParamsForm.vue';
 import { APP_ICONS } from '@/lib/constants';
+import HighlightedCard from "@/components/HighlightedCard.vue";
 
 // Right-hand panel of the editor. `modelValue` is the editor's working copy of the
 // node; the fields edit it in place and every change emits `update:modelValue` so the
 // canvas can repaint the card.
 export default {
-  components: { TaskParamsForm },
+  components: {HighlightedCard, TaskParamsForm },
 
   props: {
     modelValue: { type: Object, required: true },
@@ -226,9 +235,6 @@ export default {
   data() {
     return {
       node: this.modelValue,
-      // The menu of a select over its field (the defaults of VSelect, plugins/vuetify.js) with the
-      // class of the zone's menus.
-      selectMenuProps: { location: 'top', origin: 'top', contentClass: 'WorkflowNodeProperties__menu' },
     };
   },
 
@@ -286,9 +292,26 @@ export default {
     },
     convergenceOptions() {
       return [
-        { value: 'all', text: this.$t('workflowConvergenceAll') },
-        { value: 'any', text: this.$t('workflowConvergenceAny') },
+        {
+          value: 'all',
+          icon: 'mdi-check-all',
+          text: this.$t('workflowConvergenceAll'),
+          hint: this.$t('workflowConvergenceAllHint'),
+        },
+        {
+          value: 'any',
+          icon: 'mdi-check',
+          text: this.$t('workflowConvergenceAny'),
+          hint: this.$t('workflowConvergenceAnyHint'),
+        },
       ];
+    },
+    // A node saved without a mode converges on all parents (the backend default).
+    convergenceMode() {
+      return this.node.convergence_mode || 'all';
+    },
+    convergenceHint() {
+      return this.convergenceOptions.find((o) => o.value === this.convergenceMode).hint;
     },
     // Workflow variables a survey field of the node may be bound to. A secret
     // is never offered: the run keeps its values in clear.
@@ -303,6 +326,10 @@ export default {
   methods: {
     emitChange() {
       this.$emit('update:modelValue', this.node);
+    },
+    setConvergenceMode(mode) {
+      this.node.convergence_mode = mode;
+      this.emitChange();
     },
     boundVar(name) {
       const b = this.bindings.find((x) => x.var === name);
@@ -325,32 +352,6 @@ export default {
     // carry over, so a new template starts without bindings.
     onTemplateChanged() {
       delete this.node.survey_inputs;
-      this.emitChange();
-    },
-    onKindChanged() {
-      const { node } = this;
-      const { kind } = node;
-      if (kind === 'approval' || kind === 'delay' || kind === 'inventory_sync') {
-        node.template_id = null;
-        node.task_params = null;
-        // Only a task node may carry bindings (backend validation).
-        delete node.survey_inputs;
-      }
-      if (kind !== 'approval') {
-        node.approval_timeout = null;
-        node.approval_message = null;
-      }
-      if (kind !== 'delay') {
-        node.delay_seconds = null;
-      } else if (node.delay_seconds == null) {
-        node.delay_seconds = 60;
-      }
-      if (kind !== 'inventory_sync') {
-        delete node.inventory_id;
-      }
-      if (kind === 'task' && !node.task_params) {
-        node.task_params = {};
-      }
       this.emitChange();
     },
   },
@@ -409,6 +410,30 @@ export default {
 
   &__params {
     background: rgba(133, 133, 133, 0.06) !important;
+  }
+
+  // The convergence switch: as wide as the fields above it and as high as a compact field, the
+  // two options sharing the width by the length of their text. The names are written as they
+  // are, not in the spaced capitals of a button: the longer translations fit the panel only so,
+  // and a name that still does not fit is cut with an ellipsis.
+  &__convergenceToggle.v-btn-group {
+    display: flex;
+    width: 100%;
+    height: 40px;
+    overflow: hidden;
+
+    > .v-btn {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 100%;
+      padding: 0 8px;
+      letter-spacing: normal;
+      text-transform: none;
+    }
+
+    .v-btn__content {
+      min-width: 0;
+    }
   }
 
   // `<v-icon left small>` of Vuetify 2 in the Delete button: a 16 px glyph in an 18 px box, 4 px

@@ -23,6 +23,12 @@ var skipTests = []string{
 	// A call is only ever recorded by a real webhook request; there is no API to create
 	// one to fetch. Covered by TestGetIntegrationCall in api/projects.
 	"integration > /api/project/{project_id}/integrations/calls/{call_id} > Get one integration call with its request body > 200 > application/json",
+	// The stand has no hosts, so a single host cannot be read or decommissioned.
+	"project > /api/project/{project_id}/hosts/{host_id} > Get a host of the project (PRO) > 200 > application/json",
+	"/api/hosts/{host_id} > Get a host (PRO) > 200 > application/json",
+	"/api/hosts/{host_id}/decommission > Decommission the host (PRO) > 204 > application/json",
+	// Only a source of the Pro module has a check, and it needs its outside system.
+	"inventory > /api/project/{project_id}/inventory/{inventory_id}/sources/check > Checks the settings of a source against its outside system, saves nothing > 200 > application/json",
 }
 
 // Dredd expects that you have already set up the database and run all migrations before it begins.
@@ -54,13 +60,13 @@ func main() {
 		}
 	})
 
-	h.Before("user > /api/user/tokens/{api_token_id} > Expires API token > 204 > application/json", func(transaction *trans.Transaction) {
+	h.Before("user > /api/user/tokens/{token_id} > Revokes tokens by prefix > 204 > application/json", func(transaction *trans.Transaction) {
 		dbConnect()
 		defer store.Close()
 		addToken(expiredToken, testRunnerUser.ID)
 	})
 
-	h.After("user > /api/user/tokens/{api_token_id} > Expires API token > 204 > application/json", func(transaction *trans.Transaction) {
+	h.After("user > /api/user/tokens/{token_id} > Revokes tokens by prefix > 204 > application/json", func(transaction *trans.Transaction) {
 		dbConnect()
 		defer store.Close()
 		//tokens are expired and not deleted so we need to clean up
@@ -253,16 +259,13 @@ func main() {
 		})
 	}
 
-	// The hosts registry needs a PRO plan the Dredd stand does not have: a PRO server answers 403, the community one [] for the lists and 404 for a host.
+	// The hosts registry is off in the community build.
 	if !hostsEnabled() {
 		for _, v := range []string{
 			"project > /api/project/{project_id}/hosts > Get hosts of the project (PRO) > 200 > application/json",
-			"project > /api/project/{project_id}/hosts/{host_id} > Get a host of the project (PRO) > 200 > application/json",
 			"project > /api/project/{project_id}/hosts/{host_id}/tasks > Get project tasks of the host (PRO) > 200 > application/json",
 			"/api/hosts > Get hosts of all projects (PRO) > 200 > application/json",
-			"/api/hosts/{host_id} > Get a host (PRO) > 200 > application/json",
 			"/api/hosts/{host_id}/tasks > Get tasks of the host (PRO) > 200 > application/json",
-			"/api/hosts/{host_id}/decommission > Decommission the host (PRO) > 204 > application/json",
 		} {
 			h.Before(v, skipTest)
 		}
@@ -373,6 +376,9 @@ func main() {
 			h.Before(v, skipTest)
 		}
 	}
+
+	// The Dredd server runs with mcp.enabled off: the tools of a connection answer 501.
+	h.Before("/api/mcp/tools > List the MCP tools of a set for a connection > 200 > application/json", skipTest)
 
 	h.Before("task > /api/project/{project_id}/tasks > Starts a job > 201 > application/json", capabilityWrapper("template"))
 	h.Before("task > /api/project/{project_id}/tasks/last > Get last 200 Tasks related to current project > 200 > application/json", capabilityWrapper("template"))

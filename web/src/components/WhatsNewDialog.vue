@@ -495,6 +495,8 @@ export default {
     version: { type: String, default: '' },
     // The edition the license unlocks: `plan_tier` of GET /api/info.
     tier: { type: String, default: '' },
+    // `features` of GET /api/info: a feature switched on there is not offered for upgrade.
+    features: { type: Object, default: () => ({}) },
     // `whats_new_mode` of GET /api/info.
     mode: { type: String, default: 'all' },
     // Whether the user manages the license of the instance and so can act on an offer.
@@ -557,11 +559,12 @@ export default {
       if (!this.loaded) {
         return [];
       }
-      return visibleItems(this.loaded, this.tier, this.mode).map((item) => ({
+      return visibleItems(this.loaded, this.tier, this.mode, this.features).map((item) => ({
         ...item,
         action: upgradeAction({
           edition: item.edition,
           tier: this.tier,
+          enabled: this.features[item.feature],
           canUpgrade: this.canUpgrade,
         }),
       }));

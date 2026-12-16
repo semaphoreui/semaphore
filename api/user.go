@@ -1,19 +1,11 @@
 package api
 
 import (
-	"crypto/rand"
-	"encoding/base64"
-	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
-	"strings"
-	"time"
 
-	"github.com/gorilla/mux"
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
-	"github.com/semaphoreui/semaphore/pkg/tz"
 	"github.com/semaphoreui/semaphore/pro_interfaces"
 	"github.com/semaphoreui/semaphore/services/audit"
 	"github.com/semaphoreui/semaphore/util"
@@ -116,96 +108,6 @@ func linkLdapIdentity(w http.ResponseWriter, r *http.Request) {
 			Kind:     audit.IAMExternalIdentityLink,
 			Target:   audit.UserTarget(currentUser.ID, currentUser.Username),
 			Metadata: audit.AuthMethodMetadata{Method: audit.LoginMethodLDAP, Provider: providerID},
-		})
-	}
-
-	w.WriteHeader(http.StatusNoContent)
-}
-
-func getAPITokens(w http.ResponseWriter, r *http.Request) {
-	user := helpers.GetFromContext(r, "user").(*db.User)
-
-	tokens, err := helpers.Store(r).GetAPITokens(user.ID)
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return
-	}
-
-	for i := range tokens {
-		if len(tokens[i].ID) >= 8 {
-			tokens[i].ID = tokens[i].ID[:8]
-		}
-		// If ID is shorter than 8 chars, leave it as-is
-	}
-
-	helpers.WriteJSON(w, http.StatusOK, tokens)
-}
-
-func createAPIToken(w http.ResponseWriter, r *http.Request) {
-	user := helpers.GetFromContext(r, "user").(*db.User)
-
-	var body struct {
-		Name      string     `json:"name"`
-		ExpiresAt *time.Time `json:"expires_at"`
-	}
-	if r.ContentLength > 0 {
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil && err != io.EOF {
-			w.WriteHeader(http.StatusBadRequest)
-			return
-		}
-	}
-	if body.ExpiresAt != nil && !body.ExpiresAt.After(tz.Now()) {
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	}
-
-	tokenID := make([]byte, 32)
-	if _, err := io.ReadFull(rand.Reader, tokenID); err != nil {
-		panic(err)
-	}
-
-	token, err := helpers.Store(r).CreateAPIToken(db.APIToken{
-		ID:        strings.ToLower(base64.URLEncoding.EncodeToString(tokenID)),
-		UserID:    user.ID,
-		Expired:   false,
-		ExpiresAt: body.ExpiresAt,
-		Name:      body.Name,
-	})
-	if err != nil {
-		panic(err)
-	}
-
-	helpers.Audit(r).Record(r.Context(), audit.Event{
-		Kind:   audit.IAMAPITokenCreate,
-		Target: &audit.Target{Type: audit.TargetAPIToken, ID: audit.TokenFingerprint(token.ID), Name: token.Name},
-	})
-
-	helpers.WriteJSON(w, http.StatusCreated, token)
-}
-
-func deleteAPIToken(w http.ResponseWriter, r *http.Request) {
-	user := helpers.GetFromContext(r, "user").(*db.User)
-
-	tokenID := mux.Vars(r)["token_id"]
-
-	tokens, err := helpers.Store(r).GetAPITokensByPrefix(user.ID, tokenID)
-	if err != nil {
-		helpers.WriteError(w, err)
-		return
-	}
-
-	for _, token := range tokens {
-		err = helpers.Store(r).DeleteAPIToken(user.ID, token.ID)
-		if errors.Is(err, db.ErrNotFound) {
-			continue
-		}
-		if err != nil {
-			helpers.WriteError(w, err)
-			return
-		}
-		helpers.Audit(r).Record(r.Context(), audit.Event{
-			Kind:   audit.IAMAPITokenDelete,
-			Target: &audit.Target{Type: audit.TargetAPIToken, ID: audit.TokenFingerprint(token.ID), Name: token.Name},
 		})
 	}
 

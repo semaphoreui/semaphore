@@ -39,3 +39,5 @@ permissions of all the global roles of a user add up.
   global runners and the group mappings; see the cluster and the information about the server;
   see and remove the tasks of all projects; clear the cache of the server.
 - **Can read the audit log**: read the audit log of the instance and export it.
+- **Can manage the subscription**: see the subscription of the instance and its key, activate a
+  new key, reload the subscription and remove it.

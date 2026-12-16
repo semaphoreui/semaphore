@@ -271,6 +271,22 @@ func (p *InventorySyncPlan) planGroups(sourceID int, state InventoryState, docGr
 		}
 	}
 
+	// A sync removes only its own hosts and groups from a source group, UpdateHosts holds the hosts it takes over
+	ownHosts, ownGroups := map[string]bool{}, map[string]bool{}
+	for _, host := range state.Hosts {
+		if host.SourceID != nil && *host.SourceID == sourceID {
+			ownHosts[host.Name] = true
+		}
+	}
+	for _, host := range p.UpdateHosts {
+		ownHosts[host.Name] = true
+	}
+	for _, group := range state.Groups {
+		if group.SourceID != nil && *group.SourceID == sourceID || group.SourceID == nil && inDocument[group.Name] {
+			ownGroups[group.Name] = true
+		}
+	}
+
 	sorted := slices.SortedFunc(slices.Values(docGroups), func(a, b InventoryDocumentGroup) int {
 		return strings.Compare(a.Name, b.Name)
 	})
@@ -296,6 +312,11 @@ func (p *InventorySyncPlan) planGroups(sourceID int, state InventoryState, docGr
 				hosts = append(hosts, name)
 			}
 		}
+		for _, name := range oldHosts[group.ID] {
+			if !ownHosts[name] {
+				hosts = append(hosts, name)
+			}
+		}
 		slices.Sort(hosts)
 		hosts = slices.Compact(hosts)
 		p.GroupHosts[docGroup.Name] = hosts
@@ -303,6 +324,11 @@ func (p *InventorySyncPlan) planGroups(sourceID int, state InventoryState, docGr
 		children := []string{}
 		for _, name := range docGroup.Children {
 			if exists[name] {
+				children = append(children, name)
+			}
+		}
+		for _, name := range oldChildren[group.ID] {
+			if !ownGroups[name] {
 				children = append(children, name)
 			}
 		}

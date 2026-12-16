@@ -195,6 +195,16 @@ describe('InventorySources.vue', () => {
     expect(http.requests.filter((r) => r.url.endsWith('/sources'))).to.have.length(2);
   });
 
+  it('offers the directory source only with the license feature', async () => {
+    const plain = mountSources();
+    const features = { inventory_external_sources: true };
+    const licensed = mountSources({ systemInfo: { features } });
+    await flush();
+
+    expect(plain.vm.types).to.deep.equal(['git']);
+    expect(licensed.vm.types).to.deep.equal(['git', 'active_directory']);
+  });
+
   it('shows no controls to a viewer', async () => {
     const wrapper = mountSources({ isAdmin: false, userPermissions: 0 });
     await flush();
@@ -444,6 +454,7 @@ describe('Sources tab translations', () => {
     const files = [
       'src/views/project/InventorySources.vue',
       'src/components/InventorySourceForm.vue',
+      'src/components/InventorySourceGitFields.vue',
       'src/views/project/InventoryView.vue',
     ];
     const keys = files.flatMap((file) => [...fs.readFileSync(file, 'utf8')
@@ -494,6 +505,78 @@ describe('InventorySourceForm.vue', () => {
     expect(post.data).to.deep.include({
       name: 'Static', type: 'git', repository_id: 5, params: { path: 'inventory/prod.yml' },
     });
+  });
+
+  it('creates a directory source without empty settings and defaults', async () => {
+    const wrapper = mount(InventorySourceForm, {
+      props: {
+        projectId: 7, inventoryId: 3, itemId: 'new', type: 'active_directory',
+      },
+      global: { mocks: { $t: (k) => k } },
+    });
+    wrappers.push(wrapper);
+    await flush();
+
+    const field = (id) => wrapper.findComponent(`[data-testid="inventorySourceAd-${id}"]`);
+    wrapper.findComponent('[data-testid="inventorySourceForm-name"]').vm.$emit('update:modelValue', 'Servers');
+    field('servers').vm.$emit('update:modelValue', [' dc01.corp.example.com ', ' ']);
+    field('key').vm.$emit('update:modelValue', 9);
+    field('windowsConnection').vm.$emit('update:modelValue', 'ssh');
+    await flush();
+    await wrapper.setProps({ needSave: true });
+    await flush();
+
+    const post = http.requests.find((r) => r.method === 'post');
+    expect(post.data).to.deep.include({
+      name: 'Servers',
+      type: 'active_directory',
+      key_id: 9,
+      params: { servers: ['dc01.corp.example.com'], windows_connection: 'ssh' },
+    });
+  });
+
+  it('checks a directory source and shows what a sync would do', async () => {
+    http.respond((c) => {
+      if (c.url.endsWith('/sources/check')) {
+        return {
+          hosts: 12, groups: 3, sample: ['app01.corp.example.com'], adopted: 2, removed: 0,
+        };
+      }
+      return [];
+    });
+    const wrapper = mount(InventorySourceForm, {
+      props: {
+        projectId: 7, inventoryId: 3, itemId: 'new', type: 'active_directory',
+      },
+      global: { mocks: { $t: (k, p) => (p ? `${k} ${JSON.stringify(p)}` : k) } },
+    });
+    wrappers.push(wrapper);
+    await flush();
+
+    const field = (id) => wrapper.findComponent(`[data-testid="inventorySourceAd-${id}"]`);
+    wrapper.findComponent('[data-testid="inventorySourceForm-name"]').vm.$emit('update:modelValue', 'Servers');
+    field('servers').vm.$emit('update:modelValue', ['dc01.corp.example.com']);
+    field('key').vm.$emit('update:modelValue', 9);
+    await flush();
+    await wrapper.find('[data-testid="inventorySourceForm-check"]').trigger('click');
+    await flush();
+
+    const post = http.requests.find((r) => r.url.endsWith('/sources/check'));
+    expect(post.data).to.deep.include({
+      id: 0, type: 'active_directory', key_id: 9, params: { servers: ['dc01.corp.example.com'] },
+    });
+    expect(http.requests.filter((r) => r.method === 'post')).to.have.length(1);
+    const lines = wrapper.findAll('[data-testid="inventorySourceForm-checkLine"]').map((d) => d.text());
+    expect(lines).to.deep.equal([
+      'inventory_sources_check_found {"hosts":12,"groups":3}',
+      'app01.corp.example.com, …',
+      'inventory_sources_check_adopted {"count":2}',
+    ]);
+
+    field('servers').vm.$emit('update:modelValue', ['dc02.corp.example.com']);
+    await flush();
+
+    expect(wrapper.find('[data-testid="inventorySourceForm-checkResult"]').exists()).to.equal(false);
   });
 
   const mountForm = async () => {

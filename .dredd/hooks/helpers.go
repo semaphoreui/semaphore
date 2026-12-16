@@ -517,7 +517,7 @@ func addWorkflowApproval() *db.WorkflowApproval {
 
 // Token Handling
 func addToken(tok string, user int) {
-	_, err := store.CreateAPIToken(db.APIToken{
+	_, err := store.CreateAPIToken(db.APITokenTypeAPI, db.APIToken{
 		ID:      tok,
 		Created: tz.Now(),
 		UserID:  user,
@@ -548,8 +548,7 @@ func customRolesEnabled() bool {
 	return proFeatures.GetFeatures(&db.User{}, "").CustomRolesManagement
 }
 
-// hostsEnabled reports whether the server under test offers the hosts registry: the PRO implementation enables it
-// only for an active PRO plan, which the Dredd stand does not have.
+// hostsEnabled reports whether the server under test offers the hosts registry.
 func hostsEnabled() bool {
 	return proFeatures.GetFeatures(&db.User{}, "").Hosts
 }

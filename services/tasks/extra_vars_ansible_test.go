@@ -195,6 +195,8 @@ func ansiblePython(t *testing.T) string {
 }
 
 func TestExtraVarsYAML_AnsibleLoaderKeepsStringTypes(t *testing.T) {
+	// Ansible initializes its local temp directory when DataLoader is imported.
+	t.Setenv("ANSIBLE_LOCAL_TEMP", t.TempDir())
 	python := ansiblePython(t)
 
 	document, err := extraVarsYAML(typedStringVars())

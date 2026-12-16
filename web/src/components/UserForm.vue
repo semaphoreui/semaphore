@@ -138,9 +138,9 @@
                 :label="$t('adminUser')"
               ></v-checkbox>
             </v-col>
-            <v-col cols="6" v-if="isPro">
+            <v-col cols="6" v-if="showProFlag">
               <v-checkbox
-                :disabled="!isAdmin"
+                :disabled="!canChangePro"
                 density="compact"
                 hide-details
                 v-model="item.pro"
@@ -189,69 +189,54 @@
             data-testid="user-totp"
           ></v-switch>
 
-          <v-card
-            class="pt-2 mt-1"
-            style="background: var(--highlighted-card-bg-color); overflow: visible"
+          <HighlightedCard
+            class="pt-2 mt-1 mb-0"
+            text-class=""
             v-if="totpQrUrl"
             data-testid="user-totpCard"
           >
-            <div
+            <img
+              :src="totpQrUrl"
               style="
-                position: absolute;
-                background: var(--highlighted-card-bg-color);
-                width: 28px;
-                height: 28px;
-                transform: rotate(45deg);
-                left: calc(50% - 14px);
-                top: -14px;
-                border-radius: 0;
+                width: 100%;
+                aspect-ratio: 1;
+                border-radius: 4px;
+                display: block;
+                margin: 0 auto 10px auto;
+                border: 10px solid white;
+                background-color: white;
               "
-            ></div>
+              alt="QR code"
+              data-testid="user-totpQr"
+            />
 
-            <v-card-text>
-              <img
-                :src="totpQrUrl"
-                style="
-                  width: 100%;
-                  aspect-ratio: 1;
-                  border-radius: 4px;
-                  display: block;
-                  margin: 0 auto 10px auto;
-                  border: 10px solid white;
-                  background-color: white;
-                "
-                alt="QR code"
-                data-testid="user-totpQr"
-              />
-
+            <div
+              v-if="authMethods.totp.allow_recovery && item.totp && item.totp.recovery_code"
+              class="mt-5 pb-3"
+              data-testid="user-recovery"
+            >
               <div
-                v-if="authMethods.totp.allow_recovery && item.totp && item.totp.recovery_code"
-                class="mt-5 pb-3"
-                data-testid="user-recovery"
-              >
-                <div
-                  class="mb-2 UserForm__subtitle"
-                  data-testid="user-recoveryTitle"
-                >Recovery code</div>
-                <div style="position: relative">
-                  <code
-                    style="font-size: 18px; background-color: #e03755"
-                    data-testid="user-recoveryCode"
-                  >
-                    {{ item.totp.recovery_code }}
-                  </code>
+                class="mb-2 UserForm__subtitle"
+                data-testid="user-recoveryTitle"
+              >Recovery code</div>
+              <div style="position: relative">
+                <code
+                  style="font-size: 18px; background-color: #e03755"
+                  data-testid="user-recoveryCode"
+                >
+                  {{ item.totp.recovery_code }}
+                </code>
 
-                  <CopyClipboardButton
-                    style="position: absolute; right: -4px; top: -12px"
-                    :text="item.totp.recovery_code"
-                    large
-                    color="white"
-                    test-id="user-recoveryCodeCopy"
-                  />
-                </div>
+                <CopyClipboardButton
+                  style="position: absolute; right: -4px; top: -12px"
+                  :text="item.totp.recovery_code"
+                  large
+                  color="white"
+                  test-id="user-recoveryCodeCopy"
+                />
               </div>
-            </v-card-text>
-          </v-card>
+            </div>
+          </HighlightedCard>
         </div>
 
         <div
@@ -400,14 +385,19 @@ import EditDialog from '@/components/EditDialog.vue';
 import ChangePasswordForm from '@/components/ChangePasswordForm.vue';
 import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
 import GlobalRoleAssignments from '@/components/GlobalRoleAssignments.vue';
+import HighlightedCard from '@/components/HighlightedCard.vue';
 
 export default {
   components: {
-    CopyClipboardButton, ChangePasswordForm, EditDialog, GlobalRoleAssignments,
+    CopyClipboardButton, ChangePasswordForm, EditDialog, GlobalRoleAssignments, HighlightedCard,
   },
   props: {
     isAdmin: Boolean,
     isSelf: Boolean,
+    // The instance has an active subscription; without one nobody can be made a Pro user.
+    hasActiveSubscription: Boolean,
+    // The edition the license unlocks: `plan_tier` of GET /api/info, empty without a license.
+    planTier: { type: String, default: '' },
     // The signed-in user may assign global roles; the tab is hidden otherwise.
     canManageGlobalRoles: Boolean,
     authMethods: Object,
@@ -490,6 +480,22 @@ export default {
   computed: {
     canChangePassword() {
       return !this.isNew && !this.item.external && this.loginWithPassword;
+    },
+
+    // The Pro flag exists in the Pro edition only, and an Enterprise license gives every user the
+    // Pro features, so there the flag decides nothing and is not shown.
+    showProFlag() {
+      return this.isPro && this.planTier !== 'enterprise';
+    },
+
+    // Only an admin hands out the Pro flag, and only under an active subscription. Taking the flag
+    // away stays possible without one: a Pro user left over from a lapsed subscription must still
+    // be editable, and the server rejects a save that keeps the flag.
+    canChangePro() {
+      if (!this.isAdmin) {
+        return false;
+      }
+      return this.hasActiveSubscription || !!(this.item || {}).pro;
     },
 
     linkedProviders() {

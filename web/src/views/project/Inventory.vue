@@ -149,6 +149,11 @@
           :to="`/project/${projectId}/inventory/${item.id}`"
           data-testid="inventory-rowLink"
         >{{ item.name }}</router-link>
+        <router-link
+          v-else-if="features?.hosts && ['static', 'static-yaml', 'file'].includes(item.type)"
+          :to="`/project/${projectId}/hosts?inventory=${item.id}`"
+          data-testid="inventory-rowHostsLink"
+        >{{ item.name }}</router-link>
         <template v-else>{{ item.name }}</template>
       </template>
 

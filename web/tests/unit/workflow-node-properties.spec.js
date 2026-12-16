@@ -99,16 +99,10 @@ describe('WorkflowNodeProperties.vue — workflow variable bindings', () => {
     expect(w.vm.boundVar('image_tag')).to.equal(null);
   });
 
-  it('drops the bindings when the template changes or the node stops being a task', () => {
+  it('drops the bindings when the template changes', () => {
     const w = mountPanel(taskNode({ survey_inputs: [{ var: 'image_tag', workflow_var: 'tag' }] }));
     w.vm.onTemplateChanged();
     expect(lastEmitted(w)).to.not.have.property('survey_inputs');
-
-    const w2 = mountPanel(taskNode({ id: 2, survey_inputs: [{ var: 'image_tag', workflow_var: 'tag' }] }));
-    w2.vm.node.kind = 'approval';
-    w2.vm.onKindChanged();
-    expect(lastEmitted(w2)).to.not.have.property('survey_inputs');
-    expect(lastEmitted(w2).template_id).to.equal(null);
   });
 
   it('renders no task form for approval, delay and note nodes', () => {
@@ -119,10 +113,111 @@ describe('WorkflowNodeProperties.vue — workflow variable bindings', () => {
   });
 });
 
-describe('WorkflowNodeProperties.vue — inventory sync node', () => {
-  it('offers the kind', () => {
+describe('WorkflowNodeProperties.vue — node name', () => {
+  it('shows the name field for every kind but a note', () => {
+    ['task', 'approval', 'delay', 'inventory_sync'].forEach((kind) => {
+      const w = mountPanel({ id: 3, kind, delay_seconds: 60 });
+      expect(w.find('[data-testid="workflowNodeProps-name"]').exists(), kind).to.equal(true);
+    });
+    const note = mountPanel({ id: 4, kind: 'note', note: 'Ask ops first' });
+    expect(note.find('[data-testid="workflowNodeProps-name"]').exists()).to.equal(false);
+  });
+
+  it('shows the name of the node in the field', () => {
+    const w = mountPanel(taskNode({ name: 'Deploy to production' }));
+    const field = w.findComponent('[data-testid="workflowNodeProps-name"]');
+    expect(field.props('modelValue')).to.equal('Deploy to production');
+  });
+
+  it('emits the node with the typed name and with the name cleared', async () => {
     const w = mountPanel(taskNode());
-    expect(w.vm.kindOptions.map((o) => o.value)).to.include('inventory_sync');
+    const field = w.findComponent('[data-testid="workflowNodeProps-name"]');
+    await field.setValue('Deploy to production');
+    expect(lastEmitted(w).name).to.equal('Deploy to production');
+
+    await field.setValue('');
+    expect(lastEmitted(w).name).to.equal('');
+  });
+});
+
+describe('WorkflowNodeProperties.vue — node kind', () => {
+  it('offers no field to change the kind', () => {
+    ['task', 'approval', 'delay', 'inventory_sync', 'note'].forEach((kind) => {
+      const w = mountPanel({ id: 3, kind, delay_seconds: 60 });
+      expect(w.find('[data-testid="workflowNodeProps-kind"]').exists(), kind).to.equal(false);
+    });
+  });
+});
+
+describe('WorkflowNodeProperties.vue — convergence', () => {
+  const toggle = '[data-testid="workflowNodeProps-convergenceMode"]';
+  const hint = '[data-testid="workflowNodeProps-convergenceHint"]';
+
+  it('shows the switch for every kind but a note', () => {
+    ['task', 'approval', 'delay', 'inventory_sync'].forEach((kind) => {
+      const w = mountPanel({ id: 3, kind, delay_seconds: 60 });
+      expect(w.find(toggle).exists(), kind).to.equal(true);
+    });
+    const note = mountPanel({ id: 4, kind: 'note', note: 'Ask ops first' });
+    expect(note.find(toggle).exists()).to.equal(false);
+  });
+
+  it('offers both modes, each with an icon and its name', () => {
+    const w = mountPanel(taskNode());
+    const all = w.find('[data-testid="workflowNodeProps-convergenceMode-all"]');
+    const any = w.find('[data-testid="workflowNodeProps-convergenceMode-any"]');
+    expect(all.text()).to.equal('workflowConvergenceAll');
+    expect(all.find('.mdi-check-all').exists()).to.equal(true);
+    expect(any.text()).to.equal('workflowConvergenceAny');
+    expect(any.find('.mdi-check').exists()).to.equal(true);
+  });
+
+  it('selects the mode of the node and explains it', () => {
+    const w = mountPanel(taskNode({ convergence_mode: 'any' }));
+    expect(w.findComponent(toggle).props('modelValue')).to.equal('any');
+    expect(w.find(hint).text()).to.equal('workflowConvergenceAnyHint');
+  });
+
+  it('selects "all parents" for a node saved without a mode', () => {
+    const w = mountPanel(taskNode());
+    expect(w.findComponent(toggle).props('modelValue')).to.equal('all');
+    expect(w.find(hint).text()).to.equal('workflowConvergenceAllHint');
+  });
+
+  it('emits the node with the chosen mode', async () => {
+    const w = mountPanel(taskNode({ convergence_mode: 'all' }));
+    await w.find('[data-testid="workflowNodeProps-convergenceMode-any"]').trigger('click');
+    expect(lastEmitted(w).convergence_mode).to.equal('any');
+    expect(w.find(hint).text()).to.equal('workflowConvergenceAnyHint');
+  });
+
+  it('keeps the mode when the selected option is clicked again', async () => {
+    const w = mountPanel(taskNode({ convergence_mode: 'any' }));
+    await w.find('[data-testid="workflowNodeProps-convergenceMode-any"]').trigger('click');
+    expect(w.vm.node.convergence_mode).to.equal('any');
+    expect(w.findComponent(toggle).props('modelValue')).to.equal('any');
+  });
+
+  it('is disabled for a member who cannot manage the workflow', () => {
+    const w = mount(WorkflowNodeProperties, {
+      props: {
+        modelValue: taskNode(), templates, inventories, surveyVars: workflowVars, canManage: false,
+      },
+      global: {
+        mocks: { $t: (k) => k },
+        stubs: { TaskParamsForm: true },
+      },
+    });
+    const any = w.find('[data-testid="workflowNodeProps-convergenceMode-any"]');
+    expect(any.attributes('disabled')).to.not.equal(undefined);
+  });
+});
+
+describe('WorkflowNodeProperties.vue — inventory sync node', () => {
+  it('names the node by its kind until an inventory is chosen', () => {
+    const w = mountPanel({ id: 5, kind: 'inventory_sync' });
+    expect(w.find('[data-testid="workflowNodeProps-heading"]').text())
+      .to.equal('workflowNodeKindInventorySync');
   });
 
   it('shows the inventory field with the managed inventories only', () => {
@@ -148,25 +243,5 @@ describe('WorkflowNodeProperties.vue — inventory sync node', () => {
     const field = w.findComponent('[data-testid="workflowNodeProps-inventoryId"]');
     await field.setValue(4);
     expect(lastEmitted(w).inventory_id).to.equal(4);
-  });
-
-  it('drops the inventory when the node becomes a task', () => {
-    const w = mountPanel({ id: 5, kind: 'inventory_sync', inventory_id: 2 });
-    w.vm.node.kind = 'task';
-    w.vm.onKindChanged();
-    expect(lastEmitted(w)).to.not.have.property('inventory_id');
-    expect(lastEmitted(w).task_params).to.deep.equal({});
-  });
-
-  it('drops the template, the params and the bindings when the node becomes a sync', () => {
-    const w = mountPanel(taskNode({
-      task_params: { limit: 'web' },
-      survey_inputs: [{ var: 'image_tag', workflow_var: 'tag' }],
-    }));
-    w.vm.node.kind = 'inventory_sync';
-    w.vm.onKindChanged();
-    expect(lastEmitted(w).template_id).to.equal(null);
-    expect(lastEmitted(w).task_params).to.equal(null);
-    expect(lastEmitted(w)).to.not.have.property('survey_inputs');
   });
 });

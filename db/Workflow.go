@@ -156,11 +156,19 @@ type WorkflowRevision struct {
 	HasRuns bool `db:"-" json:"has_runs"`
 }
 
+// WorkflowNodeNameMaxLength is the longest WorkflowNode.Name, in characters:
+// the width of the project__workflow_node.name column.
+const WorkflowNodeNameMaxLength = 255
+
 type WorkflowNode struct {
 	ID int `db:"id" json:"id" backup:"id"`
 
 	WorkflowTemplateID int `db:"workflow_template_id" json:"workflow_template_id" backup:"-"`
 	RevisionID         int `db:"revision_id" json:"-" backup:"-"`
+
+	// Name is the title the node shows on the canvas. Empty means the title
+	// is derived from the node: its template, its inventory or its kind.
+	Name string `db:"name" json:"name,omitempty" backup:"name"`
 
 	TemplateID      int                     `db:"template_id" json:"template_id,omitempty" backup:"-"`
 	Kind            WorkflowNodeKind        `db:"kind" json:"kind,omitempty" backup:"kind"`
