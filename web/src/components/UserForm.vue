@@ -34,7 +34,7 @@
     <v-tabs-items v-model="tab" style="overflow: unset">
       <v-tab-item key="settings" value="settings">
         <v-form ref="form" lazy-validation v-model="formValid" v-if="item != null">
-          <v-alert :value="formError" color="error" class="pb-2">{{ formError }}</v-alert>
+          <v-alert :value="formError" color="error">{{ formError }}</v-alert>
 
           <v-text-field
             v-model="item.name"

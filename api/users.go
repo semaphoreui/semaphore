@@ -213,26 +213,26 @@ type userUpdateRequest struct {
 }
 
 func (c *UsersController) UpdateUser(w http.ResponseWriter, r *http.Request) {
-	targetUser := helpers.GetFromContext(r, "_user").(db.User)
+	oldTargetUser := helpers.GetFromContext(r, "_user").(db.User)
 	editor := helpers.GetFromContext(r, "user").(*db.User)
 
 	var req userUpdateRequest
 	if !helpers.Bind(w, r, &req) {
 		return
 	}
-	user := req.UserWithPwd
+	targentUser := req.UserWithPwd
 
-	if !editor.Admin && (user.Pro && !targetUser.Pro) {
+	if !editor.Admin && (targentUser.Pro && !oldTargetUser.Pro) {
 		c.log.WithFields(log.Fields{
 			"editor":  editor.Username,
-			"user_id": targetUser.ID,
+			"user_id": oldTargetUser.ID,
 		}).Debug("Not permitted to mark users as Pro")
 		helpers.RecordDenied(r, "admin", 0)
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
 
-	if user.Pro {
+	if targentUser.Pro && !oldTargetUser.Pro {
 		ok, err := c.subscriptionService.CanAddProUser()
 
 		if err != nil {
@@ -252,7 +252,7 @@ func (c *UsersController) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// GetUserMiddleware let the editor in: an admin, a user manager allowed to touch this user, or the user.
-	if editor.ID == targetUser.ID && targetUser.Admin != user.Admin {
+	if editor.ID == oldTargetUser.ID && oldTargetUser.Admin != targentUser.Admin {
 		c.log.WithField("editor", editor.Username).Debug("Not permitted to change own admin status")
 		helpers.RecordDenied(r, "admin", 0)
 		w.WriteHeader(http.StatusUnauthorized)
@@ -260,47 +260,47 @@ func (c *UsersController) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Only an admin hands out the admin flag.
-	if !editor.Admin && targetUser.Admin != user.Admin {
+	if !editor.Admin && oldTargetUser.Admin != targentUser.Admin {
 		c.log.WithField("editor", editor.Username).Debug("Not permitted to change the admin flag")
 		helpers.RecordDenied(r, "admin", 0)
 		w.WriteHeader(http.StatusForbidden)
 		return
 	}
 
-	if targetUser.External && targetUser.Username != user.Username {
-		c.log.WithField("user_id", targetUser.ID).Debug("Username is not editable for external users")
+	if oldTargetUser.External && oldTargetUser.Username != targentUser.Username {
+		c.log.WithField("user_id", oldTargetUser.ID).Debug("Username is not editable for external users")
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 
 	// The password column is also written by POST /users/{user_id}/password; both routes apply one rule.
-	if user.Pwd != "" && !c.allowPasswordChange(w, r, editor, targetUser, req.CurrentPwd) {
+	if targentUser.Pwd != "" && !c.allowPasswordChange(w, r, editor, oldTargetUser, req.CurrentPwd) {
 		return
 	}
 
-	meta := userUpdateMetadata(targetUser, user)
-	user.ID = targetUser.ID
-	if err := helpers.Store(r).UpdateUser(user); err != nil {
+	meta := userUpdateMetadata(oldTargetUser, targentUser)
+	targentUser.ID = oldTargetUser.ID
+	if err := helpers.Store(r).UpdateUser(targentUser); err != nil {
 		if errors.Is(err, db.ErrInvalidOperation) {
 			helpers.WriteError(w, err)
 			return
 		}
-		c.log.WithError(err).WithField("user_id", targetUser.ID).Error("Failed to update user")
+		c.log.WithError(err).WithField("user_id", oldTargetUser.ID).Error("Failed to update user")
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 
 	helpers.Audit(r).Record(r.Context(), audit.Event{
 		Kind:     audit.IAMUserUpdate,
-		Target:   audit.UserTarget(targetUser.ID, user.Username),
+		Target:   audit.UserTarget(oldTargetUser.ID, targentUser.Username),
 		Metadata: meta,
 	})
-	if user.Pwd != "" {
+	if targentUser.Pwd != "" {
 		passwordKind := audit.IAMUserPasswordAdminReset
-		if editor.ID == targetUser.ID {
+		if editor.ID == oldTargetUser.ID {
 			passwordKind = audit.IAMUserPasswordChange
 		}
-		helpers.Audit(r).Record(r.Context(), audit.Event{Kind: passwordKind, Target: audit.UserTarget(targetUser.ID, user.Username)})
+		helpers.Audit(r).Record(r.Context(), audit.Event{Kind: passwordKind, Target: audit.UserTarget(oldTargetUser.ID, targentUser.Username)})
 	}
 
 	w.WriteHeader(http.StatusNoContent)
