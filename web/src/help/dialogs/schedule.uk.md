@@ -101,7 +101,7 @@ Terraform або OpenTofu поле називається **Workspace**, але 
 
 Запускає playbook з `--diff`: Ansible показує зміни, які він вносить у файли і шаблони.
 
-## Skip Galaxy install {#taskParams-skipGalaxyInstall}
+## Пропустити встановлення Galaxy {#taskParams-skipGalaxyInstall}
 
 Відображається для шаблону Ansible, який дозволяє завданню це змінювати.
 

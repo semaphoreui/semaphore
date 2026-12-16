@@ -117,7 +117,7 @@ Playbook може прочитати її як `semaphore_vars.task_details.mess
 Запускає playbook з `--diff`: журнал показує зміни, внесені у файли і шаблони на хостах. Встановіть
 також **Тестовий запуск**, щоб побачити зміни, не вносячи їх.
 
-## Skip Galaxy install {#taskParams-skipGalaxyInstall}
+## Пропустити встановлення Galaxy {#taskParams-skipGalaxyInstall}
 
 Відображається для шаблону Ansible, який дозволяє перевизначати встановлення Galaxy.
 

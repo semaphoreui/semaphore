@@ -8,7 +8,7 @@ form: src/components/ChangePasswordForm.vue
 чинності, коли ви натискаєте **Зберегти**. Зовнішній користувач, який входить через LDAP або
 OpenID Connect, не має тут пароля, який можна змінити.
 
-## Current password {#changePassword-currentPassword}
+## Поточний пароль {#changePassword-currentPassword}
 
 Відображається, коли ви змінюєте власний пароль.
 
