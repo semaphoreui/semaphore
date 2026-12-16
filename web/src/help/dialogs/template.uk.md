@@ -334,7 +334,7 @@ terraform {
 `collections/requirements.yml` поруч із playbook і в корені репозиторію і виконує встановлення,
 лише якщо файл змінився після останнього завдання.
 
-## Role install args {#templateForm-galaxyRoleArgs}
+## Аргументи встановлення ролей {#templateForm-galaxyRoleArgs}
 
 У розділі **Опції Ansible**. Аргументи, які додаються до `ansible-galaxy role install`,
 по одному на чип, наприклад `--ignore-certs` або `--server=https://galaxy.example.com`. Semaphore
@@ -345,7 +345,7 @@ terraform {
 
 У розділі **Опції Ansible**. Аргументи, які додаються до
 `ansible-galaxy collection install`, по одному на чип, наприклад `--pre` або `--upgrade`. Діє те
-саме правило, що й для **Role install args**: `--token`, `--api-key`, `-p` і `--collections-path`
+саме правило, що й для **Аргументи встановлення ролей**: `--token`, `--api-key`, `-p` і `--collections-path`
 не приймаються.
 
 ## Промпт {#templateForm-agentPrompt}
