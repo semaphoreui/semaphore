@@ -587,7 +587,12 @@ func (t *LocalExecutor) getPlaybookArgs(username string, incomingVersion *string
 	for name, install := range t.vaultFileInstallations {
 		if install.Password != "" {
 			args = append(args, fmt.Sprintf("--vault-id=%s@prompt", name))
-			inputs[fmt.Sprintf("Vault password (%s):", name)] = install.Password
+			// Ansible asks for --vault-id=@prompt as "Vault password (default):"
+			promptID := name
+			if promptID == "" {
+				promptID = "default"
+			}
+			inputs[fmt.Sprintf("Vault password (%s):", promptID)] = install.Password
 		}
 		if install.Script != "" {
 			args = append(args, fmt.Sprintf("--vault-id=%s@%s", name, install.Script))
