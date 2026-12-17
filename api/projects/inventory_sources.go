@@ -75,8 +75,9 @@ func recordInventorySource(r *http.Request, action helpers.EventLogType, verb st
 // validSource answers 400 when the source is invalid or its repository or key is not in the project, and returns the repository name
 func (c *InventorySourceController) validSource(w http.ResponseWriter, r *http.Request, source db.InventorySource) (string, bool) {
 	if source.KeyID != nil {
-		_, err := helpers.Store(r).GetAccessKey(source.ProjectID, *source.KeyID)
-		if errors.Is(err, db.ErrNotFound) {
+		key, err := helpers.Store(r).GetAccessKey(source.ProjectID, *source.KeyID)
+		// An internal key of a vault, a task or an environment is not offered to sources
+		if errors.Is(err, db.ErrNotFound) || err == nil && key.Owner != db.AccessKeyShared {
 			helpers.WriteErrorStatus(w, "access key is not in the project", http.StatusBadRequest)
 			return "", false
 		}
