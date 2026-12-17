@@ -3,7 +3,10 @@
     <EditDialog
       v-model="editDialog"
       test-id="inventorySourceDialog"
-      :help-doc="isActiveDirectory ? 'inventory-source-ad' : 'inventory-source'"
+      :help-doc="{
+        active_directory: 'inventory-source-ad',
+        netbox: 'inventory-source-netbox',
+      }[itemType] || 'inventory-source'"
       :save-button-text="itemId === 'new' ? $t('create') : $t('save')"
       :title="$t(itemId === 'new' ? 'inventory_sources_add_type' : 'inventory_sources_edit_type', {
         type: typeName(itemType),
@@ -289,17 +292,16 @@ export default {
     },
 
     typeNames() {
-      return { git: 'inventory_sources_type_git', active_directory: 'inventory_sources_type_active_directory' };
+      return {
+        git: 'inventory_sources_type_git',
+        active_directory: 'inventory_sources_type_active_directory',
+        netbox: 'inventory_sources_type_netbox',
+      };
     },
 
     // The types a new source can have
     types() {
-      return this.features.inventory_external_sources ? ['git', 'active_directory'] : ['git'];
-    },
-
-    // A comparison in `help-doc` would be taken by the build for the key of a document (vite/help)
-    isActiveDirectory() {
-      return this.itemType === 'active_directory';
+      return this.features.inventory_external_sources ? ['git', 'active_directory', 'netbox'] : ['git'];
     },
 
     state() {
@@ -358,7 +360,9 @@ export default {
     },
 
     // Git: repository, branch, path (empty = root). A directory: first controller, folders
+    // NetBox: address
     location(source) {
+      if (source.type === 'netbox') return (source.params || {}).url || '';
       if (source.type === 'active_directory') {
         const { servers = [], search_bases: folders = [] } = source.params || {};
         return [servers[0], ...folders].filter(Boolean).join(' · ');
