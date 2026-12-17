@@ -384,3 +384,15 @@ func TestPlanInventorySync_UnchangedOwnHostIsEnough(t *testing.T) {
 	assert.Equal(t, []int{1}, plan.DeleteHosts)
 	assert.Empty(t, plan.UpdateHosts)
 }
+
+func TestPlanInventorySync_KeepsSourceSkips(t *testing.T) {
+	doc := InventoryDocument{
+		Hosts:   []InventoryDocumentHost{{Name: "web1"}},
+		Skipped: []InventorySyncSkip{{Kind: "host", Name: "sw01", Reason: "2 records with this name"}},
+	}
+	plan, err := PlanInventorySync(1, InventoryState{}, doc)
+	require.NoError(t, err)
+	assert.Equal(t, 1, plan.Result.HostsAdded)
+	assert.Equal(t, doc.Skipped, plan.Result.Skipped)
+	assert.Equal(t, 1, plan.Result.SkippedCount)
+}
