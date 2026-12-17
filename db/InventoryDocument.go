@@ -18,6 +18,8 @@ type InventoryDocument struct {
 	Variables map[string]any
 	Hosts     []InventoryDocumentHost
 	Groups    []InventoryDocumentGroup
+	// Skipped lists the records the source left out, the plan reports them as they are
+	Skipped []InventorySyncSkip
 }
 
 type InventoryDocumentHost struct {
@@ -163,6 +165,7 @@ func PlanInventorySync(sourceID int, state InventoryState, doc InventoryDocument
 		return InventorySyncPlan{}, err
 	}
 
+	plan.Result.Skipped = append(plan.Result.Skipped, doc.Skipped...)
 	plan.Result.SkippedCount = len(plan.Result.Skipped)
 	return plan, nil
 }

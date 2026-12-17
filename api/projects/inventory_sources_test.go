@@ -140,6 +140,13 @@ func TestInventorySources_KeyMustBeInProject(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 	assert.JSONEq(t, `{"error":"access key is not in the project"}`, w.Body.String())
 	assert.Empty(t, rec.All())
+
+	internal, err := f.store.CreateAccessKey(db.AccessKey{Name: "vault", Type: db.AccessKeyString, String: "secret", ProjectID: &f.project.ID, Owner: db.AccessKeySecretStorage})
+	require.NoError(t, err)
+	w, rec = sourceCall(f, c, inventory, http.MethodPost, body(internal.ID), 0, (*InventorySourceController).AddInventorySource)
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.JSONEq(t, `{"error":"access key is not in the project"}`, w.Body.String())
+	assert.Empty(t, rec.All())
 }
 
 func TestInventorySources_GitHasNoCheck(t *testing.T) {
