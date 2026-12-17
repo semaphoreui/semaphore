@@ -32,10 +32,10 @@ func (d *SqlDb) AttachSharedInventory(projectID, templateID, inventoryID int) er
 // can never tie a template to an inventory of another project or to one that
 // is not shared.
 func (d *SqlDb) attachSharedInventoryTx(tx *gorp.Transaction, projectID, templateID, inventoryID int) error {
-	templates, err := tx.SelectInt(d.PrepareQuery(
-		"select count(*) from project__template where project_id=? and id=?"),
-		projectID, templateID)
-	if err != nil {
+	// The insert below waits for the rows of both ends, as its foreign keys
+	// are checked. The row of the template is taken here, ahead of it: the
+	// template comes first in every write that needs both rows.
+	if _, err := d.lockTemplateDefaultTx(tx, projectID, templateID); err != nil {
 		return err
 	}
 
@@ -46,7 +46,7 @@ func (d *SqlDb) attachSharedInventoryTx(tx *gorp.Transaction, projectID, templat
 		return err
 	}
 
-	if templates == 0 || inventories == 0 {
+	if inventories == 0 {
 		return db.ErrNotFound
 	}
 
@@ -88,6 +88,33 @@ func (d *SqlDb) lockTemplateDefaultTx(tx *gorp.Transaction, projectID, templateI
 	}
 
 	return stored, err
+}
+
+// lockInventoryOwnerTx holds the row of the template that owns a workspace and
+// returns the id of that template, nil when no template owns the workspace.
+// The workspace itself is read without a lock, so that the template is locked
+// first: the caller locks the workspace next and compares the owner stored
+// then with the one returned here.
+func (d *SqlDb) lockInventoryOwnerTx(tx *gorp.Transaction, projectID, inventoryID int) (*int, error) {
+	owner, err := tx.SelectNullInt(d.PrepareQuery(
+		"select template_id from project__inventory where id=? and project_id=?"),
+		inventoryID, projectID)
+	if err != nil || !owner.Valid {
+		return nil, err
+	}
+
+	templateID := int(owner.Int64)
+
+	_, err = d.lockTemplateDefaultTx(tx, projectID, templateID)
+	if errors.Is(err, db.ErrNotFound) {
+		// Deleted since the read above: there is no owner left to lock.
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return &templateID, nil
 }
 
 func (d *SqlDb) DetachSharedInventory(projectID, templateID, inventoryID int) error {

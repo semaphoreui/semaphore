@@ -333,7 +333,10 @@ type InventoryManager interface {
 	// transaction of the write: the copy the caller has read may be older
 	// than a save that shared the workspace. A save that shares a workspace
 	// attaches the template that owned it, in the same transaction: the
-	// template keeps running in the workspace it has just shared. It returns
+	// template keeps running in the workspace it has just shared. It locks
+	// the row of that template before the row of the workspace, the order of
+	// every write that needs both, and returns ErrInvalidOperation when the
+	// workspace keeps changing its owner between the two locks. It returns
 	// ErrNotFound when the project has no such inventory.
 	UpdateInventory(inventory Inventory) error
 	SetInventoryVariables(projectID, inventoryID int, variables string) error

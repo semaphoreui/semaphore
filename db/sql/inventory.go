@@ -3,6 +3,7 @@ package sql
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 
 	"github.com/Masterminds/squirrel"
 	"github.com/go-gorp/gorp/v3"
@@ -129,10 +130,42 @@ func inventoryInsert(inventory db.Inventory) (string, []any, error) {
 		ToSql()
 }
 
-func (d *SqlDb) UpdateInventory(inventory db.Inventory) error {
-	return d.mcpTx(func(tx *gorp.Transaction) error {
-		return d.updateInventoryTx(tx, inventory)
-	})
+// errInventoryOwnerChanged ends a save that shares a workspace when the
+// workspace is stored with another owner than the template the save has
+// locked. UpdateInventory starts the save again.
+var errInventoryOwnerChanged = errors.New("the owner of the inventory has changed")
+
+// inventoryShareAttempts is how many times a save that shares a workspace
+// starts before it gives up. One more start needs the workspace to change its
+// owner again, within the two statements that read the owner and lock it.
+const inventoryShareAttempts = 3
+
+func (d *SqlDb) UpdateInventory(inventory db.Inventory) (err error) {
+	for attempt := 0; attempt < inventoryShareAttempts; attempt++ {
+		err = d.mcpTx(func(tx *gorp.Transaction) error {
+			var owner *int
+
+			// Sharing a workspace attaches the template that owns it, and that
+			// write waits for the row of the template. Every write that needs
+			// the rows of a template and of a workspace takes the template
+			// first, so this one does too: with the workspace taken first, it
+			// would wait for a detach that waits for it.
+			if inventory.Shared {
+				var e error
+				if owner, e = d.lockInventoryOwnerTx(tx, inventory.ProjectID, inventory.ID); e != nil {
+					return e
+				}
+			}
+
+			return d.updateInventoryTx(tx, inventory, owner)
+		})
+
+		if !errors.Is(err, errInventoryOwnerChanged) {
+			return
+		}
+	}
+
+	return fmt.Errorf("%w: the workspace changed its template while it was saved", db.ErrInvalidOperation)
 }
 
 // updateInventoryTx writes the inventory while it holds its row, and checks
@@ -140,7 +173,11 @@ func (d *SqlDb) UpdateInventory(inventory db.Inventory) error {
 // caller has validated may be older than a save that shared the workspace
 // meanwhile: writing shared=false or a template_id taken from that copy would
 // take the workspace from the templates attached to it.
-func (d *SqlDb) updateInventoryTx(tx *gorp.Transaction, inventory db.Inventory) error {
+//
+// lockedOwner is the template whose row the transaction already holds, nil
+// when it holds none. A save that shares the workspace of another template
+// than that one returns errInventoryOwnerChanged and writes nothing.
+func (d *SqlDb) updateInventoryTx(tx *gorp.Transaction, inventory db.Inventory, lockedOwner *int) error {
 	var stored struct {
 		Shared     bool `db:"shared"`
 		TemplateID *int `db:"template_id"`
@@ -161,15 +198,24 @@ func (d *SqlDb) updateInventoryTx(tx *gorp.Transaction, inventory db.Inventory) 
 		return err
 	}
 
+	// The template that owned the workspace stays attached to the workspace it
+	// has just shared: it may be the default workspace of that template. The
+	// owner is the stored one, the caller may know an older.
+	sharesOwned := inventory.Shared && !stored.Shared && stored.TemplateID != nil
+
+	// The row of that template had to be taken before the row of the
+	// workspace. Taking it now, after a detach or a save of a template gave
+	// the workspace this owner, would be the order that deadlocks.
+	if sharesOwned && (lockedOwner == nil || *lockedOwner != *stored.TemplateID) {
+		return errInventoryOwnerChanged
+	}
+
 	_, err = d.execTx(tx, inventoryUpdateQuery, inventoryUpdateArgs(inventory)...)
 	if err != nil {
 		return err
 	}
 
-	// The template that owned the workspace stays attached to the workspace it
-	// has just shared: it may be the default workspace of that template. The
-	// owner is the stored one, the caller may know an older.
-	if inventory.Shared && !stored.Shared && stored.TemplateID != nil {
+	if sharesOwned {
 		return d.attachSharedInventoryTx(tx, inventory.ProjectID, *stored.TemplateID, inventory.ID)
 	}
 

@@ -3,6 +3,7 @@ package sql
 import (
 	"testing"
 
+	"github.com/go-gorp/gorp/v3"
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/util"
 	"github.com/stretchr/testify/assert"
@@ -755,5 +756,132 @@ func TestDetachSharedInventory_TheStoredDefaultStays(t *testing.T) {
 		require.NoError(t, store.SetTemplateInventory(project.ID, bash, shared.ID))
 
 		require.NoError(t, store.DetachSharedInventory(project.ID, bash, shared.ID))
+	})
+}
+
+func TestLockInventoryOwnerTx(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, err := store.CreateProject(db.Project{Name: "test project"})
+	require.NoError(t, err)
+	foreign, err := store.CreateProject(db.Project{Name: "foreign project"})
+	require.NoError(t, err)
+	template := createTestTofuTemplate(t, store, project.ID, "infra")
+	owned := createTestWorkspace(t, store, project.ID, "owned", &template.ID, false)
+	free := createTestWorkspace(t, store, project.ID, "free", nil, false)
+	shared := createTestWorkspace(t, store, project.ID, "shared", nil, true)
+
+	tests := []struct {
+		name        string
+		projectID   int
+		inventoryID int
+		expected    *int
+	}{
+		{"a workspace of a template", project.ID, owned.ID, &template.ID},
+		{"a workspace of no template", project.ID, free.ID, nil},
+		{"a shared workspace", project.ID, shared.ID, nil},
+		{"a workspace that does not exist", project.ID, shared.ID + 1000, nil},
+		{"a workspace of another project", foreign.ID, owned.ID, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var owner *int
+
+			require.NoError(t, store.mcpTx(func(tx *gorp.Transaction) (e error) {
+				owner, e = store.lockInventoryOwnerTx(tx, tt.projectID, tt.inventoryID)
+				return
+			}))
+
+			assert.Equal(t, tt.expected, owner)
+		})
+	}
+}
+
+// A save that shares a workspace reads its owner, locks the row of that
+// template and only then the row of the workspace. Between the two a detach
+// and a save of another template can give the workspace another owner: the
+// save must not go on to lock that one after the workspace.
+func TestUpdateInventoryTx_SharingNeedsTheOwnerLockedFirst(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, err := store.CreateProject(db.Project{Name: "test project"})
+	require.NoError(t, err)
+	template := createTestTofuTemplate(t, store, project.ID, "infra")
+	other := createTestTofuTemplate(t, store, project.ID, "other")
+	workspace := createTestWorkspace(t, store, project.ID, "workspace", &template.ID, false)
+
+	shared := workspace
+	shared.Shared = true
+	shared.TemplateID = nil
+
+	tests := []struct {
+		name   string
+		locked *int
+	}{
+		{"no template is locked", nil},
+		{"another template is locked", &other.ID},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := store.mcpTx(func(tx *gorp.Transaction) error {
+				return store.updateInventoryTx(tx, shared, tt.locked)
+			})
+
+			require.ErrorIs(t, err, errInventoryOwnerChanged)
+
+			stored, err := store.GetInventory(project.ID, workspace.ID)
+			require.NoError(t, err)
+			assert.False(t, stored.Shared)
+			assert.Equal(t, &template.ID, stored.TemplateID)
+
+			attached, err := store.IsSharedInventoryAttached(project.ID, template.ID, workspace.ID)
+			require.NoError(t, err)
+			assert.False(t, attached)
+		})
+	}
+
+	t.Run("a save that does not share needs no lock", func(t *testing.T) {
+		renamed := workspace
+		renamed.Name = "renamed"
+
+		require.NoError(t, store.mcpTx(func(tx *gorp.Transaction) error {
+			return store.updateInventoryTx(tx, renamed, nil)
+		}))
+
+		assert.Equal(t, []string{"renamed"}, templateInventoryNames(t, store, project.ID, template.ID))
+	})
+
+	t.Run("a workspace of no template needs no lock", func(t *testing.T) {
+		free := createTestWorkspace(t, store, project.ID, "free", nil, false)
+		free.Shared = true
+
+		require.NoError(t, store.mcpTx(func(tx *gorp.Transaction) error {
+			return store.updateInventoryTx(tx, free, nil)
+		}))
+
+		stored, err := store.GetInventory(project.ID, free.ID)
+		require.NoError(t, err)
+		assert.True(t, stored.Shared)
+	})
+
+	t.Run("the owner is locked", func(t *testing.T) {
+		require.NoError(t, store.mcpTx(func(tx *gorp.Transaction) error {
+			owner, e := store.lockInventoryOwnerTx(tx, project.ID, workspace.ID)
+			if e != nil {
+				return e
+			}
+			return store.updateInventoryTx(tx, shared, owner)
+		}))
+
+		stored, err := store.GetInventory(project.ID, workspace.ID)
+		require.NoError(t, err)
+		assert.True(t, stored.Shared)
+		assert.Nil(t, stored.TemplateID)
+
+		attached, err := store.IsSharedInventoryAttached(project.ID, template.ID, workspace.ID)
+		require.NoError(t, err)
+		assert.True(t, attached)
+
+		attached, err = store.IsSharedInventoryAttached(project.ID, other.ID, workspace.ID)
+		require.NoError(t, err)
+		assert.False(t, attached)
 	})
 }
