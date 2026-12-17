@@ -9,7 +9,9 @@ workspace a task selects after `init`, and the key `init` downloads private modu
 workspace you create in a template belongs to that template and is listed on its **Workspaces**
 tab; one you create on the Inventory page belongs to no template until you attach it to one. A
 shared workspace belongs to no template either, but several templates can be attached to it at
-once. Tasks of a template run in its default workspace, the one whose **Default** switch is on;
+once. Choosing either of them in the form of a template attaches it as well: the one from the
+Inventory page becomes the workspace of that template, the shared one gets the template attached.
+Tasks of a template run in its default workspace, the one whose **Default** switch is on;
 turn on the switch of another workspace to make that one the default. The name of a workspace
 opens its page with the aliases and the state history. The same dialog edits a workspace when you
 open it with the pencil button.
@@ -54,7 +56,8 @@ need no key.
 
 Makes the workspace shared. A shared workspace belongs to no template, and several templates of
 the project made for the same app, Terraform or OpenTofu, can be attached to it at once: with
-**Attach existing workspace** in a template, or with the attach button on the Inventory page.
+**Attach existing workspace** in a template, with the attach button on the Inventory page, or by
+choosing the workspace in the form of a template.
 Tasks of those templates then run in one workspace and, with the HTTP backend of Semaphore, read
 and write one state. A workspace you share in a template stays attached to that template.
 

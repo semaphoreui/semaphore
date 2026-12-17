@@ -509,6 +509,62 @@ func TestUpdateTemplate_AttachesTheSharedWorkspaceItIsSavedWith(t *testing.T) {
 		assert.Equal(t, own.ID, *saved.InventoryID)
 		assert.Equal(t, []string{"own", "shared"}, f.workspaceNames(t, saved))
 	})
+
+	// The form lists the free workspaces of the project too.
+	t.Run("a free workspace becomes the template's own", func(t *testing.T) {
+		free := f.workspace(t, "free", nil, false)
+
+		w := save(free.ID)
+		require.Equal(t, http.StatusNoContent, w.Code, w.Body.String())
+
+		saved, stored := f.stored(t, template, free)
+		require.NotNil(t, saved.InventoryID)
+		assert.Equal(t, free.ID, *saved.InventoryID)
+		require.NotNil(t, stored.TemplateID)
+		assert.Equal(t, template.ID, *stored.TemplateID)
+		assert.False(t, stored.Shared)
+		assert.Equal(t, []string{"free", "own", "shared"}, f.workspaceNames(t, saved))
+	})
+}
+
+func TestDetachInventory_AnOwnedWorkspaceMadeTheDefaultMeanwhileStays(t *testing.T) {
+	f := newResourceFixture(t)
+	template := f.tofuTemplate(t, "infra")
+	first := f.workspace(t, "first", &template.ID, false)
+	second := f.workspace(t, "second", &template.ID, false)
+	require.Equal(t, http.StatusNoContent, f.templateInventory(SetTemplateInventory, template, first).Code)
+
+	// What the detach request has read: the template runs in the first workspace by default.
+	stale, _ := f.stored(t, template, second)
+	// Another request makes the second one the default before the detach writes.
+	require.Equal(t, http.StatusNoContent, f.templateInventory(SetTemplateInventory, template, second).Code)
+
+	w := f.templateInventory(DetachInventory, stale, second)
+
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.Contains(t, w.Body.String(), "The default workspace of a template can not be detached")
+	saved, stored := f.stored(t, template, second)
+	require.NotNil(t, saved.InventoryID)
+	assert.Equal(t, second.ID, *saved.InventoryID)
+	require.NotNil(t, stored.TemplateID)
+	assert.Equal(t, template.ID, *stored.TemplateID)
+}
+
+func TestDetachInventory_WritesTheOwnerOnly(t *testing.T) {
+	f := newResourceFixture(t)
+	template := f.tofuTemplate(t, "infra")
+	// What the request has read is older than a save that renamed the workspace.
+	stale := f.workspace(t, "prod", &template.ID, false)
+	renamed := stale
+	renamed.Name = "production"
+	require.NoError(t, f.store.UpdateInventory(renamed))
+
+	w := f.templateInventory(DetachInventory, template, stale)
+	require.Equal(t, http.StatusNoContent, w.Code, w.Body.String())
+
+	_, stored := f.stored(t, template, stale)
+	assert.Nil(t, stored.TemplateID)
+	assert.Equal(t, "production", stored.Name)
 }
 
 func TestDetachInventory_AWorkspaceMadeTheDefaultMeanwhileStays(t *testing.T) {

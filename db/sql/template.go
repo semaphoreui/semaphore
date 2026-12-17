@@ -162,7 +162,7 @@ func (d *SqlDb) UpdateTemplate(tmpl db.Template) error {
 			return e
 		}
 
-		return d.attachDefaultWorkspaceTx(tx, tmpl)
+		return d.takeDefaultWorkspaceTx(tx, tmpl)
 	})
 	if err != nil {
 		return err

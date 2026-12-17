@@ -456,7 +456,87 @@ func storedDefaultInventory(t *testing.T, store *SqlDb, projectID, templateID in
 	return template.InventoryID
 }
 
-func TestUpdateTemplate_AttachesTheSharedDefaultWorkspace(t *testing.T) {
+func TestDetachOwnedInventory(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, err := store.CreateProject(db.Project{Name: "test project"})
+	require.NoError(t, err)
+	foreign, err := store.CreateProject(db.Project{Name: "foreign project"})
+	require.NoError(t, err)
+	template := createTestTofuTemplate(t, store, project.ID, "infra")
+	other := createTestTofuTemplate(t, store, project.ID, "other")
+
+	owner := func(inventory db.Inventory) *int {
+		t.Helper()
+		stored, e := store.GetInventory(inventory.ProjectID, inventory.ID)
+		require.NoError(t, e)
+		return stored.TemplateID
+	}
+
+	t.Run("an owned workspace becomes free and keeps the rest", func(t *testing.T) {
+		own := createTestWorkspace(t, store, project.ID, "own", &template.ID, false)
+
+		require.NoError(t, store.DetachOwnedInventory(project.ID, template.ID, own.ID))
+
+		stored, err := store.GetInventory(project.ID, own.ID)
+		require.NoError(t, err)
+		assert.Nil(t, stored.TemplateID)
+		assert.False(t, stored.Shared)
+		assert.Equal(t, "own", stored.Name)
+
+		// Free: the template does not own it any more.
+		assert.ErrorIs(t, store.DetachOwnedInventory(project.ID, template.ID, own.ID), db.ErrInventoryNotAttached)
+	})
+
+	t.Run("the stored default workspace stays", func(t *testing.T) {
+		// Made the default after the detach request has read the template.
+		byDefault := createTestWorkspace(t, store, project.ID, "default", &template.ID, false)
+		require.NoError(t, store.SetTemplateInventory(project.ID, template.ID, byDefault.ID))
+
+		err := store.DetachOwnedInventory(project.ID, template.ID, byDefault.ID)
+
+		require.ErrorIs(t, err, db.ErrDefaultWorkspaceDetach)
+		assert.Equal(t, &template.ID, owner(byDefault))
+	})
+
+	t.Run("a workspace of another template", func(t *testing.T) {
+		theirs := createTestWorkspace(t, store, project.ID, "theirs", &other.ID, false)
+
+		assert.ErrorIs(t, store.DetachOwnedInventory(project.ID, template.ID, theirs.ID), db.ErrInventoryNotAttached)
+		assert.Equal(t, &other.ID, owner(theirs))
+	})
+
+	t.Run("a workspace shared meanwhile stays with its templates", func(t *testing.T) {
+		shared := createTestWorkspace(t, store, project.ID, "shared", &template.ID, false)
+		shared.Shared, shared.TemplateID = true, nil
+		require.NoError(t, store.UpdateInventory(shared))
+
+		err := store.DetachOwnedInventory(project.ID, template.ID, shared.ID)
+
+		assert.ErrorContains(t, err, "a shared workspace can not be made not shared")
+		assert.Contains(t, templateInventoryNames(t, store, project.ID, template.ID), "shared")
+	})
+
+	t.Run("an inventory or a template of another project", func(t *testing.T) {
+		outside := createTestWorkspace(t, store, foreign.ID, "outside", nil, false)
+		own := createTestWorkspace(t, store, project.ID, "own too", &template.ID, false)
+
+		assert.ErrorIs(t, store.DetachOwnedInventory(project.ID, template.ID, outside.ID), db.ErrNotFound)
+		assert.ErrorIs(t, store.DetachOwnedInventory(foreign.ID, template.ID, own.ID), db.ErrNotFound)
+		assert.Equal(t, &template.ID, owner(own))
+	})
+
+	t.Run("a template that is not a workspace one has no default to keep", func(t *testing.T) {
+		bash := createTestWorkspaceTemplate(t, store, project.ID, "script")
+		inventory, err := store.CreateInventory(db.Inventory{Name: "hosts", ProjectID: project.ID, Type: db.InventoryStatic, TemplateID: &bash})
+		require.NoError(t, err)
+		require.NoError(t, store.SetTemplateInventory(project.ID, bash, inventory.ID))
+
+		require.NoError(t, store.DetachOwnedInventory(project.ID, bash, inventory.ID))
+		assert.Nil(t, owner(inventory))
+	})
+}
+
+func TestUpdateTemplate_TakesTheDefaultWorkspace(t *testing.T) {
 	store := InitConfigCreateTestStore()
 	project, err := store.CreateProject(db.Project{Name: "test project"})
 	require.NoError(t, err)
@@ -481,7 +561,7 @@ func TestUpdateTemplate_AttachesTheSharedDefaultWorkspace(t *testing.T) {
 		assert.Equal(t, int64(2), count)
 	})
 
-	t.Run("a workspace that is not shared gets no link and no owner", func(t *testing.T) {
+	t.Run("a free workspace becomes the template's own", func(t *testing.T) {
 		free := createTestWorkspace(t, store, project.ID, "free", nil, false)
 		withFree := createTestTofuTemplate(t, store, project.ID, "with free")
 		withFree.InventoryID = &free.ID
@@ -489,8 +569,47 @@ func TestUpdateTemplate_AttachesTheSharedDefaultWorkspace(t *testing.T) {
 		require.NoError(t, store.UpdateTemplate(withFree))
 
 		assert.Equal(t, &free.ID, storedDefaultInventory(t, store, project.ID, withFree.ID))
-		assert.Empty(t, templateInventoryNames(t, store, project.ID, withFree.ID))
+		assert.Equal(t, []string{"free"}, templateInventoryNames(t, store, project.ID, withFree.ID))
 		stored, err := store.GetInventory(project.ID, free.ID)
+		require.NoError(t, err)
+		assert.Equal(t, &withFree.ID, stored.TemplateID)
+		assert.False(t, stored.Shared)
+
+		// Its own now: a second template saved with it does not take it away.
+		second := createTestTofuTemplate(t, store, project.ID, "second with free")
+		second.InventoryID = &free.ID
+		require.NoError(t, store.UpdateTemplate(second))
+
+		stored, err = store.GetInventory(project.ID, free.ID)
+		require.NoError(t, err)
+		assert.Equal(t, &withFree.ID, stored.TemplateID)
+		assert.Empty(t, templateInventoryNames(t, store, project.ID, second.ID))
+	})
+
+	t.Run("an inventory that is no workspace of the app keeps no owner", func(t *testing.T) {
+		static, err := store.CreateInventory(db.Inventory{Name: "hosts", ProjectID: project.ID, Type: db.InventoryStatic})
+		require.NoError(t, err)
+		withStatic := createTestTofuTemplate(t, store, project.ID, "with static")
+		withStatic.InventoryID = &static.ID
+
+		require.NoError(t, store.UpdateTemplate(withStatic))
+
+		stored, err := store.GetInventory(project.ID, static.ID)
+		require.NoError(t, err)
+		assert.Nil(t, stored.TemplateID)
+	})
+
+	t.Run("a workspace of another project is not taken", func(t *testing.T) {
+		foreign, err := store.CreateProject(db.Project{Name: "foreign project"})
+		require.NoError(t, err)
+		outside := createTestWorkspace(t, store, foreign.ID, "outside", nil, false)
+		reaching := createTestTofuTemplate(t, store, project.ID, "reaching")
+		reaching.InventoryID = &outside.ID
+
+		// What the write of the template row itself does with such an id is not the subject here.
+		_ = store.UpdateTemplate(reaching)
+
+		stored, err := store.GetInventory(foreign.ID, outside.ID)
 		require.NoError(t, err)
 		assert.Nil(t, stored.TemplateID)
 	})

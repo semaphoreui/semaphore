@@ -8,7 +8,9 @@ Workspace je inventář šablony Terraform, OpenTofu nebo Terragrunt: určuje wo
 vybere po `init`, a klíč, kterým `init` stahuje soukromé moduly. Workspace, který vytvoříte
 v šabloně, patří této šabloně a je uveden na její kartě **Workspaces**; workspace, který vytvoříte
 na stránce Inventář, nepatří žádné šabloně, dokud ho k některé nepřipojíte. Sdílený workspace také
-nepatří žádné šabloně, ale lze k němu připojit několik šablon najednou. Úlohy šablony běží v jejím
+nepatří žádné šabloně, ale lze k němu připojit několik šablon najednou. Výběrem kteréhokoli z nich
+ve formuláři šablony ho k šabloně také připojíte: workspace ze stránky Inventář se stane workspace
+této šablony, ke sdílenému se šablona připojí. Úlohy šablony běží v jejím
 výchozím workspace, tom, který má zapnutý přepínač **Výchozí**; zapnutím přepínače u jiného
 workspace z něj uděláte výchozí. Název workspace otevírá jeho stránku s aliasy a historií stavu.
 Stejný dialog upravuje workspace, když ho otevřete tlačítkem s tužkou.
@@ -53,7 +55,8 @@ heslem** nepředává Gitu žádné přihlašovací údaje. Když moduly žádn�
 
 Označí workspace jako sdílený. Sdílený workspace nepatří žádné šabloně a lze k němu připojit
 několik šablon projektu pro stejnou aplikaci, Terraform nebo OpenTofu, najednou: volbou
-**Attach existing workspace** v šabloně nebo tlačítkem pro připojení na stránce Inventář. Úlohy
+**Attach existing workspace** v šabloně, tlačítkem pro připojení na stránce Inventář nebo výběrem
+workspace ve formuláři šablony. Úlohy
 těchto šablon pak běží v jednom workspace a s HTTP backendem Semaphore čtou a zapisují jeden stav.
 Workspace, který označíte jako sdílený v šabloně, zůstane k této šabloně připojen.
 

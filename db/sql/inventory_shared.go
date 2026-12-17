@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 
+	sq "github.com/Masterminds/squirrel"
 	"github.com/go-gorp/gorp/v3"
 	"github.com/semaphoreui/semaphore/db"
 )
@@ -158,15 +159,84 @@ func (d *SqlDb) SetTemplateInventory(projectID, templateID, inventoryID int) err
 	})
 }
 
-// attachDefaultWorkspaceTx attaches a workspace template to the shared
-// workspace it is saved with as its default. The editor of a template offers
-// every shared workspace of the project, attached to the template or not, and
-// the tasks of the template run in the one it is saved with: left unattached,
-// that workspace would be missing from the workspaces of the template. Any
-// other inventory is left as it is.
-func (d *SqlDb) attachDefaultWorkspaceTx(tx *gorp.Transaction, tmpl db.Template) error {
+// DetachOwnedInventory checks the workspace as it is stored, not as the
+// request has read it: shared meanwhile, it is not written back as the
+// workspace of no template, which would take it from the templates attached
+// to it.
+func (d *SqlDb) DetachOwnedInventory(projectID, templateID, inventoryID int) error {
+	return d.mcpTx(func(tx *gorp.Transaction) error {
+		template, err := d.lockTemplateDefaultTx(tx, projectID, templateID)
+		if err != nil {
+			return err
+		}
+
+		if template.App.IsTerraform() && template.InventoryID != nil && *template.InventoryID == inventoryID {
+			return db.ErrDefaultWorkspaceDetach
+		}
+
+		var stored struct {
+			Shared     bool `db:"shared"`
+			TemplateID *int `db:"template_id"`
+		}
+
+		err = tx.SelectOne(&stored, d.PrepareQuery(
+			"select shared, template_id from project__inventory where id=? and project_id=?"+d.forUpdate()),
+			inventoryID, projectID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return db.ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+
+		if err = (db.Inventory{}).ValidateSharing(&db.Inventory{Shared: stored.Shared}); err != nil {
+			return err
+		}
+
+		if stored.TemplateID == nil || *stored.TemplateID != templateID {
+			return db.ErrInventoryNotAttached
+		}
+
+		_, err = d.execTx(tx,
+			"update project__inventory set template_id=null where id=? and project_id=?",
+			inventoryID, projectID)
+
+		return err
+	})
+}
+
+// takeDefaultWorkspaceTx makes the workspace a workspace template is saved
+// with as its default one of the workspaces of the template. The editor of a
+// template offers the workspaces of the project that have no owner, and the
+// tasks of the template run in the one it is saved with: left as it was, that
+// workspace would be missing from the workspaces of the template. A free
+// workspace becomes the template's own and a shared one gets the template
+// attached, as when a template is created with either. A workspace another
+// template owns is left to it.
+func (d *SqlDb) takeDefaultWorkspaceTx(tx *gorp.Transaction, tmpl db.Template) error {
 	if !tmpl.App.IsTerraform() || tmpl.InventoryID == nil {
 		return nil
+	}
+
+	// The conditions are those of a free workspace of this app, in the
+	// project itself; the write, not a read before it, decides who takes a
+	// workspace two templates are saved with at once.
+	query, args, err := sq.Update("project__inventory").
+		Set("template_id", tmpl.ID).
+		Where(sq.Eq{
+			"id":          *tmpl.InventoryID,
+			"project_id":  tmpl.ProjectID,
+			"template_id": nil,
+			"shared":      false,
+			"type":        tmpl.App.InventoryTypes(),
+		}).
+		ToSql()
+	if err != nil {
+		return err
+	}
+
+	if _, err = d.execTx(tx, query, args...); err != nil {
+		return err
 	}
 
 	shared, err := tx.SelectInt(d.PrepareQuery(

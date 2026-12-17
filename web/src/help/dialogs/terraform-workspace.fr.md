@@ -9,7 +9,9 @@ workspace qu'une tâche sélectionne après `init`, et la clé avec laquelle `in
 modules privés. Un workspace que vous créez dans un modèle appartient à ce modèle et apparaît
 dans son onglet **Workspaces** ; celui que vous créez sur la page Inventaire n'appartient à aucun
 modèle tant que vous ne le rattachez pas à l'un d'eux. Un workspace partagé n'appartient à aucun
-modèle non plus, mais plusieurs modèles peuvent y être rattachés en même temps. Les tâches d'un
+modèle non plus, mais plusieurs modèles peuvent y être rattachés en même temps. Choisir l'un ou
+l'autre dans le formulaire d'un modèle le rattache aussi : celui de la page Inventaire devient le
+workspace de ce modèle, et le modèle est rattaché au workspace partagé. Les tâches d'un
 modèle s'exécutent dans son workspace par défaut, celui dont l'interrupteur **Default** est
 activé ; activez l'interrupteur d'un autre workspace pour en faire le workspace par défaut. Le nom
 d'un workspace ouvre sa page avec les alias et l'historique de l'état. La même boîte de dialogue
@@ -55,8 +57,9 @@ lorsque les modules n'ont besoin d'aucune clé.
 
 Partage le workspace. Un workspace partagé n'appartient à aucun modèle, et plusieurs modèles du
 projet créés pour la même application, Terraform ou OpenTofu, peuvent y être rattachés en même
-temps : avec **Attach existing workspace** dans un modèle, ou avec le bouton de rattachement sur
-la page Inventaire. Les tâches de ces modèles s'exécutent alors dans un même workspace et, avec le
+temps : avec **Attach existing workspace** dans un modèle, avec le bouton de rattachement sur
+la page Inventaire, ou en choisissant le workspace dans le formulaire d'un modèle.
+Les tâches de ces modèles s'exécutent alors dans un même workspace et, avec le
 backend HTTP de Semaphore, lisent et écrivent un même état. Un workspace que vous partagez dans un
 modèle reste rattaché à ce modèle.
 

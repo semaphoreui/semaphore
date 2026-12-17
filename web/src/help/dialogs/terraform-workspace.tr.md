@@ -9,7 +9,9 @@ sonrasında seçtiği çalışma alanını ve `init` komutunun özel modülleri 
 belirtir. Bir şablonda oluşturduğunuz çalışma alanı o şablona aittir ve şablonun
 **Çalışma alanları** sekmesinde listelenir; Envanter sayfasında oluşturduğunuz çalışma alanı ise
 siz onu bir şablona bağlayana kadar hiçbir şablona ait değildir. Paylaşılan bir çalışma alanı da
-hiçbir şablona ait değildir, ancak ona aynı anda birden çok şablon bağlanabilir.
+hiçbir şablona ait değildir, ancak ona aynı anda birden çok şablon bağlanabilir. Bunlardan
+herhangi birini bir şablonun formunda seçmek de onu bağlar: Envanter sayfasındaki çalışma alanı o
+şablonun çalışma alanı olur, paylaşılan çalışma alanına ise şablon bağlanır.
 Bir şablonun görevleri, şablonun varsayılan çalışma alanında, yani **Varsayılan** düğmesi açık
 olan çalışma alanında çalışır; başka bir çalışma alanını varsayılan yapmak için onun düğmesini
 açın. Bir çalışma alanının adına tıkladığınızda, takma adlarını ve state geçmişini içeren sayfası
@@ -56,8 +58,9 @@ anahtar gerektirmiyorsa **Yok** türünde bir anahtar seçin.
 
 Çalışma alanını paylaşılan yapar. Paylaşılan bir çalışma alanı hiçbir şablona ait değildir ve
 projede aynı uygulama (Terraform veya OpenTofu) için oluşturulmuş birden çok şablon ona aynı anda
-bağlanabilir: bir şablondaki **Attach existing workspace** ile veya Envanter sayfasındaki bağlama
-düğmesiyle. Bu şablonların görevleri o zaman tek bir çalışma alanında çalışır ve Semaphore'un HTTP
+bağlanabilir: bir şablondaki **Attach existing workspace** ile, Envanter sayfasındaki bağlama
+düğmesiyle veya çalışma alanını bir şablonun formunda seçerek.
+Bu şablonların görevleri o zaman tek bir çalışma alanında çalışır ve Semaphore'un HTTP
 backend'i ile tek bir state'i okuyup yazar. Bir şablonda paylaşılan yaptığınız çalışma alanı o
 şablona bağlı kalır.
 

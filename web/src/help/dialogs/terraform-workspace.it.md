@@ -9,7 +9,9 @@ un compito seleziona dopo `init` e la chiave con cui `init` scarica i moduli pri
 che crei in un modello appartiene a quel modello ed è elencato nella sua scheda **Workspaces**; uno
 che crei nella pagina Inventario non appartiene a nessun modello finché non lo colleghi a uno.
 Anche un workspace condiviso non appartiene a nessun modello, ma vi si possono collegare più
-modelli contemporaneamente. I compiti di un modello vengono eseguiti nel suo workspace
+modelli contemporaneamente. Anche scegliendo uno dei due nel modulo di un modello lo colleghi:
+quello della pagina Inventario diventa il workspace di quel modello, a quello condiviso viene
+collegato il modello. I compiti di un modello vengono eseguiti nel suo workspace
 predefinito, quello con l'interruttore **Default** attivo; attiva l'interruttore di un altro
 workspace per renderlo quello predefinito. Il nome di un workspace apre la sua pagina con gli
 alias e la cronologia dello stato. La stessa finestra di dialogo modifica un workspace quando la
@@ -55,8 +57,9 @@ non hanno bisogno di una chiave.
 
 Condivide il workspace. Un workspace condiviso non appartiene a nessun modello, e più modelli del
 progetto creati per la stessa applicazione, Terraform o OpenTofu, possono esservi collegati
-contemporaneamente: con **Attach existing workspace** in un modello, oppure con il pulsante di
-collegamento nella pagina Inventario. I compiti di quei modelli vengono quindi eseguiti in un
+contemporaneamente: con **Attach existing workspace** in un modello, con il pulsante di
+collegamento nella pagina Inventario, oppure scegliendo il workspace nel modulo di un modello.
+I compiti di quei modelli vengono quindi eseguiti in un
 unico workspace e, con il backend HTTP di Semaphore, leggono e scrivono un unico stato. Un
 workspace che condividi in un modello resta collegato a quel modello.
 

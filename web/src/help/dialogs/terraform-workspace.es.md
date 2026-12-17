@@ -9,7 +9,9 @@ workspace que una tarea selecciona después de `init`, y la clave con la que `in
 módulos privados. Un workspace que crea en una plantilla pertenece a esa plantilla y aparece en su
 pestaña **Workspaces**; uno que crea en la página Inventario no pertenece a ninguna plantilla
 hasta que lo vincule a una. Un workspace compartido tampoco pertenece a ninguna plantilla, pero se
-le pueden vincular varias plantillas a la vez. Las tareas de una plantilla se ejecutan en su
+le pueden vincular varias plantillas a la vez. Al elegir cualquiera de los dos en el formulario de
+una plantilla también queda vinculado: el de la página Inventario pasa a pertenecer a esa
+plantilla, y al compartido se le vincula la plantilla. Las tareas de una plantilla se ejecutan en su
 workspace predeterminado, el que tiene activado el interruptor **Default**; active el interruptor
 de otro workspace para convertirlo en el predeterminado. El nombre de un workspace abre su página
 con los alias y el historial del estado. El mismo diálogo edita un workspace cuando lo abre con el
@@ -55,8 +57,9 @@ los módulos no necesiten ninguna clave.
 
 Comparte el workspace. Un workspace compartido no pertenece a ninguna plantilla, y se le pueden
 vincular a la vez varias plantillas del proyecto creadas para la misma aplicación, Terraform u
-OpenTofu: con **Attach existing workspace** en una plantilla, o con el botón de vincular de la
-página Inventario. Las tareas de esas plantillas se ejecutan entonces en un mismo workspace y, con
+OpenTofu: con **Attach existing workspace** en una plantilla, con el botón de vincular de la
+página Inventario, o eligiendo el workspace en el formulario de una plantilla.
+Las tareas de esas plantillas se ejecutan entonces en un mismo workspace y, con
 el backend HTTP de Semaphore, leen y escriben un mismo estado. Un workspace que comparte en una
 plantilla sigue vinculado a esa plantilla.
 

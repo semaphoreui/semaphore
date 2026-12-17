@@ -9,7 +9,9 @@ workspace que uma tarefa seleciona depois do `init` e a chave com que o `init` b
 privados. Um workspace que você cria em um modelo pertence a esse modelo e é listado na aba
 **Workspaces** dele; um que você cria na página Inventário não pertence a nenhum modelo até que
 você o anexe a um. Um workspace compartilhado também não pertence a nenhum modelo, mas vários
-modelos podem ser anexados a ele ao mesmo tempo.
+modelos podem ser anexados a ele ao mesmo tempo. Escolher qualquer um deles no formulário de um
+modelo também o anexa: o da página Inventário passa a pertencer a esse modelo, e o modelo é
+anexado ao compartilhado.
 As tarefas de um modelo são executadas no workspace padrão dele, aquele cujo interruptor
 **Default** está ativado; ative o interruptor de outro workspace para torná-lo o padrão. O nome de
 um workspace abre a página dele, com os aliases e o histórico do estado. A mesma caixa de diálogo
@@ -55,8 +57,9 @@ precisam de chave.
 
 Compartilha o workspace. Um workspace compartilhado não pertence a nenhum modelo, e vários modelos
 do projeto criados para o mesmo aplicativo, Terraform ou OpenTofu, podem ser anexados a ele ao
-mesmo tempo: com **Attach existing workspace** em um modelo, ou com o botão de anexar na página
-Inventário. As tarefas desses modelos são então executadas em um único workspace e, com o backend
+mesmo tempo: com **Attach existing workspace** em um modelo, com o botão de anexar na página
+Inventário, ou escolhendo o workspace no formulário de um modelo.
+As tarefas desses modelos são então executadas em um único workspace e, com o backend
 HTTP do Semaphore, leem e gravam um único estado. Um workspace que você compartilha em um modelo
 continua anexado a esse modelo.
 

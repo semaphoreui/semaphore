@@ -9,7 +9,10 @@ Workspace, den ein Task nach `init` auswählt, und den Schlüssel, mit dem `init
 herunterlädt. Ein Workspace, den Sie in einer Vorlage erstellen, gehört zu dieser Vorlage und wird
 auf ihrem Tab **Workspaces** aufgeführt; einer, den Sie auf der Seite Inventory erstellen, gehört
 zu keiner Vorlage, bis Sie ihn einer zuordnen. Auch ein freigegebener Workspace gehört zu keiner
-Vorlage, ihm können aber mehrere Vorlagen gleichzeitig zugeordnet werden. Tasks einer Vorlage
+Vorlage, ihm können aber mehrere Vorlagen gleichzeitig zugeordnet werden. Wählen Sie einen von
+beiden im Formular einer Vorlage aus, wird er ihr ebenfalls zugeordnet: Der Workspace von der Seite
+Inventory gehört dann zu dieser Vorlage, dem freigegebenen wird die Vorlage zugeordnet.
+Tasks einer Vorlage
 laufen in ihrem Standard-Workspace, dem, dessen Schalter **Default** eingeschaltet ist; schalten
 Sie den Schalter eines anderen Workspace ein, um diesen zum Standard-Workspace zu machen. Der Name
 eines Workspace öffnet dessen Seite mit den Aliasen und dem State-Verlauf. Derselbe Dialog
@@ -57,8 +60,9 @@ die Module keinen Schlüssel brauchen.
 
 Gibt den Workspace frei. Ein freigegebener Workspace gehört zu keiner Vorlage, und ihm können
 mehrere Vorlagen des Projekts für dieselbe App, Terraform oder OpenTofu, gleichzeitig zugeordnet
-werden: mit **Attach existing workspace** in einer Vorlage oder mit der Schaltfläche zum Zuordnen
-auf der Seite Inventory. Tasks dieser Vorlagen laufen dann in einem Workspace und lesen und
+werden: mit **Attach existing workspace** in einer Vorlage, mit der Schaltfläche zum Zuordnen
+auf der Seite Inventory oder indem Sie den Workspace im Formular einer Vorlage auswählen.
+Tasks dieser Vorlagen laufen dann in einem Workspace und lesen und
 schreiben mit dem HTTP-Backend von Semaphore einen State. Ein Workspace, den Sie in einer Vorlage
 freigeben, bleibt dieser Vorlage zugeordnet.
 

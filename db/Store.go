@@ -288,15 +288,17 @@ type TemplateManager interface {
 	GetTemplatesWithPermissions(projectID int, userID int, filter TemplateFilter, params RetrieveQueryParams) ([]TemplateWithPerms, error)
 	GetTemplateRefs(projectID int, templateID int) (ObjectReferrers, error)
 	CreateTemplate(template Template) (Template, error)
-	// UpdateTemplate attaches a workspace template to the shared workspace
-	// it is saved with as its default, in the transaction that writes the
-	// template: its tasks run there, so the workspace is one of its own.
+	// UpdateTemplate gives a workspace template the workspace it is saved
+	// with as its default, in the transaction that writes the template: its
+	// tasks run there, so the workspace is one of its own. A shared workspace
+	// gets the template attached and a free one becomes the template's own;
+	// a workspace of another template is left to it.
 	UpdateTemplate(template Template) error
 	// SetTemplateInventory makes the inventory the default one of the
 	// template and writes nothing else of it. A workspace template takes only
 	// a workspace it owns or is attached to, checked while the row of the
-	// template is locked: DetachSharedInventory can not take the workspace
-	// away between the check and the write. It returns ErrNotFound when the
+	// template is locked: a detach can not take the workspace away between
+	// the check and the write. It returns ErrNotFound when the
 	// project has no such template or inventory, and a validation error when
 	// the workspace is not attached.
 	SetTemplateInventory(projectID, templateID, inventoryID int) error
@@ -349,6 +351,14 @@ type InventoryManager interface {
 	// while the row of the template is locked: a request that makes the
 	// workspace the default can not come between the check and the detach.
 	DetachSharedInventory(projectID, templateID, inventoryID int) error
+	// DetachOwnedInventory takes an inventory from the template that owns
+	// it and leaves it free, and writes nothing else of it. It refuses the
+	// stored default workspace of a workspace template as
+	// DetachSharedInventory does, under the same lock; an inventory the
+	// template does not own, with ErrInventoryNotAttached; and a workspace
+	// shared meanwhile, as UpdateInventory does. It returns ErrNotFound when
+	// the project has no such template or inventory.
+	DetachOwnedInventory(projectID, templateID, inventoryID int) error
 	IsSharedInventoryAttached(projectID, templateID, inventoryID int) (bool, error)
 	// GetInventoriesWithAttachments reads every inventory of the project and
 	// the shared workspaces attached to its templates as one state: a save

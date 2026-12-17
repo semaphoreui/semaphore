@@ -9,7 +9,9 @@ zadanie wybiera po `init`, oraz klucz, za pomocą którego `init` pobiera prywat
 utworzony w szablonie należy do tego szablonu i jest wyświetlany na jego karcie **Workspaces**;
 workspace utworzony na stronie Inwentarz nie należy do żadnego szablonu, dopóki nie dołączysz go do
 któregoś z nich. Współdzielony workspace również nie należy do żadnego szablonu, ale można do niego
-dołączyć kilka szablonów jednocześnie.
+dołączyć kilka szablonów jednocześnie. Wybranie któregokolwiek z nich w formularzu szablonu
+również go dołącza: workspace ze strony Inwentarz staje się workspace tego szablonu, a do
+współdzielonego dołączany jest szablon.
 Zadania szablonu są wykonywane w jego domyślnym workspace, czyli tym, którego przełącznik
 **Default** jest włączony; włącz przełącznik innego workspace, aby to on stał się domyślny.
 Kliknięcie nazwy workspace otwiera jego stronę z aliasami i historią stanu. To samo okno dialogowe
@@ -55,8 +57,9 @@ klucza.
 
 Udostępnia workspace. Współdzielony workspace nie należy do żadnego szablonu i można do niego
 dołączyć jednocześnie kilka szablonów projektu utworzonych dla tej samej aplikacji, Terraform lub
-OpenTofu: przyciskiem **Attach existing workspace** w szablonie albo przyciskiem dołączania na
-stronie Inwentarz. Zadania tych szablonów są wtedy wykonywane w jednym workspace i, z backendem
+OpenTofu: przyciskiem **Attach existing workspace** w szablonie, przyciskiem dołączania na
+stronie Inwentarz albo przez wybranie workspace w formularzu szablonu.
+Zadania tych szablonów są wtedy wykonywane w jednym workspace i, z backendem
 HTTP Semaphore, odczytują i zapisują jeden stan. Workspace udostępniony w szablonie pozostaje
 dołączony do tego szablonu.
 

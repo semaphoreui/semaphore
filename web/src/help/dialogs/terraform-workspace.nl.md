@@ -9,7 +9,9 @@ workspace die een taak na `init` selecteert, en de sleutel waarmee `init` privé
 Een workspace die u in een sjabloon aanmaakt, hoort bij dat sjabloon en wordt op het tabblad
 **Workspaces** ervan vermeld; een workspace die u op de pagina Inventaris aanmaakt, hoort bij geen
 enkel sjabloon totdat u hem aan een sjabloon koppelt. Een gedeelde workspace hoort ook bij geen
-enkel sjabloon, maar er kunnen meerdere sjablonen tegelijk aan worden gekoppeld. Taken van een
+enkel sjabloon, maar er kunnen meerdere sjablonen tegelijk aan worden gekoppeld. Kiest u een van
+beide in het formulier van een sjabloon, dan wordt hij ook gekoppeld: de workspace van de pagina
+Inventaris gaat bij dat sjabloon horen, aan de gedeelde wordt het sjabloon gekoppeld. Taken van een
 sjabloon draaien in de standaardworkspace, de workspace waarvan de schakelaar **Default** aanstaat;
 zet de schakelaar van een andere workspace aan om die de standaardworkspace te maken. De naam van
 een workspace opent de pagina ervan met de aliassen en de state-geschiedenis. Hetzelfde
@@ -56,7 +58,8 @@ sleutel van het type **Inloggen met wachtwoord** geeft geen referenties aan Git 
 
 Deelt de workspace. Een gedeelde workspace hoort bij geen enkel sjabloon, en er kunnen meerdere
 sjablonen van het project voor dezelfde app, Terraform of OpenTofu, tegelijk aan worden gekoppeld:
-met **Attach existing workspace** in een sjabloon, of met de koppelknop op de pagina Inventaris.
+met **Attach existing workspace** in een sjabloon, met de koppelknop op de pagina Inventaris, of
+door de workspace in het formulier van een sjabloon te kiezen.
 Taken van die sjablonen draaien dan in één workspace en lezen en schrijven, met de HTTP-backend
 van Semaphore, één state. Een workspace die u in een sjabloon deelt, blijft aan dat sjabloon
 gekoppeld.
