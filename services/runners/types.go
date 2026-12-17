@@ -65,8 +65,13 @@ type RunnerProgress struct {
 // runner must emergency-stop those jobs. Old servers reply 204 with an empty
 // body and old runners ignore the body, so the field is backward compatible
 // in both directions.
+//
+// When the server could not store a reported status it replies 503 with this
+// body and Error set: the runner applies TerminatedJobs but keeps the report's
+// jobs and log records, and sends them again.
 type RunnerProgressResponse struct {
-	TerminatedJobs []int `json:"terminated_jobs,omitempty"`
+	TerminatedJobs []int  `json:"terminated_jobs,omitempty"`
+	Error          string `json:"error,omitempty"`
 }
 
 type JobProgress struct {

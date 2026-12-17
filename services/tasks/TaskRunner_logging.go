@@ -99,8 +99,21 @@ func (t *TaskRunner) SetCommit(hash, message string) {
 }
 
 func (t *TaskRunner) SetStatus(status task_logger.TaskStatus) {
+	_ = t.setStatus(status, false)
+}
+
+// ApplyRunnerStatus sets a status reported by a runner. Unlike SetStatus it
+// requires the write to reach the database: when it does not, the task keeps
+// its previous status, no side effect runs, and the error is returned so the
+// caller can make the runner report the status again. Otherwise a terminal
+// result that was never stored would be finalized and acknowledged, and lost.
+func (t *TaskRunner) ApplyRunnerStatus(status task_logger.TaskStatus) error {
+	return t.setStatus(status, true)
+}
+
+func (t *TaskRunner) setStatus(status task_logger.TaskStatus, requirePersist bool) error {
 	if status == t.Task.Status {
-		return
+		return nil
 	}
 
 	oldStatus := t.Task.Status
@@ -108,34 +121,44 @@ func (t *TaskRunner) SetStatus(status task_logger.TaskStatus) {
 	switch t.Task.Status { // check old status
 	case task_logger.TaskConfirmed:
 		if status == task_logger.TaskWaitingConfirmation {
-			return
+			return nil
 		}
 	case task_logger.TaskRunningStatus:
 		if status == task_logger.TaskWaitingStatus {
-			return
+			return nil
 		}
 	case task_logger.TaskStoppingStatus:
 		if status == task_logger.TaskWaitingStatus || status == task_logger.TaskRunningStatus || status == task_logger.TaskWaitingConfirmation {
 			//panic("stopping TaskRunner cannot be " + status)
-			return
+			return nil
 		}
 	case task_logger.TaskSuccessStatus:
 	case task_logger.TaskFailStatus:
 	case task_logger.TaskStoppedStatus:
-		return
+		return nil
 	}
 
+	oldStart := t.Task.Start
 	t.Task.Status = status
-	if t.pool != nil {
-		t.pool.metrics.RecordTaskStatusChange(oldStatus, status)
-	}
 
 	if status == task_logger.TaskRunningStatus {
 		now := tz.Now()
 		t.Task.Start = &now
 	}
 
-	t.saveStatus()
+	if err := t.saveStatus(requirePersist); err != nil && requirePersist {
+		// Restore only a status nothing replaced during the write: a stop
+		// accepted meanwhile must not be undone by this failed transition.
+		if t.Task.Status == status {
+			t.Task.Status = oldStatus
+			t.Task.Start = oldStart
+		}
+		return err
+	}
+
+	if t.pool != nil {
+		t.pool.metrics.RecordTaskStatusChange(oldStatus, status)
+	}
 
 	if status == task_logger.TaskWaitingConfirmation && t.pool != nil {
 		actor := audit.SystemActor(audit.ComponentTaskRunner)
@@ -176,6 +199,8 @@ func (t *TaskRunner) SetStatus(status task_logger.TaskStatus) {
 		"context": "task_logger",
 		"status":  status,
 	}).Info("Task status updated")
+
+	return nil
 }
 
 func (t *TaskRunner) panicOnError(err error, msg string) {
