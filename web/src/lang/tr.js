@@ -786,7 +786,7 @@ export default {
   assignGlobalRole: 'Ata',
   globalRole: 'Genel rol',
   noGlobalRolesAssigned: 'Atanmış genel rol yok.',
-  noGlobalRolesAvailable: 'Henüz genel rol yok. Roller sayfasındaki Genel roller sekmesinden bir tane oluşturun.',
+  noGlobalRolesAvailable: 'Henüz genel rol yok. Kullanıcılar sayfasındaki Genel roller sekmesinden bir tane oluşturun.',
   removeGlobalRole: '{role} rolünü kaldır',
   effectiveGlobalPermissions: 'Geçerli genel izinler',
   grantedByAdministrator: 'Yönetici',

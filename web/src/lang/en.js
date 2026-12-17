@@ -829,7 +829,7 @@ export default {
   assignGlobalRole: 'Assign',
   globalRole: 'Global role',
   noGlobalRolesAssigned: 'No global roles assigned.',
-  noGlobalRolesAvailable: 'There are no global roles yet. Create one on the Roles page, Global roles tab.',
+  noGlobalRolesAvailable: 'There are no global roles yet. Create one on the Global roles tab of the Users page.',
   removeGlobalRole: 'Remove {role}',
   effectiveGlobalPermissions: 'Effective global permissions',
   grantedByAdministrator: 'Administrator',
