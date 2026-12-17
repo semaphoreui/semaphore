@@ -119,6 +119,7 @@ export default {
   maxNumberOfParallelTasksOptional: 'Maximální počet paralelních úloh (volitelné)',
   deleteRepository: 'Odstranit repozitář',
   newRepository: 'Nový repozitář',
+  editRepository: 'Upravit repozitář',
   urlOrPath: 'URL nebo cesta',
   absPath: 'absolutní cesta',
   branch: 'Větev / tag',

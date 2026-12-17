@@ -32,7 +32,7 @@
           :to="`/project/${projectId}/templates/${template ? template.id : null}`"
           data-testid="taskLog-templateLink"
         >{{ template ? template.name : null }}</router-link>
-        <v-icon class="task-log-dialog__chevron">mdi-chevron-right</v-icon>
+        <v-icon class="NavigationIcon task-log-dialog__chevron">mdi-chevron-right</v-icon>
         <span
           class="breadcrumbs__item"
           data-testid="taskLog-taskTitle"

@@ -1,11 +1,16 @@
 <template>
-  <div class="task-log-records__record" data-testid="taskLog-record">
+  <div
+    class="task-log-records__record"
+    dir="ltr"
+    data-testid="taskLog-record"
+  >
     <div class="task-log-records__time" data-testid="taskLog-recordTime">
       {{ $filters.formatTime(source.time) }}
     </div>
     <!-- A row made of an AI agent's events (lib/agentLog.js). -->
     <TaskLogAgentRecord
       v-if="source.agent"
+      :dir="$vuetify.locale.isRtl ? 'rtl' : 'ltr'"
       :agent="source.agent"
       :running="running"
       @toggle="$emit('toggle')"

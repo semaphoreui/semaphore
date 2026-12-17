@@ -79,6 +79,7 @@
 
           <v-textarea
             v-model="item.params.ca_cert"
+            dir="ltr"
             :label="$t('inventory_sources_ad_ca_cert')"
             placeholder="-----BEGIN CERTIFICATE-----"
             persistent-placeholder
@@ -103,6 +104,7 @@
 
           <v-text-field
             v-model.trim="item.params.filter"
+            dir="ltr"
             :label="$t('inventory_sources_ad_filter')"
             placeholder="(objectCategory=computer)"
             persistent-placeholder
@@ -115,6 +117,7 @@
 
           <v-text-field
             v-model.trim="item.params.host_name_attribute"
+            dir="ltr"
             :label="$t('inventory_sources_ad_host_name_attribute')"
             placeholder="dNSHostName"
             persistent-placeholder

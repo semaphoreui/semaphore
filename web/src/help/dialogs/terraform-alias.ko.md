@@ -13,8 +13,8 @@ Semaphore가 생성하며, 이 대화 상자에서는 주소를 보호하는 키
 별칭을 보호하는 키입니다. 목록에는 프로젝트 키 저장소의 **비밀번호로 로그인** 유형 키만 표시됩니다. 목록이 비어
 있으면 먼저 그곳에서 키를 만드세요.
 
-별칭의 클라이언트는 이 키의 로그인과 비밀번호를 보냅니다. 저장한 후 별칭 목록에서 주소를 복사하여, 키의 로그인 및
-비밀번호와 함께 구성의 `http` 백엔드에 넣으세요.
+저장한 후 별칭 목록에서 주소를 복사하여 아래 예시처럼 `http` 백엔드에 입력하세요. Terraform 또는
+OpenTofu 프로세스의 환경 변수 `TF_HTTP_USERNAME`에는 이 키의 로그인 이름을, `TF_HTTP_PASSWORD`에는 비밀번호를 설정하세요.
 
 ```hcl
 terraform {
@@ -22,8 +22,6 @@ terraform {
     address        = "ALIAS_URL"
     lock_address   = "ALIAS_URL"
     unlock_address = "ALIAS_URL"
-    username       = "LOGIN"
-    password       = "PASSWORD"
   }
 }
 ```

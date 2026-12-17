@@ -149,6 +149,7 @@ export default {
   maxNumberOfParallelTasksOptional: 'En fazla paralel görev sayısı (isteğe bağlı)',
   deleteRepository: 'Depoyu sil',
   newRepository: 'Yeni depo',
+  editRepository: 'Depoyu düzenle',
   urlOrPath: 'URL veya yol',
   absPath: 'mutlak yol',
   branch: 'Dal / Etiket',

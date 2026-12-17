@@ -1,5 +1,8 @@
 <template>
-  <div class="d-flex justify-space-between align-center mb-2" data-testid="secretSource-toggle">
+  <div
+    class="SecretSourceToggle d-flex justify-space-between align-center mb-2"
+    data-testid="secretSource-toggle"
+  >
     <b style="font-size: 13px; margin-left: 5px" data-testid="secretSource-label">{{ label }}</b>
     <v-btn-toggle
         data-testid="secretSource-options"
@@ -20,7 +23,7 @@
         style="border-radius: 4px"
         :data-testid="`secretSource-${source.value}`"
       >
-        {{ source.text }}
+        {{ $t(source.labelKey) }}
       </v-btn>
     </v-btn-toggle>
   </div>
@@ -40,15 +43,26 @@ export default {
   data() {
     return {
       sources: [
-        { value: 'database', text: 'Store in DB' },
-        { value: 'env', text: 'From ENV' },
-        { value: 'file', text: 'From File' },
+        { value: 'database', labelKey: 'secretSourceDatabase' },
+        { value: 'env', labelKey: 'secretSourceEnv' },
+        { value: 'file', labelKey: 'secretSourceFile' },
       ],
     };
   },
 };
 </script>
 <style lang="scss" scoped>
+.SecretSourceToggle:lang(fa) {
+  flex-wrap: wrap;
+  gap: 4px;
+
+  .SecretSourceToggle__options {
+    flex-wrap: wrap;
+    max-width: 100%;
+    height: auto;
+  }
+}
+
 // Vuetify 2 `v-btn-toggle group` (`.v-btn-toggle > .v-btn.v-btn--active { color: inherit }`): the
 // group takes the colour of the text around it (the secondary text of the card), the selected
 // button inherits it, the others keep the button text colour (`.theme--light.v-btn`: .87, white

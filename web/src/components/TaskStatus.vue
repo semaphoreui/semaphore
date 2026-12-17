@@ -15,7 +15,7 @@
     />
     <IndeterminateProgressCircular
       v-else
-      style="margin-left: -5px;"
+      style="margin-inline-start: -5px;"
       :data-testid="`taskStatus-${status}`"
     />
     {{ humanizeStatus(status) }}
@@ -77,6 +77,8 @@ export default {
           return 'mdi-stop-circle';
         case TaskStatus.STOPPED:
           return 'mdi-stop-circle';
+        case TaskStatus.REJECTED:
+          return 'mdi-close-circle';
         case TaskStatus.CONFIRMED:
           return 'mdi-check-circle';
         case TaskStatus.WAITING_CONFIRMATION:
@@ -89,23 +91,25 @@ export default {
     humanizeStatus(status) {
       switch (status) {
         case TaskStatus.WAITING:
-          return 'Waiting';
+          return this.$t('status_waiting');
         case TaskStatus.STARTING:
-          return 'Starting...';
+          return this.$t('status_starting');
         case TaskStatus.RUNNING:
-          return 'Running';
+          return this.$t('status_running');
         case TaskStatus.SUCCESS:
-          return 'Success';
+          return this.$t('status_success');
         case TaskStatus.ERROR:
-          return 'Failed';
+          return this.$t('status_failed');
         case TaskStatus.STOPPING:
-          return 'Stopping...';
+          return this.$t('status_stopping');
         case TaskStatus.STOPPED:
-          return 'Stopped';
+          return this.$t('status_stopped');
+        case TaskStatus.REJECTED:
+          return this.$t('status_rejected');
         case TaskStatus.CONFIRMED:
-          return 'Confirmed';
+          return this.$t('status_confirmed');
         case TaskStatus.WAITING_CONFIRMATION:
-          return 'Waiting confirmation';
+          return this.$t('status_confirming');
         default:
           throw new Error(`Unknown task status ${status}`);
       }
@@ -127,6 +131,7 @@ export default {
           return '';
         case TaskStatus.STOPPED:
           return '';
+        case TaskStatus.REJECTED:
         case TaskStatus.CONFIRMED:
           return 'warning';
         case TaskStatus.WAITING_CONFIRMATION:

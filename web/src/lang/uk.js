@@ -114,6 +114,7 @@ export default {
   maxNumberOfParallelTasksOptional: 'Максимальна кількість паралельних завдань (необов’язково)',
   deleteRepository: 'Видалити репозиторій',
   newRepository: 'Новий репозиторій',
+  editRepository: 'Редагувати репозиторій',
   urlOrPath: 'URL або шлях',
   absPath: 'абс. шлях',
   branch: 'Гілка',

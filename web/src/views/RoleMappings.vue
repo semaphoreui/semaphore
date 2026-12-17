@@ -40,7 +40,7 @@
         @click="returnToProjects()"
         data-testid="roleMappings-back"
       >
-        <v-icon>mdi-arrow-left</v-icon>
+        <v-icon class="NavigationIcon">mdi-arrow-left</v-icon>
       </v-btn>
       <v-toolbar-title
         class="flex-0-1"

@@ -9,7 +9,7 @@
         @click="returnToProjects()"
         data-testid="tokens-back"
       >
-        <v-icon>mdi-arrow-left</v-icon>
+        <v-icon class="NavigationIcon">mdi-arrow-left</v-icon>
       </v-btn>
       <v-toolbar-title class="flex-0-1" data-testid="tokens-title">
         {{ $t('api_and_mcp') }}
@@ -115,7 +115,8 @@
 
             <div v-for="snippet in client.snippets" :key="snippet.title" class="mt-3">
               <div>{{ $t('mcp_snippet_label', { title: snippet.title }) }}</div>
-              <div style="position: relative">
+              <!-- Code reads left to right in every language: the copy button stays at its end. -->
+              <div style="position: relative" dir="ltr">
                 <pre class="ApiAndMcp__code">{{ snippet.code }}</pre>
                 <CopyClipboardButton
                   :text="snippet.code"

@@ -14,9 +14,9 @@ kutusunda yalnızca adresi koruyan anahtarı seçersiniz. Takma adlar bir Semaph
 Takma adı koruyan anahtar. Liste yalnızca projenin Anahtar deposundaki **Kullanıcı adı ve parola**
 türündeki anahtarları sunar; liste boşsa önce orada bir anahtar oluşturun.
 
-Takma adın bir istemcisi bu anahtarın kullanıcı adını ve parolasını gönderir. Kaydettikten sonra
-adresi takma adlar listesinden kopyalayın ve anahtarın kullanıcı adı ve parolasıyla birlikte
-yapılandırmanızdaki `http` backend'ine girin:
+Kaydettikten sonra takma adlar listesindeki adresi aşağıdaki örnekte gösterildiği gibi `http`
+backend’ine girin. Terraform veya OpenTofu sürecinin ortamında `TF_HTTP_USERNAME` değişkenine
+bu anahtarın kullanıcı adını, `TF_HTTP_PASSWORD` değişkenine de parolasını atayın.
 
 ```hcl
 terraform {
@@ -24,8 +24,6 @@ terraform {
     address        = "ALIAS_URL"
     lock_address   = "ALIAS_URL"
     unlock_address = "ALIAS_URL"
-    username       = "LOGIN"
-    password       = "PASSWORD"
   }
 }
 ```

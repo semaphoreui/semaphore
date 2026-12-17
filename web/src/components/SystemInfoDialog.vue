@@ -42,7 +42,7 @@
                     <span data-testid="systemInfo-version">{{ info.system.version }}</span>
                     <v-btn
                       v-if="whatsNew"
-                      class="ml-2"
+                      class="ms-2"
                       variant="text"
                       size="small"
                       color="primary"

@@ -50,8 +50,12 @@
     </v-row>
 
     <v-tabs grow v-model="tab" data-testid="varGroup-tabs">
-      <v-tab value="variables" data-testid="varGroup-tab-variables">Variables</v-tab>
-      <v-tab value="secrets" data-testid="varGroup-tab-secrets">Secrets</v-tab>
+      <v-tab value="variables" data-testid="varGroup-tab-variables">
+        {{ $t('inventory_tab_variables') }}
+      </v-tab>
+      <v-tab value="secrets" data-testid="varGroup-tab-secrets">
+        {{ $t('variableGroupSecrets') }}
+      </v-tab>
     </v-tabs>
 
     <v-divider style="margin-top: -1px" class="mb-7" />
@@ -448,7 +452,7 @@
             v-if="secrets.filter((s) => !s.remove && s.type === 'var').length > 0"
             data-testid="varGroup-secretVarsWarning"
           >
-            Secrets passed this way may appear in plain text in Ansible logs.
+            {{ $t('ansibleSecretLogWarning') }}
           </v-alert>
 
           <v-data-table
@@ -704,7 +708,7 @@
     font-size: 18px;
   }
   position: absolute;
-  right: 68px;
+  inset-inline-end: 68px;
 }
 </style>
 <script>

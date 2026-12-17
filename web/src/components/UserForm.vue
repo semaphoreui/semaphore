@@ -8,7 +8,7 @@
       v-model="passwordDialog"
       test-id="changePasswordDialog"
       help-doc="change-password"
-      save-button-text="Save"
+      :save-button-text="$t('save')"
       :title="$t('changePassword')"
       v-if="item"
       event-name="i-user"
@@ -26,14 +26,16 @@
     </EditDialog>
 
     <v-tabs v-model="tab" data-testid="user-tabs">
-      <v-tab key="settings" value="settings" data-testid="user-tab-settings">Settings</v-tab>
+      <v-tab key="settings" value="settings" data-testid="user-tab-settings">
+        {{ $t('settings') }}
+      </v-tab>
       <v-tab
         key="2fa"
         value="security"
         v-if="canChangePassword || authMethods.totp || !isNew"
         data-testid="user-tab-security"
       >
-        Security
+        {{ $t('profileSecurity') }}
       </v-tab>
       <v-tab
         key="global-roles"
@@ -77,7 +79,7 @@
             v-model="item.username"
             data-testid="user-username"
             :label="$t('username')"
-            :rules="[(v) => !!v || $t('user_name_required')]"
+            :rules="[(v) => !!v || $t('username_required')]"
             required
             :disabled="formSaving"
             variant="outlined"
@@ -102,7 +104,7 @@
                 size="small"
                 style="opacity: 1"
                 data-testid="user-emailPrivate"
-              >private</v-chip>
+              >{{ $t('profilePrivateEmail') }}</v-chip>
             </template>
           </v-text-field>
 
@@ -145,7 +147,7 @@
                 hide-details
                 v-model="item.pro"
                 data-testid="user-pro"
-                :label="$t('Pro user')"
+                :label="$t('profileProUser')"
               ></v-checkbox>
             </v-col>
             <v-col cols="6" v-if="isAdmin">
@@ -168,24 +170,26 @@
         data-testid="user-panel-security"
       >
         <div v-if="canChangePassword">
-          <div class="text-headline-small mb-3" data-testid="user-passwordTitle">Password</div>
+          <div class="text-headline-small mb-3" data-testid="user-passwordTitle">
+            {{ $t('password') }}
+          </div>
           <v-btn
             color="primary"
             @click="passwordDialog = true"
             data-testid="user-changePassword"
-          >Change password</v-btn>
+          >{{ $t('profileChangePassword') }}</v-btn>
         </div>
 
         <div :class="{ 'pt-10': canChangePassword }" v-if="authMethods.totp">
           <div
             class="text-headline-small mb-2"
             data-testid="user-totpTitle"
-          >Two-factor authentication</div>
+          >{{ $t('profileTwoFactor') }}</div>
 
           <v-switch
             class="mt-0"
             v-model="totpEnabled"
-            label="Time-based one-time password"
+            :label="$t('profileTotp')"
             data-testid="user-totp"
           ></v-switch>
 
@@ -206,7 +210,7 @@
                 border: 10px solid white;
                 background-color: white;
               "
-              alt="QR code"
+              :alt="$t('profileQrCode')"
               data-testid="user-totpQr"
             />
 
@@ -218,17 +222,18 @@
               <div
                 class="mb-2 UserForm__subtitle"
                 data-testid="user-recoveryTitle"
-              >Recovery code</div>
+              >{{ $t('authRecoveryCode') }}</div>
               <div style="position: relative">
                 <code
                   style="font-size: 18px; background-color: #e03755"
+                  dir="ltr"
                   data-testid="user-recoveryCode"
                 >
                   {{ item.totp.recovery_code }}
                 </code>
 
                 <CopyClipboardButton
-                  style="position: absolute; right: -4px; top: -12px"
+                  style="position: absolute; inset-inline-end: -4px; top: -12px"
                   :text="item.totp.recovery_code"
                   large
                   color="white"
@@ -251,7 +256,7 @@
             <div
               class="text-headline-small mb-2"
               data-testid="user-identitiesTitle"
-            >Linked accounts</div>
+            >{{ $t('profileLinkedAccounts') }}</div>
 
             <div style="margin-bottom: -8px;">
               <!-- A closable chip hides itself on close; here the identities list decides. -->
@@ -260,7 +265,7 @@
                 :key="identity.id"
                 :color="identityProvider(identity).color"
                 :title="identity.external_uid"
-                class="mr-2 mb-2 UserForm__identity"
+                class="me-2 mb-2 UserForm__identity"
                 :model-value="true"
                 @update:model-value="() => {}"
                 closable
@@ -280,7 +285,9 @@
             :class="{ 'pt-10': identities.length > 0 }"
             data-testid="user-link"
           >
-            <div class="text-headline-small mb-2" data-testid="user-linkTitle">Link account</div>
+            <div class="text-headline-small mb-2" data-testid="user-linkTitle">
+              {{ $t('profileLinkAccount') }}
+            </div>
 
             <v-card
               class="mt-4"
@@ -319,7 +326,7 @@
 
                   <v-text-field
                     v-model="ldapUsername"
-                    label="LDAP username"
+                    :label="$t('profileLdapUsername')"
                     data-testid="user-ldapUsername"
                     variant="outlined"
                     density="compact"
@@ -327,7 +334,7 @@
 
                   <v-text-field
                     v-model="ldapPassword"
-                    label="LDAP password"
+                    :label="$t('profileLdapPassword')"
                     data-testid="user-ldapPassword"
                     type="password"
                     autocomplete="new-password"
@@ -342,7 +349,7 @@
                     @click="linkLdapIdentity()"
                     data-testid="user-ldapLink"
                   >
-                    Link
+                    {{ $t('profileLink') }}
                   </v-btn>
                 </div>
               </v-card-text>
@@ -353,7 +360,7 @@
                 v-for="provider in unlinkedOidcProviders"
                 :key="provider.id"
                 :color="provider.color || 'secondary'"
-                class="mr-3 mb-3"
+                class="me-3 mb-3"
                 rounded
                 style="width: 100%"
                 width="100%"
@@ -361,7 +368,7 @@
                 :data-testid="`user-oidcLink-${provider.id}`"
               >
                 <v-icon start v-if="provider.icon">mdi-{{ provider.icon }}</v-icon>
-                Link {{ provider.name || provider.id }}
+                {{ $t('profileLinkProvider', { provider: provider.name || provider.id }) }}
               </v-btn>
             </div>
           </div>
@@ -591,10 +598,10 @@ export default {
         await this.loadIdentities();
       } catch (err) {
         if (err.response && err.response.status === 401) {
-          this.linkError = 'Invalid LDAP credentials.';
+          this.linkError = this.$t('profileInvalidLdapCredentials');
         } else {
           this.linkError = (err.response && err.response.data && err.response.data.error)
-            || 'Failed to link LDAP account.';
+            || this.$t('profileLdapLinkFailed');
         }
       } finally {
         this.linkingLdap = false;
@@ -612,7 +619,7 @@ export default {
         await this.loadIdentities();
       } catch (err) {
         this.linkError = (err.response && err.response.data && err.response.data.error)
-          || 'Failed to unlink account.';
+          || this.$t('profileUnlinkFailed');
       }
     },
 

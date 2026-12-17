@@ -16,9 +16,9 @@ De sleutel die de alias bewaakt. De lijst biedt alleen sleutels van het type **I
 wachtwoord** uit de Sleutel Opslag van het project aan; maak er daar eerst een aan wanneer de lijst
 leeg is.
 
-Een client van de alias verstuurt de login en het wachtwoord van deze sleutel. Kopieer na het
-opslaan het adres uit de lijst met aliassen en zet het in de `http`-backend van uw configuratie,
-met de login en het wachtwoord van de sleutel:
+Kopieer na het opslaan het adres uit de lijst met aliassen naar de `http`-backend, zoals in het
+voorbeeld. Stel in de procesomgeving van Terraform of OpenTofu `TF_HTTP_USERNAME` in op de
+gebruikersnaam van deze sleutel en `TF_HTTP_PASSWORD` op het bijbehorende wachtwoord.
 
 ```hcl
 terraform {
@@ -26,8 +26,6 @@ terraform {
     address        = "ALIAS_URL"
     lock_address   = "ALIAS_URL"
     unlock_address = "ALIAS_URL"
-    username       = "LOGIN"
-    password       = "PASSWORD"
   }
 }
 ```

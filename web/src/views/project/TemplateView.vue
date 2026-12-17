@@ -101,7 +101,7 @@
         >
           {{ $t('taskTemplates2') }}
         </router-link>
-        <v-icon class="TemplateView__crumbIcon">mdi-chevron-right</v-icon>
+        <v-icon class="NavigationIcon TemplateView__crumbIcon">mdi-chevron-right</v-icon>
         <span class="breadcrumbs__item" data-testid="template-name">{{ item.name }}</span>
       </v-toolbar-title>
 
@@ -212,7 +212,7 @@
         data-testid="template-tab-perms"
         :to="`/project/${item.project_id}${
           $route.params.viewId ? `/views/${$route.params.viewId}` : ''
-        }/templates/${item.id}/perms`">{{ $t('Permissions') }}
+        }/templates/${item.id}/perms`">{{ $t('permissions') }}
       </v-tab>
       <v-tab
         v-if="hasStateTab"

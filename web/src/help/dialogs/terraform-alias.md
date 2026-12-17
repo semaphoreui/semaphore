@@ -14,9 +14,9 @@ that protects it. Aliases are a feature of Semaphore PRO.
 The key that guards the alias. The list offers only keys of the type **Login with password** from
 the Key Store of the project; create one there first when the list is empty.
 
-A client of the alias sends the login and the password of this key. After you save, copy the
-address from the list of aliases and put it into the `http` backend of your configuration, with
-the login and the password of the key:
+After saving, copy the alias address into the `http` backend as shown below. In the environment
+of the Terraform or OpenTofu process, set `TF_HTTP_USERNAME` to this key's login and
+`TF_HTTP_PASSWORD` to its password.
 
 ```hcl
 terraform {
@@ -24,8 +24,6 @@ terraform {
     address        = "ALIAS_URL"
     lock_address   = "ALIAS_URL"
     unlock_address = "ALIAS_URL"
-    username       = "LOGIN"
-    password       = "PASSWORD"
   }
 }
 ```

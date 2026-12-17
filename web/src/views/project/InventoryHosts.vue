@@ -319,7 +319,7 @@
         data-testid="inventoryHosts-prevPage"
         @click="setOffset(Math.max(0, offset - count))"
       >
-        <v-icon>mdi-chevron-left</v-icon>
+        <v-icon class="NavigationIcon">mdi-chevron-left</v-icon>
       </v-btn>
 
       <span class="mx-2 text-medium-emphasis" data-testid="inventoryHosts-range">
@@ -334,7 +334,7 @@
         data-testid="inventoryHosts-nextPage"
         @click="setOffset(offset + count)"
       >
-        <v-icon>mdi-chevron-right</v-icon>
+        <v-icon class="NavigationIcon">mdi-chevron-right</v-icon>
       </v-btn>
     </div>
   </div>
