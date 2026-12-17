@@ -14,3 +14,7 @@ func ValidateInventorySource(source db.InventorySource) error {
 func FetchInventorySource(ctx context.Context, store db.Store, secrets db_lib.SecretDeserializer, source db.InventorySource) (db.InventoryDocument, error) {
 	return db.InventoryDocument{}, db.ErrInventorySourceTypeUnsupported
 }
+
+func CheckInventorySource(ctx context.Context, store db.Store, secrets db_lib.SecretDeserializer, source db.InventorySource) (db.InventoryDocument, error) {
+	return db.InventoryDocument{}, db.ErrInventorySourceTypeUnsupported
+}

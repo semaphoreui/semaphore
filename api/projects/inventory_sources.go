@@ -72,9 +72,26 @@ func recordInventorySource(r *http.Request, action helpers.EventLogType, verb st
 	})
 }
 
-// validSource answers 400 when the source is invalid or its repository is not in the project, and returns the repository name
+// validSource answers 400 when the source is invalid or its repository or key is not in the project, and returns the repository name
 func (c *InventorySourceController) validSource(w http.ResponseWriter, r *http.Request, source db.InventorySource) (string, bool) {
-	if err := c.service.Validate(source); err != nil {
+	if source.KeyID != nil {
+		_, err := helpers.Store(r).GetAccessKey(source.ProjectID, *source.KeyID)
+		if errors.Is(err, db.ErrNotFound) {
+			helpers.WriteErrorStatus(w, "access key is not in the project", http.StatusBadRequest)
+			return "", false
+		}
+		if err != nil {
+			helpers.WriteError(w, err)
+			return "", false
+		}
+	}
+
+	err := c.service.Validate(source)
+	if errors.Is(err, db.ErrInventorySourceNoLicense) {
+		helpers.WriteErrorStatus(w, err.Error(), http.StatusForbidden)
+		return "", false
+	}
+	if err != nil {
 		helpers.WriteErrorStatus(w, err.Error(), http.StatusBadRequest)
 		return "", false
 	}
@@ -153,6 +170,57 @@ func (c *InventorySourceController) AddInventorySource(w http.ResponseWriter, r 
 	recordInventorySource(r, helpers.EventLogCreate, "created", audit.ResourceInventorySourceCreate, inventory, newSource, repository)
 
 	helpers.WriteJSON(w, http.StatusCreated, c.service.Present(newSource))
+}
+
+// CheckInventorySource reads the outside system with the settings of the request and saves nothing
+// An id in the request names the saved source that is edited, its hosts count as its own
+func (c *InventorySourceController) CheckInventorySource(w http.ResponseWriter, r *http.Request) {
+	inventory, ok := managedInventory(w, r)
+	if !ok {
+		return
+	}
+
+	var body struct {
+		inventorySourceRequest
+		ID int `json:"id"`
+	}
+	if !helpers.Bind(w, r, &body) {
+		return
+	}
+
+	source := db.InventorySource{
+		ProjectID:    inventory.ProjectID,
+		InventoryID:  inventory.ID,
+		Name:         body.Name,
+		Type:         body.Type,
+		RepositoryID: body.RepositoryID,
+		KeyID:        body.KeyID,
+		Params:       body.settings(),
+	}
+	if body.ID != 0 {
+		saved, err := helpers.Store(r).GetInventorySource(inventory.ProjectID, inventory.ID, body.ID)
+		if err != nil {
+			helpers.WriteError(w, err)
+			return
+		}
+		source.ID, source.Type = saved.ID, saved.Type
+	}
+
+	if _, ok := c.validSource(w, r, source); !ok {
+		return
+	}
+
+	check, err := c.service.Check(r.Context(), source)
+	if errors.Is(err, db.ErrInventorySourceTypeUnsupported) {
+		helpers.WriteErrorStatus(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+
+	helpers.WriteJSON(w, http.StatusOK, check)
 }
 
 // GetInventorySource returns a source of a managed inventory
