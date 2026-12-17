@@ -91,20 +91,7 @@ func (t *LocalExecutor) cloneInventoryRepo(keyInstaller db_lib.AccessKeyInstalle
 	unlock := t.RepoLock.Lock(repo.GetFullPath())
 	defer unlock()
 
-	// Try to pull the repo before trying to clone it
-	if repo.CanBePulled() {
-		err := repo.Pull()
-		if err == nil {
-			return nil
-		}
-	}
-
-	err := os.RemoveAll(repo.GetFullPath())
-	if err != nil {
-		return err
-	}
-
-	return repo.Clone()
+	return repo.CloneOrPull()
 }
 
 func (t *LocalExecutor) installStaticInventory() error {
