@@ -141,7 +141,7 @@ var errInventoryOwnerChanged = errors.New("the owner of the inventory has change
 const inventoryShareAttempts = 3
 
 func (d *SqlDb) UpdateInventory(inventory db.Inventory) (err error) {
-	for attempt := 0; attempt < inventoryShareAttempts; attempt++ {
+	for range inventoryShareAttempts {
 		err = d.mcpTx(func(tx *gorp.Transaction) error {
 			var owner *int
 
