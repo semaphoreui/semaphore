@@ -20,7 +20,7 @@ form: src/components/ScheduleForm.vue, src/components/TaskParamsForm.vue, src/co
 запущено із шаблону, з власними інвентарем, репозиторієм, групою змінних та іншими
 налаштуваннями шаблону, а також з параметрами нижче там, де шаблон дозволяє завданню їх змінювати.
 
-## Workflow to run {#scheduleForm-workflowId}
+## Workflow для запуску {#scheduleForm-workflowId}
 
 Показується, коли ціллю запуску вибрано **Workflow**. Workflow, який запускає розклад;
 поле обов’язкове. Запуск workflow за розкладом потребує Semaphore Pro. Без цієї функції поле
