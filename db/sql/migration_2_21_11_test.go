@@ -14,7 +14,7 @@ func TestMigration_2_21_11_AddsSourceSchedule(t *testing.T) {
 	store := InitConfigCreateTestStoreAt(&before)
 	project, err := store.CreateProject(db.Project{Name: "test project"})
 	require.NoError(t, err)
-	inventory := createTestManagedInventory(t, store, project.ID, "managed")
+	inventory := insertInventoryRow(t, store, project.ID, "managed", db.InventoryManaged)
 	_, err = store.Sql().Exec(
 		"insert into project__inventory_source (inventory_id, project_id, name, type, created) values (?, ?, 'git', 'git', ?)",
 		inventory.ID, project.ID, tz.Now())

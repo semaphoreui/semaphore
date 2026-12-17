@@ -1494,7 +1494,13 @@ export default {
         this.canRead ? this.loadProjectResources('runner_tags') : [],
       ]);
 
-      this.inventory = [...inventory1, ...inventory2];
+      // The inventories of the template first, then the ones without an owner. A shared workspace
+      // attached to the template is in both lists and is offered once.
+      const ofTemplate = new Set(inventory1.map((inventory) => inventory.id));
+      this.inventory = [
+        ...inventory1,
+        ...inventory2.filter((inventory) => !ofTemplate.has(inventory.id)),
+      ];
 
       // A view of another type (the built-in "All") ignores the assignment, so a
       // stale one is dropped instead of showing as a bare id in the select.

@@ -201,10 +201,13 @@ func (b *BackupDB) load(projectID int, store db.Store, workflowStore db.Workflow
 		return
 	}
 
-	b.inventories, err = store.GetInventories(projectID, db.RetrieveQueryParams{}, []db.InventoryType{})
+	// One state: a save that shares a workspace between two reads would leave
+	// it not shared here and attached to templates, a file no restore takes
+	inventories, err := store.GetInventoriesWithAttachments(projectID)
 	if err != nil {
 		return
 	}
+	b.inventories, b.templateSharedInventories = inventories.Inventories, inventories.Attachments
 
 	b.inventoryHosts = make(map[int][]db.InventoryHost)
 	b.inventoryGroups = make(map[int][]db.InventoryGroup)
@@ -528,6 +531,15 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 			Inventory, _ = findNameByID[db.Inventory](*o.InventoryID, b.inventories)
 		}
 
+		var sharedInventories []string
+		for _, inventoryID := range b.templateSharedInventories[o.ID] {
+			// The links are read with the inventories, so each has a name; one without is left out, not written as a blank
+			if name, _ := findNameByID[db.Inventory](inventoryID, b.inventories); name != nil {
+				sharedInventories = append(sharedInventories, *name)
+			}
+		}
+		slices.Sort(sharedInventories)
+
 		if o.SurveyVarsJSON != nil {
 			surveyVars := make([]db.SurveyVar, 0)
 			err := json.Unmarshal([]byte(*o.SurveyVarsJSON), &surveyVars)
@@ -543,14 +555,15 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 		}
 
 		templates[i] = BackupTemplate{
-			Template:      o,
-			View:          View,
-			Repository:    *Repository,
-			Inventory:     Inventory,
-			Environments:  Environments,
-			BuildTemplate: BuildTemplate,
-			Vaults:        vaults,
-			Roles:         roles,
+			Template:          o,
+			View:              View,
+			Repository:        *Repository,
+			Inventory:         Inventory,
+			SharedInventories: sharedInventories,
+			Environments:      Environments,
+			BuildTemplate:     BuildTemplate,
+			Vaults:            vaults,
+			Roles:             roles,
 		}
 	}
 

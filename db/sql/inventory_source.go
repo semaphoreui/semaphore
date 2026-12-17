@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"github.com/semaphoreui/semaphore/util"
 	"maps"
 	"slices"
 	"time"
@@ -387,19 +386,12 @@ func (d *SqlDb) inventoryState(tx *gorp.Transaction, projectID, inventoryID int)
 }
 
 func (d *SqlDb) GetInventoryContent(projectID, inventoryID int) (db.InventoryContent, error) {
-	tx, err := d.Sql().Begin()
+	// The reads must see the inventory before or after a sync, and must not wait for it: a task stop comes here too
+	tx, err := d.beginSnapshot()
 	if err != nil {
 		return db.InventoryContent{}, err
 	}
 	defer tx.Rollback() //nolint:errcheck
-
-	// The reads must see the inventory before or after a sync, and must not wait for it: a task stop comes here too
-	// MySQL gives one snapshot for a transaction by default, SQLite has one connection
-	if d.GetDialect() == util.DbDriverPostgres {
-		if _, err = tx.Exec("set transaction isolation level repeatable read"); err != nil {
-			return db.InventoryContent{}, err
-		}
-	}
 
 	state, err := d.inventoryState(tx, projectID, inventoryID)
 	if err != nil {

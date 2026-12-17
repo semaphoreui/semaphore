@@ -625,6 +625,7 @@ export default {
   secret_storage_pro_text: 'Keep every secret in the vault you already trust — and use it in any task.',
   secret_storage_coming_soon: 'Coming soon',
   global_roles_only_pro: 'Global roles management is only available for <b>PRO</b> users.',
+  terraform_backend_only_pro: 'Terraform/OpenTofu HTTP backend is only available for <b>PRO</b> users.',
   foss_runners_limited:
     'The open-source version has limited functionality; full functionality is in the <b>PRO</b> version.',
   learn_more_about_pro: 'Learn more',

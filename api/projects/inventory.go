@@ -77,10 +77,13 @@ type mcpServerRequest struct {
 
 // inventoryRequest is the body of POST and PUT. McpServers shadows the
 // read-only db.Inventory.McpServers. On PUT, a nil list keeps the servers as
-// they are; an empty list removes them all.
+// they are; an empty list removes them all. Shared shadows
+// db.Inventory.Shared to tell a client that does not know the field from one
+// that sends false: on PUT, nil keeps the flag as it is.
 type inventoryRequest struct {
 	db.Inventory
 	McpServers []mcpServerRequest `json:"mcp_servers"`
+	Shared     *bool              `json:"shared"`
 }
 
 // GetInventory returns an inventory from the database
@@ -224,6 +227,7 @@ func (c *InventoryController) AddInventory(w http.ResponseWriter, r *http.Reques
 
 	inventory := req.Inventory
 	inventory.McpServers = nil
+	inventory.Shared = req.Shared != nil && *req.Shared
 
 	if inventory.ProjectID != project.ID {
 		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{
@@ -270,6 +274,11 @@ func (c *InventoryController) AddInventory(w http.ResponseWriter, r *http.Reques
 		inventory.Variables = nil
 	}
 
+	if err := inventory.ValidateSharing(nil); err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+
 	err := db.ValidateInventory(helpers.Store(r), &inventory)
 	if err != nil {
 		helpers.WriteError(w, err)
@@ -277,7 +286,7 @@ func (c *InventoryController) AddInventory(w http.ResponseWriter, r *http.Reques
 	}
 
 	var newInventory db.Inventory
-	meta := audit.InventoryMetadata{Type: string(inventory.Type)}
+	meta := audit.InventoryMetadata{Type: string(inventory.Type), Shared: inventory.Shared}
 
 	if inventory.Type == db.InventoryMcp {
 		var changes []db.McpServerChange
@@ -353,6 +362,10 @@ func (c *InventoryController) UpdateInventory(w http.ResponseWriter, r *http.Req
 
 	inventory := req.Inventory
 	inventory.McpServers = nil
+	inventory.Shared = oldInventory.Shared
+	if req.Shared != nil {
+		inventory.Shared = *req.Shared
+	}
 
 	if inventory.ID != oldInventory.ID {
 		helpers.WriteErrorStatus(w,
@@ -412,13 +425,27 @@ func (c *InventoryController) UpdateInventory(w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	if err := inventory.ValidateSharing(&oldInventory); err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+
 	if err := db.ValidateInventory(helpers.Store(r), &inventory); err != nil {
 		helpers.WriteError(w, err)
 		return
 	}
 
-	meta := audit.InventoryMetadata{Type: string(inventory.Type)}
+	// Shared is recorded only by the save that shares the workspace, which
+	// can not be undone.
+	shares := inventory.Shared && !oldInventory.Shared
 
+	meta := audit.InventoryMetadata{Type: string(inventory.Type), Shared: shares}
+
+	// oldInventory is what the middleware read, and a save that shared the
+	// workspace may have come after it. UpdateInventory validates the sharing
+	// once more against the stored row, in the transaction of the write, and
+	// keeps the template that owned a workspace attached to the workspace it
+	// has just shared.
 	if inventory.Type == db.InventoryMcp && req.McpServers != nil {
 		changes, mcpMeta, err := c.mcpServerChanges(inventory.ProjectID, req.McpServers)
 		if err != nil {
