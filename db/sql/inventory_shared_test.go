@@ -759,6 +759,54 @@ func TestDetachSharedInventory_TheStoredDefaultStays(t *testing.T) {
 	})
 }
 
+// The delete of a project takes its templates before its inventories, the
+// order of every write that needs the rows of both. The first statement is the
+// one that lets a template go while another is built from it: it runs before
+// the rest of the delete, and the whole project still goes.
+func TestDeleteProject_WithTemplatesAndTheirWorkspaces(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, err := store.CreateProject(db.Project{Name: "test project"})
+	require.NoError(t, err)
+	kept, err := store.CreateProject(db.Project{Name: "kept project"})
+	require.NoError(t, err)
+
+	build := createTestTofuTemplate(t, store, project.ID, "build")
+	deploy := createTestTofuTemplate(t, store, project.ID, "deploy")
+	_, err = store.Sql().Exec("update project__template set build_template_id=? where id=?", build.ID, deploy.ID)
+	require.NoError(t, err)
+
+	owned := createTestWorkspace(t, store, project.ID, "owned", &build.ID, false)
+	require.NoError(t, store.SetTemplateInventory(project.ID, build.ID, owned.ID))
+	shared := createTestWorkspace(t, store, project.ID, "shared", nil, true)
+	require.NoError(t, store.AttachSharedInventory(project.ID, build.ID, shared.ID))
+	require.NoError(t, store.AttachSharedInventory(project.ID, deploy.ID, shared.ID))
+
+	keptTemplate := createTestTofuTemplate(t, store, kept.ID, "kept")
+	keptShared := createTestWorkspace(t, store, kept.ID, "kept", nil, true)
+	require.NoError(t, store.AttachSharedInventory(kept.ID, keptTemplate.ID, keptShared.ID))
+
+	require.NoError(t, store.DeleteProject(project.ID))
+
+	tests := []struct {
+		table    string
+		expected int64
+	}{
+		{"project", 1},
+		{"project__template", 1},
+		{"project__inventory", 1},
+		{"project__template_inventory", 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.table, func(t *testing.T) {
+			rows, err := store.Sql().SelectInt("select count(*) from " + tt.table)
+			require.NoError(t, err)
+			assert.Equal(t, tt.expected, rows)
+		})
+	}
+
+	assert.Equal(t, []string{"kept"}, templateInventoryNames(t, store, kept.ID, keptTemplate.ID))
+}
+
 func TestLockInventoryOwnerTx(t *testing.T) {
 	store := InitConfigCreateTestStore()
 	project, err := store.CreateProject(db.Project{Name: "test project"})

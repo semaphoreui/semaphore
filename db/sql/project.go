@@ -92,6 +92,13 @@ func (d *SqlDb) DeleteProject(projectID int) error {
 	}
 
 	statements := []string{
+		// The templates before the inventories: a write that needs the rows of
+		// a template and of its workspace takes the template first, and the
+		// delete goes in the same order. Taking the inventories first, it would
+		// wait for the template of a save that waits for the workspace. The
+		// write is the one the templates need before they are deleted, a
+		// template that is built from another keeps that one from going.
+		"update project__template set build_template_id = null where project_id=?",
 		// A sync takes the lock of an inventory and then writes its source, the delete goes in the same order
 		"update project__inventory set name=name where project_id=?",
 		// Integrations before their groups, groups before their endpoints: a
@@ -101,7 +108,6 @@ func (d *SqlDb) DeleteProject(projectID int) error {
 		"delete from project__integration_group where project_id=?",
 		"delete from project__endpoint where project_id=?",
 		"delete from project__workflow_run where project_id=?",
-		"update project__template set build_template_id = null where project_id=?",
 		"delete from project__template where project_id=?",
 		"delete from project__template_role where project_id=?",
 		"delete from project__workflow_role where project_id=?",
