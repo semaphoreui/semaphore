@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -698,7 +699,27 @@ func (t *LocalExecutor) resolvePlaybookFile() string {
 	}
 
 	root := t.Repository.GetFullPath(t.Template.ID)
-	return filepath.Join(root, playbook)
+	file := filepath.Join(root, playbook)
+
+	// Ansible looks a collection playbook up in the installed collections only
+	// when it gets the bare name, so the name is kept unless the repository has
+	// a file with that name. Only the template's playbook may name one: a
+	// playbook set by the task stays limited to the repository's files.
+	if playbook == t.Template.Playbook && isCollectionPlaybook(playbook) {
+		if _, err := os.Stat(file); os.IsNotExist(err) {
+			return playbook
+		}
+	}
+
+	return file
+}
+
+// isCollectionPlaybook reports whether playbook has the form of a playbook in
+// an Ansible collection, namespace.collection.playbook, optionally with
+// subdirectories or an extension. It is the check ansible-playbook makes
+// before it looks the name up in the installed collections.
+func isCollectionPlaybook(playbook string) bool {
+	return regexp.MustCompile(`^\w+(\.\w+){2,}$`).MatchString(playbook)
 }
 
 func (t *LocalExecutor) resolveInventoryFile() (string, error) {
