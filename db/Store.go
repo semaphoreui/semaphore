@@ -81,6 +81,9 @@ type ObjectReferrers struct {
 	HostConfigs       []ObjectReferrer `json:"host_configs"`
 
 	InventorySources []ObjectReferrer `json:"inventory_sources"`
+
+	// Environments lists the variable groups which keep their secrets in a secret storage.
+	Environments []ObjectReferrer `json:"environments"`
 }
 
 type IntegrationReferrers struct {

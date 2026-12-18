@@ -6,7 +6,6 @@ import (
 
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
-	pro "github.com/semaphoreui/semaphore/pro/services/server"
 	"github.com/semaphoreui/semaphore/services/audit"
 	"github.com/semaphoreui/semaphore/services/server"
 )
@@ -41,12 +40,9 @@ func SecretStorageMiddleware(next http.Handler) http.Handler {
 			return
 		}
 
-		if len(keys) == 0 {
-			if pro.StorageRequiresSecret(storage) {
-				helpers.WriteErrorStatus(w, "Access key not found", http.StatusNotFound)
-				return
-			}
-		} else {
+		// A storage whose credentials are gone is still served: refusing it here
+		// would leave no way to enter the credentials again or to delete it.
+		if len(keys) > 0 {
 			if keys[0].SourceStorageKey != nil {
 				storage.Secret = *keys[0].SourceStorageKey
 			}

@@ -767,6 +767,17 @@ func (d *SqlDb) getObjectRefs(projectID int, objectProps db.ObjectProps, objectI
 	// Sources go with their inventory, so only a repository and an access key are held by them.
 	if objectProps.Type == db.RepositoryProps.Type || objectProps.Type == db.AccessKeyProps.Type {
 		refs.InventorySources, err = d.getObjectRefsFrom(projectID, objectProps, objectID, db.InventorySourceProps)
+		if err != nil {
+			return
+		}
+	}
+
+	refs.Environments = make([]db.ObjectReferrer, 0)
+
+	// A variable group bound to a secret storage holds its row through
+	// secret_storage_id, so the storage cannot be deleted while the group exists.
+	if objectProps.Type == db.SecretStorageProps.Type {
+		refs.Environments, err = d.getObjectRefsByColumn(projectID, db.EnvironmentProps, "secret_storage_id", objectID)
 	}
 
 	return
