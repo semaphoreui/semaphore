@@ -33,23 +33,23 @@ func TestSecretStorageDelete_RemovesOwnedKeysWithoutCascade(t *testing.T) {
 	assert.ErrorIs(t, err, db.ErrNotFound)
 }
 
-type fakeStorageKeyService struct {
-	AccessKeyService
-	keys      []db.AccessKey
+type deleteTrackingStorageRepo struct {
+	mockSecretStorageRepository
+	mockAccessKeyRepo
+	deleted   bool
 	deleteErr map[int]error
 }
 
-func (f *fakeStorageKeyService) GetAll(int, db.GetAccessKeyOptions, db.RetrieveQueryParams) ([]db.AccessKey, error) {
+func (f *deleteTrackingStorageRepo) WithSecretStorageLock(_, _ int, fn func(db.SecretStorageTx) error) error {
+	return fn(f)
+}
+
+func (f *deleteTrackingStorageRepo) GetAccessKeys(int, db.GetAccessKeyOptions, db.RetrieveQueryParams) ([]db.AccessKey, error) {
 	return f.keys, nil
 }
 
-func (f *fakeStorageKeyService) Delete(_ int, keyID int) error {
+func (f *deleteTrackingStorageRepo) DeleteAccessKey(_ int, keyID int) error {
 	return f.deleteErr[keyID]
-}
-
-type deleteTrackingStorageRepo struct {
-	mockSecretStorageRepository
-	deleted bool
 }
 
 func (r *deleteTrackingStorageRepo) DeleteSecretStorage(int, int) error {
@@ -58,12 +58,11 @@ func (r *deleteTrackingStorageRepo) DeleteSecretStorage(int, int) error {
 }
 
 func TestSecretStorageDelete_KeyFailureKeepsStorage(t *testing.T) {
-	repo := &deleteTrackingStorageRepo{}
-	keys := &fakeStorageKeyService{
-		keys:      []db.AccessKey{{ID: 1}, {ID: 2}},
-		deleteErr: map[int]error{1: db.ErrNotFound, 2: errors.New("boom")},
+	repo := &deleteTrackingStorageRepo{
+		mockAccessKeyRepo: mockAccessKeyRepo{keys: []db.AccessKey{{ID: 1}, {ID: 2}}},
+		deleteErr:         map[int]error{1: db.ErrNotFound, 2: errors.New("boom")},
 	}
-	service := &SecretStorageServiceImpl{secretStorageRepo: repo, accessKeyService: keys}
+	service := &SecretStorageServiceImpl{secretStorageRepo: repo}
 
 	err := service.Delete(1, 5)
 
@@ -163,8 +162,31 @@ func TestSecretStorageDelete_SyncedStorageGoesWithTheKeysKeptInIt(t *testing.T) 
 	assert.ErrorIs(t, err, db.ErrNotFound)
 }
 
+func TestSecretStorageDelete_LateFailureRollsBackKeys(t *testing.T) {
+	store, service, storage, token := storedSecretStorage(t, true)
+	stored := storeKeyIn(t, store, storage)
+	// Introduce a reference after the preflight check, just before the final
+	// delete. The foreign key must reject the delete and restore both keys.
+	_, err := store.Sql().Exec(`create trigger bind_group before delete on project__secret_storage
+		begin
+			insert into project__environment (project_id, name, json, secret_storage_id)
+			values (old.project_id, 'late', '{}', old.id);
+		end`)
+	require.NoError(t, err)
+
+	err = service.Delete(storage.ProjectID, storage.ID)
+
+	require.ErrorIs(t, err, db.ErrInvalidOperation)
+	for _, key := range []db.AccessKey{token, stored} {
+		_, err = store.GetAccessKey(storage.ProjectID, key.ID)
+		assert.NoError(t, err, "key %q is kept", key.Name)
+	}
+	_, err = store.GetSecretStorage(storage.ProjectID, storage.ID)
+	assert.NoError(t, err)
+}
+
 type updateTrackingStorageRepo struct {
-	mockSecretStorageRepository
+	db.SecretStorageManager
 	updated bool
 }
 

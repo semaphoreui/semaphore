@@ -24,6 +24,7 @@ import (
 
 type SqlDbConnection struct {
 	sql     *gorp.DbMap
+	tx      *gorp.Transaction
 	dialect string
 }
 
@@ -207,6 +208,13 @@ func formatArgs(args []any) (formattedArgs []any) {
 	return
 }
 
+func (d *SqlDbConnection) executor() gorp.SqlExecutor {
+	if d.tx != nil {
+		return d.tx
+	}
+	return d.sql
+}
+
 func (d *SqlDbConnection) Insert(primaryKeyColumnName string, query string, args ...any) (int, error) {
 	var insertId int64
 
@@ -217,16 +225,16 @@ func (d *SqlDbConnection) Insert(primaryKeyColumnName string, query string, args
 		var err error
 		if primaryKeyColumnName != "" {
 			query += " returning " + primaryKeyColumnName
-			err = d.sql.QueryRow(d.PrepareQuery(query), formattedArgs...).Scan(&insertId)
+			err = d.executor().QueryRow(d.PrepareQuery(query), formattedArgs...).Scan(&insertId)
 		} else {
-			_, err = d.sql.Exec(d.PrepareQuery(query), formattedArgs...)
+			_, err = d.executor().Exec(d.PrepareQuery(query), formattedArgs...)
 		}
 
 		if err != nil {
 			return 0, err
 		}
 	default:
-		res, err := d.sql.Exec(d.PrepareQuery(query), formattedArgs...)
+		res, err := d.executor().Exec(d.PrepareQuery(query), formattedArgs...)
 		if err != nil {
 			return 0, err
 		}
@@ -284,7 +292,7 @@ func (d *SqlDbConnection) InsertTx(tx *gorp.Transaction, primaryKeyColumnName st
 
 func (d *SqlDbConnection) Exec(query string, args ...any) (sql.Result, error) {
 	q := d.PrepareQuery(query)
-	return d.sql.Exec(q, args...)
+	return d.executor().Exec(q, args...)
 }
 
 func (d *SqlDbConnection) ExecTx(tx *gorp.Transaction, query string, args ...any) (sql.Result, error) {
@@ -293,7 +301,7 @@ func (d *SqlDbConnection) ExecTx(tx *gorp.Transaction, query string, args ...any
 }
 
 func (d *SqlDbConnection) SelectOne(holder any, query string, args ...any) error {
-	err := d.sql.SelectOne(holder, d.PrepareQuery(query), args...)
+	err := d.executor().SelectOne(holder, d.PrepareQuery(query), args...)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		err = db.ErrNotFound
@@ -304,7 +312,7 @@ func (d *SqlDbConnection) SelectOne(holder any, query string, args ...any) error
 
 func (d *SqlDbConnection) SelectAll(i any, query string, args ...any) ([]any, error) {
 	q := d.PrepareQuery(query)
-	return d.sql.Select(i, q, args...)
+	return d.executor().Select(i, q, args...)
 }
 
 func (d *SqlDbConnection) DeleteObject(projectID int, props db.ObjectProps, objectID any) error {
@@ -570,13 +578,7 @@ func (d *SqlDb) execTx(tx *gorp.Transaction, query string, args ...any) (sql.Res
 }
 
 func (d *SqlDb) selectOne(holder any, query string, args ...any) error {
-	err := d.Sql().SelectOne(holder, d.PrepareQuery(query), args...)
-
-	if errors.Is(err, sql.ErrNoRows) {
-		err = db.ErrNotFound
-	}
-
-	return err
+	return d.connection.SelectOne(holder, query, args...)
 }
 
 func (d *SqlDb) selectAll(i any, query string, args ...any) ([]any, error) {

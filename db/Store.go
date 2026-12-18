@@ -724,6 +724,18 @@ type SecretStorageRepository interface {
 	DeleteSecretStorage(projectID int, storageID int) error
 }
 
+// SecretStorageTx keeps credential lookups and deletions on the locked connection.
+type SecretStorageTx interface {
+	SecretStorageRepository
+	AccessKeyManager
+	HostConfigManager
+}
+
+type SecretStorageManager interface {
+	SecretStorageRepository
+	WithSecretStorageLock(projectID, storageID int, fn func(SecretStorageTx) error) error
+}
+
 type SecretSyncRepository interface {
 	// GetSyncEnabledSecretSyncs returns every sync config (storage-level
 	// and env-scoped) that is enabled with a positive interval.
@@ -827,7 +839,7 @@ type Store interface {
 	ViewManager
 	RunnerManager
 	EventManager
-	SecretStorageRepository
+	SecretStorageManager
 	SecretSyncRepository
 	RoleRepository
 	AuditEventManager
