@@ -105,6 +105,12 @@ export default {
         pageless: true,
         title: 'Inventory sources',
         icon: 'source-branch',
+      }, {
+        slug: 'environments',
+        path: 'environment',
+        pageless: true,
+        title: this.$t('environment'),
+        icon: 'code-braces',
       }].filter((s) => (this.objectRefs[s.slug] || []).length > 0);
     },
   },
