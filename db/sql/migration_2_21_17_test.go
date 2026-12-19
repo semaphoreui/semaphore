@@ -12,7 +12,7 @@ import (
 )
 
 // seedOldMcpServer writes a server and its token the way the schema before
-// 2.21.16 kept them: the key has the owner "mcp" and refers to the server.
+// 2.21.17 kept them: the key has the owner "mcp" and refers to the server.
 func seedOldMcpServer(t *testing.T, store *SqlDb, projectID, inventoryID int, name string, secret *string) int {
 	t.Helper()
 
@@ -35,8 +35,8 @@ func seedOldMcpServer(t *testing.T, store *SqlDb, projectID, inventoryID int, na
 	return int(id)
 }
 
-func TestMigration_2_21_16_TokensBecomeProjectSecrets(t *testing.T) {
-	before := "2.21.15"
+func TestMigration_2_21_17_TokensBecomeProjectSecrets(t *testing.T) {
+	before := "2.21.16"
 	store := InitConfigCreateTestStoreAt(&before)
 
 	project, err := store.CreateProject(db.Project{Name: "proj"})
@@ -55,7 +55,7 @@ func TestMigration_2_21_16_TokensBecomeProjectSecrets(t *testing.T) {
 	docsID := seedOldMcpServer(t, store, project.ID, tools.ID, "docs", nil)
 	otherID := seedOldMcpServer(t, store, project.ID, more.ID, "github", &second)
 
-	target := "2.21.16"
+	target := "2.21.17"
 	require.NoError(t, db.Migrate(store, &target))
 
 	servers, err := store.GetMcpServersWithTokens(project.ID, tools.ID)
@@ -90,8 +90,8 @@ func TestMigration_2_21_16_TokensBecomeProjectSecrets(t *testing.T) {
 	assert.Error(t, err, "the column is dropped")
 }
 
-func TestMigration_2_21_16_Rollback(t *testing.T) {
-	target := "2.21.16"
+func TestMigration_2_21_17_Rollback(t *testing.T) {
+	target := "2.21.17"
 	store := InitConfigCreateTestStoreAt(&target)
 	projectID, inventoryID := newMcpTestInventory(t, store)
 	key := newMcpTokenKey(t, store, projectID, "gateway", "enc-1")
@@ -104,7 +104,7 @@ func TestMigration_2_21_16_Rollback(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	before := "2.21.15"
+	before := "2.21.16"
 	require.NoError(t, db.Rollback(store, before))
 
 	var tokens []struct {
@@ -132,14 +132,14 @@ func TestMigration_2_21_16_Rollback(t *testing.T) {
 	require.NoError(t, db.Migrate(store, &target))
 }
 
-func TestMigration_2_21_16_Dialects(t *testing.T) {
+func TestMigration_2_21_17_Dialects(t *testing.T) {
 	for _, dialect := range []string{"mysql", util.DbDriverSQLite, "postgres"} {
 		t.Run(dialect, func(t *testing.T) {
-			up := strings.ToLower(strings.Join(getVersionSQL(dialect, "v2.21.16.sql", false), "\n"))
+			up := strings.ToLower(strings.Join(getVersionSQL(dialect, "v2.21.17.sql", false), "\n"))
 			assert.Contains(t, up, "drop column `mcp_id`")
 			assert.NotContains(t, up, "on delete cascade", "a secret in use can not be deleted")
 
-			down := strings.ToLower(strings.Join(getVersionSQL(dialect, "v2.21.16.err.sql", false), "\n"))
+			down := strings.ToLower(strings.Join(getVersionSQL(dialect, "v2.21.17.err.sql", false), "\n"))
 			assert.Contains(t, down, "create unique index `access_key__mcp_id`")
 			assert.Contains(t, down, "drop column `token_key_id`")
 
