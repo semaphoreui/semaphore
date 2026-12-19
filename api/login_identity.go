@@ -4,7 +4,9 @@ import (
 	"errors"
 
 	"github.com/semaphoreui/semaphore/db"
+	"github.com/semaphoreui/semaphore/services/audit"
 	"github.com/semaphoreui/semaphore/util"
+	log "github.com/sirupsen/logrus"
 )
 
 // Sentinel errors let the OIDC redirect handler map link failures to
@@ -47,7 +49,8 @@ type externalUserProfile struct {
 //  1. by (provider, external_uid) — the only trusted key;
 //  2. by email/username — only under external_auth_email_matching mode,
 //     only External users (local accounts are never adopted);
-//  3. otherwise a new user is created and linked.
+//  3. otherwise a new user is created and linked - unless its username or
+//     email is already taken, which rejects the login (loginError).
 func resolveExternalUser(store db.Store, p externalUserProfile) (db.User, externalResolution, error) {
 	if p.ExternalUID == "" {
 		return db.User{}, resolvedExisting, errors.New("external identity: empty external UID")
@@ -85,6 +88,25 @@ func resolveExternalUser(store db.Store, p externalUserProfile) (db.User, extern
 		}
 		synced, err := syncExternalUserAttrs(store, user, p)
 		return synced, resolvedLinked, err
+	case !errors.Is(err, db.ErrNotFound):
+		return db.User{}, resolvedExisting, err
+	}
+
+	// No account may be adopted, so a new one is needed. A username or email
+	// that is already taken (a local account, an external account pinned to
+	// another identity, or matching turned off) is a rejected login, not a
+	// failed INSERT on the unique index.
+	_, err = store.GetUserByLoginOrEmail(p.Username, p.Email)
+
+	switch {
+	case err == nil:
+		log.WithFields(log.Fields{
+			"context":  "external_identity",
+			"type":     p.Type,
+			"provider": p.Provider,
+			"username": p.Username,
+		}).Warn("External login rejected: the username or email belongs to an account that cannot be linked automatically")
+		return db.User{}, resolvedExisting, loginError{reason: audit.ReasonAccountConflict}
 	case !errors.Is(err, db.ErrNotFound):
 		return db.User{}, resolvedExisting, err
 	}
