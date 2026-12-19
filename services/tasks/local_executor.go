@@ -1508,6 +1508,11 @@ func (t *LocalExecutor) installVaultKeyFiles() (err error) {
 
 		var install ssh.AccessKeyInstallation
 		if vault.Type == db.TemplateVaultPassword {
+			// The API and a backup restore accept a password vault without a key.
+			if vault.Vault == nil {
+				err = fmt.Errorf("vault %q has no password key", name)
+				return
+			}
 			install, err = t.KeyInstaller.Install(*vault.Vault, db.AccessKeyRoleAnsiblePasswordVault, t.Logger)
 			if err != nil {
 				return
