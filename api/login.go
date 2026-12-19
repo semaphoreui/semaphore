@@ -1286,9 +1286,17 @@ func oidcRedirect(w http.ResponseWriter, r *http.Request) {
 	recordExternalResolution(r, user, resolution, meta)
 
 	if err != nil {
-		log.Error(err.Error())
-		recordLoginFailure(r, "", meta, audit.ReasonInternalError)
-		http.Error(w, "OIDC sign-in failed: could not find or create the user account. Contact your administrator.", http.StatusInternalServerError)
+		// A rejected sign-in (the username or email is taken) is not a server
+		// error. The text stays the same: it must not tell whose email exists.
+		var rejected loginError
+		reason, status := audit.ReasonInternalError, http.StatusInternalServerError
+		if errors.As(err, &rejected) {
+			reason, status = rejected.reason, http.StatusUnauthorized
+		} else {
+			log.Error(err.Error())
+		}
+		recordLoginFailure(r, "", meta, reason)
+		http.Error(w, "OIDC sign-in failed: could not find or create the user account. Contact your administrator.", status)
 		return
 	}
 

@@ -1232,6 +1232,7 @@ export default {
   audit_kind_runner_progress_reject_failure: 'Runner raporu reddedildi',
   audit_reason_invalid_credentials: 'Geçersiz kimlik bilgileri',
   audit_reason_user_not_found: 'Kullanıcı bulunamadı',
+  audit_reason_account_conflict: 'Kullanıcı adı veya e-posta başka bir hesaba ait',
   audit_reason_method_disabled: 'Giriş yöntemi devre dışı',
   audit_reason_provider_error: 'Kimlik sağlayıcı hatası',
   audit_reason_invalid_state: 'Geçersiz durum',
