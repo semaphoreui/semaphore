@@ -1283,6 +1283,7 @@ export default {
   audit_kind_runner_progress_reject_failure: 'Runner report rejected',
   audit_reason_invalid_credentials: 'Invalid credentials',
   audit_reason_user_not_found: 'User not found',
+  audit_reason_account_conflict: 'Username or email belongs to another account',
   audit_reason_method_disabled: 'Sign-in method disabled',
   audit_reason_provider_error: 'Identity provider error',
   audit_reason_invalid_state: 'Invalid state',

@@ -106,6 +106,7 @@ func TestLDAPUserBindError(t *testing.T) {
 
 func TestLoginFailureReason(t *testing.T) {
 	assert.Equal(t, audit.ReasonUserNotFound, loginFailureReason(loginError{reason: audit.ReasonUserNotFound}))
+	assert.Equal(t, audit.ReasonAccountConflict, loginFailureReason(loginError{reason: audit.ReasonAccountConflict}))
 	assert.Equal(t, audit.ReasonInvalidCredentials, loginFailureReason(db.ErrNotFound))
 	assert.Equal(t, audit.ReasonInternalError, loginFailureReason(errors.New("db down")))
 	assert.ErrorIs(t, loginError{reason: audit.ReasonUserNotFound}, db.ErrNotFound)
