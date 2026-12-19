@@ -9,7 +9,7 @@ export function isValidMcpServerName(name) {
 }
 
 // An http or https URL with a host and without credentials: a user name or password in the URL
-// would be stored and shown in plain text, a token belongs in the token field.
+// would be stored and shown in plain text, a token belongs in a secret of the Key Store.
 export function isValidMcpServerUrl(value) {
   let url;
   try {
@@ -23,9 +23,8 @@ export function isValidMcpServerUrl(value) {
     && url.password === '';
 }
 
-// A row of the form; `key` tells the rows apart for Vue, the caller numbers them. `token` is a
-// new value typed by the user, never a stored one: the API does not return tokens, only whether
-// a server has one (`hasToken`).
+// A row of the form; `key` tells the rows apart for Vue, the caller numbers them. `tokenKeyId` is
+// the secret of the Key Store with the token of the server, null for a server without one.
 export function newMcpServerRow(key, server = {}) {
   return {
     key,
@@ -33,9 +32,7 @@ export function newMcpServerRow(key, server = {}) {
     name: server.name ?? '',
     url: server.url ?? '',
     enabled: server.enabled ?? true,
-    hasToken: !!server.has_token,
-    token: '',
-    removeToken: false,
+    tokenKeyId: server.token_key_id ?? null,
   };
 }
 
@@ -44,34 +41,19 @@ export function mcpServerRows(servers) {
   return (servers || []).map((server, index) => newMcpServerRow(index + 1, server));
 }
 
-// The token change of a row, or null to leave the token as it is. A pasted token often comes
-// with a line break: the ends are trimmed, a bearer token has no spaces.
-export function mcpTokenChange(row) {
-  const secret = (row.token || '').trim();
-  if (secret !== '') {
-    return { operation: row.hasToken ? 'update' : 'create', secret };
-  }
-  if (row.hasToken && row.removeToken) {
-    return { operation: 'delete' };
-  }
-  return null;
-}
-
-// The `mcp_servers` of a POST or PUT: the whole list, a server left out is deleted with its
-// token; a server with an id is updated, one without is created.
+// The `mcp_servers` of a POST or PUT: the whole list, a server left out is deleted (its secret
+// stays in the Key Store); a server with an id is updated, one without is created.
 export function mcpServersRequest(rows) {
   return rows.map((row) => {
     const server = {
       name: row.name,
       url: row.url,
       enabled: row.enabled,
+      // A cleared select gives null or undefined, the latter would be left out of the JSON.
+      token_key_id: row.tokenKeyId ?? null,
     };
     if (row.id != null) {
       server.id = row.id;
-    }
-    const token = mcpTokenChange(row);
-    if (token != null) {
-      server.token = token;
     }
     return server;
   });

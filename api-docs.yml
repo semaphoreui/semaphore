@@ -1080,7 +1080,7 @@ definitions:
         description: |
           Servers of an "mcp" inventory; allowed only for that type. The list replaces the servers in one transaction,
           together with the inventory itself: a server with "id" is updated, one without is created, a server left out
-          is deleted with its token. On update, omit the field to keep the servers as they are.
+          is deleted, its secret stays in the Key Store. On update, omit the field to keep the servers as they are.
         items:
           $ref: "#/definitions/McpServerRequest"
       variables:
@@ -1115,7 +1115,7 @@ definitions:
         enum: [static, static-yaml, file, terraform-workspace, tofu-workspace, managed, mcp]
       mcp_servers:
         type: array
-        description: Servers of an "mcp" inventory. Returned by GET of one inventory and by create; never in the list. Tokens are never returned, only "has_token".
+        description: Servers of an "mcp" inventory. Returned by GET of one inventory and by create; never in the list. Tokens are never returned, only the ID of the secret ("token_key_id").
         items:
           $ref: "#/definitions/McpServer"
       variables:
@@ -1146,22 +1146,12 @@ definitions:
       enabled:
         type: boolean
         description: A disabled server is kept but not given to the agent.
-      token:
-        $ref: "#/definitions/McpTokenRequest"
-
-  McpTokenRequest:
-    type: object
-    required: [operation]
-    description: A change of the server's token; omit to keep the token as it is.
-    properties:
-      operation:
-        type: string
-        enum: [create, update, delete]
-        description: create gives a server without a token its token, update replaces the value, delete removes the token.
-      secret:
-        type: string
-        format: password
-        description: 'The token, sent to the server as a bearer token. Required for create and update. Stored encrypted and never returned.'
+      token_key_id:
+        type: integer
+        x-nullable: true
+        description: |
+          ID of the secret with the token, sent to the server as a bearer token: a key of type "string" from the Key Store
+          of the same project. Null or omitted for a server without a token.
 
   McpServer:
     type: object
@@ -1178,9 +1168,10 @@ definitions:
         example: https://api.githubcopilot.com/mcp/
       enabled:
         type: boolean
-      has_token:
-        type: boolean
-        description: Whether the server has a token. The token itself is never returned.
+      token_key_id:
+        type: integer
+        x-nullable: true
+        description: ID of the secret with the token, null for a server without one. The token itself is never returned.
 
   InventoryHost:
     type: object

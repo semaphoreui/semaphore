@@ -16,8 +16,15 @@ import (
 
 const mcpTestSecret = "mcp-s3cr3t-token"
 
-func (f resourceFixture) inventoryController() *InventoryController {
-	return NewInventoryController(server.NewAccessKeyEncryptionService(f.store, f.store, f.store, f.store))
+// addMcpTokenKey stores an encrypted string secret, as the Key Store does.
+func (f resourceFixture) addMcpTokenKey(t *testing.T, name string, value string) db.AccessKey {
+	t.Helper()
+
+	key := db.AccessKey{Name: name, Type: db.AccessKeyString, String: value, ProjectID: &f.project.ID}
+	require.NoError(t, server.NewAccessKeyEncryptionService(f.store, f.store, f.store, f.store).SerializeSecret(&key))
+	key, err := f.store.CreateAccessKey(key)
+	require.NoError(t, err)
+	return key
 }
 
 // addMcpInventory posts an mcp inventory and returns the response.
@@ -27,7 +34,7 @@ func (f resourceFixture) addMcpInventory(t *testing.T, servers string) (*httptes
 	body := fmt.Sprintf(`{"name":"agent mcp","project_id":%d,"type":"mcp","mcp_servers":%s}`, f.project.ID, servers)
 	r, _ := f.request(http.MethodPost, body, nil, nil)
 	w := httptest.NewRecorder()
-	f.inventoryController().AddInventory(w, r)
+	AddInventory(w, r)
 
 	var inv db.Inventory
 	if w.Code == http.StatusCreated {
@@ -36,7 +43,7 @@ func (f resourceFixture) addMcpInventory(t *testing.T, servers string) (*httptes
 	return w, inv
 }
 
-// putInventory sends PUT for an existing inventory with the given body tail.
+// putInventory sends PUT for an existing inventory with the given body.
 func (f resourceFixture) putInventory(t *testing.T, inv db.Inventory, body string) *httptest.ResponseRecorder {
 	t.Helper()
 
@@ -45,19 +52,12 @@ func (f resourceFixture) putInventory(t *testing.T, inv db.Inventory, body strin
 
 	r, _ := f.request(http.MethodPut, body, map[string]any{"inventory": stored}, nil)
 	w := httptest.NewRecorder()
-	f.inventoryController().UpdateInventory(w, r)
+	UpdateInventory(w, r)
 	return w
 }
 
 func mcpPutBody(f resourceFixture, inv db.Inventory, servers string) string {
 	return fmt.Sprintf(`{"id":%d,"name":"agent mcp","project_id":%d,"type":"mcp","mcp_servers":%s}`, inv.ID, f.project.ID, servers)
-}
-
-func mcpTokens(t *testing.T, f resourceFixture, inventoryID int) []db.AccessKey {
-	t.Helper()
-	tokens, err := f.store.GetMcpServerTokens(f.project.ID, inventoryID)
-	require.NoError(t, err)
-	return tokens
 }
 
 func mcpServer(t *testing.T, servers []db.McpServer, name string) db.McpServer {
@@ -71,44 +71,37 @@ func mcpServer(t *testing.T, servers []db.McpServer, name string) db.McpServer {
 	return db.McpServer{}
 }
 
-func TestAddInventory_McpStoresServersAndEncryptedTokens(t *testing.T) {
+func TestAddInventory_McpStoresServersWithTheirSecrets(t *testing.T) {
 	f := newResourceFixture(t)
+	key := f.addMcpTokenKey(t, "github token", mcpTestSecret)
 
 	body := fmt.Sprintf(`{"name":"agent mcp","project_id":%d,"type":"mcp","mcp_servers":[
-		{"name":"github","url":"https://mcp.example.com/github","enabled":true,"token":{"operation":"create","secret":"%s"}},
-		{"name":"docs","url":"https://mcp.example.com/docs","enabled":false}]}`, f.project.ID, mcpTestSecret)
+		{"name":"github","url":"https://mcp.example.com/github","enabled":true,"token_key_id":%d},
+		{"name":"docs","url":"https://mcp.example.com/docs","enabled":false}]}`, f.project.ID, key.ID)
 	r, rec := f.request(http.MethodPost, body, nil, nil)
 	w := httptest.NewRecorder()
-	f.inventoryController().AddInventory(w, r)
+	AddInventory(w, r)
 
 	require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
-	assert.NotContains(t, w.Body.String(), mcpTestSecret)
 
 	var inv db.Inventory
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &inv))
 	assert.Equal(t, db.InventoryMcp, inv.Type)
 	require.Len(t, inv.McpServers, 2)
-	assert.True(t, mcpServer(t, inv.McpServers, "github").HasToken)
-	assert.False(t, mcpServer(t, inv.McpServers, "docs").HasToken)
+	assert.Equal(t, &key.ID, mcpServer(t, inv.McpServers, "github").TokenKeyID)
+	assert.Nil(t, mcpServer(t, inv.McpServers, "docs").TokenKeyID)
 	assert.False(t, mcpServer(t, inv.McpServers, "docs").Enabled)
 
-	tokens := mcpTokens(t, f, inv.ID)
-	require.Len(t, tokens, 1)
-	assert.Equal(t, db.AccessKeyMcp, tokens[0].Owner)
-	require.NotNil(t, tokens[0].Secret)
-	assert.NotEqual(t, mcpTestSecret, *tokens[0].Secret, "the token must not be stored as plaintext")
-
-	key := tokens[0]
-	require.NoError(t, server.NewAccessKeyEncryptionService(f.store, f.store, f.store, f.store).DeserializeSecret(&key))
-	assert.Equal(t, mcpTestSecret, key.String)
-
 	created := only(t, rec, audit.ResourceInventoryCreate)
-	assert.Equal(t, audit.InventoryMetadata{Type: "mcp", McpServers: 2, TokensCreated: 1}, created.Event.Metadata)
+	assert.Equal(t, audit.InventoryMetadata{Type: "mcp", McpServers: 2}, created.Event.Metadata)
 }
 
-func TestGetInventory_McpListsServersWithoutTokens(t *testing.T) {
+func TestGetInventory_McpListsServersWithoutTokenValues(t *testing.T) {
 	f := newResourceFixture(t)
-	w, inv := f.addMcpInventory(t, `[{"name":"github","url":"https://mcp.example.com/github","enabled":true,"token":{"operation":"create","secret":"`+mcpTestSecret+`"}}]`)
+	key := f.addMcpTokenKey(t, "github token", mcpTestSecret)
+	w, inv := f.addMcpInventory(t, fmt.Sprintf(`[
+		{"name":"github","url":"https://mcp.example.com/github","enabled":true,"token_key_id":%d},
+		{"name":"docs","url":"https://mcp.example.com/docs","enabled":true}]`, key.ID))
 	require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
 
 	stored, err := f.store.GetInventory(f.project.ID, inv.ID)
@@ -116,114 +109,67 @@ func TestGetInventory_McpListsServersWithoutTokens(t *testing.T) {
 
 	r, _ := f.request(http.MethodGet, "", map[string]any{"inventory": stored}, nil)
 	w = httptest.NewRecorder()
-	f.inventoryController().GetInventory(w, r)
+	GetInventory(w, r)
 
 	require.Equal(t, http.StatusOK, w.Code)
 	assert.NotContains(t, w.Body.String(), mcpTestSecret)
-	assert.NotContains(t, w.Body.String(), `"secret"`)
+	assert.NotContains(t, w.Body.String(), *key.Secret, "nor the encrypted value")
+	assert.Contains(t, w.Body.String(), `"token_key_id":null`)
 
 	var got db.Inventory
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &got))
-	require.Len(t, got.McpServers, 1)
-	assert.Equal(t, "github", got.McpServers[0].Name)
-	assert.True(t, got.McpServers[0].HasToken)
+	assert.Equal(t, inv.McpServers, got.McpServers)
+	assert.Equal(t, &key.ID, mcpServer(t, got.McpServers, "github").TokenKeyID)
 }
 
 func TestUpdateInventory_McpTokenAndServerChanges(t *testing.T) {
 	f := newResourceFixture(t)
-	w, inv := f.addMcpInventory(t, `[
-		{"name":"github","url":"https://mcp.example.com/github","enabled":true,"token":{"operation":"create","secret":"old"}},
-		{"name":"docs","url":"https://mcp.example.com/docs","enabled":true,"token":{"operation":"create","secret":"docs"}},
-		{"name":"jira","url":"https://mcp.example.com/jira","enabled":true}]`)
+	first := f.addMcpTokenKey(t, "first", "a")
+	second := f.addMcpTokenKey(t, "second", "b")
+
+	w, inv := f.addMcpInventory(t, fmt.Sprintf(`[
+		{"name":"github","url":"https://mcp.example.com/github","enabled":true,"token_key_id":%d},
+		{"name":"docs","url":"https://mcp.example.com/docs","enabled":true,"token_key_id":%d},
+		{"name":"jira","url":"https://mcp.example.com/jira","enabled":true,"token_key_id":%d}]`,
+		first.ID, first.ID, first.ID))
 	require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
 	github := mcpServer(t, inv.McpServers, "github")
 	docs := mcpServer(t, inv.McpServers, "docs")
-	jira := mcpServer(t, inv.McpServers, "jira")
 
-	// github: token replaced; docs: token removed and server disabled;
-	// jira: left out of the list, so deleted.
+	// github: another secret; docs: no token and disabled; jira: left out of
+	// the list, so deleted.
 	stored, err := f.store.GetInventory(f.project.ID, inv.ID)
 	require.NoError(t, err)
 	r, rec := f.request(http.MethodPut, mcpPutBody(f, inv, fmt.Sprintf(`[
-		{"id":%d,"name":"github","url":"https://mcp.example.com/github","enabled":true,"token":{"operation":"update","secret":"new"}},
-		{"id":%d,"name":"docs","url":"https://mcp.example.com/docs","enabled":false,"token":{"operation":"delete"}}]`, github.ID, docs.ID)),
+		{"id":%d,"name":"github","url":"https://mcp.example.com/github","enabled":true,"token_key_id":%d},
+		{"id":%d,"name":"docs","url":"https://mcp.example.com/docs","enabled":false,"token_key_id":null}]`,
+		github.ID, second.ID, docs.ID)),
 		map[string]any{"inventory": stored}, nil)
 	w = httptest.NewRecorder()
-	f.inventoryController().UpdateInventory(w, r)
+	UpdateInventory(w, r)
 	require.Equal(t, http.StatusNoContent, w.Code, w.Body.String())
 
 	servers, err := f.store.GetMcpServers(f.project.ID, inv.ID)
 	require.NoError(t, err)
 	require.Len(t, servers, 2)
-	assert.True(t, mcpServer(t, servers, "github").HasToken)
-	assert.False(t, mcpServer(t, servers, "docs").HasToken)
+	assert.Equal(t, github.ID, mcpServer(t, servers, "github").ID)
+	assert.Equal(t, &second.ID, mcpServer(t, servers, "github").TokenKeyID)
+	assert.Nil(t, mcpServer(t, servers, "docs").TokenKeyID)
 	assert.False(t, mcpServer(t, servers, "docs").Enabled)
-	for _, s := range servers {
-		assert.NotEqual(t, jira.ID, s.ID)
-	}
 
-	tokens := mcpTokens(t, f, inv.ID)
-	require.Len(t, tokens, 1)
-	key := tokens[0]
-	require.NoError(t, server.NewAccessKeyEncryptionService(f.store, f.store, f.store, f.store).DeserializeSecret(&key))
-	assert.Equal(t, "new", key.String)
+	// The secrets belong to the project and stay.
+	_, err = f.store.GetAccessKey(f.project.ID, first.ID)
+	assert.NoError(t, err)
 
 	updated := only(t, rec, audit.ResourceInventoryUpdate)
-	assert.Equal(t, audit.InventoryMetadata{Type: "mcp", McpServers: 2, TokensUpdated: 1, TokensDeleted: 1}, updated.Event.Metadata)
-}
-
-// A server left out of the list is deleted with its token: the audit event
-// counts that token as deleted, whether one server is left out or the whole
-// list is cleared.
-func TestUpdateInventory_McpRemovedServersCountTheirTokens(t *testing.T) {
-	const servers = `[
-		{"name":"github","url":"https://mcp.example.com/github","enabled":true,"token":{"operation":"create","secret":"a"}},
-		{"name":"docs","url":"https://mcp.example.com/docs","enabled":true,"token":{"operation":"create","secret":"b"}},
-		{"name":"jira","url":"https://mcp.example.com/jira","enabled":true}]`
-
-	t.Run("one server left out", func(t *testing.T) {
-		f := newResourceFixture(t)
-		w, inv := f.addMcpInventory(t, servers)
-		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
-		github := mcpServer(t, inv.McpServers, "github")
-		jira := mcpServer(t, inv.McpServers, "jira")
-
-		stored, err := f.store.GetInventory(f.project.ID, inv.ID)
-		require.NoError(t, err)
-		r, rec := f.request(http.MethodPut, mcpPutBody(f, inv, fmt.Sprintf(`[
-			{"id":%d,"name":"github","url":"https://mcp.example.com/github","enabled":true},
-			{"id":%d,"name":"jira","url":"https://mcp.example.com/jira","enabled":true}]`, github.ID, jira.ID)),
-			map[string]any{"inventory": stored}, nil)
-		w = httptest.NewRecorder()
-		f.inventoryController().UpdateInventory(w, r)
-		require.Equal(t, http.StatusNoContent, w.Code, w.Body.String())
-
-		assert.Len(t, mcpTokens(t, f, inv.ID), 1)
-		updated := only(t, rec, audit.ResourceInventoryUpdate)
-		assert.Equal(t, audit.InventoryMetadata{Type: "mcp", McpServers: 2, TokensDeleted: 1}, updated.Event.Metadata)
-	})
-
-	t.Run("the list cleared", func(t *testing.T) {
-		f := newResourceFixture(t)
-		w, inv := f.addMcpInventory(t, servers)
-		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
-
-		stored, err := f.store.GetInventory(f.project.ID, inv.ID)
-		require.NoError(t, err)
-		r, rec := f.request(http.MethodPut, mcpPutBody(f, inv, `[]`), map[string]any{"inventory": stored}, nil)
-		w = httptest.NewRecorder()
-		f.inventoryController().UpdateInventory(w, r)
-		require.Equal(t, http.StatusNoContent, w.Code, w.Body.String())
-
-		assert.Empty(t, mcpTokens(t, f, inv.ID))
-		updated := only(t, rec, audit.ResourceInventoryUpdate)
-		assert.Equal(t, audit.InventoryMetadata{Type: "mcp", TokensDeleted: 2}, updated.Event.Metadata)
-	})
+	assert.Equal(t, audit.InventoryMetadata{Type: "mcp", McpServers: 2}, updated.Event.Metadata)
 }
 
 func TestUpdateInventory_McpWithoutServersKeepsThem(t *testing.T) {
 	f := newResourceFixture(t)
-	w, inv := f.addMcpInventory(t, `[{"name":"github","url":"https://mcp.example.com/github","enabled":true,"token":{"operation":"create","secret":"x"}}]`)
+	key := f.addMcpTokenKey(t, "github token", "x")
+	w, inv := f.addMcpInventory(t, fmt.Sprintf(
+		`[{"name":"github","url":"https://mcp.example.com/github","enabled":true,"token_key_id":%d}]`, key.ID))
 	require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
 
 	w = f.putInventory(t, inv, fmt.Sprintf(`{"id":%d,"name":"renamed","project_id":%d,"type":"mcp"}`, inv.ID, f.project.ID))
@@ -236,6 +182,13 @@ func TestUpdateInventory_McpWithoutServersKeepsThem(t *testing.T) {
 	servers, err := f.store.GetMcpServers(f.project.ID, inv.ID)
 	require.NoError(t, err)
 	assert.Equal(t, inv.McpServers, servers)
+
+	// An empty list, unlike no list, removes them.
+	w = f.putInventory(t, inv, mcpPutBody(f, inv, `[]`))
+	require.Equal(t, http.StatusNoContent, w.Code, w.Body.String())
+	servers, err = f.store.GetMcpServers(f.project.ID, inv.ID)
+	require.NoError(t, err)
+	assert.Empty(t, servers)
 }
 
 // A server of another inventory can not be taken over by naming its ID, and
@@ -244,12 +197,11 @@ func TestUpdateInventory_McpForeignServerIDIsRejected(t *testing.T) {
 	f := newResourceFixture(t)
 	w, own := f.addMcpInventory(t, `[{"name":"github","url":"https://mcp.example.com/github","enabled":true}]`)
 	require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
-	w, foreign := f.addMcpInventory(t, `[{"name":"secret","url":"https://mcp.example.com/secret","enabled":true,"token":{"operation":"create","secret":"x"}}]`)
+	w, foreign := f.addMcpInventory(t, `[{"name":"secret","url":"https://mcp.example.com/secret","enabled":true}]`)
 	require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
 
 	w = f.putInventory(t, own, mcpPutBody(f, own, fmt.Sprintf(
-		`[{"id":%d,"name":"stolen","url":"https://evil.example.com","enabled":true,"token":{"operation":"update","secret":"y"}}]`,
-		foreign.McpServers[0].ID)))
+		`[{"id":%d,"name":"stolen","url":"https://evil.example.com","enabled":true}]`, foreign.McpServers[0].ID)))
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 
 	servers, err := f.store.GetMcpServers(f.project.ID, own.ID)
@@ -261,29 +213,66 @@ func TestUpdateInventory_McpForeignServerIDIsRejected(t *testing.T) {
 	assert.Equal(t, foreign.McpServers, servers)
 }
 
-// The inventory row and the servers are one transaction: a failing server
-// leaves no inventory and no tokens behind, and nothing is audited.
-func TestAddInventory_McpFailureLeavesNothing(t *testing.T) {
+// Only a string secret from the Key Store of the project may be a token: the
+// API must not send anything else to a URL the caller picks. The refused
+// request changes nothing and is not audited.
+func TestInventory_McpRejectsWrongTokenKeys(t *testing.T) {
 	f := newResourceFixture(t)
+	other, err := f.store.CreateProject(db.Project{Name: "other"})
+	require.NoError(t, err)
 
-	body := fmt.Sprintf(`{"name":"agent mcp","project_id":%d,"type":"mcp","mcp_servers":[
-		{"name":"github","url":"https://mcp.example.com/github","enabled":true,"token":{"operation":"create","secret":"x"}},
-		{"name":"docs","url":"https://mcp.example.com/docs","enabled":true,"token":{"operation":"update","secret":"y"}}]}`, f.project.ID)
-	r, rec := f.request(http.MethodPost, body, nil, nil)
-	w := httptest.NewRecorder()
-	f.inventoryController().AddInventory(w, r)
+	newKey := func(projectID int, keyType db.AccessKeyType, owner db.AccessKeyOwner) int {
+		secret := "encrypted"
+		key, err := f.store.CreateAccessKey(db.AccessKey{
+			Name: "k", Type: keyType, Owner: owner, ProjectID: &projectID, Secret: &secret,
+		})
+		require.NoError(t, err)
+		return key.ID
+	}
 
-	assert.Equal(t, http.StatusBadRequest, w.Code)
-	assert.Contains(t, w.Body.String(), "has no token")
-	assert.Empty(t, rec.All())
+	w, inv := f.addMcpInventory(t, `[{"name":"github","url":"https://mcp.example.com/github","enabled":true}]`)
+	require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+
+	tests := []struct {
+		name    string
+		keyID   int
+		errText string
+	}{
+		{"missing", 9999, "secret 9999 not found in the project"},
+		{"another project", newKey(other.ID, db.AccessKeyString, db.AccessKeyShared), "not found in the project"},
+		{"environment", newKey(f.project.ID, db.AccessKeyString, db.AccessKeyEnvironment), "not found in the project"},
+		{"variable", newKey(f.project.ID, db.AccessKeyString, db.AccessKeyVariable), "not found in the project"},
+		{"storage", newKey(f.project.ID, db.AccessKeyString, db.AccessKeySecretStorage), "not found in the project"},
+		{"task", newKey(f.project.ID, db.AccessKeyString, db.AccessKeyTaskSecret), "not found in the project"},
+		{"ssh", newKey(f.project.ID, db.AccessKeySSH, db.AccessKeyShared), "must be a secret of type string"},
+		{"login and password", newKey(f.project.ID, db.AccessKeyLoginPassword, db.AccessKeyShared), "must be a secret of type string"},
+		{"none", f.key.ID, "must be a secret of type string"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			servers := fmt.Sprintf(`[{"name":"docs","url":"https://evil.example.com","enabled":true,"token_key_id":%d}]`, tt.keyID)
+
+			body := fmt.Sprintf(`{"name":"m","project_id":%d,"type":"mcp","mcp_servers":%s}`, f.project.ID, servers)
+			r, rec := f.request(http.MethodPost, body, nil, nil)
+			w := httptest.NewRecorder()
+			AddInventory(w, r)
+			assert.Equal(t, http.StatusBadRequest, w.Code)
+			assert.Contains(t, w.Body.String(), tt.errText)
+			assert.Empty(t, rec.All())
+
+			w = f.putInventory(t, inv, mcpPutBody(f, inv, servers))
+			assert.Equal(t, http.StatusBadRequest, w.Code)
+			assert.Contains(t, w.Body.String(), tt.errText)
+		})
+	}
 
 	inventories, err := f.store.GetInventories(f.project.ID, db.RetrieveQueryParams{}, nil)
 	require.NoError(t, err)
-	assert.Empty(t, inventories)
+	assert.Len(t, inventories, 1, "no inventory is left behind")
 
-	keys, err := f.store.Sql().SelectInt(f.store.PrepareQuery("select count(*) from access_key where owner = ?"), db.AccessKeyMcp)
+	stored, err := f.store.GetMcpServers(f.project.ID, inv.ID)
 	require.NoError(t, err)
-	assert.Zero(t, keys)
+	assert.Equal(t, inv.McpServers, stored)
 }
 
 func TestAddInventory_McpRejectsInvalidRequests(t *testing.T) {
@@ -301,14 +290,12 @@ func TestAddInventory_McpRejectsInvalidRequests(t *testing.T) {
 		{"credentials in url", fmt.Sprintf(`{"name":"m","project_id":%d,"type":"mcp","mcp_servers":[{"name":"x","url":"https://u:p@mcp.example.com","enabled":true}]}`, pid)},
 		{"bad name", fmt.Sprintf(`{"name":"m","project_id":%d,"type":"mcp","mcp_servers":[{"name":"a b","url":"https://mcp.example.com","enabled":true}]}`, pid)},
 		{"duplicate names", fmt.Sprintf(`{"name":"m","project_id":%d,"type":"mcp","mcp_servers":[{"name":"x","url":"https://a.example.com","enabled":true},{"name":"x","url":"https://b.example.com","enabled":true}]}`, pid)},
-		{"empty secret", fmt.Sprintf(`{"name":"m","project_id":%d,"type":"mcp","mcp_servers":[{"name":"x","url":"https://mcp.example.com","enabled":true,"token":{"operation":"create","secret":""}}]}`, pid)},
-		{"unknown operation", fmt.Sprintf(`{"name":"m","project_id":%d,"type":"mcp","mcp_servers":[{"name":"x","url":"https://mcp.example.com","enabled":true,"token":{"operation":"steal","secret":"s"}}]}`, pid)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r, rec := f.request(http.MethodPost, tt.body, nil, nil)
 			w := httptest.NewRecorder()
-			f.inventoryController().AddInventory(w, r)
+			AddInventory(w, r)
 
 			assert.Equal(t, http.StatusBadRequest, w.Code, w.Body.String())
 			assert.Empty(t, rec.All())

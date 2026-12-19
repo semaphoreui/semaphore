@@ -60,8 +60,9 @@ type Inventory struct {
 	RunnerTag *string `db:"runner_tag" json:"runner_tag,omitempty"`
 
 	// McpServers are the servers of an InventoryMcp inventory, filled by the
-	// API when it returns one inventory. Not a column: servers are rows of
-	// project__inventory_mcp. Tokens are never included, only HasToken.
+	// API when it returns one inventory and given to it on create and update.
+	// Not a column: servers are rows of project__inventory_mcp. Tokens are
+	// never included, only the IDs of their secrets.
 	McpServers []McpServer `db:"-" json:"mcp_servers,omitempty" backup:"-"`
 }
 
