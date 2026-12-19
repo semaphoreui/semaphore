@@ -194,7 +194,8 @@ func matchExternalUserByEmail(store db.Store, p externalUserProfile) (db.User, e
 // usersByUsernameOrEmail returns the accounts that hold the username or the
 // email: none, one, or two when they belong to different accounts. Each field
 // is unique, so it is looked up on its own - one query for both would return
-// two rows, which the store reports as an error. An empty field is skipped.
+// two rows, which the store reports as an error. An empty field is skipped,
+// and the store does not search for one either.
 func usersByUsernameOrEmail(store db.Store, username string, email string) ([]db.User, error) {
 	var owners []db.User
 

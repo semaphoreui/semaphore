@@ -468,3 +468,35 @@ func TestUsersByUsernameOrEmail(t *testing.T) {
 		})
 	}
 }
+
+// An account whose email was blanked by an update is nobody's match: it must
+// neither block another user's login nor turn it into a conflict.
+func TestResolveExternalUser_BlankEmailAccountIsIgnored(t *testing.T) {
+	for _, mode := range []string{"auto", "always", "never"} {
+		t.Run(mode, func(t *testing.T) {
+			store := setupIdentityTest(t, mode)
+
+			blank, err := store.CreateUserWithoutPassword(db.User{
+				Username: "blank", Name: "Blank", Email: "blank@example.com", External: true,
+			})
+			require.NoError(t, err)
+			blank.Email = ""
+			require.NoError(t, store.UpdateUser(db.UserWithPwd{User: blank}))
+
+			user, resolution, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
+			require.NoError(t, err)
+			assert.Equal(t, resolvedProvisioned, resolution)
+			assert.NotEqual(t, blank.ID, user.ID)
+
+			// With the user's own account in place the lookup still finds one row.
+			again, resolution, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
+			require.NoError(t, err)
+			assert.Equal(t, resolvedExisting, resolution)
+			assert.Equal(t, user.ID, again.ID)
+
+			ids, err := store.GetUserExternalIdentities(blank.ID)
+			require.NoError(t, err)
+			assert.Empty(t, ids)
+		})
+	}
+}

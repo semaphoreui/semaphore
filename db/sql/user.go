@@ -506,11 +506,23 @@ func (d *SqlDb) GetUsers(params db.RetrieveQueryParams) (users []db.User, err er
 	return
 }
 
+// GetUserByLoginOrEmail finds the user by username, by email, or by either.
+// An empty argument is not searched for: it would match every account whose
+// column is blank, which an update can leave behind.
 func (d *SqlDb) GetUserByLoginOrEmail(login string, email string) (user db.User, err error) {
-	err = d.selectOne(
-		&user,
-		d.PrepareQuery("select * from `user` where email=? or username=?"),
-		email, login)
+	switch {
+	case login == "" && email == "":
+		err = db.ErrNotFound
+	case email == "":
+		err = d.selectOne(&user, d.PrepareQuery("select * from `user` where username=?"), login)
+	case login == "":
+		err = d.selectOne(&user, d.PrepareQuery("select * from `user` where email=?"), email)
+	default:
+		err = d.selectOne(
+			&user,
+			d.PrepareQuery("select * from `user` where email=? or username=?"),
+			email, login)
+	}
 
 	if err != nil {
 		return
