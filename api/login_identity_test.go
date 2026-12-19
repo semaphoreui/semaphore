@@ -391,3 +391,80 @@ func TestResolveExternalUser_TakenAccountIsRejected(t *testing.T) {
 		})
 	}
 }
+
+// The username belongs to one account and the email to another: one lookup
+// for both would return two rows. The login is rejected in every mode.
+func TestResolveExternalUser_TwoOwnersAreRejected(t *testing.T) {
+	tests := []struct {
+		name     string
+		mode     string
+		external bool
+	}{
+		{"never, local owners", "never", false},
+		{"never, external owners", "never", true},
+		{"auto, external owners", "auto", true},
+		{"always, external owners", "always", true},
+		{"auto, local owners", "auto", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			store := setupIdentityTest(t, tt.mode)
+
+			byUsername, err := store.CreateUserWithoutPassword(db.User{
+				Username: "jdoe", Name: "Username Owner", Email: "first@example.com", External: tt.external,
+			})
+			require.NoError(t, err)
+			byEmail, err := store.CreateUserWithoutPassword(db.User{
+				Username: "second", Name: "Email Owner", Email: "jdoe@example.com", External: tt.external,
+			})
+			require.NoError(t, err)
+
+			_, resolution, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
+
+			assert.Equal(t, loginError{reason: audit.ReasonAccountConflict}, err)
+			assert.Equal(t, resolvedExisting, resolution)
+
+			for _, owner := range []db.User{byUsername, byEmail} {
+				ids, idErr := store.GetUserExternalIdentities(owner.ID)
+				require.NoError(t, idErr)
+				assert.Empty(t, ids)
+			}
+			count, err := store.GetUserCount()
+			require.NoError(t, err)
+			assert.Equal(t, 2, count)
+		})
+	}
+}
+
+func TestUsersByUsernameOrEmail(t *testing.T) {
+	store := setupIdentityTest(t, "auto")
+	first, err := store.CreateUserWithoutPassword(db.User{Username: "jdoe", Name: "A", Email: "first@example.com"})
+	require.NoError(t, err)
+	second, err := store.CreateUserWithoutPassword(db.User{Username: "second", Name: "B", Email: "jdoe@example.com"})
+	require.NoError(t, err)
+
+	tests := []struct {
+		name     string
+		username string
+		email    string
+		want     []int
+	}{
+		{"nobody", "nobody", "nobody@example.com", nil},
+		{"one account holds both", "jdoe", "first@example.com", []int{first.ID}},
+		{"username only", "jdoe", "", []int{first.ID}},
+		{"email only", "", "jdoe@example.com", []int{second.ID}},
+		{"two owners", "jdoe", "jdoe@example.com", []int{first.ID, second.ID}},
+		{"empty fields match nothing", "", "", nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			owners, err := usersByUsernameOrEmail(store, tt.username, tt.email)
+			require.NoError(t, err)
+			var got []int
+			for _, owner := range owners {
+				got = append(got, owner.ID)
+			}
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}

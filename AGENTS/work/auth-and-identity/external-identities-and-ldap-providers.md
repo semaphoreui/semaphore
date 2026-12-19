@@ -24,6 +24,8 @@ landed inside `928f36ae3` (2026-07-19). Present in `v2.20.0-alpha1`, absent from
   account, an External one pinned to another identity, or any account under `never` — is a
   rejected login: `loginError{audit.ReasonAccountConflict}`, 401 from both the LDAP and the OIDC
   handler, checked before the INSERT (SEM-298; until then the unique index answered with 500).
+  Username and e-mail are looked up one by one (`usersByUsernameOrEmail`): owned by two
+  accounts, they are a conflict too, and one query for both fails on two rows.
   The response text never says the address exists. A concurrent insert between the check and
   the INSERT still ends in 500.
 - Legacy matching is a mode, not a flag day: `external_auth_email_matching` = `auto` (default;
