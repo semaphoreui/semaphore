@@ -1,5 +1,5 @@
 ---
-form: src/components/InventorySourceForm.vue
+form: src/components/InventorySourceForm.vue, src/components/InventorySourceGitFields.vue
 ---
 
 # Редагувати джерело

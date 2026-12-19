@@ -4,7 +4,9 @@ import (
 	"errors"
 
 	"github.com/semaphoreui/semaphore/db"
+	"github.com/semaphoreui/semaphore/services/audit"
 	"github.com/semaphoreui/semaphore/util"
+	log "github.com/sirupsen/logrus"
 )
 
 // Sentinel errors let the OIDC redirect handler map link failures to
@@ -47,7 +49,8 @@ type externalUserProfile struct {
 //  1. by (provider, external_uid) — the only trusted key;
 //  2. by email/username — only under external_auth_email_matching mode,
 //     only External users (local accounts are never adopted);
-//  3. otherwise a new user is created and linked.
+//  3. otherwise a new user is created and linked - unless its username or
+//     email is already taken, which rejects the login (loginError).
 func resolveExternalUser(store db.Store, p externalUserProfile) (db.User, externalResolution, error) {
 	if p.ExternalUID == "" {
 		return db.User{}, resolvedExisting, errors.New("external identity: empty external UID")
@@ -87,6 +90,25 @@ func resolveExternalUser(store db.Store, p externalUserProfile) (db.User, extern
 		return synced, resolvedLinked, err
 	case !errors.Is(err, db.ErrNotFound):
 		return db.User{}, resolvedExisting, err
+	}
+
+	// No account may be adopted, so a new one is needed. A username or email
+	// that is already taken (a local account, an external account pinned to
+	// another identity, or matching turned off) is a rejected login, not a
+	// failed INSERT on the unique index.
+	owners, err := usersByUsernameOrEmail(store, p.Username, p.Email)
+	if err != nil {
+		return db.User{}, resolvedExisting, err
+	}
+
+	if len(owners) > 0 {
+		log.WithFields(log.Fields{
+			"context":  "external_identity",
+			"type":     p.Type,
+			"provider": p.Provider,
+			"username": p.Username,
+		}).Warn("External login rejected: the username or email belongs to an account that cannot be linked automatically")
+		return db.User{}, resolvedExisting, loginError{reason: audit.ReasonAccountConflict}
 	}
 
 	user, err = store.CreateUserWithoutPassword(db.User{
@@ -137,10 +159,17 @@ func matchExternalUserByEmail(store db.Store, p externalUserProfile) (db.User, e
 		return db.User{}, db.ErrNotFound
 	}
 
-	user, err := store.GetUserByLoginOrEmail(username, email)
+	owners, err := usersByUsernameOrEmail(store, username, email)
 	if err != nil {
 		return db.User{}, err
 	}
+
+	// No owner, or the username and the email belong to two accounts: there
+	// is no single account to adopt.
+	if len(owners) != 1 {
+		return db.User{}, db.ErrNotFound
+	}
+	user := owners[0]
 
 	// Local accounts are never adopted by external providers - this is the
 	// takeover-protection invariant, independent of the mode.
@@ -160,6 +189,39 @@ func matchExternalUserByEmail(store db.Store, p externalUserProfile) (db.User, e
 	}
 
 	return user, nil
+}
+
+// usersByUsernameOrEmail returns the accounts that hold the username or the
+// email: none, one, or two when they belong to different accounts. Each field
+// is unique, so it is looked up on its own - one query for both would return
+// two rows, which the store reports as an error. An empty field is skipped,
+// and the store does not search for one either.
+func usersByUsernameOrEmail(store db.Store, username string, email string) ([]db.User, error) {
+	var owners []db.User
+
+	if username != "" {
+		user, err := store.GetUserByLoginOrEmail(username, "")
+		switch {
+		case err == nil:
+			owners = append(owners, user)
+		case !errors.Is(err, db.ErrNotFound):
+			return nil, err
+		}
+	}
+
+	if email != "" {
+		user, err := store.GetUserByLoginOrEmail("", email)
+		switch {
+		case err == nil:
+			if len(owners) == 0 || owners[0].ID != user.ID {
+				owners = append(owners, user)
+			}
+		case !errors.Is(err, db.ErrNotFound):
+			return nil, err
+		}
+	}
+
+	return owners, nil
 }
 
 // linkExternalIdentity attaches (idType, provider, externalUID) to user. Proof

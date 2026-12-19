@@ -2,6 +2,7 @@ package server
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/pkg/common_errors"
@@ -19,7 +20,7 @@ type SecretStorageService interface {
 }
 
 func NewSecretStorageService(
-	secretStorageRepo db.SecretStorageRepository,
+	secretStorageRepo db.SecretStorageManager,
 	accessKeyRepo db.AccessKeyManager,
 	accessKeyService AccessKeyService,
 	encryptionService AccessKeyEncryptionService,
@@ -33,7 +34,7 @@ func NewSecretStorageService(
 }
 
 type SecretStorageServiceImpl struct {
-	secretStorageRepo db.SecretStorageRepository
+	secretStorageRepo db.SecretStorageManager
 	accessKeyRepo     db.AccessKeyManager
 	accessKeyService  AccessKeyService
 	encryptionService AccessKeyEncryptionService
@@ -43,15 +44,44 @@ func (s *SecretStorageServiceImpl) SyncSecrets(sync db.SecretSync) error {
 	return pro.SyncSecrets(sync, s.secretStorageRepo, s.accessKeyRepo, s.encryptionService)
 }
 
-func (s *SecretStorageServiceImpl) Delete(projectID int, storageID int) (err error) {
-	storage, err := s.secretStorageRepo.GetSecretStorage(projectID, storageID)
+func (s *SecretStorageServiceImpl) Delete(projectID int, storageID int) error {
+	return s.secretStorageRepo.WithSecretStorageLock(projectID, storageID, func(tx db.SecretStorageTx) error {
+		encryption := NewAccessKeyEncryptionService(tx, nil, tx, nil)
+		keys := NewAccessKeyService(tx, encryption, tx, tx)
+		return deleteSecretStorage(tx, keys, projectID, storageID)
+	})
+}
+
+func deleteSecretStorage(tx db.SecretStorageTx, keysService AccessKeyService, projectID, storageID int) (err error) {
+	storage, err := tx.GetSecretStorage(projectID, storageID)
 	if err != nil {
+		return
+	}
+
+	// Checked before anything is removed: a variable group and a key kept in the
+	// storage hold its row, and a deletion refused once the credentials are gone
+	// leaves a storage that can no longer authenticate.
+	refs, err := tx.GetSecretStorageRefs(projectID, storageID)
+	if err != nil {
+		return
+	}
+
+	if len(refs.Environments) > 0 {
+		err = fmt.Errorf("%w: the secret storage is used by variable group %q",
+			db.ErrInvalidOperation, refs.Environments[0].Name)
+		return
+	}
+
+	// With sync on, the keys kept in the storage are deleted together with it below.
+	if !storage.SyncEnabled && len(refs.AccessKeys) > 0 {
+		err = fmt.Errorf("%w: the secret storage is used by key %q",
+			db.ErrInvalidOperation, refs.AccessKeys[0].Name)
 		return
 	}
 
 	if storage.SyncEnabled {
 		var syncedKeys []db.AccessKey
-		syncedKeys, err = s.accessKeyRepo.GetAccessKeys(projectID, db.GetAccessKeyOptions{
+		syncedKeys, err = tx.GetAccessKeys(projectID, db.GetAccessKeyOptions{
 			IgnoreOwner:     true,
 			SourceStorageID: &storageID,
 		}, db.RetrieveQueryParams{})
@@ -60,14 +90,14 @@ func (s *SecretStorageServiceImpl) Delete(projectID int, storageID int) (err err
 		}
 
 		for _, key := range syncedKeys {
-			if err = s.accessKeyRepo.DeleteAccessKey(projectID, key.ID); err != nil && !errors.Is(err, db.ErrNotFound) {
+			if err = tx.DeleteAccessKey(projectID, key.ID); err != nil && !errors.Is(err, db.ErrNotFound) {
 				return
 			}
 		}
 	}
 
 	// Deleted before the storage row: MySQL 8 ignores the inline access_key.storage_id cascade.
-	keys, err := s.accessKeyService.GetAll(projectID, db.GetAccessKeyOptions{
+	keys, err := keysService.GetAll(projectID, db.GetAccessKeyOptions{
 		Owner:     db.AccessKeySecretStorage,
 		StorageID: &storageID,
 	}, db.RetrieveQueryParams{})
@@ -76,12 +106,12 @@ func (s *SecretStorageServiceImpl) Delete(projectID int, storageID int) (err err
 	}
 
 	for _, key := range keys {
-		if err = s.accessKeyService.Delete(projectID, key.ID); err != nil && !errors.Is(err, db.ErrNotFound) {
+		if err = keysService.Delete(projectID, key.ID); err != nil && !errors.Is(err, db.ErrNotFound) {
 			return
 		}
 	}
 
-	return s.secretStorageRepo.DeleteSecretStorage(projectID, storageID)
+	return tx.DeleteSecretStorage(projectID, storageID)
 }
 
 func (s *SecretStorageServiceImpl) GetSecretStorage(projectID int, storageID int) (res db.SecretStorage, err error) {

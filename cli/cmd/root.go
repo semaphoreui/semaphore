@@ -245,13 +245,13 @@ func runService() {
 	accessKeyService := server.NewAccessKeyService(store, encryptionService, store, store)
 	secretStorageService := server.NewSecretStorageService(store, store, accessKeyService, encryptionService)
 	secretStorageSyncScheduler := server.NewSecretStorageSyncScheduler(store, secretStorageService)
+	subscriptionService := proServer.NewSubscriptionService(store, store, store, terraformStore)
 	// The API and the schedule share the service and so its limit of syncs at once
 	inventorySourceService := server.NewInventorySourceService(store,
-		server.NewGitInventoryFetcher(store, accessKeyInstallationService, encryptionService), encryptionService)
+		server.NewGitInventoryFetcher(store, accessKeyInstallationService, encryptionService), encryptionService, subscriptionService)
 	inventorySourceScheduler := server.NewInventorySourceScheduler(store, store, inventorySourceService, auditService.Recorder())
 	environmentService := server.NewEnvironmentService(store, encryptionService, store)
 	runnerService := server.NewRunnerService(store)
-	subscriptionService := proServer.NewSubscriptionService(store, store, store, terraformStore)
 	logWriteService := proServer.NewLogWriteService()
 	roleSyncService := proServer.NewRoleSyncService(roleMappingStore)
 

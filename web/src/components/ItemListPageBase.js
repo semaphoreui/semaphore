@@ -106,7 +106,8 @@ export default {
           || (this.itemRefs.integrations || []).length > 0
           || (this.itemRefs.integration_groups || []).length > 0
           || (this.itemRefs.endpoints || []).length > 0
-          || (this.itemRefs.inventory_sources || []).length > 0) {
+          || (this.itemRefs.inventory_sources || []).length > 0
+          || (this.itemRefs.environments || []).length > 0) {
           this.itemRefsDialog = true;
           return;
         }

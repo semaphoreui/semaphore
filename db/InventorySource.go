@@ -38,10 +38,18 @@ var ErrInventorySourceTypeUnsupported = errors.New("source type is not supported
 var ErrInventoryRowOwnerChanged error = conflictError{"owner changed, reload and retry"}
 
 // ErrInventorySourceSyncing refuses an edit of a source while its sync runs
+// ErrInventorySourceNoLicense refuses a source type the license does not include
+var ErrInventorySourceNoLicense = errors.New("the license does not include inventory sources of this type")
+
 var ErrInventorySourceSyncing error = conflictError{"source is syncing, try again when the sync ends"}
 
 // InventorySourceInterrupted is the error of a sync that did not end in InventorySourceStaleAfter
 const InventorySourceInterrupted = "sync was interrupted"
+
+// InventorySourceSignInRefused starts the error of a sync whose account was refused, the schedule waits for a sync started by hand
+// A repeated wrong password locks the account out
+// A source that signs in with a user name and a password writes it, the Pro sources do
+const InventorySourceSignInRefused = "sign-in was refused"
 
 // InventorySourceStaleAfter is how long a started sync is trusted before another may start
 const InventorySourceStaleAfter = 30 * time.Minute
@@ -93,6 +101,19 @@ type InventorySyncResult struct {
 	SkippedCount  int                 `json:"skipped_count"`
 	// VariablesChanged is true when the variables of group all changed
 	VariablesChanged bool `json:"variables_changed"`
+}
+
+// InventorySourceCheck is what a sync of the source would do to the hosts now, a check saves nothing
+type InventorySourceCheck struct {
+	// Hosts is how many hosts the source would own after the sync
+	Hosts  int      `json:"hosts"`
+	Groups int      `json:"groups"`
+	Sample []string `json:"sample"`
+	// Adopted is how many manual hosts the source would take and overwrite
+	Adopted int `json:"adopted"`
+	Removed int `json:"removed"`
+	// Error is why the outside system gave no hosts, the other fields are empty then
+	Error string `json:"error"`
 }
 
 // InventorySyncSkip is a host or group the sync left out, Kind is "host" or "group"

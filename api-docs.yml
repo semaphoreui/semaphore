@@ -1426,6 +1426,39 @@ definitions:
         type: string
         format: date-time
 
+  InventorySourceCheck:
+    type: object
+    properties:
+      hosts:
+        type: integer
+        description: hosts the source would own after a sync
+      groups:
+        type: integer
+      sample:
+        type: array
+        x-nullable: true
+        items:
+          type: string
+      adopted:
+        type: integer
+        description: manual hosts the source would take and overwrite
+      removed:
+        type: integer
+      error:
+        type: string
+        description: why the check failed, empty when it passed. The counts mean nothing when it is set
+
+  InventorySourceCheckRequest:
+    allOf:
+      - $ref: "#/definitions/InventorySourceRequest"
+      - type: object
+        properties:
+          id:
+            type: integer
+            description: >-
+              the saved source whose edited settings are checked, its hosts count as its own.
+              Leave it out for a new source
+
   InventorySourceRequest:
     type: object
     required: [name, type]
@@ -5391,6 +5424,38 @@ paths:
           description: source created
           schema:
             $ref: "#/definitions/InventorySource"
+
+  /project/{project_id}/inventory/{inventory_id}/sources/check:
+    parameters:
+      - $ref: "#/parameters/project_id"
+      - $ref: "#/parameters/inventory_id"
+    post:
+      tags:
+        - inventory
+      summary: Checks the settings of a source against its outside system, saves nothing
+      description: >-
+        Reads the outside system with the settings of the request and answers what a sync would do
+        to the hosts. A Git source has no check.
+      parameters:
+        - name: InventorySource
+          in: body
+          required: true
+          schema:
+            $ref: "#/definitions/InventorySourceCheckRequest"
+      responses:
+        400:
+          description: >-
+            Invalid source, a key that is not in the project, a source type without a check, or the
+            inventory is not managed
+        403:
+          description: The license does not include sources of this type
+        200:
+          description: >-
+            The result of the check. A check that failed also answers 200, with the reason in error:
+            the outside system refused or gave no hosts, a sync would fail, or too many checks are
+            running. Read error before the counts
+          schema:
+            $ref: "#/definitions/InventorySourceCheck"
 
   /project/{project_id}/inventory/{inventory_id}/sources/{inventory_source_id}:
     parameters:
