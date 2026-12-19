@@ -14,7 +14,7 @@ func TestMigration_2_21_8_AddsLastRunOfInventoryHost(t *testing.T) {
 	store := InitConfigCreateTestStoreAt(&before)
 	project, err := store.CreateProject(db.Project{Name: "test project"})
 	require.NoError(t, err)
-	inventory := createTestManagedInventory(t, store, project.ID, "managed")
+	inventory := insertInventoryRow(t, store, project.ID, "managed", db.InventoryManaged)
 	_, err = store.Sql().Exec(
 		"insert into project__inventory_host (inventory_id, project_id, name, description, enabled, variables, created) values (?, ?, 'web1', '', 1, '', ?)",
 		inventory.ID, project.ID, tz.Now())

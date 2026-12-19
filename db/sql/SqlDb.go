@@ -560,6 +560,26 @@ func (d *SqlDb) forUpdate() string {
 	return " for update"
 }
 
+// beginSnapshot starts a transaction whose reads all see the database at one
+// moment and wait for no write. MySQL gives one snapshot for a transaction by
+// default, SQLite has one connection. The caller rolls the transaction back
+// or commits it.
+func (d *SqlDb) beginSnapshot() (*gorp.Transaction, error) {
+	tx, err := d.Sql().Begin()
+	if err != nil {
+		return nil, err
+	}
+
+	if d.GetDialect() == util.DbDriverPostgres {
+		if _, err = tx.Exec("set transaction isolation level repeatable read"); err != nil {
+			handleRollbackError(tx.Rollback())
+			return nil, err
+		}
+	}
+
+	return tx, nil
+}
+
 func (d *SqlDb) PrepareQuery(query string) string {
 	return d.connection.PrepareQuery(query)
 }

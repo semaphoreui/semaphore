@@ -198,7 +198,7 @@ func TestBackup_BackupSecretStorage(t *testing.T) {
     }
   ],
   "templates": [],
-  "version": 7,
+  "version": 8,
   "views": [],
   "workflows": []
 }`, str)

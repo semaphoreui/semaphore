@@ -29,7 +29,8 @@
       </v-toolbar-title>
     </v-toolbar>
 
-    <v-tabs data-testid="inventoryView-tabs">
+    <!-- A workspace has one page, its state: no tabs to choose from -->
+    <v-tabs v-if="!isWorkspace" data-testid="inventoryView-tabs">
       <v-tab data-testid="inventoryView-tab-hosts" :to="`${listPath}/${inventoryId}/hosts`">
         {{ $t('inventory_tab_hosts') }}
         <v-chip
@@ -72,7 +73,7 @@
       </v-tab>
     </v-tabs>
 
-    <v-divider style="margin-top: -1px;" />
+    <v-divider :style="isWorkspace ? null : 'margin-top: -1px;'" />
 
     <router-view
       :project-id="projectId"
@@ -90,6 +91,7 @@ import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
 import ProjectMixin from '@/components/ProjectMixin';
 import PageMixin from '@/components/PageMixin';
+import { WORKSPACE_INVENTORY_TYPES } from '@/lib/constants';
 
 export default {
   mixins: [ProjectMixin, PageMixin],
@@ -115,6 +117,11 @@ export default {
   computed: {
     inventoryId() {
       return Number(this.$route.params.inventoryId);
+    },
+
+    // A Terraform or OpenTofu workspace: the page shows its state, not hosts.
+    isWorkspace() {
+      return WORKSPACE_INVENTORY_TYPES.includes(this.inventory?.type);
     },
 
     listPath() {
@@ -159,7 +166,8 @@ export default {
     },
 
     async loadCounts() {
-      if (this.state !== 'ready') return;
+      // A workspace has no hosts, groups or sources to count
+      if (this.state !== 'ready' || this.isWorkspace) return;
       this.countSeq += 1;
       const seq = this.countSeq;
       const url = `/api/project/${this.projectId}/inventory/${this.inventoryId}`;
@@ -181,6 +189,22 @@ export default {
       EventBus.$emit('i-show-drawer');
     },
 
+    // A workspace has the state page only and a managed inventory every other one. An address
+    // of the wrong kind, as the one without a page that leads to the hosts, is replaced before
+    // the page is drawn. The query and the hash go with it, as in the redirects of the router:
+    // `?t=<task>` keeps the task dialog of a link open.
+    async openOwnPage() {
+      const onStatePage = /\/state\/?$/.test(this.$route.path || '');
+      if (onStatePage !== this.isWorkspace) {
+        const page = this.isWorkspace ? 'state' : 'hosts';
+        await this.$router.replace({
+          path: `${this.listPath}/${this.inventoryId}/${page}`,
+          query: this.$route.query,
+          hash: this.$route.hash,
+        });
+      }
+    },
+
     async load() {
       this.loadSeq += 1;
       const seq = this.loadSeq;
@@ -195,7 +219,12 @@ export default {
         const inventory = await this.loadProjectResource('inventory', this.inventoryId);
         if (seq !== this.loadSeq) return;
         this.inventory = inventory;
-        this.state = inventory.type === 'managed' ? 'ready' : 'error';
+        const hasPage = inventory.type === 'managed' || this.isWorkspace;
+        if (hasPage) {
+          await this.openOwnPage();
+          if (seq !== this.loadSeq) return;
+        }
+        this.state = hasPage ? 'ready' : 'error';
       } catch (err) {
         if (seq !== this.loadSeq) return;
         this.state = 'error';

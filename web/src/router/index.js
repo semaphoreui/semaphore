@@ -25,6 +25,7 @@ import InventoryHosts from '../views/project/InventoryHosts.vue';
 import InventoryGroups from '../views/project/InventoryGroups.vue';
 import InventorySources from '../views/project/InventorySources.vue';
 import InventoryVariables from '../views/project/InventoryVariables.vue';
+import InventoryState from '../views/project/InventoryState.vue';
 import Keys from '../views/project/Keys.vue';
 import Repositories from '../views/project/Repositories.vue';
 import HostConfig from '../views/project/HostConfig.vue';
@@ -222,6 +223,10 @@ const routes = [
     }, {
       path: 'sources',
       component: InventorySources,
+    }, {
+      // The page of a Terraform or OpenTofu workspace; InventoryView sends a workspace here.
+      path: 'state',
+      component: InventoryState,
     }],
   },
   {
