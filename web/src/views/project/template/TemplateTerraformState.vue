@@ -5,14 +5,6 @@
     :data-state="inventories.length === 0 ? 'empty' : 'ready'"
   >
 
-    <YesNoDialog
-      :title="$t('deleteInventory')"
-      :text="$t('askDeleteInv')"
-      v-model="deleteInventoryDialog"
-      test-id="tfWorkspaceDeleteDialog"
-      @yes="deleteInventory()"
-    />
-
     <EditDialog
       v-model="inventoryDialog"
       :save-button-text="itemId === 'new' ? $t('create') : $t('save')"
@@ -28,7 +20,6 @@
         <TerraformInventoryForm
           :template-id="template.id"
           :project-id="template.project_id"
-          :name-prefix="namePrefix"
           :item-id="itemId"
           :type="`${template.app}-workspace`"
           @save="onSave"
@@ -118,13 +109,6 @@
           :to="`/project/${template.project_id}/inventory/${item.id}/state`"
           data-testid="templateState-rowLink"
         >{{ workspaceLabel(item) }}</router-link>
-
-        <v-chip
-          v-if="item.shared"
-          size="x-small"
-          class="ml-2"
-          data-testid="templateState-rowShared"
-        >Shared</v-chip>
       </template>
 
       <template v-slot:item.inventory="{ item }">
@@ -150,8 +134,9 @@
           density="compact"
           data-testid="templateState-rowActions"
         >
-          <!-- Detach takes a shared workspace from this template only, the other templates
-            attached to it keep it; a workspace the template owns becomes free -->
+          <!-- Detach takes the workspace from this template only, the other templates attached
+            to it keep it. Other templates may run in a workspace, so there is no delete here:
+            the Inventory page deletes a workspace no template is attached to -->
           <v-btn
             title="Detach"
             :disabled="item.id === template.inventory_id"
@@ -159,14 +144,6 @@
             data-testid="templateState-rowDetach"
           >
             <v-icon>mdi-link-off</v-icon>
-          </v-btn>
-          <!-- Other templates may run in a shared workspace: the Inventory page deletes it -->
-          <v-btn
-            :disabled="item.id === template.inventory_id || item.shared"
-            @click="askDeleteInventory(item.id)"
-            data-testid="templateState-rowDelete"
-          >
-            <v-icon>mdi-delete</v-icon>
           </v-btn>
           <v-btn
             @click="editInventory(item.id)"
@@ -225,13 +202,13 @@ import EditDialog from '@/components/EditDialog.vue';
 import { APP_INVENTORY_TITLE } from '@/lib/constants';
 import AppsMixin from '@/components/AppsMixin';
 import ProjectMixin from '@/components/ProjectMixin';
-import YesNoDialog from '@/components/YesNoDialog.vue';
 import InventorySelectForm from '@/components/InventorySelectForm.vue';
 
 /**
- * The Workspaces tab of a Terraform or OpenTofu template: the workspaces the template owns and
- * the shared ones attached to it, and which of them its tasks run in. The aliases and the state
- * history of a workspace are on the page of the workspace, which its name leads to.
+ * The Workspaces tab of a Terraform or OpenTofu template: the workspaces attached to the
+ * template, each of which other templates may be attached to as well, and which of them its
+ * tasks run in. The aliases and the state history of a workspace are on the page of the
+ * workspace, which its name leads to.
  */
 export default {
   mixins: [AppsMixin, ProjectMixin],
@@ -240,7 +217,8 @@ export default {
       return APP_INVENTORY_TITLE;
     },
 
-    // What the default display name of a workspace of this template starts with.
+    // What the display name of a workspace starts with when an earlier version created the
+    // workspace for this template: such a name is not given any more, but is still stored.
     namePrefix() {
       return `${this.template.name} - `;
     },
@@ -269,7 +247,6 @@ export default {
 
   components: {
     InventorySelectForm,
-    YesNoDialog,
     EditDialog,
     TerraformInventoryForm,
   },
@@ -288,9 +265,8 @@ export default {
     return {
       inventories: null,
       inventoryDialog: null,
-      deleteInventoryDialog: null,
       attachInventoryDialog: null,
-      // The workspace of the dialog that is open: the one edited or asked about.
+      // The workspace of the dialog that is open.
       itemId: null,
       // The workspace being made the default one, until the server has answered.
       settingDefaultId: null,
@@ -307,7 +283,8 @@ export default {
   methods: {
 
     // The display name of a workspace in the list. The name of this template in front of a
-    // default display name says nothing on the page of the template, so the list leaves it out.
+    // display name of an earlier version says nothing on the page of the template, so the list
+    // leaves it out.
     workspaceLabel(inv) {
       const name = inv.name || inv.inventory;
       return name.startsWith(this.namePrefix) ? name.slice(this.namePrefix.length) : name;
@@ -330,11 +307,6 @@ export default {
     editInventory(id) {
       this.itemId = id;
       this.inventoryDialog = true;
-    },
-
-    askDeleteInventory(id) {
-      this.itemId = id;
-      this.deleteInventoryDialog = true;
     },
 
     // The view reads the template again, and the switches follow its default workspace.
@@ -363,13 +335,6 @@ export default {
       });
     },
 
-    async deleteInventory() {
-      await this.change({
-        method: 'delete',
-        url: `/api/project/${this.template.project_id}/inventory/${this.itemId}`,
-      });
-    },
-
     async attachInventory(id) {
       await this.change({
         method: 'post',
@@ -378,7 +343,7 @@ export default {
     },
 
     async loadInventories() {
-      // The workspaces the template owns and the shared ones attached to it.
+      // The workspaces attached to the template.
       this.inventories = (await axios({
         url: `/api/project/${this.template.project_id}/inventory?template_id=${this.template.id}`,
         responseType: 'json',

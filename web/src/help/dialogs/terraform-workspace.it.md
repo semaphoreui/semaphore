@@ -6,16 +6,23 @@ form: src/components/TerraformInventoryForm.vue
 
 Un workspace è l'inventario di un modello Terraform, OpenTofu o Terragrunt: indica il workspace che
 un compito seleziona dopo `init` e la chiave con cui `init` scarica i moduli privati. Un workspace
-che crei in un modello appartiene a quel modello ed è elencato nella sua scheda **Workspaces**; uno
-che crei nella pagina Inventario non appartiene a nessun modello finché non lo colleghi a uno.
-Anche un workspace condiviso non appartiene a nessun modello, ma vi si possono collegare più
-modelli contemporaneamente. Anche scegliendo uno dei due nel modulo di un modello lo colleghi:
-quello della pagina Inventario diventa il workspace di quel modello, a quello condiviso viene
-collegato il modello. I compiti di un modello vengono eseguiti nel suo workspace
+appartiene al progetto, non a un solo modello: è elencato nella pagina Inventario, e più modelli
+creati per la stessa applicazione, Terraform o OpenTofu, possono esservi collegati
+contemporaneamente. Un workspace che crei in un modello viene collegato a quel modello ed è
+elencato nella sua scheda **Workspaces**; uno che crei nella pagina Inventario non è collegato a
+nessun modello finché non lo colleghi a uno. Anche scegliendo un workspace nel modulo di un
+modello lo colleghi. I compiti di un modello vengono eseguiti nel suo workspace
 predefinito, quello con l'interruttore **Default** attivo; attiva l'interruttore di un altro
 workspace per renderlo quello predefinito. Il nome di un workspace apre la sua pagina con gli
 alias e la cronologia dello stato. La stessa finestra di dialogo modifica un workspace quando la
 apri con il pulsante a forma di matita.
+
+I compiti dei modelli collegati a uno stesso workspace vengono eseguiti in quel workspace e, con
+il backend HTTP di Semaphore, leggono e scrivono un unico stato. Semaphore non blocca lo stato,
+quindi non eseguire contemporaneamente i compiti di due modelli nello stesso workspace. **Detach**
+scollega un workspace da un solo modello, gli altri modelli lo mantengono; il workspace
+predefinito di un modello non si può scollegare. Un modello non può eliminare un workspace:
+eliminalo nella pagina Inventario, quando nessun modello vi è più collegato.
 
 ## Workspace name {#tfWorkspace-inventory}
 
@@ -33,14 +40,12 @@ workspace con il nuovo nome.
 Il nome che Semaphore mostra per il workspace: nella pagina Inventario, nell'elenco dei workspace
 di un modello, quando colleghi il workspace a un modello e nell'elenco degli inventari di un
 compito. Terraform non lo vede mai. Assegnane uno per distinguere workspace con lo stesso nome di
-workspace, ad esempio due workspace condivisi chiamati `default`.
+workspace, ad esempio due workspace chiamati `default`.
 
-Finché non digiti un nome, il campo segue **Workspace name**. Per un workspace che appartiene a un
-modello il valore predefinito è `TEMPLATE - NAME`, il nome del modello e il nome del workspace;
-per un workspace condiviso e per uno creato nella pagina Inventario è solo il nome del workspace.
-Un nome che hai digitato resta invariato quando il workspace viene rinominato o condiviso. Lascia
-il campo vuoto per riavere il nome predefinito. Se un nome inizia con il nome di un modello,
-l'elenco in quel modello lo mostra senza quella parte.
+Finché non digiti un nome, il campo segue **Workspace name**. Un nome che hai digitato resta
+invariato quando il workspace viene rinominato. Lascia il campo vuoto per riavere il nome
+predefinito, il nome del workspace. Se un nome inizia con il nome di un modello, come in
+`TEMPLATE - NAME`, l'elenco in quel modello lo mostra senza quella parte.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 
@@ -52,23 +57,3 @@ Solo una **Chiave SSH** ha effetto: Semaphore la carica in un agente SSH per la 
 Git la usa per sorgenti di moduli come `git::ssh://git@example.com/modules/vpc.git`. Una chiave di
 tipo **Accesso con password** non passa alcuna credenziale a Git. Scegli **Nessuno** quando i moduli
 non hanno bisogno di una chiave.
-
-## Shared {#tfWorkspace-shared}
-
-Condivide il workspace. Un workspace condiviso non appartiene a nessun modello, e più modelli del
-progetto creati per la stessa applicazione, Terraform o OpenTofu, possono esservi collegati
-contemporaneamente: con **Attach existing workspace** in un modello, con il pulsante di
-collegamento nella pagina Inventario, oppure scegliendo il workspace nel modulo di un modello.
-I compiti di quei modelli vengono quindi eseguiti in un
-unico workspace e, con il backend HTTP di Semaphore, leggono e scrivono un unico stato. Un
-workspace che condividi in un modello resta collegato a quel modello.
-
-La condivisione non si può annullare: la casella resta selezionata e un workspace condiviso non
-può mai più appartenere a un solo modello. **Detach** lo scollega solo da questo modello, gli
-altri modelli lo mantengono. Un modello non può eliminare un workspace condiviso: eliminalo nella
-pagina Inventario. Semaphore non blocca lo stato, quindi non eseguire contemporaneamente i compiti
-di due modelli nello stesso workspace condiviso.
-
-Lascia la casella deselezionata per un workspace di un solo modello. **Detach** non condivide un
-workspace di questo tipo: passa alla pagina Inventario, da dove puoi collegarlo a un altro
-modello.

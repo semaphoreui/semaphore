@@ -91,14 +91,16 @@ describe('Inventory.vue', () => {
     expect(wrapper.vm.kindTitle('tofu')).to.equal('OpenTofu Workspace');
   });
 
-  // The page lists the workspaces no template owns: the free ones and the shared ones.
-  it('edits a free workspace and attaches it to a template', async () => {
+  // The page lists every workspace of the project, whatever templates it is attached to.
+  it('edits a workspace and offers to attach it to a template', async () => {
     await mountList([{
-      id: 7, name: 'ws', type: 'tofu-workspace', inventory: 'prod', template_id: null, shared: false,
+      id: 7, name: 'ws', type: 'tofu-workspace', inventory: 'prod',
     }], {}, true);
 
+    expect(http.requests.map((r) => r.url)).to.include('/api/project/1/inventory');
     expect(wrapper.find('[data-testid="inventory-rowEdit"]').exists()).to.equal(true);
     expect(wrapper.find('[data-testid="inventory-rowAttach"]').exists()).to.equal(true);
+    // No workspace is marked as shared: every one of them can be attached to several templates.
     expect(wrapper.find('[data-testid="inventory-rowShared"]').exists()).to.equal(false);
     expect(wrapper.get('[data-testid="inventory-table"]').text()).to.contain('prod');
 
@@ -109,12 +111,10 @@ describe('Inventory.vue', () => {
     expect(wrapper.vm.itemId).to.equal(7);
   });
 
-  it('marks a shared workspace and attaches it to the template picked in the dialog', async () => {
+  it('attaches a workspace to the template picked in the dialog', async () => {
     await mountList([{
-      id: 7, name: 'ws', type: 'terraform-workspace', inventory: 'prod', template_id: null, shared: true,
+      id: 7, name: 'ws', type: 'terraform-workspace', inventory: 'prod',
     }], {}, true);
-
-    expect(wrapper.get('[data-testid="inventory-rowShared"]').text()).to.equal('Shared');
 
     await wrapper.get('[data-testid="inventory-rowAttach"]').trigger('click');
     expect(wrapper.vm.itemApp).to.equal('terraform');

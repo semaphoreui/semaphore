@@ -33,28 +33,14 @@ func QueryParams(url *url.URL) db.RetrieveQueryParams {
 	}
 }
 
-func QueryParamsWithOwner(url *url.URL, props db.ObjectProps) db.RetrieveQueryParams {
+// QueryParamsOfTemplate reads the template_id of the query next to the
+// sorting: a list narrowed to what is attached to that template. A value that
+// is not a number is left out, as no value.
+func QueryParamsOfTemplate(url *url.URL, props db.ObjectProps) db.RetrieveQueryParams {
 	res := QueryParamsForProps(url, props)
 
-	hasOwnerFilter := false
-
-	for _, ownership := range props.Ownerships {
-		s := url.Query().Get(ownership.ReferringColumnSuffix)
-		if s == "" {
-			continue
-		}
-
-		id, err2 := strconv.Atoi(s)
-		if err2 != nil {
-			continue
-		}
-
-		res.Ownership.SetOwnerID(*ownership, id)
-		hasOwnerFilter = true
-	}
-
-	if !hasOwnerFilter {
-		res.Ownership.WithoutOwnerOnly = true
+	if id, err := strconv.Atoi(url.Query().Get("template_id")); err == nil {
+		res.Ownership.TemplateID = &id
 	}
 
 	return res

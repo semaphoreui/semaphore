@@ -87,8 +87,8 @@ export default {
     async loadData() {
       this.formError = null;
       try {
-        // The workspaces no template owns: the free ones, and the shared ones, each of which can
-        // be attached to several templates, so only those the template already has are left out.
+        // The workspaces of the app in the project. Each can be attached to several templates,
+        // so only those the template already has are left out.
         this.items = (await axios({
           method: 'get',
           url: `/api/project/${this.projectId}/inventory?app=${this.app}`,

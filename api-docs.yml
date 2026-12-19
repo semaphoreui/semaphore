@@ -1067,13 +1067,6 @@ definitions:
         type: integer
         minimum: 1
         description: Repository holding the inventory file. Used only by a "file" inventory; for any other type it is dropped and stored as null.
-      shared:
-        type: boolean
-        example: false
-        description: |
-          Makes a workspace ("terraform-workspace", "tofu-workspace") shared: it has no owner, and several templates
-          can be attached to it at once. Sharing can not be undone: "false" for a shared workspace is refused, and so
-          is a "template_id". On update, omit the field to keep the flag as it is.
       type:
         type: string
         enum: [static, static-yaml, file, terraform-workspace, tofu-workspace, managed, mcp]
@@ -1114,13 +1107,6 @@ definitions:
         type: integer
         x-nullable: true
         description: Repository holding the inventory file. Set only for a "file" inventory, null otherwise.
-      template_id:
-        type: integer
-        x-nullable: true
-        description: Template that owns the inventory. Always null for a shared workspace.
-      shared:
-        type: boolean
-        description: A shared workspace has no owner; several templates can be attached to it at once.
       type:
         type: string
         enum: [static, static-yaml, file, terraform-workspace, tofu-workspace, managed, mcp]
