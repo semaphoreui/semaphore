@@ -82,7 +82,19 @@ func (d *SqlDb) CreateTemplate(tmpl db.Template) (db.Template, error) {
 		return db.Template{}, err
 	}
 
-	tmplId, err := d.insert("id", query, args...)
+	// One transaction: a workspace template is never stored with a default
+	// workspace it is not attached to
+	var tmplId int
+	err = d.mcpTx(func(tx *gorp.Transaction) (e error) {
+		if tmplId, e = d.connection.InsertTx(tx, "id", query, args...); e != nil {
+			return
+		}
+
+		created := tmpl
+		created.ID = tmplId
+
+		return d.attachDefaultWorkspaceTx(tx, created)
+	})
 	if err != nil {
 		return db.Template{}, err
 	}
@@ -162,7 +174,7 @@ func (d *SqlDb) UpdateTemplate(tmpl db.Template) error {
 			return e
 		}
 
-		return d.takeDefaultWorkspaceTx(tx, tmpl)
+		return d.attachDefaultWorkspaceTx(tx, tmpl)
 	})
 	if err != nil {
 		return err

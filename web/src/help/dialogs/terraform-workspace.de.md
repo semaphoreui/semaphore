@@ -6,17 +6,24 @@ form: src/components/TerraformInventoryForm.vue
 
 Ein Workspace ist das Inventory einer Terraform-, OpenTofu- oder Terragrunt-Vorlage: Er nennt den
 Workspace, den ein Task nach `init` auswählt, und den Schlüssel, mit dem `init` private Module
-herunterlädt. Ein Workspace, den Sie in einer Vorlage erstellen, gehört zu dieser Vorlage und wird
-auf ihrem Tab **Workspaces** aufgeführt; einer, den Sie auf der Seite Inventory erstellen, gehört
-zu keiner Vorlage, bis Sie ihn einer zuordnen. Auch ein freigegebener Workspace gehört zu keiner
-Vorlage, ihm können aber mehrere Vorlagen gleichzeitig zugeordnet werden. Wählen Sie einen von
-beiden im Formular einer Vorlage aus, wird er ihr ebenfalls zugeordnet: Der Workspace von der Seite
-Inventory gehört dann zu dieser Vorlage, dem freigegebenen wird die Vorlage zugeordnet.
+herunterlädt. Ein Workspace gehört zum Projekt, nicht zu einer einzelnen Vorlage: Er wird auf der
+Seite Inventory aufgeführt, und ihm können mehrere Vorlagen für dieselbe App, Terraform oder
+OpenTofu, gleichzeitig zugeordnet werden. Ein Workspace, den Sie in einer Vorlage erstellen, wird
+dieser Vorlage zugeordnet und auf ihrem Tab **Workspaces** aufgeführt; einer, den Sie auf der Seite
+Inventory erstellen, ist keiner Vorlage zugeordnet, bis Sie ihn einer zuordnen. Wählen Sie einen
+Workspace im Formular einer Vorlage aus, wird er ihr ebenfalls zugeordnet.
 Tasks einer Vorlage
 laufen in ihrem Standard-Workspace, dem, dessen Schalter **Default** eingeschaltet ist; schalten
 Sie den Schalter eines anderen Workspace ein, um diesen zum Standard-Workspace zu machen. Der Name
 eines Workspace öffnet dessen Seite mit den Aliasen und dem State-Verlauf. Derselbe Dialog
 bearbeitet einen Workspace, wenn Sie ihn mit der Stift-Schaltfläche öffnen.
+
+Tasks der Vorlagen, die einem Workspace zugeordnet sind, laufen in diesem Workspace und lesen und
+schreiben mit dem HTTP-Backend von Semaphore einen State. Semaphore sperrt den State nicht, führen
+Sie deshalb keine Tasks zweier Vorlagen gleichzeitig in einem Workspace aus. **Detach** löst einen
+Workspace nur von einer Vorlage, die anderen Vorlagen behalten ihn; der Standard-Workspace einer
+Vorlage lässt sich nicht von ihr lösen. Eine Vorlage kann einen Workspace nicht löschen: Löschen
+Sie ihn auf der Seite Inventory, sobald ihm keine Vorlage mehr zugeordnet ist.
 
 ## Workspace name {#tfWorkspace-inventory}
 
@@ -34,16 +41,13 @@ Workspace mit dem neuen Namen aus oder erstellt ihn.
 Der Name, unter dem Semaphore den Workspace anzeigt: auf der Seite Inventory, in der
 Workspace-Liste einer Vorlage, wenn Sie den Workspace einer Vorlage zuordnen, und in der
 Inventory-Liste eines Tasks. Terraform sieht ihn nie. Vergeben Sie einen, um Workspaces mit
-demselben Workspace-Namen zu unterscheiden, zum Beispiel zwei freigegebene Workspaces namens
-`default`.
+demselben Workspace-Namen zu unterscheiden, zum Beispiel zwei Workspaces namens `default`.
 
-Solange Sie keinen Namen eingeben, folgt das Feld dem Feld **Workspace name**. Für einen
-Workspace, der zu einer Vorlage gehört, ist der Standard `TEMPLATE - NAME`, der Name der Vorlage
-und der Workspace-Name; für einen freigegebenen Workspace und für einen, der auf der Seite
-Inventory erstellt wurde, ist es der Workspace-Name allein. Ein Name, den Sie eingegeben haben,
-bleibt unverändert, wenn der Workspace umbenannt oder freigegeben wird. Lassen Sie das Feld leer,
-um wieder den Standardnamen zu erhalten. Beginnt ein Name mit dem Namen einer Vorlage, zeigt die
-Liste in dieser Vorlage ihn ohne diesen Teil an.
+Solange Sie keinen Namen eingeben, folgt das Feld dem Feld **Workspace name**. Ein Name, den Sie
+eingegeben haben, bleibt unverändert, wenn der Workspace umbenannt wird. Lassen Sie das Feld leer,
+um wieder den Standardnamen, den Workspace-Namen, zu erhalten. Beginnt ein Name mit dem Namen
+einer Vorlage, wie in `TEMPLATE - NAME`, zeigt die Liste in dieser Vorlage ihn ohne diesen Teil
+an.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 
@@ -55,24 +59,3 @@ Nur ein **SSH-Schlüssel** wirkt: Semaphore lädt ihn für die Dauer von `init` 
 und Git verwendet ihn für Modulquellen wie `git::ssh://git@example.com/modules/vpc.git`. Ein
 Schlüssel vom Typ **Login mit Passwort** übergibt Git keine Credentials. Wählen Sie **Keine**, wenn
 die Module keinen Schlüssel brauchen.
-
-## Shared {#tfWorkspace-shared}
-
-Gibt den Workspace frei. Ein freigegebener Workspace gehört zu keiner Vorlage, und ihm können
-mehrere Vorlagen des Projekts für dieselbe App, Terraform oder OpenTofu, gleichzeitig zugeordnet
-werden: mit **Attach existing workspace** in einer Vorlage, mit der Schaltfläche zum Zuordnen
-auf der Seite Inventory oder indem Sie den Workspace im Formular einer Vorlage auswählen.
-Tasks dieser Vorlagen laufen dann in einem Workspace und lesen und
-schreiben mit dem HTTP-Backend von Semaphore einen State. Ein Workspace, den Sie in einer Vorlage
-freigeben, bleibt dieser Vorlage zugeordnet.
-
-Die Freigabe lässt sich nicht rückgängig machen: Das Kästchen bleibt angehakt, und ein
-freigegebener Workspace kann nie wieder zu einer einzelnen Vorlage gehören. **Detach** löst ihn
-nur von dieser Vorlage, die anderen Vorlagen behalten ihn. Eine Vorlage kann einen freigegebenen
-Workspace nicht löschen: Löschen Sie ihn auf der Seite Inventory. Semaphore sperrt den State
-nicht, führen Sie deshalb keine Tasks zweier Vorlagen gleichzeitig in einem freigegebenen
-Workspace aus.
-
-Lassen Sie das Kästchen für einen Workspace einer einzelnen Vorlage leer. **Detach** gibt einen
-solchen Workspace nicht frei: Er wandert auf die Seite Inventory, von wo aus Sie ihn einer anderen
-Vorlage zuordnen können.

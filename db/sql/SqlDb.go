@@ -668,17 +668,11 @@ func (d *SqlDb) makeObjectsQuery(projectID int, props db.ObjectProps, params db.
 
 	if len(props.Ownerships) > 0 {
 		for _, ownership := range props.Ownerships {
-			if params.Ownership.WithoutOwnerOnly {
+			ownerID := params.Ownership.GetOwnerID(*ownership)
+			if ownerID != nil {
 				q = q.Where(squirrel.Eq{
-					"pe." + string(ownership.ReferringColumnSuffix): nil,
+					"pe." + string(ownership.ReferringColumnSuffix): *ownerID,
 				})
-			} else {
-				ownerID := params.Ownership.GetOwnerID(*ownership)
-				if ownerID != nil {
-					q = q.Where(squirrel.Eq{
-						"pe." + string(ownership.ReferringColumnSuffix): *ownerID,
-					})
-				}
 			}
 		}
 	}

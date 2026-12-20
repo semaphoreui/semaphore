@@ -21,11 +21,15 @@ func TestMigration_2_20_20_AddsInventoryHostsAndVariables(t *testing.T) {
 	_, err = store.exec("insert into project__inventory (project_id, name, type, inventory) values (?, 'from old node', 'static', 'all')", project.ID)
 	require.NoError(t, err)
 
-	inventories, err := store.GetInventories(project.ID, db.RetrieveQueryParams{}, nil)
+	// Read by the column: the store reads the inventories of the newest
+	// schema, and this one still has the columns later versions drop.
+	inventories, err := store.Sql().SelectInt("select count(*) from project__inventory where project_id = ?", project.ID)
 	require.NoError(t, err)
-	require.Len(t, inventories, 2)
-	assert.Nil(t, inventories[0].Variables)
-	assert.Nil(t, inventories[1].Variables)
+	assert.Equal(t, int64(2), inventories)
+	withVariables, err := store.Sql().SelectInt(
+		"select count(*) from project__inventory where project_id = ? and variables is not null", project.ID)
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), withVariables)
 	hosts, err := store.Sql().SelectInt("select count(*) from project__inventory_host")
 	require.NoError(t, err)
 	assert.Equal(t, int64(0), hosts)

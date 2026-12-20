@@ -51,18 +51,6 @@
       data-testid="tfWorkspace-sshKeyId"
     ></v-select>
 
-    <!-- One-way: a workspace that is already shared keeps the box ticked and locked -->
-    <v-checkbox
-      v-model="item.shared"
-      label="Shared"
-      hint="Several templates can be attached to it. Sharing can not be undone."
-      persistent-hint
-      density="compact"
-      :disabled="formSaving || wasShared"
-      data-testid="tfWorkspace-shared"
-      @update:model-value="followWorkspaceName()"
-    ></v-checkbox>
-
   </v-form>
 </template>
 <style lang="scss">
@@ -101,13 +89,9 @@ export default {
   mixins: [ItemFormBase],
 
   props: {
-    // What the default display name of a workspace a template owns starts with; a shared
-    // workspace and one made on the Inventory page have none.
-    namePrefix: {
-      type: String,
-      default: '',
-    },
     type: String,
+    // The template of the page the form is on: a workspace created there is attached to it.
+    // The Inventory page gives none.
     templateId: Number,
   },
 
@@ -117,11 +101,9 @@ export default {
   data() {
     return {
       keys: null,
-      // The workspace was shared when the form loaded it: the server never takes that back.
-      wasShared: false,
-      // The id of the shared workspace this form has created for its template. The save goes on
-      // to attach it, and that can fail: the next save then saves and attaches this workspace,
-      // and does not create another one.
+      // The id of the workspace this form has created for its template. The save goes on to
+      // attach it, and that can fail: the next save then saves and attaches this workspace, and
+      // does not create another one.
       createdId: null,
       // The display name is the default one, so it changes with the workspace name; a name the
       // user typed stays as typed.
@@ -147,12 +129,10 @@ export default {
       return this.keys.filter((key) => ['ssh', 'login_password', 'none'].includes(key.type));
     },
 
-    // The display name of a workspace that was given none: the workspace name, after the name
-    // of the template when the template owns the workspace. A shared workspace belongs to no
-    // template, so it has no such prefix.
+    // The display name of a workspace that was given none: the workspace name. A workspace
+    // belongs to no template, so the name of none is in it.
     defaultName() {
-      const workspace = this.item?.inventory || '';
-      return (this.item?.shared ? '' : this.namePrefix) + workspace;
+      return this.item?.inventory || '';
     },
   },
 
@@ -166,14 +146,11 @@ export default {
 
   methods: {
     afterLoadData() {
-      this.wasShared = !!this.item.shared;
-      // A stored name is the default one when it is the workspace name, bare or after the name
-      // of the template: a workspace made on the Inventory page keeps the bare one in a template.
-      this.nameFollows = this.isNew
-        || [this.defaultName, this.item.inventory].includes(this.item.name);
+      // A stored name is the default one when it is the workspace name.
+      this.nameFollows = this.isNew || this.item.name === this.defaultName;
     },
 
-    // The workspace was renamed or shared: a default display name changes with it.
+    // The workspace was renamed: a default display name changes with it.
     followWorkspaceName() {
       if (this.nameFollows) {
         this.item.name = this.defaultName;
@@ -181,15 +158,9 @@ export default {
     },
 
     async beforeSave() {
-      const shared = !!this.item.shared;
       // A display name left empty is the default one.
       this.item.name = (this.item.name || '').trim() || this.defaultName;
       this.item.type = this.type;
-      this.item.shared = shared;
-      // A shared workspace belongs to no template: it leaves its owner. One that is not shared
-      // belongs to the template of the page, or to none on the Inventory page: a free workspace,
-      // which a template can take.
-      this.item.template_id = shared ? null : (this.templateId ?? this.item.template_id ?? null);
     },
 
     // The form is opened again: the workspace of a save that failed is no longer its concern.
@@ -198,18 +169,16 @@ export default {
     },
 
     async afterSave(item) {
-      // A shared workspace made on the page of a template is attached to it; one that has just
-      // left its owner is kept attached to it by the server.
-      if (this.itemId !== 'new' || !this.item.shared || this.templateId == null) {
+      // A workspace made on the page of a template is attached to it. The server creates it
+      // attached to nothing, as on the Inventory page.
+      if (this.itemId !== 'new' || this.templateId == null) {
         return;
       }
 
       if (this.createdId == null) {
-        // The workspace exists from here on, whatever becomes of the attach. It is shared for
-        // good, so the box is locked like the one of a stored workspace.
+        // The workspace exists from here on, whatever becomes of the attach.
         this.createdId = item.id;
         this.item.id = item.id;
-        this.wasShared = true;
       } else if (await this.isAttached()) {
         // The answer of the first attach was lost, not the attach: a second one is refused.
         return;

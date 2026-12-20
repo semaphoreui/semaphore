@@ -172,13 +172,6 @@
           data-testid="inventory-rowStateLink"
         >{{ item.name }}</router-link>
         <template v-else>{{ item.name }}</template>
-
-        <v-chip
-          v-if="item.shared"
-          size="x-small"
-          class="ml-2"
-          data-testid="inventory-rowShared"
-        >Shared</v-chip>
       </template>
 
       <template v-slot:item.type="{ item }">
@@ -195,8 +188,8 @@
           density="compact"
           data-testid="inventory-rowActions"
         >
-          <!-- The page lists the workspaces no template owns. A shared one is attached to several
-            templates and stays here; any other becomes the template's own and leaves the page -->
+          <!-- The page lists every workspace of the project. A workspace can be attached to
+            several templates and stays here whatever it is attached to -->
           <v-btn
               v-if="WORKSPACE_APPS.includes(getAppByType(item.type))"
               @click="
