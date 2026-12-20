@@ -322,6 +322,31 @@ terraform {
 `-` і `.`. Оберіть назву, якої немає в жодного файлу вашого коду: Semaphore перезаписує цей файл
 і видаляє його після завдання.
 
+## Skip Galaxy install {#templateForm-skipGalaxyInstall}
+
+У розділі **Опції Ansible**. Пропускає встановлення Galaxy: playbook виконується з
+ролями та колекціями, встановленими раніше. Використовуйте це, коли залежності встановлюються
+іншим способом або встановлення повільне і непотрібне.
+
+Перед запуском playbook Semaphore за допомогою `ansible-galaxy` встановлює ролі та колекції, яких
+вимагає репозиторій. Він шукає `requirements.yml`, `roles/requirements.yml` і
+`collections/requirements.yml` поруч із playbook і в корені репозиторію і виконує встановлення,
+лише якщо файл змінився після останнього завдання.
+
+## Role install args {#templateForm-galaxyRoleArgs}
+
+У розділі **Опції Ansible**. Аргументи, які додаються до `ansible-galaxy role install`,
+по одному на чип, наприклад `--ignore-certs` або `--server=https://galaxy.example.com`. Semaphore
+приймає лише ті прапорці встановлення, які безпечно передавати: невідомий прапорець, `--token`,
+`--api-key`, `-p` або `--roles-path` не дає зберегти шаблон.
+
+## Collection install args {#templateForm-galaxyCollectionArgs}
+
+У розділі **Опції Ansible**. Аргументи, які додаються до
+`ansible-galaxy collection install`, по одному на чип, наприклад `--pre` або `--upgrade`. Діє те
+саме правило, що й для **Role install args**: `--token`, `--api-key`, `-p` і `--collections-path`
+не приймаються.
+
 ## Промпт {#templateForm-agentPrompt}
 
 Відображається для шаблонів Claude Code і Codex.
@@ -395,38 +420,8 @@ terraform {
 Якщо прапорець встановлено, промпт шаблону можна залишити порожнім; завдання без власного промпту
 тоді відхиляється. Без цього прапорця відхиляється завдання, яке передає власний промпт.
 
-## Galaxy install options {#templateForm-galaxy}
-
-Відображається для шаблонів Ansible. Натисніть, щоб показати опції встановлення Galaxy; підпис
-показує кількість опцій, які відрізняються від стандартних.
-
-Перед запуском playbook Semaphore за допомогою `ansible-galaxy` встановлює ролі та колекції, яких
-вимагає репозиторій. Він шукає `requirements.yml`, `roles/requirements.yml` і
-`collections/requirements.yml` поруч із playbook і в корені репозиторію і виконує встановлення,
-лише якщо файл змінився після останнього завдання.
-
-## Skip Galaxy install {#templateForm-skipGalaxyInstall}
-
-У розділі **Galaxy install options**. Пропускає встановлення Galaxy: playbook виконується з
-ролями та колекціями, встановленими раніше. Використовуйте це, коли залежності встановлюються
-іншим способом або встановлення повільне і непотрібне.
-
-## Role install args {#templateForm-galaxyRoleArgs}
-
-У розділі **Galaxy install options**. Аргументи, які додаються до `ansible-galaxy role install`,
-по одному на чип, наприклад `--ignore-certs` або `--server=https://galaxy.example.com`. Semaphore
-приймає лише ті прапорці встановлення, які безпечно передавати: невідомий прапорець, `--token`,
-`--api-key`, `-p` або `--roles-path` не дає зберегти шаблон.
-
-## Collection install args {#templateForm-galaxyCollectionArgs}
-
-У розділі **Galaxy install options**. Аргументи, які додаються до
-`ansible-galaxy collection install`, по одному на чип, наприклад `--pre` або `--upgrade`. Діє те
-саме правило, що й для **Role install args**: `--token`, `--api-key`, `-p` і `--collections-path`
-не приймаються.
-
 ## Skip Galaxy install {#templateForm-allowOverrideSkipGalaxyInstall}
 
-У розділі **Galaxy install options**, у **Prompts**. Дозволяє користувачеві під час запуску
+У розділі **Підказки для Ansible**. Дозволяє користувачеві під час запуску
 завдання вибрати, чи пропускати встановлення Galaxy. Вибір завдання перемагає
 **Skip Galaxy install** шаблону.

@@ -707,6 +707,34 @@
             data-testid="templateForm-backendFilename"
           ></v-text-field>
 
+          <v-checkbox
+              class="mt-0 mb-4"
+              hide-details
+              v-model="item.task_params.skip_galaxy_install"
+              :label="$t('skipGalaxyInstall')"
+              data-testid="templateForm-skipGalaxyInstall"
+          />
+
+          <ArgsPicker
+              v-if="needField('galaxy_role_args')"
+              :vars="item.task_params.galaxy_role_args"
+              @change="setGalaxyRoleArgs"
+              :title="$t('galaxyRoleArgs')"
+              :arg-title="$t('arg')"
+              test-id="templateForm-galaxyRoleArgs"
+              data-testid="templateForm-galaxyRoleArgs"
+          />
+
+          <ArgsPicker
+              v-if="needField('galaxy_collection_args')"
+              :vars="item.task_params.galaxy_collection_args"
+              @change="setGalaxyCollectionArgs"
+              :title="$t('galaxyCollectionArgs')"
+              :arg-title="$t('arg')"
+              test-id="templateForm-galaxyCollectionArgs"
+              data-testid="templateForm-galaxyCollectionArgs"
+          />
+
           <template v-if="needField('prompt')">
             <!-- Required unless a task may give its own prompt (db.Template.Validate). -->
             <v-textarea
@@ -802,59 +830,16 @@
             v-if="needField('allow_override_prompt')"
             data-testid="templateForm-allowOverridePrompt"
           />
-        </div>
 
-        <CollapsibleSection
-          v-if="needField('skip_galaxy_install')"
-          v-model="galaxyOpen"
-          class="mt-2"
-          :title="$t('galaxyInstallOptions')"
-          :badge="galaxyBadge"
-          data-testid="templateForm-galaxy"
-        >
           <v-checkbox
-            class="mt-0 mb-4"
-            hide-details
-            v-model="item.task_params.skip_galaxy_install"
-            :label="$t('skipGalaxyInstall')"
-            data-testid="templateForm-skipGalaxyInstall"
-          />
-
-          <ArgsPicker
-            v-if="needField('galaxy_role_args')"
-            :vars="item.task_params.galaxy_role_args"
-            @change="setGalaxyRoleArgs"
-            :title="$t('galaxyRoleArgs')"
-            :arg-title="$t('arg')"
-            test-id="templateForm-galaxyRoleArgs"
-            data-testid="templateForm-galaxyRoleArgs"
-          />
-
-          <ArgsPicker
-            v-if="needField('galaxy_collection_args')"
-            :vars="item.task_params.galaxy_collection_args"
-            @change="setGalaxyCollectionArgs"
-            :title="$t('galaxyCollectionArgs')"
-            :arg-title="$t('arg')"
-            test-id="templateForm-galaxyCollectionArgs"
-            data-testid="templateForm-galaxyCollectionArgs"
-          />
-
-          <template v-if="needField('allow_override_skip_galaxy_install')">
-            <div
-              class="text-label-large mb-2"
-              data-testid="templateForm-galaxyPromptsTitle"
-            >{{ $t('prompts') }}</div>
-
-            <v-checkbox
               class="mt-0"
               hide-details
               v-model="item.task_params.allow_override_skip_galaxy_install"
               :label="$t('skipGalaxyInstall')"
               data-testid="templateForm-allowOverrideSkipGalaxyInstall"
-            />
-          </template>
-        </CollapsibleSection>
+          />
+        </div>
+
       </v-col>
     </v-row>
   </v-form>

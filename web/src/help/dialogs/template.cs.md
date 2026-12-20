@@ -318,6 +318,30 @@ Název souboru, do kterého Semaphore zapíše backend, například `semaphore_b
 Zvolte název, který nemá žádný soubor vašeho kódu: Semaphore tento soubor přepíše a po úloze ho
 odstraní.
 
+## Skip Galaxy install {#templateForm-skipGalaxyInstall}
+
+V části **Možnosti aplikace Ansible**. Přeskočí instalaci z Galaxy: playbook běží s rolemi
+a kolekcemi nainstalovanými dříve. Použijte to, když se požadavky instalují jinak nebo je
+instalace pomalá a není potřeba.
+
+Před spuštěním playbooku Semaphore pomocí `ansible-galaxy` nainstaluje role a kolekce, které
+repozitář požaduje. Hledá `requirements.yml`, `roles/requirements.yml`
+a `collections/requirements.yml` vedle playbooku a v kořeni repozitáře a instalaci spustí pouze
+tehdy, když se některý soubor od poslední úlohy změnil.
+
+## Role install args {#templateForm-galaxyRoleArgs}
+
+V části **Možnosti aplikace Ansible**. Argumenty přidané k `ansible-galaxy role install`, jeden na
+štítek, například `--ignore-certs` nebo `--server=https://galaxy.example.com`. Semaphore přijímá
+pouze volby instalace, které je bezpečné předat: neznámá volba, `--token`, `--api-key`, `-p`
+nebo `--roles-path` způsobí, že šablonu nelze uložit.
+
+## Collection install args {#templateForm-galaxyCollectionArgs}
+
+V části **Možnosti aplikace Ansible**. Argumenty přidané k `ansible-galaxy collection install`,
+jeden na štítek, například `--pre` nebo `--upgrade`. Platí stejné pravidlo jako u **Role install
+args**: `--token`, `--api-key`, `-p` a `--collections-path` nejsou přijímány.
+
 ## Prompt {#templateForm-agentPrompt}
 
 Zobrazí se u šablon Claude Code a Codex.
@@ -390,36 +414,7 @@ hodnotami.
 Je-li políčko zaškrtnuto, může prompt šablony zůstat prázdný; úloha bez vlastního promptu je pak
 odmítnuta. Bez tohoto políčka je odmítnuta úloha, která přináší vlastní prompt.
 
-## Galaxy install options {#templateForm-galaxy}
-
-Zobrazí se u šablon Ansible. Kliknutím zobrazíte volby instalace z Galaxy; popisek počítá volby,
-které se liší od výchozích.
-
-Před spuštěním playbooku Semaphore pomocí `ansible-galaxy` nainstaluje role a kolekce, které
-repozitář požaduje. Hledá `requirements.yml`, `roles/requirements.yml`
-a `collections/requirements.yml` vedle playbooku a v kořeni repozitáře a instalaci spustí pouze
-tehdy, když se některý soubor od poslední úlohy změnil.
-
-## Skip Galaxy install {#templateForm-skipGalaxyInstall}
-
-V části **Galaxy install options**. Přeskočí instalaci z Galaxy: playbook běží s rolemi
-a kolekcemi nainstalovanými dříve. Použijte to, když se požadavky instalují jinak nebo je
-instalace pomalá a není potřeba.
-
-## Role install args {#templateForm-galaxyRoleArgs}
-
-V části **Galaxy install options**. Argumenty přidané k `ansible-galaxy role install`, jeden na
-štítek, například `--ignore-certs` nebo `--server=https://galaxy.example.com`. Semaphore přijímá
-pouze volby instalace, které je bezpečné předat: neznámá volba, `--token`, `--api-key`, `-p`
-nebo `--roles-path` způsobí, že šablonu nelze uložit.
-
-## Collection install args {#templateForm-galaxyCollectionArgs}
-
-V části **Galaxy install options**. Argumenty přidané k `ansible-galaxy collection install`,
-jeden na štítek, například `--pre` nebo `--upgrade`. Platí stejné pravidlo jako u **Role install
-args**: `--token`, `--api-key`, `-p` a `--collections-path` nejsou přijímány.
-
 ## Skip Galaxy install {#templateForm-allowOverrideSkipGalaxyInstall}
 
-V části **Galaxy install options**, v **Prompts**. Dovolí uživateli při spuštění úlohy zvolit, zda
+V části **Parametry Ansible při spuštění**. Dovolí uživateli při spuštění úlohy zvolit, zda
 přeskočit instalaci z Galaxy. Volba úlohy vyhrává nad **Skip Galaxy install** šablony.
