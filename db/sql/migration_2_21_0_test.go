@@ -22,8 +22,7 @@ func TestMigration_2_21_0_McpServersApplyAndRollback(t *testing.T) {
 	target := "2.21.0"
 	require.NoError(t, db.Migrate(store, &target))
 
-	inv, err := store.CreateInventory(db.Inventory{ProjectID: project.ID, Name: "mcp", Type: db.InventoryMcp})
-	require.NoError(t, err)
+	inv := insertInventoryRow(t, store, project.ID, "mcp", db.InventoryMcp)
 	// The store writes the schema of 2.21.17, so the rows go in as plain SQL.
 	secret := "enc"
 	serverID := seedOldMcpServer(t, store, project.ID, inv.ID, "a", &secret)

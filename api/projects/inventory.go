@@ -67,7 +67,9 @@ func GetInventory(w http.ResponseWriter, r *http.Request) {
 
 	project := helpers.GetFromContext(r, "project").(db.Project)
 
-	params := helpers.QueryParamsWithOwner(r.URL, db.InventoryProps)
+	// With template_id, the inventories attached to that template; without
+	// it, every inventory of the project
+	params := helpers.QueryParamsOfTemplate(r.URL, db.InventoryProps)
 
 	app := r.URL.Query().Get("app")
 

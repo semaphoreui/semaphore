@@ -241,7 +241,7 @@ Terragrunt 任务也会在模板的工作区中运行。
 
 ## Override backend settings {#templateForm-overrideBackend}
 
-当 Semaphore 能够保存 Terraform 状态时，对于 Terraform、OpenTofu 和 Terragrunt 模板显示。
+在 Terraform 和 OpenTofu 模板中显示。带有 **PRO** 标记时，您可以查看已保存的设置，但需要 Pro 席位或 Enterprise 许可证才能修改。
 
 将代码的状态保存在 Semaphore 中。在 `init` 之前，Semaphore 会在代码目录中写入一个设置 `http` 后端的文件，并在任务结束后删除它：
 
@@ -254,10 +254,29 @@ terraform {
 
 ## Backend filename {#templateForm-backendFilename}
 
-与 **Override backend settings** 一起显示；勾选该框时启用。可选。
+有权访问后端时才会显示此可选字段。勾选 **Override backend settings** 即可编辑。
 
 Semaphore 写入后端设置的文件名，例如 `semaphore_backend.tf`。默认值为 `backend.tf`。名称必须以 `.tf`
 结尾，并且只能包含字母、数字、`_`、`-` 和 `.`。请选择一个您的代码中没有的文件名：Semaphore 会覆盖该文件，并在任务结束后删除它。
+
+## Skip Galaxy install {#templateForm-skipGalaxyInstall}
+
+位于 **Ansible 选项** 下。跳过 Galaxy 安装：剧本使用之前安装的角色和集合运行。当依赖以其他方式安装，或者安装很慢且不需要时使用它。
+
+在剧本运行之前，Semaphore 会使用 `ansible-galaxy` 安装仓库所需的角色和集合。它会在剧本旁边以及仓库的根目录中查找
+`requirements.yml`、`roles/requirements.yml` 和 `collections/requirements.yml`，并且只有当某个文件自上一个任务以来发生了变化时才运行安装。
+
+## Role install args {#templateForm-galaxyRoleArgs}
+
+位于 **Ansible 选项** 下。添加到 `ansible-galaxy role install` 中的参数，每个标签一个，例如
+`--ignore-certs` 或 `--server=https://galaxy.example.com`。Semaphore 只接受可以安全传递的安装标志：未知的标志、
+`--token`、`--api-key`、`-p` 或 `--roles-path` 会导致模板无法保存。
+
+## Collection install args {#templateForm-galaxyCollectionArgs}
+
+位于 **Ansible 选项** 下。添加到 `ansible-galaxy collection install` 中的参数，每个标签一个，例如
+`--pre` 或 `--upgrade`。适用与 **Role install args** 相同的规则：不接受 `--token`、`--api-key`、`-p` 和
+`--collections-path`。
 
 ## 提示词 {#templateForm-agentPrompt}
 
@@ -316,30 +335,7 @@ plan 之后等待确认。
 
 勾选此框时，模板的提示词可以留空；此时没有自己提示词的任务会被拒绝。不勾选时，带有自己提示词的任务会被拒绝。
 
-## Galaxy install options {#templateForm-galaxy}
-
-对于 Ansible 模板显示。点击它可以显示 Galaxy 安装的选项；标签会统计与默认值不同的选项数量。
-
-在剧本运行之前，Semaphore 会使用 `ansible-galaxy` 安装仓库所需的角色和集合。它会在剧本旁边以及仓库的根目录中查找
-`requirements.yml`、`roles/requirements.yml` 和 `collections/requirements.yml`，并且只有当某个文件自上一个任务以来发生了变化时才运行安装。
-
-## Skip Galaxy install {#templateForm-skipGalaxyInstall}
-
-位于 **Galaxy install options** 下。跳过 Galaxy 安装：剧本使用之前安装的角色和集合运行。当依赖以其他方式安装，或者安装很慢且不需要时使用它。
-
-## Role install args {#templateForm-galaxyRoleArgs}
-
-位于 **Galaxy install options** 下。添加到 `ansible-galaxy role install` 中的参数，每个标签一个，例如
-`--ignore-certs` 或 `--server=https://galaxy.example.com`。Semaphore 只接受可以安全传递的安装标志：未知的标志、
-`--token`、`--api-key`、`-p` 或 `--roles-path` 会导致模板无法保存。
-
-## Collection install args {#templateForm-galaxyCollectionArgs}
-
-位于 **Galaxy install options** 下。添加到 `ansible-galaxy collection install` 中的参数，每个标签一个，例如
-`--pre` 或 `--upgrade`。适用与 **Role install args** 相同的规则：不接受 `--token`、`--api-key`、`-p` 和
-`--collections-path`。
-
 ## Skip Galaxy install {#templateForm-allowOverrideSkipGalaxyInstall}
 
-位于**提示**中的 **Galaxy install options** 下。允许用户在启动任务时选择是否跳过 Galaxy 安装。任务的选择优先于模板的
+位于 **Ansible 提示**下。允许用户在启动任务时选择是否跳过 Galaxy 安装。任务的选择优先于模板的
 **Skip Galaxy install**。

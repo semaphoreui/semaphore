@@ -36,7 +36,7 @@ type Entry struct {
 func Catalog() []Entry {
 	return []Entry{
 		{Kind: AuthLogin, Type: TypeStart, Metadata: AuthMethodMetadata{}, Reasons: []Reason{
-			ReasonInvalidCredentials, ReasonUserNotFound, ReasonMethodDisabled, ReasonInvalidState, ReasonProviderError, ReasonInternalError,
+			ReasonInvalidCredentials, ReasonUserNotFound, ReasonAccountConflict, ReasonMethodDisabled, ReasonInvalidState, ReasonProviderError, ReasonInternalError,
 		}},
 		{Kind: AuthLogout, Type: TypeEnd},
 		{Kind: AuthMFAVerifyTOTP, Type: TypeInfo, Reasons: []Reason{ReasonInvalidPasscode}},

@@ -41,6 +41,7 @@ export default {
   editUser: '编辑用户',
   newProject: '新项目',
   close: '关闭',
+  askCloseWithoutSaving: '关闭而不保存更改？',
   newProject2: '新项目...',
   demoMode: '演示模式',
   task: '任务 #{expr}',

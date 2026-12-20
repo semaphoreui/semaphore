@@ -36,6 +36,7 @@ const (
 	ReasonNone                     Reason = ""
 	ReasonInvalidCredentials       Reason = "invalid_credentials"
 	ReasonUserNotFound             Reason = "user_not_found"
+	ReasonAccountConflict          Reason = "account_conflict"
 	ReasonMethodDisabled           Reason = "method_disabled"
 	ReasonProviderError            Reason = "provider_error"
 	ReasonInvalidState             Reason = "invalid_state"
@@ -59,7 +60,7 @@ const (
 
 func knownReasons() []Reason {
 	return []Reason{
-		ReasonInvalidCredentials, ReasonUserNotFound, ReasonMethodDisabled, ReasonProviderError,
+		ReasonInvalidCredentials, ReasonUserNotFound, ReasonAccountConflict, ReasonMethodDisabled, ReasonProviderError,
 		ReasonInvalidState, ReasonInternalError, ReasonInvalidPasscode, ReasonInvalidRecoveryCode,
 		ReasonCodeExpired, ReasonTooManyAttempts, ReasonTokenUnknown, ReasonTokenExpired,
 		ReasonForbidden, ReasonCrossOrigin, ReasonInvalidCurrentPassword, ReasonLastOwner,

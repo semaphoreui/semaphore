@@ -21,6 +21,19 @@
       required
       :disabled="formSaving"
       data-testid="tfWorkspace-inventory"
+      @update:model-value="followWorkspaceName()"
+    ></v-text-field>
+
+    <!-- Follows the workspace name until it is typed over; left empty, it is that name again,
+      shown as the placeholder -->
+    <v-text-field
+      v-model="item.name"
+      label="Display name"
+      :placeholder="defaultName"
+      :persistent-placeholder="!!defaultName"
+      :disabled="formSaving"
+      data-testid="tfWorkspace-name"
+      @update:model-value="nameFollows = false"
     ></v-text-field>
 
     <v-select
@@ -76,8 +89,9 @@ export default {
   mixins: [ItemFormBase],
 
   props: {
-    namePrefix: String,
     type: String,
+    // The template of the page the form is on: a workspace created there is attached to it.
+    // The Inventory page gives none.
     templateId: Number,
   },
 
@@ -87,6 +101,13 @@ export default {
   data() {
     return {
       keys: null,
+      // The id of the workspace this form has created for its template. The save goes on to
+      // attach it, and that can fail: the next save then saves and attaches this workspace, and
+      // does not create another one.
+      createdId: null,
+      // The display name is the default one, so it changes with the workspace name; a name the
+      // user typed stays as typed.
+      nameFollows: true,
       // The list over the field from its top edge (the default of plugins/vuetify.js), at most
       // 304 px high (Vuetify 2 `menuProps`; Vuetify 4: 310).
       keyMenu: { location: 'top', origin: 'top', maxHeight: 304 },
@@ -94,6 +115,11 @@ export default {
   },
 
   computed: {
+    // Over the one of ItemFormBase: a workspace the form has already created is saved with PUT.
+    isNew() {
+      return this.itemId === 'new' && this.createdId == null;
+    },
+
     // A string key is a bare value with no login or private key, so it can not
     // authenticate a user; the picker offers only the types the executor accepts.
     sshKeys() {
@@ -101,6 +127,12 @@ export default {
         return null;
       }
       return this.keys.filter((key) => ['ssh', 'login_password', 'none'].includes(key.type));
+    },
+
+    // The display name of a workspace that was given none: the workspace name. A workspace
+    // belongs to no template, so the name of none is in it.
+    defaultName() {
+      return this.item?.inventory || '';
     },
   },
 
@@ -113,10 +145,63 @@ export default {
   },
 
   methods: {
+    afterLoadData() {
+      // A stored name is the default one when it is the workspace name.
+      this.nameFollows = this.isNew || this.item.name === this.defaultName;
+    },
+
+    // The workspace was renamed: a default display name changes with it.
+    followWorkspaceName() {
+      if (this.nameFollows) {
+        this.item.name = this.defaultName;
+      }
+    },
+
     async beforeSave() {
-      this.item.name = this.namePrefix + this.item.inventory;
+      // A display name left empty is the default one.
+      this.item.name = (this.item.name || '').trim() || this.defaultName;
       this.item.type = this.type;
-      this.item.template_id = this.templateId;
+    },
+
+    // The form is opened again: the workspace of a save that failed is no longer its concern.
+    afterReset() {
+      this.createdId = null;
+    },
+
+    async afterSave(item) {
+      // A workspace made on the page of a template is attached to it. The server creates it
+      // attached to nothing, as on the Inventory page.
+      if (this.itemId !== 'new' || this.templateId == null) {
+        return;
+      }
+
+      if (this.createdId == null) {
+        // The workspace exists from here on, whatever becomes of the attach.
+        this.createdId = item.id;
+        this.item.id = item.id;
+      } else if (await this.isAttached()) {
+        // The answer of the first attach was lost, not the attach: a second one is refused.
+        return;
+      }
+
+      await axios({
+        method: 'post',
+        url: `/api/project/${this.projectId}/templates/${this.templateId}/inventory/${this.createdId}/attach`,
+      });
+    },
+
+    async isAttached() {
+      const inventories = (await axios({
+        method: 'get',
+        url: `/api/project/${this.projectId}/inventory?template_id=${this.templateId}`,
+        responseType: 'json',
+      })).data;
+      return inventories.some((inventory) => inventory.id === this.createdId);
+    },
+
+    // A save repeated after a failed attach still makes a new workspace for the page.
+    getSaveAction() {
+      return this.itemId === 'new' ? 'new' : 'edit';
     },
 
     getItemsUrl() {
@@ -124,7 +209,7 @@ export default {
     },
 
     getSingleItemUrl() {
-      return `/api/project/${this.projectId}/inventory/${this.itemId}`;
+      return `/api/project/${this.projectId}/inventory/${this.createdId ?? this.itemId}`;
     },
   },
 };

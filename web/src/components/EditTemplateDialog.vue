@@ -1,6 +1,6 @@
 <template>
   <EditDialog
-    noEscape
+    confirm-escape
     v-if="isAppsLoaded"
     :max-width="dialogWidth"
     v-model="dialog"

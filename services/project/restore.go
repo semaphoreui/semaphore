@@ -591,6 +591,15 @@ func (e BackupTemplate) Verify(backup *BackupFormat) error {
 		return fmt.Errorf("inventory does not exist in inventories[].name")
 	}
 
+	for i, name := range e.Inventories {
+		if getEntryByName[BackupInventory](&name, backup.Inventories) == nil {
+			return fmt.Errorf("inventories names unknown inventory %q", name)
+		}
+		if slices.Contains(e.Inventories[:i], name) {
+			return fmt.Errorf("inventories lists inventory %q twice", name)
+		}
+	}
+
 	if e.VaultKey != nil && getEntryByName[BackupAccessKey](e.VaultKey, backup.Keys) == nil {
 		return fmt.Errorf("vault_key does not exist in keys[].name")
 	}
@@ -679,6 +688,20 @@ func (e BackupTemplate) Restore(b *BackupDB) error {
 		return err
 	}
 	b.templates = append(b.templates, newTemplate)
+
+	// The inventories are restored before the templates, so they are there
+	// to take the template they were attached to. CreateTemplate has attached
+	// a workspace template to its default workspace, which a file older than
+	// version 8 names nowhere else.
+	for _, name := range e.Inventories {
+		inventory := findEntityByName[db.Inventory](&name, b.inventories)
+		if inventory == nil {
+			return fmt.Errorf("inventories names unknown inventory %q", name)
+		}
+		if err = b.store.AttachTemplateInventory(b.meta.ID, newTemplate.ID, inventory.ID); err != nil {
+			return fmt.Errorf("inventory %q: %w", name, err)
+		}
+	}
 
 	if e.Vaults != nil {
 		for _, vault := range e.Vaults {

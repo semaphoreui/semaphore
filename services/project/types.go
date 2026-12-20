@@ -31,9 +31,12 @@ type BackupDB struct {
 	roles          []db.Role
 	unassigned     []UnassignedRole
 	templateRoles  map[int][]db.TemplateRolePerm
-	workflowRoles  map[int][]db.WorkflowRolePerm
-	runners        []db.Runner
-	workflows      []db.WorkflowTemplate
+	// templateInventories are the ids of the inventories attached to each
+	// template, by the id of the template.
+	templateInventories map[int][]int
+	workflowRoles       map[int][]db.WorkflowRolePerm
+	runners             []db.Runner
+	workflows           []db.WorkflowTemplate
 	// version is the format version of the file being restored.
 	version int
 
@@ -46,13 +49,14 @@ type BackupDB struct {
 	workflowStore db.WorkflowManager
 }
 
-// BackupFormatVersion is 7: version 2 gave roles slugs, 3 added the workflow verbs and grants on workflows,
+// BackupFormatVersion is 8: version 2 gave roles slugs, 3 added the workflow verbs and grants on workflows,
 // 4 writes read_project, so a role or a grant without it is meant that way, 5 carries the hosts and groups
 // of a managed inventory, which an older server would drop without a word, 6 carries the inventory sources
 // and which source owns each host and group, 7 keeps the webhook URLs and the auth in endpoints and
 // integration groups and no longer on each integration, so an older server would restore the integrations
-// with neither.
-const BackupFormatVersion = 7
+// with neither, 8 carries the inventories attached to each template, which an older server would
+// restore attached to no template.
+const BackupFormatVersion = 8
 
 // CleanupError says the project stayed behind after a failed restore.
 type CleanupError struct {
@@ -214,7 +218,12 @@ type BackupTemplateRole struct {
 type BackupTemplate struct {
 	db.Template
 
-	Inventory     *string               `backup:"inventory"`
+	Inventory *string `backup:"inventory"`
+	// Inventories are the names of the inventories attached to the template.
+	// The default workspace of a workspace template is among them and in
+	// Inventory as well.
+	Inventories []string `backup:"inventories"`
+
 	Repository    string                `backup:"repository"`
 	Environments  []string              `backup:"environments"`
 	BuildTemplate *string               `backup:"build_template"`

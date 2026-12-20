@@ -181,11 +181,10 @@ func AddTemplate(w http.ResponseWriter, r *http.Request) {
 			}
 
 			inv, err = helpers.Store(r).CreateInventory(db.Inventory{
-				Name:       "default",
-				ProjectID:  project.ID,
-				TemplateID: &newTemplate.ID,
-				Type:       inventoryType,
-				Inventory:  "default",
+				Name:      "default",
+				ProjectID: project.ID,
+				Type:      inventoryType,
+				Inventory: "default",
 			})
 
 			if err != nil {
@@ -194,20 +193,16 @@ func AddTemplate(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 
+			// The save attaches the template to the workspace it gets as
+			// its default.
 			createdInventoryID = inv.ID
 			newTemplate.InventoryID = &inv.ID
 			err = helpers.Store(r).UpdateTemplate(newTemplate)
 
 		} else {
-			inv, err = helpers.Store(r).GetInventory(project.ID, *newTemplate.InventoryID)
-			if err != nil {
-				recordPartial()
-				helpers.WriteError(w, err)
-				return
-			}
-
-			inv.TemplateID = &newTemplate.ID
-			err = helpers.Store(r).UpdateInventory(inv)
+			// The store has attached the template to the workspace it was
+			// created with, next to the templates that already run in it.
+			_, err = helpers.Store(r).GetInventory(project.ID, *newTemplate.InventoryID)
 		}
 
 		if err != nil {
@@ -306,6 +301,9 @@ func UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 		template.StartVersion = nil
 	}
 
+	// The form offers a workspace template every workspace of the project:
+	// the store attaches the template to the one it is saved with, as it
+	// does for a new template.
 	err := helpers.Store(r).UpdateTemplate(template)
 	if err != nil {
 		helpers.WriteError(w, err)
@@ -366,13 +364,23 @@ func SetTemplateInventory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if tpl.App.IsTerraform() && (inv.TemplateID == nil || *inv.TemplateID != tpl.ID) {
-		helpers.WriteErrorStatus(w, "Inventory is not attached to this template", http.StatusBadRequest)
-		return
+	if tpl.App.IsTerraform() {
+		attached, err := helpers.Store(r).IsTemplateInventoryAttached(tpl.ProjectID, tpl.ID, inv.ID)
+		if err != nil {
+			helpers.WriteError(w, err)
+			return
+		}
+
+		if !attached {
+			helpers.WriteError(w, db.ErrInventoryNotAttached)
+			return
+		}
 	}
 
-	tpl.InventoryID = &inv.ID
-	err := helpers.Store(r).UpdateTemplate(tpl)
+	// The template and the inventory were read when the request came in, and
+	// a detach may have come since: the store checks the attachment again
+	// while it holds the template, and writes the default inventory only.
+	err := helpers.Store(r).SetTemplateInventory(tpl.ProjectID, tpl.ID, inv.ID)
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
@@ -388,22 +396,29 @@ func SetTemplateInventory(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// AttachInventory attaches an inventory to the template, next to the
+// templates the inventory already has.
 func AttachInventory(w http.ResponseWriter, r *http.Request) {
 	tpl := helpers.GetFromContext(r, "template").(db.Template)
 	inv := helpers.GetFromContext(r, "inventory").(db.Inventory)
-
-	if inv.TemplateID != nil {
-		helpers.WriteErrorStatus(w, "Inventory is already attached to another template", http.StatusBadRequest)
-		return
-	}
 
 	if !tpl.App.HasInventoryType(inv.Type) {
 		helpers.WriteErrorStatus(w, "Inventory type is not supported for this template", http.StatusBadRequest)
 		return
 	}
 
-	inv.TemplateID = &tpl.ID
-	err := helpers.Store(r).UpdateInventory(inv)
+	attached, err := helpers.Store(r).IsTemplateInventoryAttached(tpl.ProjectID, tpl.ID, inv.ID)
+	if err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+
+	if attached {
+		helpers.WriteErrorStatus(w, "Inventory is already attached to this template", http.StatusBadRequest)
+		return
+	}
+
+	err = helpers.Store(r).AttachTemplateInventory(tpl.ProjectID, tpl.ID, inv.ID)
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
@@ -423,13 +438,16 @@ func DetachInventory(w http.ResponseWriter, r *http.Request) {
 	tpl := helpers.GetFromContext(r, "template").(db.Template)
 	inv := helpers.GetFromContext(r, "inventory").(db.Inventory)
 
-	if inv.TemplateID == nil || *inv.TemplateID != tpl.ID {
-		helpers.WriteErrorStatus(w, "Inventory is not attached to this template", http.StatusBadRequest)
-		return
+	// The template and the inventory were read when the request came in. The
+	// store checks the stored default and the stored attachment while it
+	// holds the template, so a request that makes the workspace the default
+	// meanwhile does not lose it. The inventory leaves this template only;
+	// the other templates attached to it keep it.
+	err := helpers.Store(r).DetachTemplateInventory(tpl.ProjectID, tpl.ID, inv.ID)
+	if errors.Is(err, db.ErrNotFound) {
+		err = db.ErrInventoryNotAttached
 	}
 
-	inv.TemplateID = nil
-	err := helpers.Store(r).UpdateInventory(inv)
 	if err != nil {
 		helpers.WriteError(w, err)
 		return

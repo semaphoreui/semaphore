@@ -69,3 +69,61 @@ describe('refs of a repository used by an inventory source', () => {
     expect(wrapper.text()).to.contain('Static servers');
   });
 });
+
+const groupRefs = {
+  templates: [],
+  repositories: [],
+  inventories: [],
+  access_keys: [],
+  schedules: [],
+  host_configs: [],
+  inventory_sources: [],
+  environments: [{ id: 22, name: 'Production secrets' }],
+};
+
+describe('refs of a secret storage used by a variable group', () => {
+  let http;
+
+  beforeEach(() => {
+    http = mockAxios();
+    http.respond((config) => (config.url.endsWith('/refs') ? groupRefs : []));
+  });
+
+  afterEach(() => {
+    http.restore();
+  });
+
+  it('opens the refs dialog instead of the delete confirmation', async () => {
+    const wrapper = shallowMount(Host, {
+      props: { projectId: 7, userPermissions: USER_PERMISSIONS.manageProjectResources },
+    });
+
+    await wrapper.vm.askDeleteItem(5);
+
+    expect(wrapper.vm.itemRefsDialog).to.equal(true);
+    expect(wrapper.vm.deleteItemDialog).to.not.equal(true);
+  });
+
+  it('renders the group name with a link to the variable groups page', () => {
+    const links = [];
+    const wrapper = mount(ObjectRefsView, {
+      props: { objectRefs: groupRefs, projectId: 7, objectTitle: 'secret storage' },
+      global: {
+        mocks: { $t: (k) => k },
+        stubs: {
+          'router-link': {
+            props: ['to'],
+            created() {
+              links.push(this.to);
+            },
+            template: '<a><slot /></a>',
+          },
+        },
+      },
+    });
+
+    expect(wrapper.find('[data-testid="objectRefs-section-environments"]').exists()).to.equal(true);
+    expect(wrapper.text()).to.contain('Production secrets');
+    expect(links).to.deep.equal(['/project/7/environment/']);
+  });
+});

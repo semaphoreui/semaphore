@@ -220,7 +220,7 @@ Terraform、OpenTofu、Terragrunt のテンプレートで表示されます。
 
 ## Override backend settings {#templateForm-overrideBackend}
 
-Semaphore が Terraform の状態を保持できる場合に、Terraform、OpenTofu、Terragrunt のテンプレートで表示されます。
+Terraform と OpenTofu のテンプレートに表示されます。**PRO** と表示されている場合、保存済みの設定は確認できますが、変更するには Pro シートまたは Enterprise ライセンスが必要です。
 
 コードの状態を Semaphore に保持します。`init` の前に、Semaphore は `http` バックエンドを設定するファイルをコードのディレクトリに書き込み、タスクの後にそれを削除します。
 
@@ -233,9 +233,23 @@ terraform {
 
 ## Backend filename {#templateForm-backendFilename}
 
-**Override backend settings** とともに表示され、そのボックスにチェックが入っている場合に有効になります。任意です。
+バックエンドへのアクセス権がある場合に表示される任意の項目です。編集するには **Override backend settings** をオンにします。
 
 Semaphore がバックエンドを書き込むファイルの名前です。例: `semaphore_backend.tf`。デフォルトは `backend.tf` です。名前は `.tf` で終わり、英字、数字、`_`、`-`、`.` のみを含む必要があります。コードのファイルにない名前を選んでください。Semaphore はそのファイルを上書きし、タスクの後に削除します。
+
+## Skip Galaxy install {#templateForm-skipGalaxyInstall}
+
+**Ansibleオプション** の下にあります。Galaxy のインストールをスキップします。プレイブックは以前にインストールされたロールとコレクションで実行されます。要件が別の方法でインストールされている場合や、インストールが遅くて不要な場合に使います。
+
+プレイブックの実行前に、Semaphore はリポジトリが求めるロールとコレクションを `ansible-galaxy` でインストールします。プレイブックの隣とリポジトリのルートで `requirements.yml`、`roles/requirements.yml`、`collections/requirements.yml` を探し、前回のタスク以降にファイルが変更された場合にのみインストールを実行します。
+
+## Role install args {#templateForm-galaxyRoleArgs}
+
+**Ansibleオプション** の下にあります。`ansible-galaxy role install` に追加される引数で、チップ 1 つにつき 1 つです。例: `--ignore-certs` または `--server=https://galaxy.example.com`。Semaphore は、渡しても安全なインストールのフラグだけを受け付けます。不明なフラグ、`--token`、`--api-key`、`-p`、`--roles-path` があると、テンプレートの保存に失敗します。
+
+## Collection install args {#templateForm-galaxyCollectionArgs}
+
+**Ansibleオプション** の下にあります。`ansible-galaxy collection install` に追加される引数で、チップ 1 つにつき 1 つです。例: `--pre` または `--upgrade`。**Role install args** と同じ規則が適用されます。`--token`、`--api-key`、`-p`、`--collections-path` は受け付けられません。
 
 ## プロンプト {#templateForm-agentPrompt}
 
@@ -290,24 +304,6 @@ Claude Code、Codex のプロンプトの下にあります。タスクの開始
 
 ボックスにチェックが入っている場合、テンプレートのプロンプトは空のままにできます。その場合、独自のプロンプトを持たないタスクは拒否されます。ボックスにチェックがない場合、独自のプロンプトを持つタスクは拒否されます。
 
-## Galaxy install options {#templateForm-galaxy}
-
-Ansible のテンプレートで表示されます。クリックすると Galaxy のインストールのオプションが表示されます。ラベルには、デフォルトと異なるオプションの数が表示されます。
-
-プレイブックの実行前に、Semaphore はリポジトリが求めるロールとコレクションを `ansible-galaxy` でインストールします。プレイブックの隣とリポジトリのルートで `requirements.yml`、`roles/requirements.yml`、`collections/requirements.yml` を探し、前回のタスク以降にファイルが変更された場合にのみインストールを実行します。
-
-## Skip Galaxy install {#templateForm-skipGalaxyInstall}
-
-**Galaxy install options** の下にあります。Galaxy のインストールをスキップします。プレイブックは以前にインストールされたロールとコレクションで実行されます。要件が別の方法でインストールされている場合や、インストールが遅くて不要な場合に使います。
-
-## Role install args {#templateForm-galaxyRoleArgs}
-
-**Galaxy install options** の下にあります。`ansible-galaxy role install` に追加される引数で、チップ 1 つにつき 1 つです。例: `--ignore-certs` または `--server=https://galaxy.example.com`。Semaphore は、渡しても安全なインストールのフラグだけを受け付けます。不明なフラグ、`--token`、`--api-key`、`-p`、`--roles-path` があると、テンプレートの保存に失敗します。
-
-## Collection install args {#templateForm-galaxyCollectionArgs}
-
-**Galaxy install options** の下にあります。`ansible-galaxy collection install` に追加される引数で、チップ 1 つにつき 1 つです。例: `--pre` または `--upgrade`。**Role install args** と同じ規則が適用されます。`--token`、`--api-key`、`-p`、`--collections-path` は受け付けられません。
-
 ## Skip Galaxy install {#templateForm-allowOverrideSkipGalaxyInstall}
 
-**Galaxy install options** の下の **Prompts** にあります。タスクの開始時に、Galaxy のインストールをスキップするかどうかをユーザーが選べるようにします。タスクでの選択は、テンプレートの **Skip Galaxy install** より優先されます。
+**Ansibleプロンプト** の下にあります。タスクの開始時に、Galaxy のインストールをスキップするかどうかをユーザーが選べるようにします。タスクでの選択は、テンプレートの **Skip Galaxy install** より優先されます。

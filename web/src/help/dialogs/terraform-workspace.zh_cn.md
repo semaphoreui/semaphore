@@ -5,8 +5,19 @@ form: src/components/TerraformInventoryForm.vue
 # 新建 Terraform Workspace
 
 工作区是 Terraform、OpenTofu 或 Terragrunt 模板的库存：它指定任务在 `init` 之后选择的工作区，以及
-`init` 下载私有模块时使用的密钥。在此创建的工作区会附加到此模板，并列在其状态上方。模板的任务在其默认工作区中运行，
-即带有对勾标记的那个；**Make default** 可以更改它。用铅笔按钮打开同一个对话框时，可以编辑工作区。
+`init` 下载私有模块时使用的密钥。工作区属于项目，而不属于某一个模板：它列在库存页面中，
+为同一应用（Terraform 或 OpenTofu）创建的多个模板可以同时附加到它。
+在模板中创建的工作区会附加到该模板，并列在其 **Workspaces** 标签页中。
+在库存页面创建的工作区在附加到某个模板之前没有附加到任何模板。
+在模板的表单中选择某个工作区，也会将其附加。
+模板的任务在其默认工作区中运行，
+即 **Default** 开关已开启的那个；开启另一个工作区的开关，即可将其设为默认工作区。
+点击工作区的名称可打开它的页面，其中包含别名和状态历史。用铅笔按钮打开同一个对话框时，可以编辑工作区。
+
+附加到同一个工作区的模板，其任务都在该工作区中运行，并通过 Semaphore 的 HTTP 后端读写同一份状态。
+Semaphore 不会锁定状态，因此不要让两个模板的任务同时在同一个工作区中运行。
+**Detach** 只将工作区从一个模板分离，其他模板仍保留它；模板的默认工作区不能分离。
+模板不能删除工作区：请在没有任何模板附加到它之后，在库存页面删除它。
 
 ## Workspace name {#tfWorkspace-inventory}
 
@@ -15,8 +26,16 @@ Terraform 工作区的名称，例如 `production`。此字段为必填项。
 在执行 plan 之前，Semaphore 会使用此名称运行 `workspace select -or-create=true`，因此当工作区尚不存在时会创建它。
 如果 `workspace list` 失败，例如因为后端不支持工作区，Semaphore 会跳过选择这一步。
 
-Semaphore 以 `TEMPLATE - NAME` 的形式保存工作区，即模板的名称加上此名称：您在库存页面以及将工作区附加到模板时看到的就是这个完整名称。
 重命名工作区不会在 Terraform 中重命名它：下一个任务会选择或创建一个使用新名称的工作区。
+
+## Display name {#tfWorkspace-name}
+
+Semaphore 为工作区显示的名称：在库存页面、模板的工作区列表中、将工作区附加到模板时，以及任务的库存列表中。
+Terraform 永远看不到它。当多个工作区的工作区名称相同时，可以用它来区分，例如两个都名为 `default` 的工作区。
+
+在您输入名称之前，此字段跟随 **Workspace name**。
+您输入的名称在工作区被重命名时保持不变。将此字段留空即可恢复默认名称，即工作区名称。
+如果名称以某个模板的名称开头（例如 `TEMPLATE - NAME`），该模板中的列表显示时会去掉模板名称。
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 

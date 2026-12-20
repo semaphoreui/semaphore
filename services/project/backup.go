@@ -199,10 +199,13 @@ func (b *BackupDB) load(projectID int, store db.Store, workflowStore db.Workflow
 		return
 	}
 
-	b.inventories, err = store.GetInventories(projectID, db.RetrieveQueryParams{}, []db.InventoryType{})
+	// One state: an inventory created and attached between two reads would be
+	// attached to a template here and missing from the inventories
+	inventories, err := store.GetInventoriesWithAttachments(projectID)
 	if err != nil {
 		return
 	}
+	b.inventories, b.templateInventories = inventories.Inventories, inventories.Attachments
 
 	b.inventoryHosts = make(map[int][]db.InventoryHost)
 	b.inventoryGroups = make(map[int][]db.InventoryGroup)
@@ -526,6 +529,15 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 			Inventory, _ = findNameByID[db.Inventory](*o.InventoryID, b.inventories)
 		}
 
+		var attachedInventories []string
+		for _, inventoryID := range b.templateInventories[o.ID] {
+			// The links are read with the inventories, so each has a name; one without is left out, not written as a blank
+			if name, _ := findNameByID[db.Inventory](inventoryID, b.inventories); name != nil {
+				attachedInventories = append(attachedInventories, *name)
+			}
+		}
+		slices.Sort(attachedInventories)
+
 		if o.SurveyVarsJSON != nil {
 			surveyVars := make([]db.SurveyVar, 0)
 			err := json.Unmarshal([]byte(*o.SurveyVarsJSON), &surveyVars)
@@ -545,6 +557,7 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 			View:          View,
 			Repository:    *Repository,
 			Inventory:     Inventory,
+			Inventories:   attachedInventories,
 			Environments:  Environments,
 			BuildTemplate: BuildTemplate,
 			Vaults:        vaults,

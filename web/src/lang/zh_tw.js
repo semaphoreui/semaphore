@@ -41,6 +41,7 @@ export default {
   editUser: '編輯使用者',
   newProject: '新增專案',
   close: '關閉',
+  askCloseWithoutSaving: '要關閉而不儲存變更嗎？',
   newProject2: '新增專案...',
   demoMode: '示範模式',
   task: '任務 #{expr}',

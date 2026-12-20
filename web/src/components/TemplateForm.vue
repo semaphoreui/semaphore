@@ -110,10 +110,10 @@
     >{{ formError }}</v-alert>
 
     <!-- pb-3: the 12 px bottom padding of the Vuetify 2 columns (the row had mb-0, not -12px) -->
-    <v-row class="pb-3">
+    <v-row class="pb-3" style="--v-col-gap-x: 40px;">
       <v-col>
         <h2
-          class="mb-4"
+          class="mb-6"
           data-testid="templateForm-commonTitle"
         >{{ $t('template_common_options') }}</h2>
 
@@ -391,8 +391,10 @@
         ></v-autocomplete>
       </v-col>
 
-      <v-col>
-        <h2 class="mb-4" data-testid="templateForm-advancedTitle">{{ $t('template_advanced') }}</h2>
+      <v-col style="display: flex; justify-content: space-between; flex-direction: column;">
+
+        <div>
+        <h2 class="mb-6" data-testid="templateForm-advancedTitle">{{ $t('template_advanced') }}</h2>
 
         <div class="mb-4">
           <v-autocomplete
@@ -412,6 +414,7 @@
 
           <div style="position: relative">
             <v-text-field
+              v-if="isPro"
               v-model="item.executor_image"
               :label="$t('executor_image')"
               persistent-hint
@@ -425,7 +428,7 @@
             ></v-text-field>
 
             <v-chip
-              v-if="!isExecutorImageAvailable"
+              v-if="isPro && !isExecutorImageAvailable"
               color="hsl(348deg, 86%, 61%)"
               variant="flat"
               class="text-white TemplateForm__smallChip"
@@ -579,6 +582,9 @@
           </div>
         </div>
 
+        </div>
+
+        <div>
         <h2 class="mb-4" data-testid="templateForm-promptsTitle">{{ $t('task_prompts') }}</h2>
         <div class="d-flex" style="column-gap: 20px; flex-wrap: wrap">
           <v-checkbox
@@ -618,11 +624,12 @@
             data-testid="templateForm-allowOverrideInventory"
           />
         </div>
+        </div>
       </v-col>
 
       <v-col v-if="needAppBlock">
         <div class="mb-3">
-          <h2 class="mb-4" data-testid="templateForm-appTitle">
+          <h2 class="mb-6" data-testid="templateForm-appTitle">
             {{ $t('template_app_options', { app: getAppTitle(app, true) }) }}
           </h2>
 
@@ -680,9 +687,19 @@
             v-model="item.task_params.override_backend"
             :true-value="true"
             :false-value="false"
-            v-if="needField('override_backend') && features.terraform_backend"
+            v-if="isPro && needField('override_backend')"
+            :disabled="formSaving || !features.terraform_backend"
             data-testid="templateForm-overrideBackend"
-          />
+          >
+            <template v-if="!features.terraform_backend" v-slot:append>
+              <v-chip
+                size="small"
+                color="hsl(348deg, 86%, 61%)"
+                variant="flat"
+                class="text-white"
+              >PRO</v-chip>
+            </template>
+          </v-checkbox>
 
           <v-text-field
             v-model="item.task_params.backend_filename"
@@ -695,6 +712,34 @@
             v-if="needField('backend_filename') && features.terraform_backend"
             data-testid="templateForm-backendFilename"
           ></v-text-field>
+
+          <v-checkbox
+              class="mt-0 mb-4"
+              hide-details
+              v-model="item.task_params.skip_galaxy_install"
+              :label="$t('skipGalaxyInstall')"
+              data-testid="templateForm-skipGalaxyInstall"
+          />
+
+          <ArgsPicker
+              v-if="needField('galaxy_role_args')"
+              :vars="item.task_params.galaxy_role_args"
+              @change="setGalaxyRoleArgs"
+              :title="$t('galaxyRoleArgs')"
+              :arg-title="$t('arg')"
+              test-id="templateForm-galaxyRoleArgs"
+              data-testid="templateForm-galaxyRoleArgs"
+          />
+
+          <ArgsPicker
+              v-if="needField('galaxy_collection_args')"
+              :vars="item.task_params.galaxy_collection_args"
+              @change="setGalaxyCollectionArgs"
+              :title="$t('galaxyCollectionArgs')"
+              :arg-title="$t('arg')"
+              test-id="templateForm-galaxyCollectionArgs"
+              data-testid="templateForm-galaxyCollectionArgs"
+          />
 
           <template v-if="needField('prompt')">
             <!-- Required unless a task may give its own prompt (db.Template.Validate). -->
@@ -791,59 +836,16 @@
             v-if="needField('allow_override_prompt')"
             data-testid="templateForm-allowOverridePrompt"
           />
-        </div>
 
-        <CollapsibleSection
-          v-if="needField('skip_galaxy_install')"
-          v-model="galaxyOpen"
-          class="mt-2"
-          :title="$t('galaxyInstallOptions')"
-          :badge="galaxyBadge"
-          data-testid="templateForm-galaxy"
-        >
           <v-checkbox
-            class="mt-0 mb-4"
-            hide-details
-            v-model="item.task_params.skip_galaxy_install"
-            :label="$t('skipGalaxyInstall')"
-            data-testid="templateForm-skipGalaxyInstall"
-          />
-
-          <ArgsPicker
-            v-if="needField('galaxy_role_args')"
-            :vars="item.task_params.galaxy_role_args"
-            @change="setGalaxyRoleArgs"
-            :title="$t('galaxyRoleArgs')"
-            :arg-title="$t('arg')"
-            test-id="templateForm-galaxyRoleArgs"
-            data-testid="templateForm-galaxyRoleArgs"
-          />
-
-          <ArgsPicker
-            v-if="needField('galaxy_collection_args')"
-            :vars="item.task_params.galaxy_collection_args"
-            @change="setGalaxyCollectionArgs"
-            :title="$t('galaxyCollectionArgs')"
-            :arg-title="$t('arg')"
-            test-id="templateForm-galaxyCollectionArgs"
-            data-testid="templateForm-galaxyCollectionArgs"
-          />
-
-          <template v-if="needField('allow_override_skip_galaxy_install')">
-            <div
-              class="text-label-large mb-2"
-              data-testid="templateForm-galaxyPromptsTitle"
-            >{{ $t('prompts') }}</div>
-
-            <v-checkbox
               class="mt-0"
               hide-details
               v-model="item.task_params.allow_override_skip_galaxy_install"
               :label="$t('skipGalaxyInstall')"
               data-testid="templateForm-allowOverrideSkipGalaxyInstall"
-            />
-          </template>
-        </CollapsibleSection>
+          />
+        </div>
+
       </v-col>
     </v-row>
   </v-form>
@@ -1014,7 +1016,6 @@ import AppsMixin from '@/components/AppsMixin';
 import RichEditor from '@/components/RichEditor.vue';
 import DropdownCard from '@/components/DropdownCard.vue';
 import HighlightedCard from '@/components/HighlightedCard.vue';
-import CollapsibleSection from '@/components/CollapsibleSection.vue';
 import SurveyVars from './SurveyVars';
 
 export default {
@@ -1023,7 +1024,6 @@ export default {
   components: {
     DropdownCard,
     HighlightedCard,
-    CollapsibleSection,
     RichEditor,
     TemplateVaults,
     ArgsPicker,
@@ -1470,13 +1470,10 @@ export default {
 
     async loadRelativeData() {
       let templates;
-      let inventory1;
-      let inventory2;
 
       [
         this.repositories,
-        inventory1,
-        inventory2,
+        this.inventory,
         this.schedules,
         this.views,
         this.environment,
@@ -1484,7 +1481,8 @@ export default {
         this.runnerTags,
       ] = await Promise.all([
         this.canRead ? this.loadProjectResources('repositories') : [],
-        this.canRead ? this.loadProjectEndpoint(`/inventory?app=${this.app}&template_id=${this.itemId}`) : [],
+        // Every inventory of the app in the project: an inventory belongs to no template, and a
+        // workspace the template is saved with is attached to it by the server.
         this.canRead ? this.loadProjectEndpoint(`/inventory?app=${this.app}`) : [],
         this.isNew || !this.canRead ? [] : this.loadProjectEndpoint(`/templates/${this.itemId}/schedules`),
         // a template can be assigned to a Custom view only, so the rest is not loaded
@@ -1493,8 +1491,6 @@ export default {
         this.loadProjectResources('templates'),
         this.canRead ? this.loadProjectResources('runner_tags') : [],
       ]);
-
-      this.inventory = [...inventory1, ...inventory2];
 
       // A view of another type (the built-in "All") ignores the assignment, so a
       // stale one is dropped instead of showing as a bare id in the select.

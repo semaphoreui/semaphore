@@ -6,10 +6,24 @@ form: src/components/TerraformInventoryForm.vue
 
 Ein Workspace ist das Inventory einer Terraform-, OpenTofu- oder Terragrunt-Vorlage: Er nennt den
 Workspace, den ein Task nach `init` auswählt, und den Schlüssel, mit dem `init` private Module
-herunterlädt. Der Workspace, den Sie hier erstellen, wird dieser Vorlage zugeordnet und über ihrem
-State aufgeführt. Tasks der Vorlage laufen in ihrem Standard-Workspace, dem mit einem Häkchen
-markierten; **Make default** ändert ihn. Derselbe Dialog bearbeitet einen Workspace, wenn Sie ihn
-mit der Stift-Schaltfläche öffnen.
+herunterlädt. Ein Workspace gehört zum Projekt, nicht zu einer einzelnen Vorlage: Er wird auf der
+Seite Inventory aufgeführt, und ihm können mehrere Vorlagen für dieselbe App, Terraform oder
+OpenTofu, gleichzeitig zugeordnet werden. Ein Workspace, den Sie in einer Vorlage erstellen, wird
+dieser Vorlage zugeordnet und auf ihrem Tab **Workspaces** aufgeführt; einer, den Sie auf der Seite
+Inventory erstellen, ist keiner Vorlage zugeordnet, bis Sie ihn einer zuordnen. Wählen Sie einen
+Workspace im Formular einer Vorlage aus, wird er ihr ebenfalls zugeordnet.
+Tasks einer Vorlage
+laufen in ihrem Standard-Workspace, dem, dessen Schalter **Default** eingeschaltet ist; schalten
+Sie den Schalter eines anderen Workspace ein, um diesen zum Standard-Workspace zu machen. Der Name
+eines Workspace öffnet dessen Seite mit den Aliasen und dem State-Verlauf. Derselbe Dialog
+bearbeitet einen Workspace, wenn Sie ihn mit der Stift-Schaltfläche öffnen.
+
+Tasks der Vorlagen, die einem Workspace zugeordnet sind, laufen in diesem Workspace und lesen und
+schreiben mit dem HTTP-Backend von Semaphore einen State. Semaphore sperrt den State nicht, führen
+Sie deshalb keine Tasks zweier Vorlagen gleichzeitig in einem Workspace aus. **Detach** löst einen
+Workspace nur von einer Vorlage, die anderen Vorlagen behalten ihn; der Standard-Workspace einer
+Vorlage lässt sich nicht von ihr lösen. Eine Vorlage kann einen Workspace nicht löschen: Löschen
+Sie ihn auf der Seite Inventory, sobald ihm keine Vorlage mehr zugeordnet ist.
 
 ## Workspace name {#tfWorkspace-inventory}
 
@@ -19,10 +33,21 @@ Vor einem Plan führt Semaphore `workspace select -or-create=true` mit diesem Na
 Workspace erstellt wird, wenn er noch nicht existiert. Wenn `workspace list` fehlschlägt, zum
 Beispiel weil das Backend keine Workspaces unterstützt, überspringt Semaphore die Auswahl.
 
-Semaphore speichert den Workspace als `TEMPLATE - NAME`, den Namen der Vorlage und diesen Namen:
-Diesen vollständigen Namen sehen Sie auf der Seite Inventory und wenn Sie den Workspace einer
-Vorlage zuordnen. Das Umbenennen eines Workspace benennt ihn in Terraform nicht um: Der nächste
-Task wählt einen Workspace mit dem neuen Namen aus oder erstellt ihn.
+Das Umbenennen eines Workspace benennt ihn in Terraform nicht um: Der nächste Task wählt einen
+Workspace mit dem neuen Namen aus oder erstellt ihn.
+
+## Display name {#tfWorkspace-name}
+
+Der Name, unter dem Semaphore den Workspace anzeigt: auf der Seite Inventory, in der
+Workspace-Liste einer Vorlage, wenn Sie den Workspace einer Vorlage zuordnen, und in der
+Inventory-Liste eines Tasks. Terraform sieht ihn nie. Vergeben Sie einen, um Workspaces mit
+demselben Workspace-Namen zu unterscheiden, zum Beispiel zwei Workspaces namens `default`.
+
+Solange Sie keinen Namen eingeben, folgt das Feld dem Feld **Workspace name**. Ein Name, den Sie
+eingegeben haben, bleibt unverändert, wenn der Workspace umbenannt wird. Lassen Sie das Feld leer,
+um wieder den Standardnamen, den Workspace-Namen, zu erhalten. Beginnt ein Name mit dem Namen
+einer Vorlage, wie in `TEMPLATE - NAME`, zeigt die Liste in dieser Vorlage ihn ohne diesen Teil
+an.
 
 ## SSH key for private modules {#tfWorkspace-sshKeyId}
 

@@ -493,3 +493,42 @@ func TestImportUser_DoesNotMarkReleaseSeen(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, val)
 }
+
+// An empty argument is not searched for: an account whose email was blanked
+// by an update must not answer a lookup by username alone.
+func TestGetUserByLoginOrEmail_SkipsEmptyArguments(t *testing.T) {
+	store := InitConfigCreateTestStore()
+
+	jdoe, err := store.CreateUserWithoutPassword(db.User{Username: "jdoe", Name: "John Doe", Email: "jdoe@example.com"})
+	require.NoError(t, err)
+	blank, err := store.CreateUserWithoutPassword(db.User{Username: "blank", Name: "Blank", Email: "blank@example.com"})
+	require.NoError(t, err)
+	blank.Email = ""
+	require.NoError(t, store.UpdateUser(db.UserWithPwd{User: blank}))
+
+	tests := []struct {
+		name   string
+		login  string
+		email  string
+		wantID int // 0: not found
+	}{
+		{"username only", "jdoe", "", jdoe.ID},
+		{"email only", "", "jdoe@example.com", jdoe.ID},
+		{"both, one account", "jdoe", "jdoe@example.com", jdoe.ID},
+		{"either matches", "nobody", "jdoe@example.com", jdoe.ID},
+		{"unknown username does not find the blank email", "nobody", "", 0},
+		{"blank-email account by its username", "blank", "", blank.ID},
+		{"both empty", "", "", 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			user, err := store.GetUserByLoginOrEmail(tt.login, tt.email)
+			if tt.wantID == 0 {
+				assert.ErrorIs(t, err, db.ErrNotFound)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tt.wantID, user.ID)
+		})
+	}
+}

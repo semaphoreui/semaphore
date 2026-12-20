@@ -302,8 +302,8 @@ olmadığından görevi sonlandırır.
 
 ## Backend ayarlarını geçersiz kıl {#templateForm-overrideBackend}
 
-Semaphore Terraform durumunu (state) tutabildiğinde Terraform, OpenTofu ve Terragrunt
-şablonlarında gösterilir.
+Terraform ve OpenTofu şablonlarında gösterilir. **PRO** etiketi varsa kayıtlı ayarı
+görebilirsiniz ancak değiştirmek için Pro kullanıcı hakkı veya Enterprise lisansı gerekir.
 
 Kodun durumunu Semaphore'da tutar. Semaphore, `init` öncesinde kodun dizinine `http` backend'ini
 ayarlayan bir dosya yazar ve görevden sonra bu dosyayı siler:
@@ -317,13 +317,39 @@ terraform {
 
 ## Backend dosya adı {#templateForm-backendFilename}
 
-**Backend ayarlarını geçersiz kıl** ile birlikte gösterilir; bu kutu işaretlendiğinde etkinleşir.
-İsteğe bağlı.
+Bu isteğe bağlı alan, arka uca erişiminiz varsa görünür. Düzenlemek için **Backend ayarlarını
+geçersiz kıl** kutusunu işaretleyin.
 
 Semaphore'un backend'i yazdığı dosyanın adı, örneğin `semaphore_backend.tf`. Varsayılan ad
 `backend.tf` şeklindedir. Ad `.tf` ile bitmeli ve yalnızca harf, rakam, `_`, `-` ve `.`
 içermelidir. Kodunuzdaki hiçbir dosyanın kullanmadığı bir ad seçin: Semaphore o dosyanın üzerine
 yazar ve görevden sonra onu siler.
+
+## Galaxy kurulumunu atla {#templateForm-skipGalaxyInstall}
+
+**Ansible seçenekleri** altında. Galaxy kurulumunu atlar: playbook daha önce kurulmuş
+rollerle ve koleksiyonlarla çalışır. Gereksinimler başka bir yolla kuruluyorsa ya da kurulum
+yavaş ve gereksizse bunu kullanın.
+
+Playbook çalışmadan önce Semaphore, deponun istediği rolleri ve koleksiyonları `ansible-galaxy`
+ile kurar. `requirements.yml`, `roles/requirements.yml` ve `collections/requirements.yml`
+dosyalarını playbook'un yanında ve deponun kökünde arar; kurulumu yalnızca son görevden bu yana
+bir dosya değiştiyse çalıştırır.
+
+## Rol kurulum argümanları {#templateForm-galaxyRoleArgs}
+
+**Ansible seçenekleri** altında. `ansible-galaxy role install` komutuna eklenen
+argümanlar, her çipe bir tane; örneğin `--ignore-certs` veya
+`--server=https://galaxy.example.com`. Semaphore, kurulumun yalnızca aktarılması güvenli olan
+bayraklarını kabul eder: bilinmeyen bir bayrak, `--token`, `--api-key`, `-p` veya `--roles-path`
+şablonun kaydedilmesini engeller.
+
+## Koleksiyon kurulum argümanları {#templateForm-galaxyCollectionArgs}
+
+**Ansible seçenekleri** altında. `ansible-galaxy collection install` komutuna eklenen
+argümanlar, her çipe bir tane; örneğin `--pre` veya `--upgrade`. **Rol kurulum argümanları**
+için geçerli olan kural burada da geçerlidir: `--token`, `--api-key`, `-p` ve
+`--collections-path` kabul edilmez.
 
 ## İstem {#templateForm-agentPrompt}
 
@@ -398,39 +424,8 @@ değiştirilmez.
 Kutu işaretliyken şablonun istemi boş bırakılabilir; bu durumda kendi istemi olmayan bir görev
 reddedilir. Kutu işaretli değilse kendi istemini getiren bir görev reddedilir.
 
-## Galaxy kurulum seçenekleri {#templateForm-galaxy}
-
-Ansible şablonlarında gösterilir. Galaxy kurulumunun seçeneklerini göstermek için üzerine
-tıklayın; başlıkta, varsayılanlardan farklı olan seçeneklerin sayısı görünür.
-
-Playbook çalışmadan önce Semaphore, deponun istediği rolleri ve koleksiyonları `ansible-galaxy`
-ile kurar. `requirements.yml`, `roles/requirements.yml` ve `collections/requirements.yml`
-dosyalarını playbook'un yanında ve deponun kökünde arar; kurulumu yalnızca son görevden bu yana
-bir dosya değiştiyse çalıştırır.
-
-## Galaxy kurulumunu atla {#templateForm-skipGalaxyInstall}
-
-**Galaxy kurulum seçenekleri** altında. Galaxy kurulumunu atlar: playbook daha önce kurulmuş
-rollerle ve koleksiyonlarla çalışır. Gereksinimler başka bir yolla kuruluyorsa ya da kurulum
-yavaş ve gereksizse bunu kullanın.
-
-## Rol kurulum argümanları {#templateForm-galaxyRoleArgs}
-
-**Galaxy kurulum seçenekleri** altında. `ansible-galaxy role install` komutuna eklenen
-argümanlar, her çipe bir tane; örneğin `--ignore-certs` veya
-`--server=https://galaxy.example.com`. Semaphore, kurulumun yalnızca aktarılması güvenli olan
-bayraklarını kabul eder: bilinmeyen bir bayrak, `--token`, `--api-key`, `-p` veya `--roles-path`
-şablonun kaydedilmesini engeller.
-
-## Koleksiyon kurulum argümanları {#templateForm-galaxyCollectionArgs}
-
-**Galaxy kurulum seçenekleri** altında. `ansible-galaxy collection install` komutuna eklenen
-argümanlar, her çipe bir tane; örneğin `--pre` veya `--upgrade`. **Rol kurulum argümanları**
-için geçerli olan kural burada da geçerlidir: `--token`, `--api-key`, `-p` ve
-`--collections-path` kabul edilmez.
-
 ## Galaxy kurulumunu atla {#templateForm-allowOverrideSkipGalaxyInstall}
 
-**Galaxy kurulum seçenekleri** altında, **İstemler** bölümünde. Kullanıcının bir görev başlarken
+**Ansible istemleri** altında. Kullanıcının bir görev başlarken
 Galaxy kurulumunun atlanıp atlanmayacağını seçmesine izin verir. Görevin seçimi, şablonun
 **Galaxy kurulumunu atla** ayarına üstün gelir.

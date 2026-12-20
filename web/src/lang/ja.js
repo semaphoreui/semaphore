@@ -41,6 +41,7 @@ export default {
   editUser: 'ユーザーを編集',
   newProject: '新しいプロジェクト',
   close: '閉じる',
+  askCloseWithoutSaving: '変更を保存せずに閉じますか？',
   newProject2: '新しいプロジェクト...',
   demoMode: 'デモモード',
   task: 'タスク #{expr}',

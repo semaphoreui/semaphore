@@ -38,6 +38,11 @@ export default {
   props: {
     app: String,
     projectId: Number,
+    // The workspaces already attached to the template the list is for.
+    excludeIds: {
+      type: Array,
+      default: () => [],
+    },
     needSave: Boolean,
     needReset: Boolean,
   },
@@ -82,11 +87,13 @@ export default {
     async loadData() {
       this.formError = null;
       try {
+        // The workspaces of the app in the project. Each can be attached to several templates,
+        // so only those the template already has are left out.
         this.items = (await axios({
           method: 'get',
           url: `/api/project/${this.projectId}/inventory?app=${this.app}`,
           responseType: 'json',
-        })).data;
+        })).data.filter((inventory) => !this.excludeIds.includes(inventory.id));
       } catch (err) {
         this.formError = getErrorMessage(err);
         this.$emit('error', {

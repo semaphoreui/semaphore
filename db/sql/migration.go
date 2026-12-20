@@ -249,6 +249,8 @@ func (d *SqlDb) ApplyMigration(migration db.Migration) error {
 		err = migration_2_20_4{db: d}.PreApply(tx)
 	case "2.21.14":
 		err = migration_2_21_14{db: d}.PreApply(tx)
+	case "2.21.16":
+		err = migration_2_21_16{db: d}.PreApply(tx)
 	}
 
 	if err != nil {

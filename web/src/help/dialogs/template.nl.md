@@ -308,8 +308,8 @@ toe te passen.
 
 ## Override backend settings {#templateForm-overrideBackend}
 
-Wordt getoond voor Terraform-, OpenTofu- en Terragrunt-sjablonen wanneer Semaphore de
-Terraform-state kan bewaren.
+Zichtbaar bij Terraform- en OpenTofu-sjablonen. Met de aanduiding **PRO** kunt u de opgeslagen
+waarde zien, maar hebt u een Pro-plek of een Enterprise-licentie nodig om die te wijzigen.
 
 Bewaart de state van de code in Semaphore. Vóór `init` schrijft Semaphore een bestand dat de
 `http`-backend instelt in de map van de code, en verwijdert het na de taak:
@@ -323,13 +323,39 @@ terraform {
 
 ## Backend filename {#templateForm-backendFilename}
 
-Wordt getoond met **Override backend settings**; ingeschakeld wanneer dat vakje is aangevinkt.
-Optioneel.
+Dit optionele veld verschijnt als u toegang hebt tot de backend. Vink **Override backend
+settings** aan om het te bewerken.
 
 De naam van het bestand waarin Semaphore de backend schrijft, bijvoorbeeld `semaphore_backend.tf`.
 De standaard is `backend.tf`. De naam moet eindigen op `.tf` en mag alleen letters, cijfers, `_`,
 `-` en `.` bevatten. Kies een naam die geen bestand van uw code heeft: Semaphore overschrijft dat
 bestand en verwijdert het na de taak.
+
+## Skip Galaxy install {#templateForm-skipGalaxyInstall}
+
+Onder **Ansible opties**. Slaat de Galaxy-installatie over: het playbook draait met de
+rollen en collecties die eerder zijn geïnstalleerd. Gebruik dit wanneer de vereisten op een andere
+manier worden geïnstalleerd of de installatie traag is en niet nodig.
+
+Voordat het playbook draait, installeert Semaphore met `ansible-galaxy` de rollen en collecties
+waar de repository om vraagt. Het zoekt naar `requirements.yml`, `roles/requirements.yml` en
+`collections/requirements.yml` naast het playbook en in de hoofdmap van de repository, en voert de
+installatie alleen uit wanneer een bestand sinds de vorige taak is gewijzigd.
+
+## Role install args {#templateForm-galaxyRoleArgs}
+
+Onder **Ansible opties**. Argumenten die aan `ansible-galaxy role install` worden
+toegevoegd, één per chip, bijvoorbeeld `--ignore-certs` of `--server=https://galaxy.example.com`.
+Semaphore accepteert alleen de vlaggen van de installatie die veilig kunnen worden doorgegeven:
+met een onbekende vlag, `--token`, `--api-key`, `-p` of `--roles-path` kan het sjabloon niet worden
+opgeslagen.
+
+## Collection install args {#templateForm-galaxyCollectionArgs}
+
+Onder **Ansible opties**. Argumenten die aan `ansible-galaxy collection install` worden
+toegevoegd, één per chip, bijvoorbeeld `--pre` of `--upgrade`. Dezelfde regel geldt als voor
+**Role install args**: `--token`, `--api-key`, `-p` en `--collections-path` worden niet
+geaccepteerd.
 
 ## Prompt {#templateForm-agentPrompt}
 
@@ -406,39 +432,8 @@ Een prompt die een taak opgeeft, gaat naar de agent zoals hij is geschreven: de 
 Met het vakje aangevinkt mag de prompt van het sjabloon leeg blijven; een taak zonder eigen prompt
 wordt dan geweigerd. Zonder het vakje wordt een taak die een eigen prompt meebrengt geweigerd.
 
-## Galaxy install options {#templateForm-galaxy}
-
-Wordt getoond voor Ansible-sjablonen. Klik erop om de opties van de Galaxy-installatie te tonen;
-het label telt de opties die van de standaard afwijken.
-
-Voordat het playbook draait, installeert Semaphore met `ansible-galaxy` de rollen en collecties
-waar de repository om vraagt. Het zoekt naar `requirements.yml`, `roles/requirements.yml` en
-`collections/requirements.yml` naast het playbook en in de hoofdmap van de repository, en voert de
-installatie alleen uit wanneer een bestand sinds de vorige taak is gewijzigd.
-
-## Skip Galaxy install {#templateForm-skipGalaxyInstall}
-
-Onder **Galaxy install options**. Slaat de Galaxy-installatie over: het playbook draait met de
-rollen en collecties die eerder zijn geïnstalleerd. Gebruik dit wanneer de vereisten op een andere
-manier worden geïnstalleerd of de installatie traag is en niet nodig.
-
-## Role install args {#templateForm-galaxyRoleArgs}
-
-Onder **Galaxy install options**. Argumenten die aan `ansible-galaxy role install` worden
-toegevoegd, één per chip, bijvoorbeeld `--ignore-certs` of `--server=https://galaxy.example.com`.
-Semaphore accepteert alleen de vlaggen van de installatie die veilig kunnen worden doorgegeven:
-met een onbekende vlag, `--token`, `--api-key`, `-p` of `--roles-path` kan het sjabloon niet worden
-opgeslagen.
-
-## Collection install args {#templateForm-galaxyCollectionArgs}
-
-Onder **Galaxy install options**. Argumenten die aan `ansible-galaxy collection install` worden
-toegevoegd, één per chip, bijvoorbeeld `--pre` of `--upgrade`. Dezelfde regel geldt als voor
-**Role install args**: `--token`, `--api-key`, `-p` en `--collections-path` worden niet
-geaccepteerd.
-
 ## Skip Galaxy install {#templateForm-allowOverrideSkipGalaxyInstall}
 
-Onder **Galaxy install options**, in **Prompts**. Laat de gebruiker bij het starten van een taak
+Onder **Ansible vragen**. Laat de gebruiker bij het starten van een taak
 kiezen of de Galaxy-installatie wordt overgeslagen. De keuze van de taak gaat voor **Skip Galaxy
 install** van het sjabloon.

@@ -1107,9 +1107,6 @@ definitions:
         type: integer
         x-nullable: true
         description: Repository holding the inventory file. Set only for a "file" inventory, null otherwise.
-      template_id:
-        type: integer
-        x-nullable: true
       type:
         type: string
         enum: [static, static-yaml, file, terraform-workspace, tofu-workspace, managed, mcp]

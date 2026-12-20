@@ -41,6 +41,7 @@ export default {
   editUser: 'Gebruiker Bewerken',
   newProject: 'Nieuw Project',
   close: 'Sluiten',
+  askCloseWithoutSaving: 'Sluiten zonder wijzigingen op te slaan?',
   newProject2: 'Nieuw Project...',
   demoMode: 'DEMO MODUS',
   task: 'Taak #{expr}',

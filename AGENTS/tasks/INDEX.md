@@ -11,14 +11,14 @@ setup and is also recorded in `agent-primary.md`; keep the two in sync.
 
 | Code | Title |
 | --- | --- |
-| `WORKSPACE@16484A7F90` | Semaphore UI |
+| `WORKSPACE@05DABC890A` | Semaphore UI |
 
 ## Rules
 
 - At the start of every session, before any other task call, bind the workspace:
 
   ```
-  mcp__workbench__workspace_use(workspace_code="WORKSPACE@16484A7F90")
+  mcp__workbench__workspace_use(workspace_code="WORKSPACE@05DABC890A")
   ```
 
   then `mcp__workbench__tasks_list` for open work.

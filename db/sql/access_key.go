@@ -80,8 +80,6 @@ func (d *SqlDb) UpdateAccessKey(key db.AccessKey) error {
 		}
 	}
 
-	var res sql.Result
-
 	var args []any
 	query := "update access_key set name=?"
 	args = append(args, key.Name)
@@ -106,13 +104,30 @@ func (d *SqlDb) UpdateAccessKey(key db.AccessKey) error {
 	query += " and project_id=?"
 	args = append(args, key.ProjectID)
 
-	res, err = d.exec(query, args...)
-
-	return validateMutationResult(res, err)
+	var storageID *int
+	if key.OverrideSecret {
+		storageID = key.SourceStorageID
+	}
+	return d.withStorageBinding(key.ProjectID, storageID, func(store *SqlDb) error {
+		return validateMutationResult(store.exec(query, args...))
+	})
 }
 
 func (d *SqlDb) CreateAccessKey(key db.AccessKey) (newKey db.AccessKey, err error) {
 
+	storageID := key.SourceStorageID
+	if storageID == nil {
+		storageID = key.StorageID
+	}
+	err = d.withStorageBinding(key.ProjectID, storageID, func(store *SqlDb) error {
+		var insertErr error
+		newKey, insertErr = store.insertAccessKey(key)
+		return insertErr
+	})
+	return
+}
+
+func (d *SqlDb) insertAccessKey(key db.AccessKey) (newKey db.AccessKey, err error) {
 	var insertID int
 
 	if key.IgnorePlain {

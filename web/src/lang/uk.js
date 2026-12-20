@@ -41,6 +41,7 @@ export default {
   editUser: 'Редагувати користувача',
   newProject: 'Новий проєкт',
   close: 'Закрити',
+  askCloseWithoutSaving: 'Закрити без збереження змін?',
   newProject2: 'Новий проєкт...',
   demoMode: 'ДЕМО РЕЖИМ',
   task: 'Завдання #{expr}',

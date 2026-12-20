@@ -43,9 +43,8 @@ func ObjectToJSON(obj any) *string {
 }
 
 type OwnershipFilter struct {
-	WithoutOwnerOnly bool
-	TemplateID       *int
-	EnvironmentID    *int
+	TemplateID    *int
+	EnvironmentID *int
 }
 
 type RetrieveQueryParams struct {
@@ -81,6 +80,9 @@ type ObjectReferrers struct {
 	HostConfigs       []ObjectReferrer `json:"host_configs"`
 
 	InventorySources []ObjectReferrer `json:"inventory_sources"`
+
+	// Environments lists the variable groups which keep their secrets in a secret storage.
+	Environments []ObjectReferrer `json:"environments"`
 }
 
 type IntegrationReferrers struct {
@@ -287,8 +289,21 @@ type TemplateManager interface {
 	GetTemplates(projectID int, filter TemplateFilter, params RetrieveQueryParams) ([]Template, error)
 	GetTemplatesWithPermissions(projectID int, userID int, filter TemplateFilter, params RetrieveQueryParams) ([]TemplateWithPerms, error)
 	GetTemplateRefs(projectID int, templateID int) (ObjectReferrers, error)
+	// CreateTemplate attaches a workspace template to the workspace it is
+	// created with as its default: its tasks run there, so the workspace is
+	// one of its workspaces.
 	CreateTemplate(template Template) (Template, error)
+	// UpdateTemplate attaches a workspace template to the workspace it is
+	// saved with as its default, in the transaction that writes the template.
 	UpdateTemplate(template Template) error
+	// SetTemplateInventory makes the inventory the default one of the
+	// template and writes nothing else of it. A workspace template takes only
+	// a workspace it is attached to, checked while the row of the template is
+	// locked: a detach can not take the workspace away between the check and
+	// the write. It returns ErrNotFound when the project has no such template
+	// or inventory, and a validation error when the workspace is not
+	// attached.
+	SetTemplateInventory(projectID, templateID, inventoryID int) error
 	GetTemplate(projectID int, templateID int) (Template, error)
 	GetTemplateByName(projectID int, name string) (Template, error)
 	DeleteTemplate(projectID int, templateID int) error
@@ -312,12 +327,30 @@ type TemplateManager interface {
 type InventoryManager interface {
 	GetInventory(projectID int, inventoryID int) (Inventory, error)
 	GetInventoryRefs(projectID int, inventoryID int) (ObjectReferrers, error)
+	// GetInventories with params.Ownership.TemplateID returns the inventories
+	// attached to the template
 	GetInventories(projectID int, params RetrieveQueryParams, types []InventoryType) ([]Inventory, error)
 	// UpdateInventory leaves the variables as they are
 	UpdateInventory(inventory Inventory) error
 	SetInventoryVariables(projectID, inventoryID int, variables string) error
 	CreateInventory(inventory Inventory) (Inventory, error)
 	DeleteInventory(projectID int, inventoryID int) error
+
+	// AttachTemplateInventory attaches an inventory to a template, next to
+	// the other templates attached to it; attaching twice changes nothing. It
+	// returns ErrNotFound when the project has no such template or inventory.
+	AttachTemplateInventory(projectID, templateID, inventoryID int) error
+	// DetachTemplateInventory returns ErrNotFound when the inventory is not
+	// attached to the template, and a validation error when it is the default
+	// workspace of a workspace template. The default is the stored one, read
+	// while the row of the template is locked: a request that makes the
+	// workspace the default can not come between the check and the detach.
+	DetachTemplateInventory(projectID, templateID, inventoryID int) error
+	IsTemplateInventoryAttached(projectID, templateID, inventoryID int) (bool, error)
+	// GetInventoriesWithAttachments reads every inventory of the project and
+	// the inventories attached to its templates as one state: an attach or a
+	// delete of an inventory can not come between the two.
+	GetInventoriesWithAttachments(projectID int) (InventoriesWithAttachments, error)
 }
 
 // McpServerManager handles the MCP servers of InventoryMcp inventories. Every
@@ -716,6 +749,18 @@ type SecretStorageRepository interface {
 	DeleteSecretStorage(projectID int, storageID int) error
 }
 
+// SecretStorageTx keeps credential lookups and deletions on the locked connection.
+type SecretStorageTx interface {
+	SecretStorageRepository
+	AccessKeyManager
+	HostConfigManager
+}
+
+type SecretStorageManager interface {
+	SecretStorageRepository
+	WithSecretStorageLock(projectID, storageID int, fn func(SecretStorageTx) error) error
+}
+
 type SecretSyncRepository interface {
 	// GetSyncEnabledSecretSyncs returns every sync config (storage-level
 	// and env-scoped) that is enabled with a positive interval.
@@ -819,7 +864,7 @@ type Store interface {
 	ViewManager
 	RunnerManager
 	EventManager
-	SecretStorageRepository
+	SecretStorageManager
 	SecretSyncRepository
 	RoleRepository
 	AuditEventManager
@@ -906,7 +951,6 @@ var InventoryProps = ObjectProps{
 	ReferringColumnSuffix: "inventory_id",
 	SortableColumns:       []string{"name"},
 	DefaultSortingColumn:  "name",
-	Ownerships:            []*ObjectProps{&TemplateProps},
 }
 
 var RepositoryProps = ObjectProps{
@@ -1145,14 +1189,6 @@ func ValidateInventory(store Store, inventory *Inventory) (err error) {
 
 	if inventory.BecomeKeyID != nil {
 		_, err = store.GetAccessKey(inventory.ProjectID, *inventory.BecomeKeyID)
-	}
-
-	if err != nil {
-		return
-	}
-
-	if inventory.TemplateID != nil {
-		_, err = store.GetTemplate(inventory.ProjectID, *inventory.TemplateID)
 	}
 
 	if err != nil {
