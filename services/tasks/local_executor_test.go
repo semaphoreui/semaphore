@@ -52,8 +52,9 @@ func TestGetEnvironmentExtraVars_MergesSecret(t *testing.T) {
 		Secret:      `{"MY_VAR":"s3cr3t"}`,
 	}
 
-	extraVars, err := exec.getEnvironmentExtraVars("admin", nil)
+	extraVars, hasSecrets, err := exec.getEnvironmentExtraVars("admin", nil)
 	require.NoError(t, err)
+	assert.True(t, hasSecrets)
 
 	assert.Equal(t, "hello", extraVars["PLAIN_VAR"])
 	assert.Equal(t, "s3cr3t", extraVars["MY_VAR"])
@@ -78,8 +79,9 @@ func TestGetEnvironmentExtraVars_SkipsEnvTargetVars(t *testing.T) {
 	exec.Template.SurveyVars = append(exec.Template.SurveyVars,
 		db.SurveyVar{Name: "SECRET_ENV_VAR", Type: "secret", Target: db.SurveyVarTargetEnv})
 
-	extraVars, err := exec.getEnvironmentExtraVars("admin", nil)
+	extraVars, hasSecrets, err := exec.getEnvironmentExtraVars("admin", nil)
 	require.NoError(t, err)
+	assert.False(t, hasSecrets)
 
 	assert.NotContains(t, extraVars, "ENV_VAR")
 	assert.NotContains(t, extraVars, "SECRET_ENV_VAR")

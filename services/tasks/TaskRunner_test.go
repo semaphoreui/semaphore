@@ -4,7 +4,7 @@ import (
 	"math/rand"
 	"os"
 	"path"
-	"strings"
+	"path/filepath"
 	"testing"
 
 	"github.com/semaphoreui/semaphore/db/sql"
@@ -13,6 +13,8 @@ import (
 	"github.com/semaphoreui/semaphore/pkg/task_logger"
 	"github.com/semaphoreui/semaphore/pro_interfaces"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
 
 	"github.com/semaphoreui/semaphore/db_lib"
 
@@ -569,11 +571,29 @@ func TestPopulateDetailsInventory1(t *testing.T) {
 	//}
 }
 
-func TestTaskGetPlaybookArgs(t *testing.T) {
+func checkPlaybookArgs(t *testing.T, executor *LocalExecutor) {
+	t.Helper()
+	setupExecutorConfig(t)
 	util.Config = &util.ConfigType{
-		TmpPath: "/tmp",
+		TmpPath: t.TempDir(),
+		Process: &util.ConfigProcess{},
 	}
+	defer executor.Cleanup()
+	args, _, err := executor.getPlaybookArgs("", nil)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"-i", filepath.Join(util.Config.GetProjectTmpDir(0), "inventory_0"),
+		"--extra-vars", "@" + executor.extraVarsFile, "test.yml"}, args)
+	content, err := os.ReadFile(executor.extraVarsFile)
+	require.NoError(t, err)
+	var vars map[string]any
+	require.NoError(t, yaml.Unmarshal(content, &vars))
+	assert.Equal(t, map[string]any{"semaphore_vars": map[string]any{"task_details": map[string]any{
+		"commit_hash": nil, "commit_message": "", "id": 0, "inventory_id": 0, "inventory_name": "",
+		"repository_id": 0, "repository_name": "", "url": nil, "username": "",
+	}}}, vars)
+}
 
+func TestTaskGetPlaybookArgs(t *testing.T) {
 	inventoryID := 1
 
 	tsk := TaskRunner{
@@ -609,23 +629,10 @@ func TestTaskGetPlaybookArgs(t *testing.T) {
 		},
 	}
 
-	args, _, err := tsk.job.(*LocalExecutor).getPlaybookArgs("", nil)
-
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	res := strings.Join(args, " ")
-	if res != "-i /tmp/project_0/inventory_0 --extra-vars {\"semaphore_vars\":{\"task_details\":{\"commit_hash\":null,\"commit_message\":\"\",\"id\":0,\"inventory_id\":0,\"inventory_name\":\"\",\"repository_id\":0,\"repository_name\":\"\",\"url\":null,\"username\":\"\"}}} test.yml" {
-		t.Fatal("incorrect result")
-	}
+	checkPlaybookArgs(t, tsk.job.(*LocalExecutor))
 }
 
 func TestTaskGetPlaybookArgs2(t *testing.T) {
-	util.Config = &util.ConfigType{
-		TmpPath: "/tmp",
-	}
-
 	inventoryID := 1
 
 	tsk := TaskRunner{
@@ -665,23 +672,10 @@ func TestTaskGetPlaybookArgs2(t *testing.T) {
 		},
 	}
 
-	args, _, err := tsk.job.(*LocalExecutor).getPlaybookArgs("", nil)
-
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	res := strings.Join(args, " ")
-	if res != "-i /tmp/project_0/inventory_0 --extra-vars {\"semaphore_vars\":{\"task_details\":{\"commit_hash\":null,\"commit_message\":\"\",\"id\":0,\"inventory_id\":0,\"inventory_name\":\"\",\"repository_id\":0,\"repository_name\":\"\",\"url\":null,\"username\":\"\"}}} test.yml" {
-		t.Fatal("incorrect result")
-	}
+	checkPlaybookArgs(t, tsk.job.(*LocalExecutor))
 }
 
 func TestTaskGetPlaybookArgs3(t *testing.T) {
-	util.Config = &util.ConfigType{
-		TmpPath: "/tmp",
-	}
-
 	inventoryID := 1
 
 	tsk := TaskRunner{
@@ -722,16 +716,7 @@ func TestTaskGetPlaybookArgs3(t *testing.T) {
 		},
 	}
 
-	args, _, err := tsk.job.(*LocalExecutor).getPlaybookArgs("", nil)
-
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	res := strings.Join(args, " ")
-	if res != "-i /tmp/project_0/inventory_0 --extra-vars {\"semaphore_vars\":{\"task_details\":{\"commit_hash\":null,\"commit_message\":\"\",\"id\":0,\"inventory_id\":0,\"inventory_name\":\"\",\"repository_id\":0,\"repository_name\":\"\",\"url\":null,\"username\":\"\"}}} test.yml" {
-		t.Fatal("incorrect result")
-	}
+	checkPlaybookArgs(t, tsk.job.(*LocalExecutor))
 }
 
 func TestCheckTmpDir(t *testing.T) {

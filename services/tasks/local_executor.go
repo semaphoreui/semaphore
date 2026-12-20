@@ -59,6 +59,7 @@ type LocalExecutor struct {
 	preparedParams    any
 	preparedTplParams any
 	prepared          bool
+	extraVarsFile     string
 }
 
 func (t *LocalExecutor) IsKilled() bool {
@@ -141,27 +142,31 @@ func (t *LocalExecutor) getTaskDetails(username string, incomingVersion *string)
 	return
 }
 
-func (t *LocalExecutor) getEnvironmentExtraVars(username string, incomingVersion *string) (extraVars map[string]any, err error) {
-
-	extraVars = make(map[string]any)
-
+// taskVariables merges survey secrets over task and group variables. Keep
+// the secret names available so the Ansible writer knows when to use Vault.
+func (t *LocalExecutor) taskVariables() (vars, secrets map[string]any, err error) {
+	vars = make(map[string]any)
 	if t.Environment.JSON != "" {
-		err = json.Unmarshal([]byte(t.Environment.JSON), &extraVars)
-		if err != nil {
+		if err = json.Unmarshal([]byte(t.Environment.JSON), &vars); err != nil {
 			return
+		}
+		if vars == nil {
+			return nil, nil, fmt.Errorf("expected an environment object")
 		}
 	}
-
-	// Merge Survey Secret variables. They arrive via the Secret field (kept
-	// separate from Environment.JSON so they can be masked in logs and the
-	// re-run dialog) but must still be passed to the task, including Shell and
-	// Terraform tasks.
 	if t.Secret != "" {
-		extraSecretVars := make(map[string]any)
-		if err = json.Unmarshal([]byte(t.Secret), &extraSecretVars); err != nil {
+		if err = json.Unmarshal([]byte(t.Secret), &secrets); err != nil {
 			return
 		}
-		maps.Copy(extraVars, extraSecretVars)
+		maps.Copy(vars, secrets)
+	}
+	return
+}
+
+func (t *LocalExecutor) getEnvironmentExtraVars(username string, incomingVersion *string) (extraVars map[string]any, hasSecrets bool, err error) {
+	extraVars, extraSecretVars, err := t.taskVariables()
+	if err != nil {
+		return nil, false, err
 	}
 
 	// Survey vars with the "env" target are delivered as process environment
@@ -169,28 +174,14 @@ func (t *LocalExecutor) getEnvironmentExtraVars(username string, incomingVersion
 	for _, v := range t.Template.SurveyVars {
 		if v.Target == db.SurveyVarTargetEnv {
 			delete(extraVars, v.Name)
+			delete(extraSecretVars, v.Name)
 		}
 	}
 
 	vars := make(map[string]any)
 	vars["task_details"] = t.getTaskDetails(username, incomingVersion)
 	extraVars["semaphore_vars"] = vars
-
-	return
-}
-
-func (t *LocalExecutor) getEnvironmentExtraVarsJSON(username string, incomingVersion *string) (str string, err error) {
-	extraVars, err := t.getEnvironmentExtraVars(username, incomingVersion)
-	if err != nil {
-		return
-	}
-
-	ev, err := json.Marshal(extraVars)
-	if err != nil {
-		return
-	}
-
-	str = string(ev)
+	hasSecrets = len(extraSecretVars) > 0
 
 	return
 }
@@ -228,20 +219,9 @@ func (t *LocalExecutor) getEnvironmentENV() (res []string, err error) {
 // Secret field — the same sources getEnvironmentExtraVars reads, which excludes
 // these vars so each one is delivered exactly once.
 func (t *LocalExecutor) getSurveyEnvVars() (res []string, err error) {
-	vars := make(map[string]any)
-
-	if t.Environment.JSON != "" {
-		if err = json.Unmarshal([]byte(t.Environment.JSON), &vars); err != nil {
-			return
-		}
-	}
-
-	if t.Secret != "" {
-		secretVars := make(map[string]any)
-		if err = json.Unmarshal([]byte(t.Secret), &secretVars); err != nil {
-			return
-		}
-		maps.Copy(vars, secretVars)
+	vars, _, err := t.taskVariables()
+	if err != nil {
+		return nil, err
 	}
 
 	for _, v := range t.Template.SurveyVars {
@@ -292,7 +272,7 @@ func (t *LocalExecutor) getShellEnvironmentExtraENV(username string, incomingVer
 
 // nolint: gocyclo
 func (t *LocalExecutor) getShellArgs(username string, incomingVersion *string) (args []string, err error) {
-	extraVars, err := t.getEnvironmentExtraVars(username, incomingVersion)
+	extraVars, _, err := t.getEnvironmentExtraVars(username, incomingVersion)
 
 	if err != nil {
 		t.Log(err.Error())
@@ -337,7 +317,7 @@ func (t *LocalExecutor) getTerraformArgs(username string, incomingVersion *strin
 
 	argsMap = make(map[string][]string)
 
-	extraVars, err := t.getEnvironmentExtraVars(username, incomingVersion)
+	extraVars, _, err := t.getEnvironmentExtraVars(username, incomingVersion)
 
 	if err != nil {
 		t.Log(err.Error())
@@ -526,26 +506,21 @@ func (t *LocalExecutor) getPlaybookArgs(username string, incomingVersion *string
 		}
 	}
 
-	extraVars, err := t.getEnvironmentExtraVarsJSON(username, incomingVersion)
-	if err != nil {
-		t.Log(err.Error())
-		t.Log("Could not remove command environment, if existent it will be passed to --extra-vars. This is not fatal but be aware of side effects")
-	} else if extraVars != "" {
-		args = append(args, "--extra-vars", extraVars)
-	}
-
-	for _, secret := range t.Environment.Secrets {
-		if secret.Type != db.EnvironmentSecretVar {
-			continue
-		}
-		args = append(args, "--extra-vars", fmt.Sprintf("%s=%s", secret.Name, secret.Secret))
-	}
-
 	templateArgs, taskArgs, err := t.getCLIArgs()
 	if err != nil {
 		t.Log(err.Error())
 		return
 	}
+
+	vaultID, password, err := t.writeExtraVarsFile(username, incomingVersion)
+	if err != nil {
+		return nil, nil, fmt.Errorf("prepare Ansible extra vars: %w", err)
+	}
+	if vaultID != "" {
+		args = append(args, "--vault-id="+vaultID+"@prompt")
+		inputs["Vault password ("+vaultID+"):"] = password
+	}
+	args = append(args, "--extra-vars", "@"+t.extraVarsFile)
 
 	var limit string
 	var tags string
@@ -870,7 +845,7 @@ func (t *LocalExecutor) Prepare(username string, incomingVersion *string, alias 
 	switch t.Template.App {
 	case db.AppAnsible:
 		// Semaphore vars / task details were already passed
-		// as 'extra vars' in JSON format
+		// in the extra vars file
 		break
 	case db.AppTerraform, db.AppTofu, db.AppTerragrunt:
 		break
@@ -915,6 +890,8 @@ func (t *LocalExecutor) Prepare(username string, incomingVersion *string, alias 
 func (t *LocalExecutor) Cleanup() {
 	t.destroyKeys()
 	t.destroyInventoryFile()
+	t.destroyExtraVarsFile()
+	t.preparedInputs = nil
 	if t.App != nil {
 		t.App.Clear()
 	}
