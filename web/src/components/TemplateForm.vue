@@ -110,10 +110,10 @@
     >{{ formError }}</v-alert>
 
     <!-- pb-3: the 12 px bottom padding of the Vuetify 2 columns (the row had mb-0, not -12px) -->
-    <v-row class="pb-3">
+    <v-row class="pb-3" style="--v-col-gap-x: 40px;">
       <v-col>
         <h2
-          class="mb-4"
+          class="mb-6"
           data-testid="templateForm-commonTitle"
         >{{ $t('template_common_options') }}</h2>
 
@@ -391,8 +391,10 @@
         ></v-autocomplete>
       </v-col>
 
-      <v-col>
-        <h2 class="mb-4" data-testid="templateForm-advancedTitle">{{ $t('template_advanced') }}</h2>
+      <v-col style="display: flex; justify-content: space-between; flex-direction: column;">
+
+        <div>
+        <h2 class="mb-6" data-testid="templateForm-advancedTitle">{{ $t('template_advanced') }}</h2>
 
         <div class="mb-4">
           <v-autocomplete
@@ -580,6 +582,9 @@
           </div>
         </div>
 
+        </div>
+
+        <div>
         <h2 class="mb-4" data-testid="templateForm-promptsTitle">{{ $t('task_prompts') }}</h2>
         <div class="d-flex" style="column-gap: 20px; flex-wrap: wrap">
           <v-checkbox
@@ -619,11 +624,12 @@
             data-testid="templateForm-allowOverrideInventory"
           />
         </div>
+        </div>
       </v-col>
 
       <v-col v-if="needAppBlock">
         <div class="mb-3">
-          <h2 class="mb-4" data-testid="templateForm-appTitle">
+          <h2 class="mb-6" data-testid="templateForm-appTitle">
             {{ $t('template_app_options', { app: getAppTitle(app, true) }) }}
           </h2>
 
@@ -1010,7 +1016,6 @@ import AppsMixin from '@/components/AppsMixin';
 import RichEditor from '@/components/RichEditor.vue';
 import DropdownCard from '@/components/DropdownCard.vue';
 import HighlightedCard from '@/components/HighlightedCard.vue';
-import CollapsibleSection from '@/components/CollapsibleSection.vue';
 import SurveyVars from './SurveyVars';
 
 export default {
@@ -1019,7 +1024,6 @@ export default {
   components: {
     DropdownCard,
     HighlightedCard,
-    CollapsibleSection,
     RichEditor,
     TemplateVaults,
     ArgsPicker,
