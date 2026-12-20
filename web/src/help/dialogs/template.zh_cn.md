@@ -241,7 +241,7 @@ Terragrunt 任务也会在模板的工作区中运行。
 
 ## Override backend settings {#templateForm-overrideBackend}
 
-当 Semaphore 能够保存 Terraform 状态时，对于 Terraform、OpenTofu 和 Terragrunt 模板显示。
+在 Terraform 和 OpenTofu 模板中显示。带有 **PRO** 标记时，您可以查看已保存的设置，但需要 Pro 席位或 Enterprise 许可证才能修改。
 
 将代码的状态保存在 Semaphore 中。在 `init` 之前，Semaphore 会在代码目录中写入一个设置 `http` 后端的文件，并在任务结束后删除它：
 
@@ -254,7 +254,7 @@ terraform {
 
 ## Backend filename {#templateForm-backendFilename}
 
-与 **Override backend settings** 一起显示；勾选该框时启用。可选。
+有权访问后端时才会显示此可选字段。勾选 **Override backend settings** 即可编辑。
 
 Semaphore 写入后端设置的文件名，例如 `semaphore_backend.tf`。默认值为 `backend.tf`。名称必须以 `.tf`
 结尾，并且只能包含字母、数字、`_`、`-` 和 `.`。请选择一个您的代码中没有的文件名：Semaphore 会覆盖该文件，并在任务结束后删除它。

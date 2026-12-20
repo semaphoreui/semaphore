@@ -315,8 +315,9 @@ etwas anzuwenden ist.
 
 ## Backend-Einstellungen überschreiben {#templateForm-overrideBackend}
 
-Wird bei Terraform-, OpenTofu- und Terragrunt-Vorlagen angezeigt, wenn Semaphore den
-Terraform-State aufbewahren kann.
+Erscheint bei Terraform- und OpenTofu-Vorlagen. Mit dem Hinweis **PRO** sehen Sie die
+gespeicherte Einstellung, benötigen zum Ändern aber einen Pro-Platz oder eine
+Enterprise-Lizenz.
 
 Bewahrt den State des Codes in Semaphore auf. Vor `init` schreibt Semaphore eine Datei, die das
 Backend `http` festlegt, in das Verzeichnis des Codes und löscht sie nach dem Task:
@@ -330,8 +331,8 @@ terraform {
 
 ## Backend-Dateiname {#templateForm-backendFilename}
 
-Wird mit **Backend-Einstellungen überschreiben** angezeigt; aktiviert, wenn dieses Kästchen
-angehakt ist. Optional.
+Dieses optionale Feld erscheint, wenn Sie Zugriff auf das Backend haben. Aktivieren Sie
+**Backend-Einstellungen überschreiben**, um es zu bearbeiten.
 
 Der Name der Datei, in die Semaphore das Backend schreibt, zum Beispiel `semaphore_backend.tf`.
 Der Standardwert ist `backend.tf`. Der Name muss auf `.tf` enden und darf nur Buchstaben, Ziffern,

@@ -273,7 +273,7 @@ Terraform, OpenTofu, Terragrunt 템플릿에 표시됩니다.
 
 ## Override backend settings {#templateForm-overrideBackend}
 
-Semaphore가 Terraform 상태를 보관할 수 있을 때 Terraform, OpenTofu, Terragrunt 템플릿에 표시됩니다.
+Terraform 및 OpenTofu 템플릿에 표시됩니다. **PRO** 배지가 있으면 저장된 설정을 볼 수 있지만 변경하려면 Pro 좌석 또는 Enterprise 라이선스가 필요합니다.
 
 코드의 상태를 Semaphore에 보관합니다. `init` 전에 Semaphore는 `http` 백엔드를 설정하는 파일을 코드 디렉터리에
 기록하고, 작업 후에 삭제합니다.
@@ -287,7 +287,7 @@ terraform {
 
 ## Backend filename {#templateForm-backendFilename}
 
-**Override backend settings**와 함께 표시되며, 그 상자가 체크되어 있을 때 활성화됩니다. 선택 사항입니다.
+백엔드에 접근할 수 있는 경우 표시되는 선택 항목입니다. 편집하려면 **Override backend settings** 를 선택하세요.
 
 Semaphore가 백엔드를 기록하는 파일의 이름입니다. 예: `semaphore_backend.tf`. 기본값은 `backend.tf`입니다. 이름은
 `.tf`로 끝나야 하며 문자, 숫자, `_`, `-`, `.`만 포함할 수 있습니다. 코드에 없는 파일 이름을 고르세요.

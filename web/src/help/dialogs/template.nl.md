@@ -308,8 +308,8 @@ toe te passen.
 
 ## Override backend settings {#templateForm-overrideBackend}
 
-Wordt getoond voor Terraform-, OpenTofu- en Terragrunt-sjablonen wanneer Semaphore de
-Terraform-state kan bewaren.
+Zichtbaar bij Terraform- en OpenTofu-sjablonen. Met de aanduiding **PRO** kunt u de opgeslagen
+waarde zien, maar hebt u een Pro-plek of een Enterprise-licentie nodig om die te wijzigen.
 
 Bewaart de state van de code in Semaphore. Vóór `init` schrijft Semaphore een bestand dat de
 `http`-backend instelt in de map van de code, en verwijdert het na de taak:
@@ -323,8 +323,8 @@ terraform {
 
 ## Backend filename {#templateForm-backendFilename}
 
-Wordt getoond met **Override backend settings**; ingeschakeld wanneer dat vakje is aangevinkt.
-Optioneel.
+Dit optionele veld verschijnt als u toegang hebt tot de backend. Vink **Override backend
+settings** aan om het te bewerken.
 
 De naam van het bestand waarin Semaphore de backend schrijft, bijvoorbeeld `semaphore_backend.tf`.
 De standaard is `backend.tf`. De naam moet eindigen op `.tf` en mag alleen letters, cijfers, `_`,

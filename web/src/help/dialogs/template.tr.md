@@ -302,8 +302,8 @@ olmadığından görevi sonlandırır.
 
 ## Backend ayarlarını geçersiz kıl {#templateForm-overrideBackend}
 
-Semaphore Terraform durumunu (state) tutabildiğinde Terraform, OpenTofu ve Terragrunt
-şablonlarında gösterilir.
+Terraform ve OpenTofu şablonlarında gösterilir. **PRO** etiketi varsa kayıtlı ayarı
+görebilirsiniz ancak değiştirmek için Pro kullanıcı hakkı veya Enterprise lisansı gerekir.
 
 Kodun durumunu Semaphore'da tutar. Semaphore, `init` öncesinde kodun dizinine `http` backend'ini
 ayarlayan bir dosya yazar ve görevden sonra bu dosyayı siler:
@@ -317,8 +317,8 @@ terraform {
 
 ## Backend dosya adı {#templateForm-backendFilename}
 
-**Backend ayarlarını geçersiz kıl** ile birlikte gösterilir; bu kutu işaretlendiğinde etkinleşir.
-İsteğe bağlı.
+Bu isteğe bağlı alan, arka uca erişiminiz varsa görünür. Düzenlemek için **Backend ayarlarını
+geçersiz kıl** kutusunu işaretleyin.
 
 Semaphore'un backend'i yazdığı dosyanın adı, örneğin `semaphore_backend.tf`. Varsayılan ad
 `backend.tf` şeklindedir. Ad `.tf` ile bitmeli ve yalnızca harf, rakam, `_`, `-` ve `.`

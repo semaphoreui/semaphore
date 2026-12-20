@@ -306,8 +306,8 @@ que un usuario la confirme o la rechace; un plan sin cambios termina la tarea si
 
 ## Override backend settings {#templateForm-overrideBackend}
 
-Se muestra para las plantillas de Terraform, OpenTofu y Terragrunt cuando Semaphore puede guardar
-el estado de Terraform.
+Se muestra en las plantillas de Terraform y OpenTofu. La etiqueta **PRO** indica que puedes ver
+el valor guardado, pero necesitas una plaza Pro o una licencia Enterprise para cambiarlo.
 
 Guarda el estado del código en Semaphore. Antes de `init`, Semaphore escribe en el directorio del
 código un archivo que define el backend `http`, y lo elimina después de la tarea:
@@ -321,7 +321,8 @@ terraform {
 
 ## Backend filename {#templateForm-backendFilename}
 
-Se muestra con **Override backend settings**; habilitado cuando esa casilla está marcada. Opcional.
+Este campo opcional aparece si tienes acceso al backend. Marca **Override backend settings**
+para editarlo.
 
 El nombre del archivo en el que Semaphore escribe el backend, por ejemplo `semaphore_backend.tf`. El
 valor predeterminado es `backend.tf`. El nombre debe terminar en `.tf` y contener solo letras,

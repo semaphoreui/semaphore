@@ -295,8 +295,8 @@ nebo nezamítne; plán bez změn ukončí úlohu, aniž by bylo co aplikovat.
 
 ## Přepsat nastavení backendu {#templateForm-overrideBackend}
 
-Zobrazí se u šablon Terraform, OpenTofu a Terragrunt, když Semaphore může uchovávat stav
-Terraformu.
+Zobrazuje se u šablon Terraform a OpenTofu. Se štítkem **PRO** vidíte uloženou hodnotu, ale ke
+změně potřebujete místo Pro nebo licenci Enterprise.
 
 Uchovává stav kódu v Semaphore. Před `init` Semaphore zapíše do adresáře s kódem soubor, který
 nastavuje backend `http`, a po úloze ho odstraní:
@@ -310,8 +310,8 @@ terraform {
 
 ## Název souboru backendu {#templateForm-backendFilename}
 
-Zobrazí se spolu s **Přepsat nastavení backendu**; aktivní, když je toto políčko zaškrtnuté.
-Volitelné.
+Toto volitelné pole se zobrazí, pokud máte přístup k backendu. Chcete-li ho upravit, zaškrtněte
+**Přepsat nastavení backendu**.
 
 Název souboru, do kterého Semaphore zapíše backend, například `semaphore_backend.tf`. Výchozí je
 `backend.tf`. Název musí končit na `.tf` a obsahovat pouze písmena, číslice, `_`, `-` a `.`.

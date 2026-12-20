@@ -41,6 +41,7 @@ export default {
   editUser: 'Upravit uživatele',
   newProject: 'Nový projekt',
   close: 'Zavřít',
+  askCloseWithoutSaving: 'Zavřít bez uložení změn?',
   newProject2: 'Nový projekt...',
   demoMode: 'DEMO REŽIM',
   task: 'Úloha #{expr}',

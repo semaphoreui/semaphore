@@ -412,6 +412,7 @@
 
           <div style="position: relative">
             <v-text-field
+              v-if="isPro"
               v-model="item.executor_image"
               :label="$t('executor_image')"
               persistent-hint
@@ -425,7 +426,7 @@
             ></v-text-field>
 
             <v-chip
-              v-if="!isExecutorImageAvailable"
+              v-if="isPro && !isExecutorImageAvailable"
               color="hsl(348deg, 86%, 61%)"
               variant="flat"
               class="text-white TemplateForm__smallChip"
@@ -680,9 +681,19 @@
             v-model="item.task_params.override_backend"
             :true-value="true"
             :false-value="false"
-            v-if="needField('override_backend') && features.terraform_backend"
+            v-if="isPro && needField('override_backend')"
+            :disabled="formSaving || !features.terraform_backend"
             data-testid="templateForm-overrideBackend"
-          />
+          >
+            <template v-if="!features.terraform_backend" v-slot:append>
+              <v-chip
+                size="small"
+                color="hsl(348deg, 86%, 61%)"
+                variant="flat"
+                class="text-white"
+              >PRO</v-chip>
+            </template>
+          </v-checkbox>
 
           <v-text-field
             v-model="item.task_params.backend_filename"

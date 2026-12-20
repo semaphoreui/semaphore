@@ -301,8 +301,8 @@ workspace шаблона, даже если флажок установлен.
 
 ## Override backend settings {#templateForm-overrideBackend}
 
-Показывается для шаблонов Terraform, OpenTofu и Terragrunt, когда Semaphore может хранить
-состояние Terraform.
+Флажок есть в шаблонах Terraform и OpenTofu. С пометкой **PRO** видно сохранённое значение, но
+для его изменения нужно место Pro или лицензия Enterprise.
 
 Хранит состояние кода в Semaphore. Перед `init` Semaphore записывает в каталог кода файл, который
 задает backend `http`, и удаляет его после задачи:
@@ -316,8 +316,8 @@ terraform {
 
 ## Backend filename {#templateForm-backendFilename}
 
-Показывается вместе с **Override backend settings**; доступно, когда этот флажок установлен.
-Необязательное поле.
+Это необязательное поле видно при наличии доступа к backend. Чтобы изменить имя файла,
+установите флажок **Override backend settings**.
 
 Имя файла, в который Semaphore записывает backend, например `semaphore_backend.tf`. По умолчанию
 `backend.tf`. Имя должно заканчиваться на `.tf` и содержать только буквы, цифры, `_`, `-` и `.`.

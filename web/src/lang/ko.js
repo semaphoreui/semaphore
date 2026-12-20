@@ -41,6 +41,7 @@ export default {
   editUser: '사용자 수정',
   newProject: '새 프로젝트',
   close: '닫기',
+  askCloseWithoutSaving: '변경 사항을 저장하지 않고 닫으시겠습니까?',
   newProject2: '새 프로젝트...',
   demoMode: '데모 모드',
   task: '작업 #{expr}',

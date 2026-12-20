@@ -134,6 +134,16 @@ Can use used in tandem with ItemFormBase.js. See KeyForm.vue for example.
       @hover-field="docsHoverField = $event"
       @focus-field="onDocsFocusField($event)"
     />
+
+    <YesNoDialog
+      v-if="confirmEscape"
+      v-model="escapeDialog"
+      :max-width="420"
+      :title="title"
+      :text="$t('askCloseWithoutSaving')"
+      :yes-button-title="$t('close')"
+      @yes="close()"
+    />
   </v-dialog>
 </template>
 <style lang="scss">
@@ -195,12 +205,13 @@ import EventBus from '@/event-bus';
 import HelpButton from '@/components/HelpButton.vue';
 import HelpDocsHost, { DIALOG_MIN_WIDTH } from '@/components/HelpDocsHost';
 import HelpPanel from '@/components/HelpPanel.vue';
+import YesNoDialog from '@/components/YesNoDialog.vue';
 
 // The narrowest a dialog can be dragged to: the default width of a dialog.
 const MIN_WIDTH = DIALOG_MIN_WIDTH;
 
 export default {
-  components: { HelpButton, HelpPanel },
+  components: { HelpButton, HelpPanel, YesNoDialog },
 
   // The help panel of the dialog: its state and its tie to the fields of the form.
   mixins: [HelpDocsHost],
@@ -234,6 +245,7 @@ export default {
     helpDoc: String,
     noBodyPaddings: Boolean,
     noEscape: Boolean,
+    confirmEscape: Boolean,
   },
 
   emits: ['update:modelValue', 'save', 'close'],
@@ -241,6 +253,7 @@ export default {
   data() {
     return {
       dialog: false,
+      escapeDialog: false,
       // The content is rendered on the first open and then kept, as `v-dialog` of Vuetify 2 did:
       // Vuetify 3 unmounts it on close, and the form would be created again on every open.
       booted: false,
@@ -285,6 +298,7 @@ export default {
       if (val) {
         window.addEventListener('keydown', this.handleEscape);
       } else {
+        this.escapeDialog = false;
         window.removeEventListener('keydown', this.handleEscape);
       }
     },
@@ -311,6 +325,10 @@ export default {
       const width = parseInt(localStorage.getItem(`EditDialog_${this.name}__width`), 10);
       this.width = width >= MIN_WIDTH ? width : null;
     }
+  },
+
+  beforeUnmount() {
+    window.removeEventListener('keydown', this.handleEscape);
   },
 
   methods: {
@@ -431,6 +449,11 @@ export default {
       // Only the topmost dialog must react to Escape. If this dialog opened
       // another dialog (or a menu), let that one handle the key.
       if (!this.isTopmost()) {
+        return;
+      }
+
+      if (this.confirmEscape) {
+        this.escapeDialog = true;
         return;
       }
 

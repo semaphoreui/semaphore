@@ -41,6 +41,7 @@ export default {
   editUser: 'Modifier l\'utilisateur',
   newProject: 'Nouveau projet',
   close: 'Fermer',
+  askCloseWithoutSaving: 'Fermer sans enregistrer les modifications ?',
   newProject2: 'Nouveau projet...',
   demoMode: 'MODE DÉMO',
   task: 'Tâche #{expr}',

@@ -44,6 +44,7 @@ export default {
   editUser: 'Kullanıcıyı düzenle',
   newProject: 'Yeni proje',
   close: 'Kapat',
+  askCloseWithoutSaving: 'Değişiklikleri kaydetmeden kapatılsın mı?',
   newProject2: 'Yeni proje...',
   demoMode: 'DEMO MODU',
   task: 'Görev #{expr}',
