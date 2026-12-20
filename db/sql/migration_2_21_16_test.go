@@ -23,40 +23,93 @@ func insertInventoryRow(t *testing.T, store *SqlDb, projectID int, name string, 
 	return db.Inventory{ID: int(id), ProjectID: projectID, Name: name, Type: inventoryType}
 }
 
-func TestMigration_2_21_16_AddsSharedWorkspaces(t *testing.T) {
+// attachedTemplates is the ids of the templates an inventory is attached to,
+// in their order.
+func attachedTemplates(t *testing.T, store *SqlDb, inventoryID int) []int {
+	t.Helper()
+	var ids []int
+	_, err := store.Sql().Select(&ids,
+		"select template_id from project__template_inventory where inventory_id = ? order by template_id", inventoryID)
+	require.NoError(t, err)
+	return ids
+}
+
+func TestMigration_2_21_16_AttachesInventoriesToTheirTemplates(t *testing.T) {
 	before := "2.21.15"
 	store := InitConfigCreateTestStoreAt(&before)
 	project, err := store.CreateProject(db.Project{Name: "test project"})
 	require.NoError(t, err)
-	template := createTestWorkspaceTemplate(t, store, project.ID, "infra")
-	workspace := insertInventoryRow(t, store, project.ID, "ws", db.InventoryTofuWorkspace)
-	// A workspace without an owner that is the default of a template.
-	_, err = store.Sql().Exec("update project__template set inventory_id = ? where id = ?", workspace.ID, template)
-	require.NoError(t, err)
+
+	exec := func(query string, args ...any) {
+		t.Helper()
+		_, e := store.Sql().Exec(query, args...)
+		require.NoError(t, e)
+	}
+
+	// The templates are created as bash ones, which take no workspace, and
+	// made workspace templates in the rows themselves.
+	owner := createTestWorkspaceTemplate(t, store, project.ID, "owner")
+	runner := createTestWorkspaceTemplate(t, store, project.ID, "runner")
+	script := createTestWorkspaceTemplate(t, store, project.ID, "script")
+	exec("update project__template set app = 'tofu' where id in (?, ?)", owner, runner)
+
+	// Owned by a template and its default workspace at once.
+	owned := insertInventoryRow(t, store, project.ID, "owned", db.InventoryTofuWorkspace)
+	exec("update project__inventory set template_id = ? where id = ?", owner, owned.ID)
+	exec("update project__template set inventory_id = ? where id = ?", owned.ID, owner)
+
+	// Owned by a template that runs elsewhere by default.
+	spare := insertInventoryRow(t, store, project.ID, "spare", db.InventoryTofuWorkspace)
+	exec("update project__inventory set template_id = ? where id = ?", owner, spare.ID)
+
+	// The default workspace of a template that does not own it.
+	free := insertInventoryRow(t, store, project.ID, "free", db.InventoryTofuWorkspace)
+	exec("update project__template set inventory_id = ? where id = ?", free.ID, runner)
+
+	// An inventory no template has anything to do with, and the default
+	// inventory of a template that is not a workspace one.
+	loose := insertInventoryRow(t, store, project.ID, "loose", db.InventoryTofuWorkspace)
+	hosts := insertInventoryRow(t, store, project.ID, "hosts", db.InventoryStatic)
+	exec("update project__template set inventory_id = ? where id = ?", hosts.ID, script)
 
 	target := "2.21.16"
 	require.NoError(t, db.Migrate(store, &target))
 
-	// A workspace that existed before the upgrade is not shared, whatever uses it: sharing can
-	// not be undone, so only a person shares one.
-	stored, err := store.GetInventory(project.ID, workspace.ID)
-	require.NoError(t, err)
-	assert.False(t, stored.Shared)
-	assert.Nil(t, stored.TemplateID)
+	assert.Equal(t, []int{owner}, attachedTemplates(t, store, owned.ID))
+	assert.Equal(t, []int{owner}, attachedTemplates(t, store, spare.ID))
+	assert.Equal(t, []int{runner}, attachedTemplates(t, store, free.ID))
+	assert.Empty(t, attachedTemplates(t, store, loose.ID))
+	assert.Empty(t, attachedTemplates(t, store, hosts.ID))
 
-	links, err := store.Sql().SelectInt("select count(*) from project__template_inventory")
-	require.NoError(t, err)
-	assert.Equal(t, int64(0), links)
+	_, err = store.Sql().SelectInt("select count(template_id) from project__inventory")
+	assert.Error(t, err, "the column is gone")
 
-	// The new schema takes a shared workspace and the templates attached to it.
-	stored.Shared = true
-	require.NoError(t, store.UpdateInventory(stored))
-	require.NoError(t, store.AttachSharedInventory(project.ID, template, workspace.ID))
+	// The store reads and writes the inventories of the new schema.
+	stored, err := store.GetInventory(project.ID, owned.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "owned", stored.Name)
+	assert.Equal(t, []string{"owned", "spare"}, templateInventoryNames(t, store, project.ID, owner))
+
+	// Attached to a second template, a workspace has no one owner to go back to.
+	require.NoError(t, store.AttachTemplateInventory(project.ID, runner, spare.ID))
 
 	require.NoError(t, db.Rollback(store, "2.21.15"))
 
 	_, err = store.Sql().SelectInt("select count(*) from project__template_inventory")
-	assert.Error(t, err)
-	_, err = store.Sql().SelectInt("select count(shared) from project__inventory")
-	assert.Error(t, err)
+	assert.Error(t, err, "the table is gone")
+
+	owners := func(inventoryID int) any {
+		t.Helper()
+		id, e := store.Sql().SelectNullInt("select template_id from project__inventory where id = ?", inventoryID)
+		require.NoError(t, e)
+		if !id.Valid {
+			return nil
+		}
+		return int(id.Int64)
+	}
+
+	assert.Equal(t, owner, owners(owned.ID))
+	assert.Equal(t, runner, owners(free.ID))
+	assert.Nil(t, owners(spare.ID))
+	assert.Nil(t, owners(loose.ID))
 }

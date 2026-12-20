@@ -1,12 +1,13 @@
 import { expect } from 'chai';
 import TemplateForm from '@/components/TemplateForm.vue';
 
-// The list of the Workspace field: `/inventory?app=…&template_id=…` gives the workspaces of the
-// template, its own and the shared ones attached to it, and `/inventory?app=…` the ones without
-// an owner, free and shared, attached to a template or not.
+// The list of the Inventory (Workspace) field: `/inventory?app=…` gives every inventory of the app
+// in the project. An inventory belongs to no template, so the form asks for one list and does not
+// ask for the ones of its template.
 describe('TemplateForm inventories', () => {
-  // loadRelativeData over a form that only answers the two inventory requests.
-  async function load(ofTemplate, withoutOwner) {
+  // loadRelativeData over a form that only answers the inventory request.
+  async function load(inventories, props = {}) {
+    const endpoints = [];
     const ctx = {
       canRead: true,
       isNew: false,
@@ -15,30 +16,43 @@ describe('TemplateForm inventories', () => {
       app: 'tofu',
       loadProjectResources: async () => [],
       loadProjectEndpoint: async (url) => {
-        if (url === '/inventory?app=tofu&template_id=7') return ofTemplate;
-        if (url === '/inventory?app=tofu') return withoutOwner;
-        return [];
+        endpoints.push(url);
+        return url === '/inventory?app=tofu' ? inventories : [];
       },
+      ...props,
     };
     await TemplateForm.methods.loadRelativeData.call(ctx);
-    return ctx.inventory.map((inventory) => inventory.id);
+    return { ctx, endpoints: endpoints.filter((url) => url.startsWith('/inventory')) };
   }
 
-  it('offers a shared workspace attached to the template once', async () => {
-    const own = { id: 1, name: 'own', template_id: 7 };
-    const attached = { id: 2, name: 'attached', shared: true };
-    const shared = { id: 3, name: 'shared', shared: true };
-    const free = { id: 4, name: 'free' };
+  it('offers every inventory of the app as the server lists them, each once', async () => {
+    const attachedHere = { id: 1, name: 'attached to this template' };
+    const attachedElsewhere = { id: 2, name: 'attached to another template' };
+    const attachedNowhere = { id: 3, name: 'attached to no template' };
 
-    expect(await load([own, attached], [attached, shared, free])).to.deep.equal([1, 2, 3, 4]);
+    const { ctx, endpoints } = await load([attachedHere, attachedElsewhere, attachedNowhere]);
+
+    expect(ctx.inventory).to.deep.equal([attachedHere, attachedElsewhere, attachedNowhere]);
+    expect(endpoints).to.deep.equal(['/inventory?app=tofu']);
   });
 
-  it('keeps both lists as they are when they have nothing in common', async () => {
-    expect(await load([{ id: 1 }], [{ id: 2 }, { id: 3 }])).to.deep.equal([1, 2, 3]);
+  it('asks for the same list for a template that is not saved yet', async () => {
+    const { ctx, endpoints } = await load([{ id: 2 }], { isNew: true, itemId: 'new', item: {} });
+
+    expect(ctx.inventory).to.deep.equal([{ id: 2 }]);
+    expect(endpoints).to.deep.equal(['/inventory?app=tofu']);
   });
 
-  it('offers the inventories without an owner to a template that has none', async () => {
-    expect(await load([], [{ id: 2 }])).to.deep.equal([2]);
-    expect(await load([], [])).to.deep.equal([]);
+  it('offers nothing when the project has no inventory of the app', async () => {
+    const { ctx } = await load([]);
+
+    expect(ctx.inventory).to.deep.equal([]);
+  });
+
+  it('asks for no inventory when the user can not read the template', async () => {
+    const { ctx, endpoints } = await load([{ id: 2 }], { canRead: false });
+
+    expect(ctx.inventory).to.deep.equal([]);
+    expect(endpoints).to.deep.equal([]);
   });
 });

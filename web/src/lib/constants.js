@@ -178,8 +178,7 @@ export const AGENT_APPS = ['claude', 'codex'];
 export const WORKSPACE_APPS = ['terraform', 'tofu'];
 
 // The inventory types that are a workspace with a state in the HTTP backend of Semaphore; a
-// Terragrunt one is made with its template and is listed with the others once the template is
-// gone.
+// Terragrunt one is made with its template and is listed with the others.
 export const WORKSPACE_INVENTORY_TYPES = [
   'terraform-workspace', 'tofu-workspace', 'terragrunt-workspace',
 ];

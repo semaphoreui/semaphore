@@ -242,10 +242,6 @@ func (e BackupInventory) Verify(backup *BackupFormat) error {
 	if e.BecomeKey != nil && getEntryByName[BackupAccessKey](e.BecomeKey, backup.Keys) == nil {
 		return fmt.Errorf("BecomeKey does not exist in keys[].Name")
 	}
-	// The file is not trusted more than a request: only a workspace is shared
-	if err := e.ValidateSharing(nil); err != nil {
-		return fmt.Errorf("inventory %q: %w", e.Name, err)
-	}
 	if len(e.Hosts) > 0 && e.Type != db.InventoryManaged {
 		return fmt.Errorf("inventory %q is not managed but has hosts", e.Name)
 	}
@@ -595,18 +591,12 @@ func (e BackupTemplate) Verify(backup *BackupFormat) error {
 		return fmt.Errorf("inventory does not exist in inventories[].name")
 	}
 
-	for i, name := range e.SharedInventories {
-		inventory := getEntryByName[BackupInventory](&name, backup.Inventories)
-		if inventory == nil {
-			return fmt.Errorf("shared_inventories names unknown inventory %q", name)
+	for i, name := range e.Inventories {
+		if getEntryByName[BackupInventory](&name, backup.Inventories) == nil {
+			return fmt.Errorf("inventories names unknown inventory %q", name)
 		}
-		// Only a shared workspace takes several templates: any other
-		// inventory would be refused in the middle of the restore.
-		if !inventory.Shared {
-			return fmt.Errorf("shared_inventories names inventory %q, which is not shared", name)
-		}
-		if slices.Contains(e.SharedInventories[:i], name) {
-			return fmt.Errorf("shared_inventories lists inventory %q twice", name)
+		if slices.Contains(e.Inventories[:i], name) {
+			return fmt.Errorf("inventories lists inventory %q twice", name)
 		}
 	}
 
@@ -699,15 +689,17 @@ func (e BackupTemplate) Restore(b *BackupDB) error {
 	}
 	b.templates = append(b.templates, newTemplate)
 
-	// The inventories are restored before the templates, so the shared
-	// workspaces are there to take the template they were attached to.
-	for _, name := range e.SharedInventories {
+	// The inventories are restored before the templates, so they are there
+	// to take the template they were attached to. CreateTemplate has attached
+	// a workspace template to its default workspace, which a file older than
+	// version 8 names nowhere else.
+	for _, name := range e.Inventories {
 		inventory := findEntityByName[db.Inventory](&name, b.inventories)
 		if inventory == nil {
-			return fmt.Errorf("shared_inventories names unknown inventory %q", name)
+			return fmt.Errorf("inventories names unknown inventory %q", name)
 		}
-		if err = b.store.AttachSharedInventory(b.meta.ID, newTemplate.ID, inventory.ID); err != nil {
-			return fmt.Errorf("shared inventory %q: %w", name, err)
+		if err = b.store.AttachTemplateInventory(b.meta.ID, newTemplate.ID, inventory.ID); err != nil {
+			return fmt.Errorf("inventory %q: %w", name, err)
 		}
 	}
 

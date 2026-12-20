@@ -1470,13 +1470,10 @@ export default {
 
     async loadRelativeData() {
       let templates;
-      let inventory1;
-      let inventory2;
 
       [
         this.repositories,
-        inventory1,
-        inventory2,
+        this.inventory,
         this.schedules,
         this.views,
         this.environment,
@@ -1484,7 +1481,8 @@ export default {
         this.runnerTags,
       ] = await Promise.all([
         this.canRead ? this.loadProjectResources('repositories') : [],
-        this.canRead ? this.loadProjectEndpoint(`/inventory?app=${this.app}&template_id=${this.itemId}`) : [],
+        // Every inventory of the app in the project: an inventory belongs to no template, and a
+        // workspace the template is saved with is attached to it by the server.
         this.canRead ? this.loadProjectEndpoint(`/inventory?app=${this.app}`) : [],
         this.isNew || !this.canRead ? [] : this.loadProjectEndpoint(`/templates/${this.itemId}/schedules`),
         // a template can be assigned to a Custom view only, so the rest is not loaded
@@ -1493,14 +1491,6 @@ export default {
         this.loadProjectResources('templates'),
         this.canRead ? this.loadProjectResources('runner_tags') : [],
       ]);
-
-      // The inventories of the template first, then the ones without an owner. A shared workspace
-      // attached to the template is in both lists and is offered once.
-      const ofTemplate = new Set(inventory1.map((inventory) => inventory.id));
-      this.inventory = [
-        ...inventory1,
-        ...inventory2.filter((inventory) => !ofTemplate.has(inventory.id)),
-      ];
 
       // A view of another type (the built-in "All") ignores the assignment, so a
       // stale one is dropped instead of showing as a bare id in the select.
