@@ -248,6 +248,23 @@ func TestGetTaskDefinitionSuccess(t *testing.T) {
 	}
 }
 
+// Webhook values go through the same task environment as survey answers.
+// Keep them intact here so the executor can apply the target app's encoding.
+func TestGetTaskDefinitionPreservesTemplateLikeData(t *testing.T) {
+	header := http.Header{"X-Ref": {"{{ 6 * 7 }}"}}
+	payload := []byte(`{"release":{"tag":"{% if true %}ok{% endif %}"}}`)
+	task, err := GetTaskDefinition(db.Integration{}, payload, header, func(int, int) ([]db.IntegrationExtractValue, error) {
+		return []db.IntegrationExtractValue{
+			{ValueSource: db.IntegrationExtractHeaderValue, Key: "X-Ref", Variable: "ref", VariableType: db.IntegrationVariableEnvironment},
+			{ValueSource: db.IntegrationExtractBodyValue, BodyDataType: db.IntegrationBodyDataJSON, Key: "release.tag", Variable: "tag", VariableType: db.IntegrationVariableEnvironment},
+		}, nil
+	})
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"ref":"{{ 6 * 7 }}","tag":"{% if true %}ok{% endif %}"}`, task.Environment)
+	assert.Empty(t, task.Params)
+	assert.Nil(t, task.Arguments)
+}
+
 func TestGetTaskDefinitionExtractorError(t *testing.T) {
 	integration := db.Integration{
 		ID:         44,
