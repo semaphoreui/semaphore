@@ -196,6 +196,10 @@ func (c *BackupController) Restore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if len(backup.Schedules) > 0 {
+		refreshSchedulePool(r)
+	}
+
 	endpointAliases := 0
 	for _, endpoint := range backup.Endpoints {
 		endpointAliases += len(endpoint.Aliases)
