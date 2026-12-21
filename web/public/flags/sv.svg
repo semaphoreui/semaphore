@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="Swedish flag">
+    <rect width="640" height="480" fill="#006aa7"/>
+    <rect x="176" width="96" height="480" fill="#fecc02"/>
+    <rect y="192" width="640" height="96" fill="#fecc02"/>
+</svg>

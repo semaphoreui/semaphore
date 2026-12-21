@@ -1369,6 +1369,9 @@ const LANGUAGES = {
   tr: {
     title: 'Türkçe',
   },
+  sv: {
+    title: 'Svenska',
+  },
 };
 
 function getLangInfo(locale) {
