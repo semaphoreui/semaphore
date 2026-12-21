@@ -1,6 +1,8 @@
 package tasks
 
 import (
+	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -737,4 +739,33 @@ func TestInstallVaultKeyFiles_PasswordVaultWithoutKey(t *testing.T) {
 	var err error
 	require.NotPanics(t, func() { err = executor.installVaultKeyFiles() })
 	assert.EqualError(t, err, `vault "default" has no password key`)
+}
+
+func TestLocalExecutor_getPlaybookArgs_LongLimitGoesAsAFile(t *testing.T) {
+	executor := newExtraVarsExecutor(t)
+	limit := make([]string, 6000)
+	for i := range limit {
+		limit[i] = fmt.Sprintf("host-%05d.example.com", i)
+	}
+	executor.Template.TaskParams = db.MapStringAnyField{"limit": limit}
+
+	args, _, err := executor.getPlaybookArgs("denis", nil)
+	require.NoError(t, err)
+
+	require.NotEmpty(t, executor.limitFile)
+	assert.Contains(t, args, "--limit=@"+executor.limitFile)
+	content, err := os.ReadFile(executor.limitFile)
+	require.NoError(t, err)
+	assert.Equal(t, strings.Join(limit, "\n")+"\n", string(content))
+}
+
+func TestLocalExecutor_getPlaybookArgs_ShortLimitStaysAnArgument(t *testing.T) {
+	executor := newExtraVarsExecutor(t)
+	executor.Template.TaskParams = db.MapStringAnyField{"limit": []string{"web", "db"}}
+
+	args, _, err := executor.getPlaybookArgs("denis", nil)
+	require.NoError(t, err)
+
+	assert.Contains(t, args, "--limit=web,db")
+	assert.Empty(t, executor.limitFile)
 }
