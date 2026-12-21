@@ -41,7 +41,15 @@
         @error="formError = $event"
       />
 
-      <div v-if="item.type === 'active_directory'" class="mt-4 mb-3">
+      <InventorySourceNetboxFields
+        v-else-if="item.type === 'netbox'"
+        :item="item"
+        :project-id="projectId"
+        :disabled="formSaving"
+        @error="formError = $event"
+      />
+
+      <div v-if="external" class="mt-4 mb-3">
         <v-btn
           variant="tonal"
           :loading="checking"
@@ -100,14 +108,18 @@ import { getErrorMessage } from '@/lib/error';
 import ItemFormBase from '@/components/ItemFormBase';
 import InventorySourceGitFields from '@/components/InventorySourceGitFields.vue';
 import InventorySourceAdFields from '@/components/InventorySourceAdFields.vue';
+import InventorySourceNetboxFields from '@/components/InventorySourceNetboxFields.vue';
 
 const AD_DEFAULTS = { encryption: 'ldaps', windows_connection: 'winrm' };
 const AD_LISTS = { servers: [], search_bases: [], extra_attributes: [] };
+const NETBOX_DEFAULTS = { include: 'all', address: 'primary' };
+const NETBOX_LISTS = { filters: [], group_by: [], variables: [] };
+const DEFAULTS = { active_directory: AD_DEFAULTS, netbox: NETBOX_DEFAULTS };
 
 export default {
   mixins: [ItemFormBase],
 
-  components: { InventorySourceGitFields, InventorySourceAdFields },
+  components: { InventorySourceGitFields, InventorySourceAdFields, InventorySourceNetboxFields },
 
   props: {
     inventoryId: [Number, String],
@@ -126,6 +138,11 @@ export default {
   },
 
   computed: {
+    // A source read over the network, a restored one of an unknown type is not
+    external() {
+      return Object.hasOwn(DEFAULTS, this.item.type);
+    },
+
     checkLines() {
       const r = this.checkResult;
       if (r.error) return [r.error];
@@ -165,8 +182,15 @@ export default {
     },
 
     afterLoadData() {
+      // A source made over the API can hold null where the form has a list
+      const saved = Object.fromEntries(
+        Object.entries(this.item.params ?? {}).filter(([, v]) => v != null),
+      );
       if (this.item.type === 'active_directory') {
-        this.item.params = { ...AD_LISTS, ...AD_DEFAULTS, ...this.item.params };
+        this.item.params = { ...AD_LISTS, ...AD_DEFAULTS, ...saved };
+      }
+      if (this.item.type === 'netbox') {
+        this.item.params = { ...structuredClone(NETBOX_LISTS), ...NETBOX_DEFAULTS, ...saved };
       }
     },
 
@@ -180,23 +204,32 @@ export default {
       if (!item.sync_enabled && !this.validInterval(item.sync_interval)) item.sync_interval = 0;
     },
 
-    // A directory source sends no params that are empty or at their default, a list is trimmed
-    directoryParams() {
+    // An external source sends no params that are empty or at their default, a list is trimmed
+    // and a row with an empty part is dropped
+    externalParams() {
+      const defaults = DEFAULTS[this.item.type];
       const params = {};
+      // A cleared field can hold null
+      const trim = (x) => (typeof x === 'string' ? x.trim() : (x ?? ''));
       Object.entries(this.item.params).forEach(([key, value]) => {
-        let v = typeof value === 'string' ? value.trim() : value;
-        if (Array.isArray(v)) v = v.map((x) => x.trim()).filter(Boolean);
-        if (v !== '' && v !== false && v !== AD_DEFAULTS[key] && !(Array.isArray(v) && v.length === 0)) params[key] = v;
+        let v = trim(value);
+        if (Array.isArray(v)) {
+          v = v.map((x) => (typeof x === 'object' && x !== null ? Object.fromEntries(
+            Object.entries(x).map(([k, part]) => [k, trim(part)]),
+          ) : trim(x)));
+          v = v.filter((x) => (typeof x === 'string' ? x : Object.values(x).every(Boolean)));
+        }
+        if (v !== '' && v !== false && v !== defaults[key] && !(Array.isArray(v) && v.length === 0)) params[key] = v;
       });
       return params;
     },
 
     save() {
-      if (!this.item || this.item.type !== 'active_directory') return ItemFormBase.methods.save.call(this);
-      return ItemFormBase.methods.save.call(this, { params: this.directoryParams() });
+      if (!this.item || !this.external) return ItemFormBase.methods.save.call(this);
+      return ItemFormBase.methods.save.call(this, { params: this.externalParams() });
     },
 
-    // Reads the directory with the settings on the screen, nothing is saved
+    // Reads the source with the settings on the screen, nothing is saved
     async check() {
       this.forgetCheck();
       const { valid } = await this.$refs.form.validate();
@@ -212,7 +245,7 @@ export default {
           name: this.item.name,
           type: this.item.type,
           key_id: this.item.key_id,
-          params: this.directoryParams(),
+          params: this.externalParams(),
         }, { signal: this.checkAbort.signal })).data;
       } catch (err) {
         result = { error: getErrorMessage(err) };
@@ -229,6 +262,9 @@ export default {
       if (this.type === 'active_directory') {
         item.key_id = null;
         item.params = { ...AD_LISTS, ...AD_DEFAULTS };
+      } else if (this.type === 'netbox') {
+        item.key_id = null;
+        item.params = { ...structuredClone(NETBOX_LISTS), ...NETBOX_DEFAULTS };
       } else {
         item.repository_id = null;
         item.params = { path: '' };

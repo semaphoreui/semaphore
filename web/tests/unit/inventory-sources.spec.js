@@ -202,7 +202,7 @@ describe('InventorySources.vue', () => {
     await flush();
 
     expect(plain.vm.types).to.deep.equal(['git']);
-    expect(licensed.vm.types).to.deep.equal(['git', 'active_directory']);
+    expect(licensed.vm.types).to.deep.equal(['git', 'active_directory', 'netbox']);
   });
 
   it('shows no controls to a viewer', async () => {
@@ -533,6 +533,159 @@ describe('InventorySourceForm.vue', () => {
       key_id: 9,
       params: { servers: ['dc01.corp.example.com'], windows_connection: 'ssh' },
     });
+  });
+
+  const mountNetbox = async () => {
+    http.respond((c) => (c.url.endsWith('/keys') ? [
+      { id: 9, name: 'NetBox token', type: 'string' },
+      { id: 4, name: 'Deploy key', type: 'ssh' },
+    ] : {}));
+    const wrapper = mount(InventorySourceForm, {
+      props: {
+        projectId: 7, inventoryId: 3, itemId: 'new', type: 'netbox',
+      },
+      global: { mocks: { $t: (k) => k } },
+    });
+    wrappers.push(wrapper);
+    await flush();
+    const field = (id) => wrapper.findComponent(`[data-testid="inventorySourceNetbox-${id}"]`);
+    wrapper.findComponent('[data-testid="inventorySourceForm-name"]').vm.$emit('update:modelValue', 'Network');
+    field('url').vm.$emit('update:modelValue', 'https://nb.example.com');
+    field('key').vm.$emit('update:modelValue', 9);
+    await flush();
+    return { wrapper, field };
+  };
+
+  const saveNetbox = async (wrapper) => {
+    await wrapper.setProps({ needSave: true });
+    await flush();
+    return http.requests.find((r) => r.method === 'post');
+  };
+
+  it('creates a NetBox source without default settings', async () => {
+    const { wrapper, field } = await mountNetbox();
+    expect(field('key').props('items').map((key) => key.id)).to.deep.equal([9]);
+
+    const post = await saveNetbox(wrapper);
+
+    expect(post.data).to.deep.include({
+      name: 'Network', type: 'netbox', key_id: 9, params: { url: 'https://nb.example.com' },
+    });
+  });
+
+  it('adds a filter to a NetBox source saved with null lists', async () => {
+    http.respond((c) => (c.url.endsWith('/keys') ? [] : {
+      id: 1, name: 'Network', type: 'netbox', key_id: 9, params: { url: 'https://nb.example.com', filters: null },
+    }));
+    const wrapper = mount(InventorySourceForm, {
+      props: { projectId: 7, inventoryId: 3, itemId: 1 },
+      global: { mocks: { $t: (k) => k } },
+    });
+    wrappers.push(wrapper);
+    await flush();
+
+    await wrapper.find('[data-testid="inventorySourceNetbox-filterAdd"]').trigger('click');
+    await flush();
+
+    expect(wrapper.findComponent('[data-testid="inventorySourceNetbox-filterName-0"]').exists()).to.equal(true);
+  });
+
+  it('saves a source of an unknown type as it is', async () => {
+    http.respond(() => ({
+      id: 1, name: 'Old', type: 'gone', key_id: 9, params: { url: ' x ' },
+    }));
+    const wrapper = mount(InventorySourceForm, {
+      props: { projectId: 7, inventoryId: 3, itemId: 1 },
+      global: { mocks: { $t: (k) => k } },
+    });
+    wrappers.push(wrapper);
+    await flush();
+
+    await wrapper.setProps({ needSave: true });
+    await flush();
+
+    expect(wrapper.find('[data-testid="inventorySourceForm-check"]').exists()).to.equal(false);
+    expect(http.requests.find((r) => r.method === 'put').data.params).to.deep.equal({ url: ' x ' });
+  });
+
+  it('does not send an empty NetBox filter row', async () => {
+    const { wrapper, field } = await mountNetbox();
+    await wrapper.find('[data-testid="inventorySourceNetbox-filterAdd"]').trigger('click');
+    await wrapper.find('[data-testid="inventorySourceNetbox-filterAdd"]').trigger('click');
+    await flush();
+    field('filterName-0').vm.$emit('update:modelValue', 'status');
+    field('filterValue-0').vm.$emit('update:modelValue', 'active');
+    field('filterName-1').vm.$emit('update:modelValue', null);
+    field('groupBy').vm.$emit('update:modelValue', ['site', null]);
+    await flush();
+
+    const post = await saveNetbox(wrapper);
+
+    expect(post.data.params).to.deep.equal({
+      url: 'https://nb.example.com', filters: [{ name: 'status', value: 'active' }], group_by: ['site'],
+    });
+  });
+
+  it.each([
+    ['only a name', 'status', ''],
+    ['only a value', null, 'active'],
+  ])('refuses a NetBox filter row with %s', async (_, name, value) => {
+    const { wrapper, field } = await mountNetbox();
+    await wrapper.find('[data-testid="inventorySourceNetbox-filterAdd"]').trigger('click');
+    await flush();
+    field('filterName-0').vm.$emit('update:modelValue', name);
+    field('filterValue-0').vm.$emit('update:modelValue', value);
+    await flush();
+
+    const { valid } = await wrapper.vm.$refs.form.validate();
+
+    expect(valid).to.equal(false);
+  });
+
+  it.each([
+    ['only a name', 'bgp_asn', ''],
+    ['only a path', '', 'custom_fields.asn'],
+  ])('refuses a NetBox variable row with %s', async (_, name, path) => {
+    const { wrapper, field } = await mountNetbox();
+    await wrapper.find('[data-testid="inventorySourceNetbox-variableAdd"]').trigger('click');
+    await flush();
+    field('variableName-0').vm.$emit('update:modelValue', name);
+    field('variablePath-0').vm.$emit('update:modelValue', path);
+    await flush();
+
+    const { valid } = await wrapper.vm.$refs.form.validate();
+
+    expect(valid).to.equal(false);
+  });
+
+  it('requires the path of another host name field', async () => {
+    const { wrapper, field } = await mountNetbox();
+    field('hostName').vm.$emit('update:modelValue', true);
+    await flush();
+
+    const { valid } = await wrapper.vm.$refs.form.validate();
+
+    expect(valid).to.equal(false);
+  });
+
+  it('sends skip_tls_verify when the certificate check is off', async () => {
+    const { wrapper, field } = await mountNetbox();
+    field('verifyCertificate').vm.$emit('update:modelValue', false);
+    await flush();
+
+    const post = await saveNetbox(wrapper);
+
+    expect(post.data.params).to.deep.equal({ url: 'https://nb.example.com', skip_tls_verify: true });
+  });
+
+  it('sends the CA certificate of the source', async () => {
+    const { wrapper, field } = await mountNetbox();
+    field('caCert').vm.$emit('update:modelValue', ' -----BEGIN CERTIFICATE----- ');
+    await flush();
+
+    const post = await saveNetbox(wrapper);
+
+    expect(post.data.params).to.deep.equal({ url: 'https://nb.example.com', ca_cert: '-----BEGIN CERTIFICATE-----' });
   });
 
   it('checks a directory source and shows what a sync would do', async () => {

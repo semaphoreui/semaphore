@@ -134,12 +134,25 @@ func TestInventorySources_KeyMustBeInProject(t *testing.T) {
 
 	other, err := f.store.CreateProject(db.Project{Name: "other"})
 	require.NoError(t, err)
-	foreign, err := f.store.CreateAccessKey(db.AccessKey{Name: "none", Type: db.AccessKeyNone, ProjectID: &other.ID})
-	require.NoError(t, err)
-	w, rec := sourceCall(f, c, inventory, http.MethodPost, body(foreign.ID), 0, (*InventorySourceController).AddInventorySource)
-	assert.Equal(t, http.StatusBadRequest, w.Code)
-	assert.JSONEq(t, `{"error":"access key is not in the project"}`, w.Body.String())
-	assert.Empty(t, rec.All())
+	tests := []struct {
+		name string
+		key  db.AccessKey
+	}{
+		{"key of another project", db.AccessKey{Name: "none", Type: db.AccessKeyNone, ProjectID: &other.ID}},
+		{"internal key", db.AccessKey{Name: "vault", Type: db.AccessKeyString, String: "secret", ProjectID: &f.project.ID, Owner: db.AccessKeySecretStorage}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			key, err := f.store.CreateAccessKey(tt.key)
+			require.NoError(t, err)
+
+			w, rec := sourceCall(f, c, inventory, http.MethodPost, body(key.ID), 0, (*InventorySourceController).AddInventorySource)
+
+			assert.Equal(t, http.StatusBadRequest, w.Code)
+			assert.JSONEq(t, `{"error":"access key is not in the project"}`, w.Body.String())
+			assert.Empty(t, rec.All())
+		})
+	}
 }
 
 func TestInventorySources_GitHasNoCheck(t *testing.T) {
