@@ -20,7 +20,7 @@ form: src/components/InventorySourceForm.vue, src/components/InventorySourceAdFi
 
 ## Теки із серверами {#inventorySourceAd-searchBases}
 
-Розрізнювані імена підрозділів, які потрібно читати, наприклад `OU=Servers,DC=corp,DC=example,DC=com`. Комп’ютери у вкладених теках теж читаються. Кожна тека стає групою, а вкладені теки дочірніми групами з іменем за шляхом, наприклад `servers_web`. Порожньо означає весь домен.
+Розрізнювані імена підрозділів, які потрібно читати, наприклад `OU=Servers,DC=corp,DC=example,DC=com`. Комп’ютери у вкладених теках теж читаються. Кожна тека стає групою, а вкладені теки дочірніми групами з іменем за шляхом, наприклад `servers_web`. Порожнє поле означає весь домен.
 
 ## Підключення до Windows-серверів {#inventorySourceAd-windowsConnection}
 
@@ -32,7 +32,7 @@ LDAPS підключається до порту 636. StartTLS підключа�
 
 ## Кореневий сертифікат {#inventorySourceAd-caCert}
 
-Кореневий сертифікат центру сертифікації домену у форматі PEM. Потрібен, якщо сервер Semaphore ще не довіряє йому. Порожньо означає системні сертифікати. На комп’ютері домену його збереже `certutil -ca.cert root.cer`. Потім `certutil -encode root.cer root.pem` переведе його в PEM.
+Кореневий сертифікат центру сертифікації домену у форматі PEM. Потрібен, якщо сервер Semaphore ще не довіряє йому. Порожнє поле означає системні сертифікати. На комп’ютері домену його збереже `certutil -ca.cert root.cer`. Потім `certutil -encode root.cer root.pem` переведе його в PEM.
 
 ## Включати вимкнені комп’ютери {#inventorySourceAd-includeDisabled}
 
@@ -48,7 +48,7 @@ LDAPS підключається до порту 636. StartTLS підключа�
 
 ## Додаткові поля {#inventorySourceAd-extraAttributes}
 
-Інші поля каталогу, які копіюються в змінні хоста як `ad_<ім'я>`. Наприклад, `description` стає `ad_description`.
+Інші поля каталогу, які копіюються в змінні хоста як `ad_<назва>`. Наприклад, `description` стає `ad_description`.
 
 ## Перевірити підключення {#inventorySourceForm-check}
 
