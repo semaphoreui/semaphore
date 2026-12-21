@@ -120,3 +120,23 @@ func TestReplaceAnsibleTaskHosts_TwoWritersLeaveOneSet(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, got, 600)
 }
+
+func TestGetAnsibleTaskFailedHosts(t *testing.T) {
+	s, project, task, other := newAnsibleTaskHostFixture(t)
+	row := func(taskID int, host string, failed, unreachable int) db.AnsibleTaskHost {
+		return db.AnsibleTaskHost{ProjectID: project.ID, TaskID: taskID, Host: host, Ok: 1, Failed: failed, Unreachable: unreachable}
+	}
+	require.NoError(t, s.ReplaceAnsibleTaskHosts(project.ID, task.ID, []db.AnsibleTaskHost{
+		row(task.ID, "web-ok", 0, 0),
+		row(task.ID, "web-failed", 1, 0),
+		row(task.ID, "db-unreachable", 0, 1),
+	}, nil))
+	require.NoError(t, s.ReplaceAnsibleTaskHosts(project.ID, other.ID, []db.AnsibleTaskHost{row(other.ID, "other-failed", 1, 0)}, nil))
+
+	got, err := s.GetAnsibleTaskFailedHosts(project.ID, task.ID)
+
+	require.NoError(t, err)
+	require.Len(t, got, 2)
+	assert.Equal(t, "db-unreachable", got[0].Host)
+	assert.Equal(t, "web-failed", got[1].Host)
+}

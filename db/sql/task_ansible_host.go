@@ -23,6 +23,21 @@ func (d *SqlDb) GetAnsibleTaskHosts(projectID int, taskID int) (res []db.Ansible
 	return
 }
 
+func (d *SqlDb) GetAnsibleTaskFailedHosts(projectID int, taskID int) (res []db.AnsibleTaskHost, err error) {
+	query, args, err := squirrel.Select("id", "task_id", "project_id", "host", "changed", "failed", "ignored", "ok", "rescued", "skipped", "unreachable").
+		From("task__ansible_host").
+		Where("project_id=? and task_id=?", projectID, taskID).
+		Where("(failed > 0 or unreachable > 0)").
+		OrderBy("host").
+		ToSql()
+	if err != nil {
+		return
+	}
+
+	_, err = d.selectAll(&res, query, args...)
+	return
+}
+
 func (d *SqlDb) ReplaceAnsibleTaskHosts(projectID int, taskID int, hosts []db.AnsibleTaskHost, hostIDs map[string]int) error {
 	// One transaction behind the task's row lock: a runner whose report timed out
 	// sends the document again while the first copy is still being written.

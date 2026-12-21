@@ -665,6 +665,8 @@ type TaskManager interface {
 	GetTaskStats(projectID int, templateID *int, unit TaskStatUnit, filter TaskFilter) ([]TaskStat, error)
 
 	GetAnsibleTaskHosts(projectID int, taskID int) ([]AnsibleTaskHost, error)
+	// GetAnsibleTaskFailedHosts gives the hosts of the task that failed or were unreachable, ordered by name.
+	GetAnsibleTaskFailedHosts(projectID int, taskID int) ([]AnsibleTaskHost, error)
 	// ReplaceAnsibleTaskHosts clears the task's rows and inserts the given ones, an empty slice only clears.
 	// hostIDs gives the id of a host by its lower-case name, a host without one gets none.
 	ReplaceAnsibleTaskHosts(projectID int, taskID int, hosts []AnsibleTaskHost, hostIDs map[string]int) error
