@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/pkg/common_errors"
@@ -204,4 +205,38 @@ func TestBackupRestore_KeepsInventoryGroups(t *testing.T) {
 	require.Len(t, hosts, 2)
 	assert.Equal(t, []int{groups[0].ID}, hosts[0].Groups)
 	assert.Equal(t, []int{groups[1].ID}, hosts[1].Groups)
+}
+
+// A restored schedule is loaded into the schedule pool at once. The pool
+// switches off an active "run at" schedule whose time has passed, so that
+// change shows the pool was refreshed by the restore.
+func TestRestore_RefreshesTheSchedulePool(t *testing.T) {
+	f := newResourceFixture(t)
+	pool := f.schedulePool(t)
+	tpl := f.template(t)
+	past := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+	_, err := f.store.CreateSchedule(db.Schedule{
+		ProjectID:  f.project.ID,
+		TemplateID: &tpl.ID,
+		Name:       "once",
+		Type:       db.ScheduleTypeRunAt,
+		RunAt:      &past,
+		Active:     true,
+	})
+	require.NoError(t, err)
+	controller := NewBackupController(proFactory.NewWorkflowStore(f.store), noLicense{})
+	backup := strings.Replace(f.backup(t, controller), `"name": "p"`, `"name": "copy"`, 1)
+	require.NoError(t, f.store.DeleteProject(f.project.ID))
+
+	r, _ := f.request(http.MethodPost, backup, map[string]any{"schedule_pool": pool}, nil)
+	w := httptest.NewRecorder()
+	controller.Restore(w, r)
+
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	var restored projectService.RestoredProject
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &restored))
+	got, err := f.store.GetProjectSchedules(restored.ID, true, true)
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.False(t, got[0].Active)
 }
