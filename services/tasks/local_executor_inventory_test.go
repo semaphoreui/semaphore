@@ -2,6 +2,7 @@ package tasks
 
 import (
 	"os"
+	"os/exec"
 	"path"
 	"testing"
 
@@ -158,4 +159,67 @@ func TestInstallStaticInventory_ParallelTasksDoNotClobberEachOther(t *testing.T)
 
 	_, err = os.Stat(second.tmpInventoryFullPath())
 	assert.True(t, os.IsNotExist(err))
+}
+
+// cmdRecordingLogger records the directory of every command run through it.
+type cmdRecordingLogger struct {
+	task_logger.NopLogger
+	dirs []string
+}
+
+func (l *cmdRecordingLogger) LogCmd(cmd *exec.Cmd) func() {
+	l.dirs = append(l.dirs, cmd.Dir)
+	return func() {}
+}
+
+// An interrupted clone leaves the inventory directory without .git. Running
+// git fetch there makes git search the parent directories ("fatal: not a git
+// repository") or, if tmp_path is inside another checkout, fetch that one. The
+// directory must be replaced by a fresh clone without running git in it.
+func TestCloneInventoryRepo_ReplacesDirectoryWithoutGit(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	setupExecutorConfig(t)
+
+	upstream := t.TempDir()
+	for _, args := range [][]string{
+		{"init", "-q", "-b", "main"},
+		{"-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "init"},
+	} {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = upstream
+		out, err := cmd.CombinedOutput()
+		require.NoError(t, err, string(out))
+	}
+
+	logger := &cmdRecordingLogger{}
+	repo := &db.Repository{
+		ID:        3,
+		ProjectID: 7,
+		GitURL:    "file://" + upstream,
+		GitBranch: "main",
+		SSHKey:    db.AccessKey{Type: db.AccessKeyNone},
+	}
+	executor := &LocalExecutor{
+		Template: db.Template{ID: 9, ProjectID: 7},
+		Logger:   logger,
+		RepoLock: &KeyLock{},
+		Inventory: db.Inventory{
+			ID:           5,
+			Type:         db.InventoryFile,
+			RepositoryID: &repo.ID,
+			Repository:   repo,
+		},
+	}
+
+	inventoryDir := util.Config.GetProjectTmpFile(7, executor.getGitClonedInventoryFilename())
+	require.NoError(t, os.MkdirAll(inventoryDir, 0755))
+	require.NoError(t, os.WriteFile(path.Join(inventoryDir, "hosts"), []byte("stale"), 0644))
+
+	require.NoError(t, executor.cloneInventoryRepo(&KeyInstallerMock{}))
+
+	assert.DirExists(t, path.Join(inventoryDir, ".git"))
+	assert.NoFileExists(t, path.Join(inventoryDir, "hosts"))
+	assert.NotContains(t, logger.dirs, inventoryDir, "git must not run in a directory that is not a repository")
 }
