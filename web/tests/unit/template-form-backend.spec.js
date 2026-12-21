@@ -6,14 +6,18 @@ import mockAxios from './helpers/axiosMock';
 describe('Terraform template backend settings', () => {
   let http;
   let wrapper;
+  let buildType;
 
   beforeEach(() => {
     http = mockAxios();
+    buildType = process.env.VUE_APP_BUILD_TYPE;
+    process.env.VUE_APP_BUILD_TYPE = 'pro_selfhosted';
   });
 
   afterEach(() => {
     wrapper.unmount();
     http.restore();
+    process.env.VUE_APP_BUILD_TYPE = buildType;
   });
 
   async function editTemplate(enabled, taskParams = {}) {
@@ -56,6 +60,13 @@ describe('Terraform template backend settings', () => {
     expect(wrapper.get(override).text()).to.include('PRO');
     expect(wrapper.get(`${override} input`).element.checked).to.equal(true);
     expect(wrapper.get(`${override} input`).element.disabled).to.equal(true);
+    expect(wrapper.find(filename).exists()).to.equal(false);
+  });
+
+  it('hides the setting in the community build', async () => {
+    process.env.VUE_APP_BUILD_TYPE = '';
+    await editTemplate(false, { override_backend: true });
+    expect(wrapper.find(override).exists()).to.equal(false);
     expect(wrapper.find(filename).exists()).to.equal(false);
   });
 });
