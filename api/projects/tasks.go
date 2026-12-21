@@ -11,7 +11,9 @@ import (
 
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
+	"github.com/semaphoreui/semaphore/pkg/agentlog"
 	"github.com/semaphoreui/semaphore/pkg/common_errors"
+	"github.com/semaphoreui/semaphore/services/audit"
 	"github.com/semaphoreui/semaphore/services/tasks"
 	"github.com/semaphoreui/semaphore/util"
 	log "github.com/sirupsen/logrus"
@@ -65,10 +67,26 @@ func (c *TaskController) resolveTaskTemplate(projectID int, task *db.Task) (tpl 
 	return
 }
 
+// sanitizeClientTask drops the fields of a task a client must not set: the
+// workflow engine alone binds a task to a run and a node (startWorkflowNode),
+// outputs are written by the task's own run (saveOutputs,
+// StoreRemoteTaskOutputs) and the runner assignment by the pool. A client that
+// could set them would make its task pose as a node of someone else's workflow
+// run and feed arbitrary outputs into the run's next nodes.
+func sanitizeClientTask(task db.Task) db.Task {
+	task.WorkflowRunID = nil
+	task.WorkflowNodeID = nil
+	task.WorkflowTemplateID = nil
+	task.WorkflowVersion = nil
+	task.Artifacts = nil
+	task.RunnerID = nil
+	return task
+}
+
 func (c *TaskController) AddTask(w http.ResponseWriter, r *http.Request) {
 	project := helpers.GetFromContext(r, "project").(db.Project)
 	user := helpers.GetFromContext(r, "user").(*db.User)
-	taskObj := helpers.GetFromContext(r, "task").(db.Task)
+	taskObj := sanitizeClientTask(helpers.GetFromContext(r, "task").(db.Task))
 
 	tpl, err := c.resolveTaskTemplate(project.ID, &taskObj)
 	if err != nil {
@@ -76,7 +94,9 @@ func (c *TaskController) AddTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	newTask, err := taskPool(r).AddTask(
+	newTask, err := taskPool(r).AddTaskFrom(
+		r.Context(),
+		audit.TriggerAPI,
 		taskObj,
 		&user.ID,
 		user.Username,
@@ -86,6 +106,12 @@ func (c *TaskController) AddTask(w http.ResponseWriter, r *http.Request) {
 
 	if errors.Is(err, common_errors.ErrInvalidSubscription) {
 		helpers.WriteErrorStatus(w, "No active subscription available.", http.StatusForbidden)
+		return
+	}
+
+	var validationErr *common_errors.ValidationError
+	if errors.As(err, &validationErr) {
+		helpers.WriteErrorStatus(w, validationErr.Error(), http.StatusBadRequest)
 		return
 	}
 
@@ -115,6 +141,11 @@ func (c *TaskController) AddTask(w http.ResponseWriter, r *http.Request) {
 func (c *TaskController) writeTasksList(w http.ResponseWriter, r *http.Request, params db.RetrieveQueryParams, pageSize int) {
 	project := helpers.GetFromContext(r, "project").(db.Project)
 	tpl := helpers.GetFromContext(r, "template")
+	user := helpers.UserFromContext(r)
+	if params.TaskFilter == nil {
+		params.TaskFilter = &db.TaskFilter{}
+	}
+	params.TaskFilter.Viewer = &db.Viewer{UserID: user.ID, Admin: user.Admin}
 
 	var err error
 	var taskList []db.TaskWithTpl
@@ -211,9 +242,24 @@ func (c *TaskController) GetTaskPermissionsMiddleware(next http.Handler) http.Ha
 		perm, err := c.store.GetTemplatePermission(project.ID, task.TemplateID, user.ID)
 		if err != nil {
 			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		permissions |= perm
+
+		if task.WorkflowRunID != nil {
+			perm, err = c.store.GetWorkflowRunPermission(project.ID, *task.WorkflowRunID, user.ID)
+			if err != nil {
+				helpers.WriteError(w, err)
+				return
+			}
+			permissions |= perm
 		}
 
-		permissions |= perm
+		// A task the member may not read is not there for them.
+		if !user.Admin && permissions&db.CanReadProject == 0 {
+			helpers.WriteError(w, db.ErrNotFound)
+			return
+		}
 
 		r = helpers.SetContextValue(r, "permissions", permissions)
 		next.ServeHTTP(w, r)
@@ -232,8 +278,7 @@ func (c *TaskController) GetTaskMiddleware(next http.Handler) http.Handler {
 
 		task, err := c.store.GetTask(project.ID, taskID)
 		if err != nil {
-			util.LogErrorF(err, log.Fields{"error": "Bad request. Cannot get task from database"})
-			w.WriteHeader(http.StatusBadRequest)
+			helpers.WriteError(w, err)
 			return
 		}
 
@@ -249,6 +294,16 @@ func (c *TaskController) NewTaskMiddleware(next http.Handler) http.Handler {
 		var taskObj db.Task
 
 		if !helpers.Bind(w, r, &taskObj) {
+			return
+		}
+
+		// Cleared before the permission check: a run named in the body must not lend its grants.
+		taskObj = sanitizeClientTask(taskObj)
+
+		// A template named in the body is resolved here, so the grant lookup sees its id.
+		project := helpers.GetFromContext(r, "project").(db.Project)
+		if _, err := c.resolveTaskTemplate(project.ID, &taskObj); err != nil {
+			helpers.WriteError(w, err)
 			return
 		}
 
@@ -326,12 +381,15 @@ func (c *TaskController) GetTaskOutput(w http.ResponseWriter, r *http.Request) {
 	helpers.WriteJSON(w, http.StatusOK, output)
 }
 
+// outputToBytes makes the plain text of the log lines: without ANSI codes,
+// and with an agent's events (see agentlog) as the text they stand for.
 func outputToBytes(lines []db.TaskOutput) []byte {
 	var buffer bytes.Buffer
 	for _, line := range lines {
-		output := util.ClearFromAnsiCodes(line.Output)
-		buffer.WriteString(output)
-		buffer.WriteByte('\n')
+		for _, text := range agentlog.Lines(line.Output) {
+			buffer.WriteString(util.ClearFromAnsiCodes(text))
+			buffer.WriteByte('\n')
+		}
 	}
 	return buffer.Bytes()
 }
@@ -387,10 +445,19 @@ func (c *TaskController) ConfirmTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err := taskPool(r).ConfirmTask(targetTask)
+	changed, err := taskPool(r).ConfirmTask(targetTask)
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
+	}
+
+	if changed {
+		helpers.Audit(r).Record(r.Context(), audit.Event{
+			Kind:      audit.TaskApprovalApprove,
+			Target:    audit.ResourceTarget(audit.TargetTask, targetTask.ID, ""),
+			ProjectID: project.ID,
+			Metadata:  audit.TaskMetadata{TemplateID: targetTask.TemplateID},
+		})
 	}
 
 	w.WriteHeader(http.StatusNoContent)
@@ -405,10 +472,19 @@ func (c *TaskController) RejectTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err := taskPool(r).RejectTask(targetTask)
+	changed, err := taskPool(r).RejectTask(targetTask)
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
+	}
+
+	if changed {
+		helpers.Audit(r).Record(r.Context(), audit.Event{
+			Kind:      audit.TaskApprovalReject,
+			Target:    audit.ResourceTarget(audit.TargetTask, targetTask.ID, ""),
+			ProjectID: project.ID,
+			Metadata:  audit.TaskMetadata{TemplateID: targetTask.TemplateID},
+		})
 	}
 
 	w.WriteHeader(http.StatusNoContent)
@@ -431,10 +507,23 @@ func (c *TaskController) StopTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err := taskPool(r).StopTask(targetTask, stopObj.Force)
+	changed, err := taskPool(r).StopTask(targetTask, stopObj.Force)
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
+	}
+
+	if changed {
+		kind := audit.TaskControlStop
+		if stopObj.Force {
+			kind = audit.TaskControlForceStop
+		}
+		helpers.Audit(r).Record(r.Context(), audit.Event{
+			Kind:      kind,
+			Target:    audit.ResourceTarget(audit.TargetTask, targetTask.ID, ""),
+			ProjectID: project.ID,
+			Metadata:  audit.TaskMetadata{TemplateID: targetTask.TemplateID},
+		})
 	}
 
 	w.WriteHeader(http.StatusNoContent)
@@ -462,16 +551,28 @@ func (c *TaskController) RemoveTask(w http.ResponseWriter, r *http.Request) {
 
 	if !editor.Admin {
 		log.Warn(editor.Username + " is not permitted to delete task logs")
+		helpers.RecordDenied(r, "admin", project.ID)
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
 
 	err = c.store.DeleteTaskWithOutputs(project.ID, targetTask.ID)
+	if errors.Is(err, db.ErrNotFound) {
+		helpers.WriteError(w, err)
+		return
+	}
 	if err != nil {
 		util.LogErrorF(err, log.Fields{"error": "Bad request. Cannot delete task from database"})
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
+
+	helpers.Audit(r).Record(r.Context(), audit.Event{
+		Kind:      audit.TaskHistoryDelete,
+		Target:    audit.ResourceTarget(audit.TargetTask, targetTask.ID, ""),
+		ProjectID: project.ID,
+		Metadata:  audit.TaskMetadata{TemplateID: targetTask.TemplateID},
+	})
 
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -485,7 +586,8 @@ func (c *TaskController) GetTaskStats(w http.ResponseWriter, r *http.Request) {
 		tplID = &id
 	}
 
-	filter := db.TaskFilter{}
+	user := helpers.UserFromContext(r)
+	filter := db.TaskFilter{Viewer: &db.Viewer{UserID: user.ID, Admin: user.Admin}}
 
 	if start := r.URL.Query().Get("start"); start != "" {
 		d, err := time.Parse("2006-01-02", start)
@@ -539,5 +641,10 @@ func (c *TaskController) StopAllTasks(w http.ResponseWriter, r *http.Request) {
 	}
 
 	taskPool(r).StopTasksByTemplate(project.ID, tpl.ID, stopObj.Force)
+	helpers.Audit(r).Record(r.Context(), audit.Event{
+		Kind:      audit.TaskControlStopAll,
+		Target:    audit.ResourceTarget(audit.TargetTemplate, tpl.ID, tpl.Name),
+		ProjectID: project.ID,
+	})
 	w.WriteHeader(http.StatusNoContent)
 }

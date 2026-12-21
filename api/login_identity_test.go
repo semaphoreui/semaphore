@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/semaphoreui/semaphore/db"
-	"github.com/semaphoreui/semaphore/db/sql"
+	"github.com/semaphoreui/semaphore/services/audit"
 	"github.com/semaphoreui/semaphore/util"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -13,9 +13,8 @@ import (
 
 func setupIdentityTest(t *testing.T, emailMatching string) db.Store {
 	t.Helper()
-	// IMPORTANT: CreateTestStore() overwrites util.Config (db/sql/SqlDb.go:124),
-	// so the option must be set AFTER creating the store.
-	store := sql.InitConfigCreateTestStore()
+	// setupSessionTest replaces util.Config, so the option must be set AFTER it.
+	store := setupSessionTest(t)
 	util.Config.ExternalAuthEmailMatching = emailMatching
 	return store
 }
@@ -36,7 +35,7 @@ func ldapProfile(uid string, email string) externalUserProfile {
 func TestResolveExternalUser_CreatesUserAndIdentity(t *testing.T) {
 	store := setupIdentityTest(t, "auto")
 
-	user, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
+	user, _, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
 	require.NoError(t, err)
 	assert.True(t, user.External)
 
@@ -49,11 +48,11 @@ func TestResolveExternalUser_CreatesUserAndIdentity(t *testing.T) {
 func TestResolveExternalUser_FindsByIdentityAfterEmailChange(t *testing.T) {
 	store := setupIdentityTest(t, "auto")
 
-	first, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
+	first, _, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
 	require.NoError(t, err)
 
 	// Email changed at the IdP: same identity, attributes synced, no new user.
-	second, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "john@example.com"))
+	second, _, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "john@example.com"))
 	require.NoError(t, err)
 	assert.Equal(t, first.ID, second.ID)
 	assert.Equal(t, "john@example.com", second.Email)
@@ -68,7 +67,7 @@ func TestResolveExternalUser_AutoAdoptsLegacyExternalUser(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	user, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
+	user, _, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
 	require.NoError(t, err)
 	assert.Equal(t, legacy.ID, user.ID)
 
@@ -81,14 +80,14 @@ func TestResolveExternalUser_AutoDoesNotAdoptPinnedUser(t *testing.T) {
 	store := setupIdentityTest(t, "auto")
 
 	// User already pinned to a different provider identity.
-	pinned, err := resolveExternalUser(store, externalUserProfile{
+	pinned, _, err := resolveExternalUser(store, externalUserProfile{
 		Type: db.IdentityTypeOidc, Provider: "keycloak", ExternalUID: "sub-1",
 		Username: "jdoe", Name: "John Doe", Email: "jdoe@example.com", EmailVerified: true,
 	})
 	require.NoError(t, err)
 
 	// Same email arrives from another provider: must NOT reuse the account.
-	other, err := resolveExternalUser(store, externalUserProfile{
+	other, _, err := resolveExternalUser(store, externalUserProfile{
 		Type: db.IdentityTypeOidc, Provider: "okta", ExternalUID: "sub-2",
 		Username: "jdoe2", Name: "John Doe", Email: "jdoe@example.com", EmailVerified: true,
 	})
@@ -104,13 +103,13 @@ func TestResolveExternalUser_AutoDoesNotAdoptPinnedUser(t *testing.T) {
 func TestResolveExternalUser_AlwaysLinksSecondProvider(t *testing.T) {
 	store := setupIdentityTest(t, "always")
 
-	first, err := resolveExternalUser(store, externalUserProfile{
+	first, _, err := resolveExternalUser(store, externalUserProfile{
 		Type: db.IdentityTypeOidc, Provider: "keycloak", ExternalUID: "sub-1",
 		Username: "jdoe", Name: "John Doe", Email: "jdoe@example.com", EmailVerified: true,
 	})
 	require.NoError(t, err)
 
-	second, err := resolveExternalUser(store, externalUserProfile{
+	second, _, err := resolveExternalUser(store, externalUserProfile{
 		Type: db.IdentityTypeOidc, Provider: "okta", ExternalUID: "sub-2",
 		Username: "jdoe", Name: "John Doe", Email: "jdoe@example.com", EmailVerified: true,
 	})
@@ -132,7 +131,7 @@ func TestResolveExternalUser_UnverifiedEmailNotMatched(t *testing.T) {
 	require.NoError(t, err)
 
 	// IdP asserts the same email but email_verified=false: must NOT adopt.
-	res, err := resolveExternalUser(store, externalUserProfile{
+	res, _, err := resolveExternalUser(store, externalUserProfile{
 		Type: db.IdentityTypeOidc, Provider: "keycloak", ExternalUID: "sub-attacker",
 		Username: "attacker", Name: "Attacker", Email: "jdoe@example.com",
 	})
@@ -162,7 +161,7 @@ func (s failingIdentityStore) CreateExternalIdentity(db.UserExternalIdentity) (d
 func TestResolveExternalUser_RollsBackUserOnIdentityFailure(t *testing.T) {
 	store := setupIdentityTest(t, "never")
 
-	_, err := resolveExternalUser(failingIdentityStore{store}, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
+	_, _, err := resolveExternalUser(failingIdentityStore{store}, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
 	require.Error(t, err)
 
 	// The half-created user must be rolled back...
@@ -171,7 +170,7 @@ func TestResolveExternalUser_RollsBackUserOnIdentityFailure(t *testing.T) {
 
 	// ...so a retry against a healthy store succeeds instead of dying on
 	// a duplicate username.
-	user, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
+	user, _, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
 	require.NoError(t, err)
 	assert.True(t, user.External)
 }
@@ -186,7 +185,7 @@ func TestResolveExternalUser_NeverSkipsEmailMatching(t *testing.T) {
 
 	// Legacy user is NOT adopted; creation of a duplicate-email user must fail
 	// rather than silently merge.
-	_, err = resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
+	_, _, err = resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
 	assert.Error(t, err)
 }
 
@@ -201,7 +200,7 @@ func TestResolveExternalUser_NeverAdoptsLocalUser(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	res, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
+	res, _, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
 	if err == nil {
 		assert.NotEqual(t, local.ID, res.ID)
 	} else {
@@ -223,10 +222,12 @@ func TestLinkExternalIdentity_LocalUser(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	require.NoError(t, linkExternalIdentity(store, local, db.IdentityTypeOidc, "keycloak", "sub-1"))
+	_, err = linkExternalIdentity(store, local, db.IdentityTypeOidc, "keycloak", "sub-1")
+	require.NoError(t, err)
 
 	// Idempotent for the same user.
-	require.NoError(t, linkExternalIdentity(store, local, db.IdentityTypeOidc, "keycloak", "sub-1"))
+	_, err = linkExternalIdentity(store, local, db.IdentityTypeOidc, "keycloak", "sub-1")
+	require.NoError(t, err)
 
 	ids, err := store.GetUserExternalIdentities(local.ID)
 	require.NoError(t, err)
@@ -238,7 +239,7 @@ func TestLinkExternalIdentity_LocalUser(t *testing.T) {
 	assert.False(t, fresh.External)
 
 	// After linking, SSO login resolves to the local user...
-	resolved, err := resolveExternalUser(store, externalUserProfile{
+	resolved, _, err := resolveExternalUser(store, externalUserProfile{
 		Type: db.IdentityTypeOidc, Provider: "keycloak", ExternalUID: "sub-1",
 		Username: "x", Name: "IdP Name", Email: "idp@example.com",
 	})
@@ -264,14 +265,17 @@ func TestLinkExternalIdentity_Conflicts(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	require.NoError(t, linkExternalIdentity(store, alice, db.IdentityTypeOidc, "keycloak", "sub-a"))
+	_, err = linkExternalIdentity(store, alice, db.IdentityTypeOidc, "keycloak", "sub-a")
+	require.NoError(t, err)
 
 	// UID owned by another user. The sentinel is what oidcRedirect maps
 	// to the user-visible "link_conflict" error code.
-	assert.ErrorIs(t, linkExternalIdentity(store, bob, db.IdentityTypeOidc, "keycloak", "sub-a"), errIdentityLinkedToAnother)
+	_, err = linkExternalIdentity(store, bob, db.IdentityTypeOidc, "keycloak", "sub-a")
+	assert.ErrorIs(t, err, errIdentityLinkedToAnother)
 
 	// Second identity for the same provider → "link_provider_exists".
-	assert.ErrorIs(t, linkExternalIdentity(store, alice, db.IdentityTypeOidc, "keycloak", "sub-a2"), errProviderAlreadyLinked)
+	_, err = linkExternalIdentity(store, alice, db.IdentityTypeOidc, "keycloak", "sub-a2")
+	assert.ErrorIs(t, err, errProviderAlreadyLinked)
 }
 
 func TestLinkExternalIdentity_SameProviderNameDifferentType(t *testing.T) {
@@ -283,8 +287,10 @@ func TestLinkExternalIdentity_SameProviderNameDifferentType(t *testing.T) {
 	require.NoError(t, err)
 
 	// "corp" LDAP and "corp" OIDC are different providers.
-	require.NoError(t, linkExternalIdentity(store, user, db.IdentityTypeLdap, "corp", "cn=alice,dc=example,dc=org"))
-	require.NoError(t, linkExternalIdentity(store, user, db.IdentityTypeOidc, "corp", "sub-alice"))
+	_, err = linkExternalIdentity(store, user, db.IdentityTypeLdap, "corp", "cn=alice,dc=example,dc=org")
+	require.NoError(t, err)
+	_, err = linkExternalIdentity(store, user, db.IdentityTypeOidc, "corp", "sub-alice")
+	require.NoError(t, err)
 
 	ids, err := store.GetUserExternalIdentities(user.ID)
 	require.NoError(t, err)
@@ -306,4 +312,191 @@ func TestSyncExternalUserAttrs_SkipsLocalUsers(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "jdoe@example.com", synced.Email)
+}
+
+// The provider accepted the user, but the username or email belongs to an
+// account that may not be adopted: the login is rejected (401 through
+// loginError), never a failed INSERT on the unique index.
+func TestResolveExternalUser_TakenAccountIsRejected(t *testing.T) {
+	tests := []struct {
+		name     string
+		mode     string
+		external bool // the account that already holds the username and email
+		pinned   bool // it is bound to another identity
+		profile  externalUserProfile
+	}{
+		{"local account, same email", "auto", false, false, externalUserProfile{
+			Type: db.IdentityTypeLdap, Provider: "ldap", ExternalUID: "cn=other,dc=x",
+			Username: "other", Name: "Other", Email: "jdoe@example.com", MatchByUsername: true, EmailVerified: true,
+		}},
+		{"local account, same username", "auto", false, false, externalUserProfile{
+			Type: db.IdentityTypeLdap, Provider: "ldap", ExternalUID: "cn=jdoe,dc=x",
+			Username: "jdoe", Name: "Other", Email: "other@example.com", MatchByUsername: true, EmailVerified: true,
+		}},
+		{"local account, matching always", "always", false, false, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com")},
+		{"external account, matching never", "never", true, false, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com")},
+		{"external account pinned to another identity", "auto", true, true, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com")},
+		{"external account, unverified email", "always", true, false, externalUserProfile{
+			Type: db.IdentityTypeOidc, Provider: "keycloak", ExternalUID: "sub-attacker",
+			Username: "attacker", Name: "Attacker", Email: "jdoe@example.com",
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			store := setupIdentityTest(t, tt.mode)
+
+			var owner db.User
+			var err error
+			if tt.external {
+				owner, err = store.CreateUserWithoutPassword(db.User{
+					Username: "jdoe", Name: "John Doe", Email: "jdoe@example.com", External: true,
+				})
+			} else {
+				owner, err = store.CreateUser(db.UserWithPwd{
+					Pwd:  "verystrongpassword1",
+					User: db.User{Username: "jdoe", Name: "John Doe", Email: "jdoe@example.com"},
+				})
+			}
+			require.NoError(t, err)
+
+			wantIdentities := 0
+			if tt.pinned {
+				_, err = store.CreateExternalIdentity(db.UserExternalIdentity{
+					UserID: owner.ID, Type: db.IdentityTypeOidc, Provider: "keycloak", ExternalUID: "sub-1",
+				})
+				require.NoError(t, err)
+				wantIdentities = 1
+			}
+
+			_, resolution, err := resolveExternalUser(store, tt.profile)
+
+			assert.Equal(t, loginError{reason: audit.ReasonAccountConflict}, err)
+			assert.ErrorIs(t, err, db.ErrNotFound, "the login handler answers 401")
+			assert.Equal(t, resolvedExisting, resolution)
+
+			// Nothing was created or linked, the owner is untouched.
+			_, err = store.GetExternalIdentity(tt.profile.Type, tt.profile.Provider, tt.profile.ExternalUID)
+			assert.ErrorIs(t, err, db.ErrNotFound)
+			ids, err := store.GetUserExternalIdentities(owner.ID)
+			require.NoError(t, err)
+			assert.Len(t, ids, wantIdentities)
+			fresh, err := store.GetUser(owner.ID)
+			require.NoError(t, err)
+			assert.Equal(t, tt.external, fresh.External)
+			assert.Equal(t, "jdoe@example.com", fresh.Email)
+			assert.Equal(t, "John Doe", fresh.Name)
+			count, err := store.GetUserCount()
+			require.NoError(t, err)
+			assert.Equal(t, 1, count)
+		})
+	}
+}
+
+// The username belongs to one account and the email to another: one lookup
+// for both would return two rows. The login is rejected in every mode.
+func TestResolveExternalUser_TwoOwnersAreRejected(t *testing.T) {
+	tests := []struct {
+		name     string
+		mode     string
+		external bool
+	}{
+		{"never, local owners", "never", false},
+		{"never, external owners", "never", true},
+		{"auto, external owners", "auto", true},
+		{"always, external owners", "always", true},
+		{"auto, local owners", "auto", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			store := setupIdentityTest(t, tt.mode)
+
+			byUsername, err := store.CreateUserWithoutPassword(db.User{
+				Username: "jdoe", Name: "Username Owner", Email: "first@example.com", External: tt.external,
+			})
+			require.NoError(t, err)
+			byEmail, err := store.CreateUserWithoutPassword(db.User{
+				Username: "second", Name: "Email Owner", Email: "jdoe@example.com", External: tt.external,
+			})
+			require.NoError(t, err)
+
+			_, resolution, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
+
+			assert.Equal(t, loginError{reason: audit.ReasonAccountConflict}, err)
+			assert.Equal(t, resolvedExisting, resolution)
+
+			for _, owner := range []db.User{byUsername, byEmail} {
+				ids, idErr := store.GetUserExternalIdentities(owner.ID)
+				require.NoError(t, idErr)
+				assert.Empty(t, ids)
+			}
+			count, err := store.GetUserCount()
+			require.NoError(t, err)
+			assert.Equal(t, 2, count)
+		})
+	}
+}
+
+func TestUsersByUsernameOrEmail(t *testing.T) {
+	store := setupIdentityTest(t, "auto")
+	first, err := store.CreateUserWithoutPassword(db.User{Username: "jdoe", Name: "A", Email: "first@example.com"})
+	require.NoError(t, err)
+	second, err := store.CreateUserWithoutPassword(db.User{Username: "second", Name: "B", Email: "jdoe@example.com"})
+	require.NoError(t, err)
+
+	tests := []struct {
+		name     string
+		username string
+		email    string
+		want     []int
+	}{
+		{"nobody", "nobody", "nobody@example.com", nil},
+		{"one account holds both", "jdoe", "first@example.com", []int{first.ID}},
+		{"username only", "jdoe", "", []int{first.ID}},
+		{"email only", "", "jdoe@example.com", []int{second.ID}},
+		{"two owners", "jdoe", "jdoe@example.com", []int{first.ID, second.ID}},
+		{"empty fields match nothing", "", "", nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			owners, err := usersByUsernameOrEmail(store, tt.username, tt.email)
+			require.NoError(t, err)
+			var got []int
+			for _, owner := range owners {
+				got = append(got, owner.ID)
+			}
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+// An account whose email was blanked by an update is nobody's match: it must
+// neither block another user's login nor turn it into a conflict.
+func TestResolveExternalUser_BlankEmailAccountIsIgnored(t *testing.T) {
+	for _, mode := range []string{"auto", "always", "never"} {
+		t.Run(mode, func(t *testing.T) {
+			store := setupIdentityTest(t, mode)
+
+			blank, err := store.CreateUserWithoutPassword(db.User{
+				Username: "blank", Name: "Blank", Email: "blank@example.com", External: true,
+			})
+			require.NoError(t, err)
+			blank.Email = ""
+			require.NoError(t, store.UpdateUser(db.UserWithPwd{User: blank}))
+
+			user, resolution, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
+			require.NoError(t, err)
+			assert.Equal(t, resolvedProvisioned, resolution)
+			assert.NotEqual(t, blank.ID, user.ID)
+
+			// With the user's own account in place the lookup still finds one row.
+			again, resolution, err := resolveExternalUser(store, ldapProfile("cn=jdoe,dc=x", "jdoe@example.com"))
+			require.NoError(t, err)
+			assert.Equal(t, resolvedExisting, resolution)
+			assert.Equal(t, user.ID, again.ID)
+
+			ids, err := store.GetUserExternalIdentities(blank.ID)
+			require.NoError(t, err)
+			assert.Empty(t, ids)
+		})
+	}
 }

@@ -6,6 +6,13 @@ export default {
     projectId: Number,
   },
 
+  computed: {
+    // The edition of this build: Pro features are compiled in only when the build type is `pro_*`.
+    isPro() {
+      return (process.env.VUE_APP_BUILD_TYPE || '').startsWith('pro_');
+    },
+  },
+
   methods: {
     async loadEndpoint(endpoint, opts) {
       return (

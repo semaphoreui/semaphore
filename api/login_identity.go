@@ -2,10 +2,11 @@ package api
 
 import (
 	"errors"
-	"strings"
 
 	"github.com/semaphoreui/semaphore/db"
+	"github.com/semaphoreui/semaphore/services/audit"
 	"github.com/semaphoreui/semaphore/util"
+	log "github.com/sirupsen/logrus"
 )
 
 // Sentinel errors let the OIDC redirect handler map link failures to
@@ -14,6 +15,15 @@ var (
 	errIdentityLinkedToAnother  = errors.New("external identity is already linked to another account")
 	errProviderAlreadyLinked    = errors.New("account already has an identity for this provider, unlink it first")
 	errCannotUnlinkLastIdentity = errors.New("cannot unlink the last external identity")
+)
+
+type externalResolution int
+
+const (
+	resolvedExisting externalResolution = iota
+	// Matched by email or username and linked.
+	resolvedLinked
+	resolvedProvisioned
 )
 
 // externalUserProfile is what an external auth flow (LDAP or OIDC) learned
@@ -39,14 +49,15 @@ type externalUserProfile struct {
 //  1. by (provider, external_uid) — the only trusted key;
 //  2. by email/username — only under external_auth_email_matching mode,
 //     only External users (local accounts are never adopted);
-//  3. otherwise a new user is created and linked.
-func resolveExternalUser(store db.Store, p externalUserProfile) (db.User, error) {
+//  3. otherwise a new user is created and linked - unless its username or
+//     email is already taken, which rejects the login (loginError).
+func resolveExternalUser(store db.Store, p externalUserProfile) (db.User, externalResolution, error) {
 	if p.ExternalUID == "" {
-		return db.User{}, errors.New("external identity: empty external UID")
+		return db.User{}, resolvedExisting, errors.New("external identity: empty external UID")
 	}
 
 	if p.Type == "" {
-		return db.User{}, errors.New("external identity: empty type")
+		return db.User{}, resolvedExisting, errors.New("external identity: empty type")
 	}
 
 	identity, err := store.GetExternalIdentity(p.Type, p.Provider, p.ExternalUID)
@@ -55,11 +66,12 @@ func resolveExternalUser(store db.Store, p externalUserProfile) (db.User, error)
 	case err == nil:
 		user, uErr := store.GetUser(identity.UserID)
 		if uErr != nil {
-			return db.User{}, uErr
+			return db.User{}, resolvedExisting, uErr
 		}
-		return syncExternalUserAttrs(store, user, p)
+		synced, err := syncExternalUserAttrs(store, user, p)
+		return synced, resolvedExisting, err
 	case !errors.Is(err, db.ErrNotFound):
-		return db.User{}, err
+		return db.User{}, resolvedExisting, err
 	}
 
 	user, err := matchExternalUserByEmail(store, p)
@@ -72,11 +84,31 @@ func resolveExternalUser(store db.Store, p externalUserProfile) (db.User, error)
 			Provider:    p.Provider,
 			ExternalUID: p.ExternalUID,
 		}); err != nil {
-			return db.User{}, err
+			return db.User{}, resolvedExisting, err
 		}
-		return syncExternalUserAttrs(store, user, p)
+		synced, err := syncExternalUserAttrs(store, user, p)
+		return synced, resolvedLinked, err
 	case !errors.Is(err, db.ErrNotFound):
-		return db.User{}, err
+		return db.User{}, resolvedExisting, err
+	}
+
+	// No account may be adopted, so a new one is needed. A username or email
+	// that is already taken (a local account, an external account pinned to
+	// another identity, or matching turned off) is a rejected login, not a
+	// failed INSERT on the unique index.
+	owners, err := usersByUsernameOrEmail(store, p.Username, p.Email)
+	if err != nil {
+		return db.User{}, resolvedExisting, err
+	}
+
+	if len(owners) > 0 {
+		log.WithFields(log.Fields{
+			"context":  "external_identity",
+			"type":     p.Type,
+			"provider": p.Provider,
+			"username": p.Username,
+		}).Warn("External login rejected: the username or email belongs to an account that cannot be linked automatically")
+		return db.User{}, resolvedExisting, loginError{reason: audit.ReasonAccountConflict}
 	}
 
 	user, err = store.CreateUserWithoutPassword(db.User{
@@ -86,7 +118,7 @@ func resolveExternalUser(store db.Store, p externalUserProfile) (db.User, error)
 		External: true,
 	})
 	if err != nil {
-		return db.User{}, err
+		return db.User{}, resolvedExisting, err
 	}
 
 	_, err = store.CreateExternalIdentity(db.UserExternalIdentity{
@@ -100,10 +132,10 @@ func resolveExternalUser(store db.Store, p externalUserProfile) (db.User, error)
 		// (with email matching off) every retry dies on duplicate username.
 		// Best-effort: the login already failed, DeleteUser error adds nothing.
 		_ = store.DeleteUser(user.ID)
-		return db.User{}, err
+		return db.User{}, resolvedExisting, err
 	}
 
-	return user, nil
+	return user, resolvedProvisioned, nil
 }
 
 // matchExternalUserByEmail implements the legacy email/username matching,
@@ -127,10 +159,17 @@ func matchExternalUserByEmail(store db.Store, p externalUserProfile) (db.User, e
 		return db.User{}, db.ErrNotFound
 	}
 
-	user, err := store.GetUserByLoginOrEmail(username, email)
+	owners, err := usersByUsernameOrEmail(store, username, email)
 	if err != nil {
 		return db.User{}, err
 	}
+
+	// No owner, or the username and the email belong to two accounts: there
+	// is no single account to adopt.
+	if len(owners) != 1 {
+		return db.User{}, db.ErrNotFound
+	}
+	user := owners[0]
 
 	// Local accounts are never adopted by external providers - this is the
 	// takeover-protection invariant, independent of the mode.
@@ -152,45 +191,65 @@ func matchExternalUserByEmail(store db.Store, p externalUserProfile) (db.User, e
 	return user, nil
 }
 
-// ldapProfileMatchesSemaphoreUser checks that the LDAP directory profile
-// belongs to the Semaphore account being linked. A successful bind only proves
-// ownership of the LDAP credentials, not that they correspond to this account.
-func ldapProfileMatchesSemaphoreUser(ldapUser, semaphoreUser db.User) bool {
-	if ldapUser.Email != "" && strings.EqualFold(ldapUser.Email, semaphoreUser.Email) {
-		return true
+// usersByUsernameOrEmail returns the accounts that hold the username or the
+// email: none, one, or two when they belong to different accounts. Each field
+// is unique, so it is looked up on its own - one query for both would return
+// two rows, which the store reports as an error. An empty field is skipped,
+// and the store does not search for one either.
+func usersByUsernameOrEmail(store db.Store, username string, email string) ([]db.User, error) {
+	var owners []db.User
+
+	if username != "" {
+		user, err := store.GetUserByLoginOrEmail(username, "")
+		switch {
+		case err == nil:
+			owners = append(owners, user)
+		case !errors.Is(err, db.ErrNotFound):
+			return nil, err
+		}
 	}
-	if ldapUser.Username != "" && strings.EqualFold(ldapUser.Username, semaphoreUser.Username) {
-		return true
+
+	if email != "" {
+		user, err := store.GetUserByLoginOrEmail("", email)
+		switch {
+		case err == nil:
+			if len(owners) == 0 || owners[0].ID != user.ID {
+				owners = append(owners, user)
+			}
+		case !errors.Is(err, db.ErrNotFound):
+			return nil, err
+		}
 	}
-	return false
+
+	return owners, nil
 }
 
 // linkExternalIdentity attaches (idType, provider, externalUID) to user. Proof
 // of ownership is the caller's job (active verified session + full auth flow
 // at the provider) - email is never proof, see Grafana CVE-2023-3128.
-func linkExternalIdentity(store db.Store, user db.User, idType string, provider string, externalUID string) error {
+func linkExternalIdentity(store db.Store, user db.User, idType string, provider string, externalUID string) (bool, error) {
 	if externalUID == "" {
-		return errors.New("external identity: empty external UID")
+		return false, errors.New("external identity: empty external UID")
 	}
 
 	existing, err := store.GetExternalIdentity(idType, provider, externalUID)
 	switch {
 	case err == nil:
 		if existing.UserID == user.ID {
-			return nil // already linked - idempotent
+			return false, nil // already linked - idempotent
 		}
-		return errIdentityLinkedToAnother
+		return false, errIdentityLinkedToAnother
 	case !errors.Is(err, db.ErrNotFound):
-		return err
+		return false, err
 	}
 
 	identities, err := store.GetUserExternalIdentities(user.ID)
 	if err != nil {
-		return err
+		return false, err
 	}
 	for _, identity := range identities {
 		if identity.Type == idType && identity.Provider == provider {
-			return errProviderAlreadyLinked
+			return false, errProviderAlreadyLinked
 		}
 	}
 
@@ -200,7 +259,7 @@ func linkExternalIdentity(store db.Store, user db.User, idType string, provider 
 		Provider:    provider,
 		ExternalUID: externalUID,
 	})
-	return err
+	return err == nil, err
 }
 
 // syncExternalUserAttrs updates name/email from the provider on each login,

@@ -1,6 +1,8 @@
 package db_lib
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -53,8 +55,25 @@ type GitRepository struct {
 	// host this repository reaches, including submodules.
 	HostConfigs *ssh.HostConfigInstallation
 
+	// ShallowClone clones only the last commit of the branch (git clone --depth 1)
+	// instead of the whole history. A checkout of an older commit then fetches
+	// that commit by hash, which the git server must allow. Submodules are still
+	// cloned with their full history.
+	ShallowClone bool
+
+	// Deadline is when a running git operation is stopped, the zero value sets no limit.
+	Deadline time.Time
+
 	// retryDelay overrides gitRetryDelay so tests do not have to wait for it.
 	retryDelay time.Duration
+}
+
+// deadlineContext ends at Deadline, the caller must call the returned function when the operation ends.
+func (r GitRepository) deadlineContext() (context.Context, context.CancelFunc) {
+	if r.Deadline.IsZero() {
+		return context.Background(), func() {}
+	}
+	return context.WithDeadline(context.Background(), r.Deadline)
 }
 
 func (r GitRepository) GetFullPath() string {
@@ -64,9 +83,63 @@ func (r GitRepository) GetFullPath() string {
 	return r.Repository.GetFullPath(r.TemplateID)
 }
 
+// ErrNotGitRepository is returned by ValidateRepo when the checkout directory
+// exists but holds no git metadata, e.g. after a clone which was interrupted
+// before git created it. Callers tell it apart from a missing directory
+// (os.IsNotExist) because the fix is different: a missing directory is
+// cloned, a broken one is removed first.
+var ErrNotGitRepository = errors.New("directory is not a git repository")
+
+// ValidateRepo reports whether the checkout directory holds a git repository.
+// Checking the directory alone is not enough: Clone() creates it before git
+// runs, so an interrupted clone leaves a directory which would otherwise be
+// taken for a repository and then fail on every pull with
+// "fatal: not a git repository".
 func (r GitRepository) ValidateRepo() error {
-	_, err := os.Stat(r.GetFullPath())
-	return err
+	fullPath := r.GetFullPath()
+
+	if _, err := os.Stat(fullPath); err != nil {
+		return err
+	}
+
+	// .git is a directory for a clone and a file for a worktree or submodule;
+	// either one marks a repository.
+	if _, err := os.Stat(path.Join(fullPath, ".git")); err != nil {
+		if os.IsNotExist(err) {
+			return fmt.Errorf("%w: %s", ErrNotGitRepository, fullPath)
+		}
+		return err
+	}
+
+	return nil
+}
+
+// CloneOrPull brings the checkout directory up to date with the remote branch.
+// A missing directory is cloned; a directory which is not a repository, or
+// one whose pull fails, is removed and cloned from scratch.
+func (r GitRepository) CloneOrPull() error {
+	err := r.ValidateRepo()
+
+	if err != nil {
+		if !os.IsNotExist(err) {
+			if err = os.RemoveAll(r.GetFullPath()); err != nil {
+				return err
+			}
+		}
+		return r.Clone()
+	}
+
+	if r.CanBePulled() {
+		if err = r.Pull(); err == nil {
+			return nil
+		}
+	}
+
+	if err = os.RemoveAll(r.GetFullPath()); err != nil {
+		return err
+	}
+
+	return r.Clone()
 }
 
 // gitRetryDelayFor returns the delay before the given attempt: base doubled once
@@ -108,6 +181,11 @@ func (r GitRepository) retry(name string, op func() error) (err error) {
 		}
 
 		delay := gitRetryDelayFor(base, attempt)
+		// The next attempt would start after the deadline.
+		if !r.Deadline.IsZero() && time.Now().Add(delay).After(r.Deadline) {
+			return
+		}
+
 		r.Logger.Log(fmt.Sprintf("Git %s failed (%s), retrying in %s", name, err, delay))
 		time.Sleep(delay)
 	}

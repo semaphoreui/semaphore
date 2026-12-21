@@ -98,15 +98,15 @@ func (t *TerraformApp) makeCmd(command string, args []string, environmentVars []
 	cmd := exec.Command(command, args...) //nolint:gosec
 	cmd.Dir = t.GetFullPath()
 
-	cmd.Env = getEnvironmentVars()
-	cmd.Env = append(cmd.Env, fmt.Sprintf("HOME=%s", getHomeDir(t.Repository, t.Template.ID)))
+	cmd.Env = BaseEnvironmentVars()
+	cmd.Env = append(cmd.Env, fmt.Sprintf("HOME=%s", GetHomeDir(t.Repository, t.Template.ID)))
 	cmd.Env = append(cmd.Env, fmt.Sprintf("PWD=%s", cmd.Dir))
 
 	if environmentVars != nil {
 		cmd.Env = append(cmd.Env, environmentVars...)
 	}
 
-	cmd.SysProcAttr = util.Config.GetAppSysProcAttr()
+	cmd.SysProcAttr = appSysProcAttr()
 
 	return cmd
 }
@@ -347,6 +347,15 @@ func (t *TerraformApp) Apply(args []string, environmentVars []string, inputs map
 	return err
 }
 
+// Outputs returns the raw result of `<binary> output -json` for the current
+// state. The result is not written to the task log: it carries the values of
+// sensitive outputs in plain text.
+func (t *TerraformApp) Outputs(environmentVars []string) ([]byte, error) {
+	cmd := t.makeCmd(t.Name, []string{"output", "-json"}, environmentVars)
+	cmd.Stdin = strings.NewReader("")
+	return cmd.Output()
+}
+
 func (t *TerraformApp) Run(args LocalAppRunningArgs) error {
 	// Determine which args to use for plan and apply stages
 	var planArgs []string
@@ -383,14 +392,20 @@ func (t *TerraformApp) Run(args LocalAppRunningArgs) error {
 	params := args.TaskParams.(*db.TerraformTaskParams)
 	tplParams := args.TemplateParams.(*db.TerraformTemplateParams)
 
+	// The status is left to the caller: it marks the task successful once Run
+	// has returned, after everything that must precede a terminal status (the
+	// outputs of a workflow task) is in place.
 	if t.PlanHasNoChanges || params.Plan {
-		t.Logger.SetStatus(task_logger.TaskSuccessStatus)
 		return nil
 	}
 
 	if tplParams.AutoApprove || tplParams.AllowAutoApprove && params.AutoApprove {
 		t.Logger.SetStatus(task_logger.TaskRunningStatus)
 		return t.Apply(applyArgs, args.EnvironmentVars, args.Inputs, args.StopCh)
+	}
+
+	if params.AutoApprove {
+		t.Logger.Log("Auto approval was requested, but the template does not allow it. Enable Auto approve in the template's task prompts to allow tasks and workflows to skip confirmation.")
 	}
 
 	t.Logger.SetStatus(task_logger.TaskWaitingConfirmation)

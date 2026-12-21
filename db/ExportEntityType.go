@@ -50,19 +50,43 @@ func (e Inventory) GetDbKey() string {
 	return NewKeyFromInt(e.ID)
 }
 
+func (e InventoryHost) GetDbKey() string {
+	return NewKeyFromInt(e.ID)
+}
+
+func (e InventoryGroup) GetDbKey() string {
+	return NewKeyFromInt(e.ID)
+}
+
+func (e InventorySource) GetDbKey() string {
+	return NewKeyFromInt(e.ID)
+}
+
 func (e HostConfig) GetDbKey() string {
 	return NewKeyFromInt(e.ID)
 }
 
 func (e Role) GetDbKey() string {
-	return e.Slug
+	return NewKeyFromInt(e.ID)
 }
 
 func (e View) GetDbKey() string {
 	return NewKeyFromInt(e.ID)
 }
 
-func (e IntegrationAlias) GetDbKey() string {
+func (e Endpoint) GetDbKey() string {
+	return NewKeyFromInt(e.ID)
+}
+
+func (e EndpointAlias) GetDbKey() string {
+	return NewKeyFromInt(e.ID)
+}
+
+func (e IntegrationGroup) GetDbKey() string {
+	return NewKeyFromInt(e.ID)
+}
+
+func (e IntegrationCall) GetDbKey() string {
 	return NewKeyFromInt(e.ID)
 }
 
@@ -87,10 +111,6 @@ func (e TemplateRolePerm) GetDbKey() string {
 }
 
 func (e TaskParams) GetDbKey() string {
-	return NewKeyFromInt(e.ID)
-}
-
-func (e ProjectUser) GetDbKey() string {
 	return NewKeyFromInt(e.ID)
 }
 

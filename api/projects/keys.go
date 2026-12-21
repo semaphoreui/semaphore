@@ -9,6 +9,7 @@ import (
 
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
+	"github.com/semaphoreui/semaphore/services/audit"
 )
 
 type KeyController struct {
@@ -112,6 +113,13 @@ func (c *KeyController) AddKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !key.Type.IsValid() {
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "Invalid key type",
+		})
+		return
+	}
+
 	//if err := key.Validate(true); err != nil {
 	//	helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{
 	//		"error": err.Error(),
@@ -132,6 +140,13 @@ func (c *KeyController) AddKey(w http.ResponseWriter, r *http.Request) {
 		ObjectType:  db.EventKey,
 		ObjectID:    newKey.ID,
 		Description: fmt.Sprintf("Access Key %s created", key.Name),
+	})
+
+	helpers.Audit(r).Record(r.Context(), audit.Event{
+		Kind:      audit.SecretCredentialCreate,
+		Target:    audit.ResourceTarget(audit.TargetCredential, newKey.ID, key.Name),
+		ProjectID: *newKey.ProjectID,
+		Metadata:  audit.CredentialMetadata{Type: string(key.Type)},
 	})
 
 	// Reload key to drop sensitive fields
@@ -166,6 +181,16 @@ func (c *KeyController) UpdateKey(w http.ResponseWriter, r *http.Request) {
 	if oldKey.ProjectID == nil || key.ProjectID == nil || *key.ProjectID != *oldKey.ProjectID {
 		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "You can not move access key to other project",
+		})
+		return
+	}
+
+	// The type is stored only together with the secret, but it is checked
+	// unconditionally: the audit event below reports it and a client has no
+	// reason to send a type the server cannot store.
+	if !key.Type.IsValid() {
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "Invalid key type",
 		})
 		return
 	}
@@ -215,6 +240,19 @@ func (c *KeyController) UpdateKey(w http.ResponseWriter, r *http.Request) {
 		Description: fmt.Sprintf("Access Key %s updated", key.Name),
 	})
 
+	// The type is stored only together with the secret.
+	storedType := oldKey.Type
+	if key.OverrideSecret {
+		storedType = key.Type
+	}
+
+	helpers.Audit(r).Record(r.Context(), audit.Event{
+		Kind:      audit.SecretCredentialUpdate,
+		Target:    audit.ResourceTarget(audit.TargetCredential, oldKey.ID, key.Name),
+		ProjectID: *oldKey.ProjectID,
+		Metadata:  audit.CredentialMetadata{Type: string(storedType)},
+	})
+
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -225,7 +263,7 @@ func (c *KeyController) RemoveKey(w http.ResponseWriter, r *http.Request) {
 	err := c.accessKeyService.Delete(*key.ProjectID, key.ID)
 	if errors.Is(err, db.ErrInvalidOperation) {
 		helpers.WriteJSON(w, http.StatusBadRequest, map[string]any{
-			"error": "Access Key is in use by one or more templates",
+			"error": "Access Key is in use",
 			"inUse": true,
 		})
 		return
@@ -242,6 +280,12 @@ func (c *KeyController) RemoveKey(w http.ResponseWriter, r *http.Request) {
 		ObjectType:  db.EventKey,
 		ObjectID:    key.ID,
 		Description: fmt.Sprintf("Access Key %s deleted", key.Name),
+	})
+
+	helpers.Audit(r).Record(r.Context(), audit.Event{
+		Kind:      audit.SecretCredentialDelete,
+		Target:    audit.ResourceTarget(audit.TargetCredential, key.ID, key.Name),
+		ProjectID: *key.ProjectID,
 	})
 
 	w.WriteHeader(http.StatusNoContent)

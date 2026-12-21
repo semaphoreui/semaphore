@@ -2,6 +2,7 @@ package runners
 
 import (
 	"errors"
+	"fmt"
 	"maps"
 	"net/http"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/semaphoreui/semaphore/pkg/jwt"
 	"github.com/semaphoreui/semaphore/pkg/task_logger"
 	"github.com/semaphoreui/semaphore/pkg/tz"
+	"github.com/semaphoreui/semaphore/services/audit"
 	"github.com/semaphoreui/semaphore/services/runners"
 	"github.com/semaphoreui/semaphore/services/server"
 	"github.com/semaphoreui/semaphore/services/tasks"
@@ -58,8 +60,21 @@ func RunnerMiddleware(next http.Handler) http.Handler {
 		}
 
 		r = helpers.SetContextValue(r, "runner", runner)
+		r = r.WithContext(audit.WithActor(r.Context(), audit.RunnerActor(runner.ID, runner.Name)))
 		next.ServeHTTP(w, r)
 	})
+}
+
+// maxRunnerTouchInterval caps how stale the stored heartbeat of a polling
+// runner may get before GetRunner writes it again.
+const maxRunnerTouchInterval = 45 * time.Second
+
+// runnerTouchInterval is how often GetRunner persists the heartbeat of a
+// runner that keeps polling. It stays well below the offline timeout, so
+// skipping writes in between never makes a live runner look offline.
+func runnerTouchInterval() time.Duration {
+	interval := min(util.Config.RunnersOfflineTimeout()/3, maxRunnerTouchInterval)
+	return interval
 }
 
 type RunnerController struct {
@@ -86,6 +101,8 @@ func (c *RunnerController) GetRunner(w http.ResponseWriter, r *http.Request) {
 	})
 
 	clearCache := false
+	startedAtChanged := false
+	now := tz.Now()
 
 	// The runner reports its process start time on every poll. It changes on
 	// every restart and is persisted next to "touched", so the task reconciler
@@ -95,26 +112,42 @@ func (c *RunnerController) GetRunner(w http.ResponseWriter, r *http.Request) {
 			if runner.StartedAt != nil && startedAt.After(*runner.StartedAt) {
 				runnerLog.Debug("Runner process restart detected")
 			}
+			startedAtChanged = runner.StartedAt == nil || !startedAt.Equal(*runner.StartedAt)
 			runner.StartedAt = &startedAt
 		} else {
 			runnerLog.WithError(parseErr).Warn("invalid X-Runner-Started-At header")
 		}
 	}
 
-	wasOffline := !runner.IsOnline(tz.Now(), util.Config.RunnersOfflineTimeout())
+	wasOffline := !runner.IsOnline(now, util.Config.RunnersOfflineTimeout())
 
-	if err := c.runnerRepo.TouchRunner(runner); err != nil {
-		runnerLog.WithError(err).Error("runner touch failed")
-		helpers.WriteError(w, err)
-		return
+	if runner.CleaningRequested != nil && (runner.Touched == nil || runner.CleaningRequested.After(*runner.Touched)) {
+		clearCache = true
+	}
+
+	// A clean request is pending until "touched" passes it, so touch right away
+	// to deliver it only once. Otherwise skip the write while the stored
+	// heartbeat is fresh enough.
+	lastTouch := time.Duration(0)
+	if runner.Touched != nil {
+		lastTouch = now.Sub(*runner.Touched)
+	}
+
+	if wasOffline ||
+		startedAtChanged ||
+		clearCache ||
+		runner.Touched == nil ||
+		lastTouch >= runnerTouchInterval() {
+
+		if err := c.runnerRepo.TouchRunner(runner); err != nil {
+			runnerLog.WithError(err).Error("runner touch failed")
+			helpers.WriteError(w, err)
+			return
+		}
 	}
 
 	if wasOffline {
 		runnerLog.Debug("Runner became online")
-	}
-
-	if runner.CleaningRequested != nil && (runner.Touched == nil || runner.CleaningRequested.After(*runner.Touched)) {
-		clearCache = true
 	}
 
 	data := runners.RunnerState{
@@ -171,7 +204,7 @@ func (c *RunnerController) prepareRemoteJob(tsk *tasks.TaskRunner, runner *db.Ru
 			logger.Error("failed to read task survey secrets")
 			tsk.Log("Failed to read survey secrets. More details in the server logs.")
 		}
-		tsk.SetStatus(task_logger.TaskFailStatus)
+		tsk.FailDispatch()
 		c.taskPool.FinalizeRemoteTask(tsk, runner)
 		return
 	}
@@ -202,7 +235,7 @@ func (c *RunnerController) prepareRemoteJob(tsk *tasks.TaskRunner, runner *db.Ru
 				"context":     "jwt",
 			}).Warn("invalid template jwt_params.ttl")
 			tsk.Log("Invalid JWT token lifetime in the template settings: " + terr.Error())
-			tsk.SetStatus(task_logger.TaskFailStatus)
+			tsk.FailDispatch()
 			c.taskPool.FinalizeRemoteTask(tsk, runner)
 			return
 		}
@@ -221,7 +254,7 @@ func (c *RunnerController) prepareRemoteJob(tsk *tasks.TaskRunner, runner *db.Ru
 				"context": "jwt",
 			}).Error("failed to sign task JWT")
 			tsk.Log("Failed to sign the task JWT. More details in the server logs.")
-			tsk.SetStatus(task_logger.TaskFailStatus)
+			tsk.FailDispatch()
 			c.taskPool.FinalizeRemoteTask(tsk, runner)
 			return
 		}
@@ -234,15 +267,22 @@ func (c *RunnerController) prepareRemoteJob(tsk *tasks.TaskRunner, runner *db.Ru
 	// aborting the poll for the whole runner, and none of its keys
 	// leak into the response of a job that is not dispatched.
 	taskKeys := make(map[int]db.AccessKey)
-	if kerr := c.collectTaskAccessKeys(tsk, runner.ID, taskKeys); kerr != nil {
+	kerr := c.collectTaskAccessKeys(tsk, runner.ID, taskKeys)
+	if kerr == nil {
+		jobData.AccessKeys, kerr = c.collectMcpTokenKeys(tsk, runner.ID)
+	}
+	if kerr != nil {
 		tsk.Log("Failed to decrypt access keys of the task. More details in the server logs.")
-		tsk.SetStatus(task_logger.TaskFailStatus)
+		tsk.FailDispatch()
 		c.taskPool.FinalizeRemoteTask(tsk, runner)
 		return
 	}
 
 	maps.Copy(data.AccessKeys, taskKeys)
 	data.NewJobs = append(data.NewJobs, jobData)
+
+	// The job comes from this node's copy of the task, so record what it sends.
+	tsk.RecordInventory()
 }
 
 // collectTaskAccessKeys decrypts every access key the dispatched task needs
@@ -346,6 +386,47 @@ func (c *RunnerController) collectTaskAccessKeys(tsk *tasks.TaskRunner, runnerID
 	return nil
 }
 
+// collectMcpTokenKeys returns the tokens of the task's MCP servers as access
+// keys, by key ID. They go into the task's own job and never into the keys the
+// jobs of a response share: a token is a snapshot taken with the server's URL
+// when the task was loaded (InventoryService), and both can be edited later
+// while the key ID stays the same. In a shared map the token of one task would
+// replace the token of another and be sent to that task's URL.
+//
+// The tokens are already decrypted; they never travel in the serialized
+// inventory (McpServer.Token is json:"-").
+func (c *RunnerController) collectMcpTokenKeys(tsk *tasks.TaskRunner, runnerID int) (map[int]db.AccessKey, error) {
+	var keys map[int]db.AccessKey
+
+	for _, server := range tsk.Inventory.McpServers {
+		if server.TokenKeyID == nil {
+			continue
+		}
+		if server.Token == "" {
+			log.WithFields(log.Fields{
+				"runner_id":     runnerID,
+				"task_id":       tsk.Task.ID,
+				"inventory_id":  tsk.Inventory.ID,
+				"access_key_id": *server.TokenKeyID,
+				"context":       "runner",
+			}).Error("MCP server token is not decrypted")
+			return nil, fmt.Errorf("the token of mcp server %s is not decrypted", server.Name)
+		}
+		if keys == nil {
+			keys = make(map[int]db.AccessKey)
+		}
+		keys[*server.TokenKeyID] = db.AccessKey{
+			ID:        *server.TokenKeyID,
+			ProjectID: &tsk.Inventory.ProjectID,
+			Type:      db.AccessKeyString,
+			Owner:     db.AccessKeyShared,
+			String:    server.Token,
+		}
+	}
+
+	return keys, nil
+}
+
 func (c *RunnerController) UpdateRunner(w http.ResponseWriter, r *http.Request) {
 
 	runner := helpers.GetFromContext(r, "runner").(db.Runner)
@@ -429,6 +510,14 @@ func (c *RunnerController) UpdateRunner(w http.ResponseWriter, r *http.Request) 
 
 		if !job.Status.IsValid() {
 			jobLog.WithField("reported_status", string(job.Status)).Debug("Rejecting runner task update: invalid status")
+			// The status string comes from the runner, so it is not recorded.
+			helpers.Audit(r).Record(r.Context(), audit.Event{
+				Kind:      audit.RunnerProgressReject,
+				Outcome:   audit.OutcomeFailure,
+				Reason:    audit.ReasonInvalidStatus,
+				Target:    audit.ResourceTarget(audit.TargetTask, job.ID, ""),
+				ProjectID: tsk.Task.ProjectID,
+			})
 			helpers.WriteErrorStatus(w, "Invalid task status", http.StatusBadRequest)
 			return
 		}
@@ -450,6 +539,27 @@ func (c *RunnerController) UpdateRunner(w http.ResponseWriter, r *http.Request) 
 			tsk.LogWithTime(logRecord.Time, logRecord.Message)
 		}
 		logRecordCount += len(job.LogRecords)
+
+		// The outputs of a workflow task arrive with the success status and
+		// must be in the database before it (HA nodes progress the run from
+		// the persisted status). A document that fails validation fails the
+		// task: the runner is not trusted, and a success without the outputs
+		// it reported would be a lie to the downstream nodes.
+		if job.Outputs != nil && job.Status == task_logger.TaskSuccessStatus {
+			if err = taskPool.StoreRemoteTaskOutputs(tsk, *job.Outputs); err != nil {
+				jobLog.WithError(err).Warn("runner reported invalid task outputs")
+				tsk.Log("Invalid task outputs reported by the runner: " + err.Error())
+				job.Status = task_logger.TaskFailStatus
+			}
+		}
+
+		// Host stats arrive with any final status and never fail the task.
+		if job.Hosts != nil && job.Status.IsFinished() {
+			if err = taskPool.StoreTaskHosts(tsk, *job.Hosts); err != nil {
+				jobLog.WithError(err).Warn("runner reported invalid host stats")
+				tsk.Log("Invalid host stats reported by the runner: " + err.Error())
+			}
+		}
 
 		tsk.SetStatus(job.Status)
 
@@ -500,12 +610,22 @@ func RegisterRunner(w http.ResponseWriter, r *http.Request) {
 	var runner db.Runner
 	var err error
 
+	tokenType := audit.RunnerTokenGlobal
 	if strings.HasPrefix(register.RegistrationToken, "smrs_") {
+		tokenType = audit.RunnerTokenOneTime
 		// Otherwise the value is a one-time registration token issued for a specific
 		// unregistered runner. The global token cannot be used to register it.
 		runner, err = store.RegisterRunner(server.HashRunnerRegistrationToken(register.RegistrationToken), nil)
 
 		if err != nil {
+			if errors.Is(err, db.ErrNotFound) || errors.Is(err, db.ErrRunnerAlreadyRegistered) || errors.Is(err, db.ErrRegistrationTokenExpired) {
+				helpers.Audit(r).Record(r.Context(), audit.Event{
+					Kind:     audit.RunnerLifecycleRegister,
+					Outcome:  audit.OutcomeFailure,
+					Reason:   audit.ReasonInvalidRegistrationToken,
+					Metadata: audit.RunnerRegisterMetadata{Token: tokenType},
+				})
+			}
 			helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{
 				"error": "Invalid registration token",
 			})
@@ -534,6 +654,12 @@ func RegisterRunner(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
+		helpers.Audit(r).Record(r.Context(), audit.Event{
+			Kind:     audit.RunnerLifecycleRegister,
+			Outcome:  audit.OutcomeFailure,
+			Reason:   audit.ReasonInvalidRegistrationToken,
+			Metadata: audit.RunnerRegisterMetadata{Token: tokenType},
+		})
 		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "Invalid registration token",
 		})
@@ -544,6 +670,17 @@ func RegisterRunner(w http.ResponseWriter, r *http.Request) {
 		"runner_id": runner.ID,
 		"context":   "runner",
 	}).Info("New runner registered")
+
+	projectID := 0
+	if runner.ProjectID != nil {
+		projectID = *runner.ProjectID
+	}
+	helpers.Audit(r).Record(audit.WithActor(r.Context(), audit.RunnerActor(runner.ID, runner.Name)), audit.Event{
+		Kind:      audit.RunnerLifecycleRegister,
+		Target:    audit.ResourceTarget(audit.TargetRunner, runner.ID, runner.Name),
+		ProjectID: projectID,
+		Metadata:  audit.RunnerRegisterMetadata{Token: tokenType},
+	})
 
 	var res struct {
 		Token string `json:"token"`
@@ -560,11 +697,24 @@ func UnregisterRunner(w http.ResponseWriter, r *http.Request) {
 
 	err := helpers.Store(r).DeleteGlobalRunner(runner.ID)
 
-	if err != nil {
+	// A concurrent unregister already removed the runner.
+	if err != nil && !errors.Is(err, db.ErrNotFound) {
 		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{
 			"error": "Unknown error",
 		})
 		return
+	}
+
+	if err == nil {
+		projectID := 0
+		if runner.ProjectID != nil {
+			projectID = *runner.ProjectID
+		}
+		helpers.Audit(r).Record(r.Context(), audit.Event{
+			Kind:      audit.RunnerLifecycleUnregister,
+			Target:    audit.ResourceTarget(audit.TargetRunner, runner.ID, runner.Name),
+			ProjectID: projectID,
+		})
 	}
 
 	w.WriteHeader(http.StatusNoContent)

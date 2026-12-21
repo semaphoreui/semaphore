@@ -8,7 +8,66 @@ import (
 
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
+	"github.com/semaphoreui/semaphore/pro_interfaces"
+	"github.com/semaphoreui/semaphore/services/audit"
 )
+
+// workflowIntegrationsProOnly is the 403 body when an integration would start a workflow
+// without the workflow_integrations_management feature; the web client shows it as is.
+const workflowIntegrationsProOnly = "Integrations that run a workflow are only available for PRO users."
+
+// IntegrationController serves the handlers that create or change an integration. They are the
+// only ones that need the license: an integration that starts a workflow is a Pro feature.
+type IntegrationController struct {
+	pro proFeatureGate
+}
+
+func NewIntegrationController(subscription pro_interfaces.SubscriptionService) *IntegrationController {
+	return &IntegrationController{pro: newProFeatureGate(subscription)}
+}
+
+// workflowTargetAllowed lets a template target through, and a workflow target only with the
+// workflow_integrations_management feature. The one exception is an update that keeps the
+// workflow the integration already has: an expired license must not freeze the name or the
+// auth settings of an existing integration, it only stops new workflow targets. The answer
+// is written on refusal (403 without the feature, 500 when the plan cannot be read); like the
+// other plan refusals this records no audit deny event.
+func (c *IntegrationController) workflowTargetAllowed(w http.ResponseWriter, r *http.Request, integration db.Integration, old *db.Integration) bool {
+	if !integration.RunsWorkflow() {
+		return true
+	}
+	if old != nil && old.RunsWorkflow() && *old.WorkflowID == *integration.WorkflowID {
+		return true
+	}
+
+	features, err := c.pro.features(helpers.UserFromContext(r))
+	if err != nil {
+		log.WithFields(log.Fields{
+			"context":    "integrations",
+			"project_id": integration.ProjectID,
+		}).WithError(err).Error("Failed to read the subscription plan")
+		helpers.WriteErrorStatus(w, "Failed to read the subscription plan", http.StatusInternalServerError)
+		return false
+	}
+	if !features.WorkflowIntegrationsManagement {
+		helpers.WriteErrorStatus(w, workflowIntegrationsProOnly, http.StatusForbidden)
+		return false
+	}
+	return true
+}
+
+// integrationMetadata names the integration's group and what it starts. An
+// integration has exactly one target (Integration.Validate and the store
+// enforce it), so one of the two ids is recorded, never both.
+func integrationMetadata(integration db.Integration) audit.IntegrationMetadata {
+	metadata := audit.IntegrationMetadata{GroupID: integration.GroupID}
+	if integration.RunsWorkflow() {
+		metadata.WorkflowID = *integration.WorkflowID
+	} else if integration.TemplateID != nil {
+		metadata.TemplateID = *integration.TemplateID
+	}
+	return metadata
+}
 
 func IntegrationMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -70,7 +129,7 @@ func GetIntegrationRefs(w http.ResponseWriter, r *http.Request) {
 	helpers.WriteJSON(w, http.StatusOK, refs)
 }
 
-func AddIntegration(w http.ResponseWriter, r *http.Request) {
+func (c *IntegrationController) AddIntegration(w http.ResponseWriter, r *http.Request) {
 	project := helpers.GetFromContext(r, "project").(db.Project)
 	var integration db.Integration
 	log.Info(fmt.Sprintf("Found Project: %v", project.ID))
@@ -101,6 +160,10 @@ func AddIntegration(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !c.workflowTargetAllowed(w, r, integration, nil) {
+		return
+	}
+
 	newIntegration, errIntegration := helpers.Store(r).CreateIntegration(integration)
 
 	if errIntegration != nil {
@@ -109,10 +172,17 @@ func AddIntegration(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	helpers.Audit(r).Record(r.Context(), audit.Event{
+		Kind:      audit.ResourceIntegrationCreate,
+		Target:    audit.ResourceTarget(audit.TargetIntegration, newIntegration.ID, newIntegration.Name),
+		ProjectID: project.ID,
+		Metadata:  integrationMetadata(newIntegration),
+	})
+
 	helpers.WriteJSON(w, http.StatusCreated, newIntegration)
 }
 
-func UpdateIntegration(w http.ResponseWriter, r *http.Request) {
+func (c *IntegrationController) UpdateIntegration(w http.ResponseWriter, r *http.Request) {
 	oldIntegration := helpers.GetFromContext(r, "integration").(db.Integration)
 	var integration db.Integration
 
@@ -134,6 +204,10 @@ func UpdateIntegration(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !c.workflowTargetAllowed(w, r, integration, &oldIntegration) {
+		return
+	}
+
 	err := helpers.Store(r).UpdateIntegration(integration)
 
 	if err != nil {
@@ -141,23 +215,35 @@ func UpdateIntegration(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	helpers.Audit(r).Record(r.Context(), audit.Event{
+		Kind:      audit.ResourceIntegrationUpdate,
+		Target:    audit.ResourceTarget(audit.TargetIntegration, oldIntegration.ID, integration.Name),
+		ProjectID: oldIntegration.ProjectID,
+		Metadata:  integrationMetadata(integration),
+	})
+
 	w.WriteHeader(http.StatusNoContent)
 }
 
 func DeleteIntegration(w http.ResponseWriter, r *http.Request) {
-	integration_id, ok := helpers.GetIntParamOrAbort("integration_id", w, r)
-	if !ok {
-		return
-	}
-
+	integration := helpers.GetFromContext(r, "integration").(db.Integration)
 	project := helpers.GetFromContext(r, "project").(db.Project)
 
-	err := helpers.Store(r).DeleteIntegration(project.ID, integration_id)
+	err := helpers.Store(r).DeleteIntegration(project.ID, integration.ID)
 	if err == db.ErrInvalidOperation {
 		helpers.WriteJSON(w, http.StatusBadRequest, map[string]any{
 			"error": "Integration failed to be deleted",
 		})
 		return
+	}
+
+	// The handler answers 204 on other store errors too, so only a real delete is recorded.
+	if err == nil {
+		helpers.Audit(r).Record(r.Context(), audit.Event{
+			Kind:      audit.ResourceIntegrationDelete,
+			Target:    audit.ResourceTarget(audit.TargetIntegration, integration.ID, integration.Name),
+			ProjectID: project.ID,
+		})
 	}
 
 	w.WriteHeader(http.StatusNoContent)

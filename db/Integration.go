@@ -7,23 +7,15 @@ import (
 	"github.com/semaphoreui/semaphore/pkg/common_errors"
 )
 
-type IntegrationAuthMethod string
-
-const (
-	IntegrationAuthNone       = ""
-	IntegrationAuthGitHub     = "github"
-	IntegrationAuthToken      = "token"
-	IntegrationAuthHmac       = "hmac"
-	IntegrationAuthHmacSha512 = "hmac-sha512"
-	IntegrationAuthBitbucket  = "bitbucket"
-	IntegrationAuthBasic      = "basic"
-)
-
 type IntegrationMatchType string
 
 const (
 	IntegrationMatchHeader IntegrationMatchType = "header"
 	IntegrationMatchBody   IntegrationMatchType = "body"
+	// IntegrationMatchAlways accepts every request. A run without matchers
+	// never starts, so this is how a run says it starts on every request its
+	// group lets through.
+	IntegrationMatchAlways IntegrationMatchType = "always"
 )
 
 type IntegrationMatchMethodType string
@@ -77,62 +69,69 @@ type IntegrationExtractValue struct {
 	VariableType  IntegrationVariableType       `db:"variable_type" json:"variable_type"`
 }
 
-type IntegrationAlias struct {
-	ID            int    `db:"id" json:"-" backup:"-"`
-	Alias         string `db:"alias" json:"alias"`
-	ProjectID     int    `db:"project_id" json:"project_id" backup:"-"`
-	IntegrationID *int   `db:"integration_id" json:"integration_id" backup:"-"`
-}
-
-type IntegrationAliasLevel int
-
-const (
-	IntegrationAliasProject = iota
-	IntegrationAliasSingle
-)
-
+// Integration is what runs when a webhook reaches its group's endpoint: a
+// template or a workflow with its task params. Matchers filter the requests
+// it reacts to and extract values feed the task. The URL and the
+// authorization live on the Endpoint and the IntegrationGroup.
 type Integration struct {
-	ID           int                   `db:"id" json:"id" backup:"-"`
-	Name         string                `db:"name" json:"name"`
-	ProjectID    int                   `db:"project_id" json:"project_id" backup:"-"`
-	TemplateID   int                   `db:"template_id" json:"template_id" backup:"-"`
-	AuthMethod   IntegrationAuthMethod `db:"auth_method" json:"auth_method"`
-	AuthSecretID *int                  `db:"auth_secret_id" json:"auth_secret_id" backup:"-"`
-	AuthHeader   string                `db:"auth_header" json:"auth_header"`
-	AuthSecret   AccessKey             `db:"-" json:"-" backup:"-"`
-	Searchable   bool                  `db:"searchable" json:"searchable"`
-	//TaskParams   MapStringAnyField     `db:"task_params" json:"task_params"`
+	ID        int    `db:"id" json:"id" backup:"-"`
+	Name      string `db:"name" json:"name"`
+	ProjectID int    `db:"project_id" json:"project_id" backup:"-"`
+	GroupID   int    `db:"group_id" json:"group_id" backup:"-"`
+
+	// TemplateID is the task template the integration starts. Exactly one of
+	// TemplateID and WorkflowID is set; the store refuses anything else.
+	TemplateID *int `db:"template_id" json:"template_id" backup:"-"`
+	// WorkflowID is the workflow (a project__workflow_template row) the
+	// integration starts instead of a template. The webhook's extracted values
+	// go to the task of the workflow's root node; TaskParams do not apply and
+	// are dropped by the store.
+	WorkflowID *int `db:"workflow_id" json:"workflow_id" backup:"-"`
 
 	TaskParamsID *int        `db:"task_params_id" json:"-" backup:"-"`
 	TaskParams   *TaskParams `db:"-" json:"task_params,omitempty" backup:"task_params"`
-}
-
-func (alias IntegrationAlias) ToAlias() Alias {
-	return Alias{
-		ID:        alias.ID,
-		Alias:     alias.Alias,
-		ProjectID: alias.ProjectID,
-	}
 }
 
 func (env *Integration) Validate() error {
 	if env.Name == "" {
 		return common_errors.NewValidationError("No Name set for integration")
 	}
+
+	if env.GroupID <= 0 {
+		return common_errors.NewValidationError("Integration must belong to an integration group")
+	}
+
+	if env.TemplateID == nil && env.WorkflowID == nil {
+		return common_errors.NewValidationError("Integration must run a template or a workflow")
+	}
+
+	if env.TemplateID != nil && env.WorkflowID != nil {
+		return common_errors.NewValidationError("Integration can run either a template or a workflow, not both")
+	}
+
 	return nil
 }
 
+// RunsWorkflow reports whether the integration starts a workflow rather than
+// a task template.
+func (env *Integration) RunsWorkflow() bool {
+	return env.WorkflowID != nil
+}
+
 func (env *IntegrationMatcher) Validate() error {
-	if env.MatchType == "" {
+	switch env.MatchType {
+	case "":
 		return common_errors.NewValidationError("No Match Type set")
-	} else {
+	case IntegrationMatchHeader, IntegrationMatchBody:
 		if env.Key == "" {
 			return common_errors.NewValidationError("No key set")
 		}
 		if env.Value == "" {
 			return common_errors.NewValidationError("No value set")
 		}
-
+	case IntegrationMatchAlways:
+	default:
+		return common_errors.NewValidationError("Unknown Match Type: " + string(env.MatchType))
 	}
 
 	if env.Name == "" {
@@ -172,10 +171,28 @@ func (env *IntegrationExtractValue) Validate() error {
 	return nil
 }
 
+// Normalize clears the fields an always matcher does not read, so a value
+// left in the form never looks like a condition.
+func (env *IntegrationMatcher) Normalize() {
+	if env.MatchType != IntegrationMatchAlways {
+		return
+	}
+
+	env.Method = ""
+	env.BodyDataType = ""
+	env.Key = ""
+	env.Value = ""
+}
+
 func (matcher *IntegrationMatcher) String() string {
 	var builder strings.Builder
 	// ID:1234 body/json key == value on Extractor: 1234
 	builder.WriteString("ID:" + strconv.Itoa(matcher.ID) + " " + string(matcher.MatchType))
+
+	if matcher.MatchType == IntegrationMatchAlways {
+		builder.WriteString(", on Extractor: " + strconv.Itoa(matcher.IntegrationID))
+		return builder.String()
+	}
 
 	if matcher.MatchType == IntegrationMatchBody {
 		builder.WriteString("/" + string(matcher.BodyDataType))

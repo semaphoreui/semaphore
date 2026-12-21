@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sync"
 
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
@@ -13,6 +14,7 @@ import (
 	"github.com/semaphoreui/semaphore/pkg/git"
 	"github.com/semaphoreui/semaphore/pkg/ssh"
 	"github.com/semaphoreui/semaphore/pkg/task_logger"
+	"github.com/semaphoreui/semaphore/services/audit"
 	"github.com/semaphoreui/semaphore/services/server"
 	"github.com/semaphoreui/semaphore/util"
 
@@ -54,6 +56,22 @@ func GetRepositoryRefs(w http.ResponseWriter, r *http.Request) {
 type RepositoryController struct {
 	keyInstaller      db_lib.AccessKeyInstaller
 	encryptionService db_lib.SecretDeserializer
+
+	// browseLocks serializes requests which share a scratch checkout
+	// (scratch dir name -> *sync.Mutex). Without it two concurrent browse
+	// requests race on the same directory: one sees the half-made clone of the
+	// other, treats it as broken and deletes it from under the running git.
+	// The checkout lives on the local disk, so a per-process lock is enough
+	// in HA mode: every node browses its own copy.
+	browseLocks sync.Map
+}
+
+// lockBrowseDir takes the lock of a scratch checkout and returns the function
+// which releases it.
+func (c *RepositoryController) lockBrowseDir(dirName string) func() {
+	mu, _ := c.browseLocks.LoadOrStore(dirName, &sync.Mutex{})
+	mu.(*sync.Mutex).Lock()
+	return mu.(*sync.Mutex).Unlock
 }
 
 func NewRepositoryController(
@@ -111,16 +129,16 @@ func (c *RepositoryController) GetRepositoryBranches(w http.ResponseWriter, r *h
 		return
 	}
 
+	if !c.decryptRepositoryKey(w, &repo) {
+		return
+	}
+
 	hostConfigs, err := c.hostConfigs(r, repo)
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
 	}
 	defer hostConfigs.Destroy()
-
-	if !c.decryptRepositoryKey(w, &repo) {
-		return
-	}
 
 	git := db_lib.GitRepository{
 		Repository:  repo,
@@ -152,8 +170,14 @@ func (c *RepositoryController) GetRepositoryPlaybooks(w http.ResponseWriter, r *
 	var rootDir string
 
 	if repo.GetType() == db.RepositoryLocal || repo.GetType() == db.RepositoryFile {
+		// A local repository is read from disk; its key is never used, so a key
+		// that cannot be decrypted must not stop the listing.
 		rootDir = repo.GetFullPath(0)
 	} else {
+		if !c.decryptRepositoryKey(w, &repo) {
+			return
+		}
+
 		branch := r.URL.Query().Get("branch")
 		if branch == "" {
 			branch = repo.GitBranch
@@ -161,10 +185,6 @@ func (c *RepositoryController) GetRepositoryPlaybooks(w http.ResponseWriter, r *
 
 		if err := git.ValidateGitBranch(branch, "repository"); err != nil {
 			helpers.WriteError(w, err)
-			return
-		}
-
-		if !c.decryptRepositoryKey(w, &repo) {
 			return
 		}
 
@@ -184,21 +204,18 @@ func (c *RepositoryController) GetRepositoryPlaybooks(w http.ResponseWriter, r *
 		defer hostConfigs.Destroy()
 
 		git := db_lib.GitRepository{
-			Repository:  repoCopy,
-			TmpDirName:  fmt.Sprintf("repository_%d_browse_%x", repo.ID, branchHash[:6]),
-			Client:      db_lib.CreateDefaultGitClient(c.keyInstaller),
-			Logger:      task_logger.NopLogger{},
-			HostConfigs: hostConfigs,
+			Repository:   repoCopy,
+			TmpDirName:   fmt.Sprintf("repository_%d_browse_%x", repo.ID, branchHash[:6]),
+			Client:       db_lib.CreateDefaultGitClient(c.keyInstaller),
+			Logger:       task_logger.DebugLogger{Prefix: fmt.Sprintf("repository_%d_browse", repo.ID)},
+			HostConfigs:  hostConfigs,
+			ShallowClone: true,
 		}
 
-		var err error
-		if err = git.ValidateRepo(); err != nil {
-			err = git.Clone()
-		} else {
-			err = git.Pull()
-		}
+		unlock := c.lockBrowseDir(git.TmpDirName)
+		defer unlock()
 
-		if err != nil {
+		if err := git.CloneOrPull(); err != nil {
 			writeRepositoryError(w, err, "Failed to load repository files", log.Fields{
 				"project_id":    repo.ProjectID,
 				"repository_id": repo.ID,
@@ -210,7 +227,13 @@ func (c *RepositoryController) GetRepositoryPlaybooks(w http.ResponseWriter, r *
 		rootDir = git.GetFullPath()
 	}
 
-	playbooks, err := db_lib.FindPlaybooks(rootDir)
+	// From the template being edited, not the repository: one repository serves
+	// templates of different apps.
+	app := db.TemplateApp(r.URL.Query().Get("app"))
+
+	// What the user has typed so far, when it names a directory: the apps which
+	// run a directory list one level at a time.
+	playbooks, err := db_lib.FindRepositoryFiles(rootDir, app, r.URL.Query().Get("dir"))
 
 	if err != nil {
 		writeRepositoryError(w, err, "Failed to find playbooks in the repository", log.Fields{
@@ -300,6 +323,12 @@ func AddRepository(w http.ResponseWriter, r *http.Request) {
 		Description: fmt.Sprintf("Repository %s created", repository.GetRedactedGitURL()),
 	})
 
+	helpers.Audit(r).Record(r.Context(), audit.Event{
+		Kind:      audit.ResourceRepositoryCreate,
+		Target:    audit.ResourceTarget(audit.TargetRepository, newRepo.ID, newRepo.Name),
+		ProjectID: newRepo.ProjectID,
+	})
+
 	helpers.WriteJSON(w, http.StatusCreated, newRepo)
 }
 
@@ -348,6 +377,12 @@ func UpdateRepository(w http.ResponseWriter, r *http.Request) {
 		Description: fmt.Sprintf("Repository %s updated", repository.GetRedactedGitURL()),
 	})
 
+	helpers.Audit(r).Record(r.Context(), audit.Event{
+		Kind:      audit.ResourceRepositoryUpdate,
+		Target:    audit.ResourceTarget(audit.TargetRepository, oldRepo.ID, repository.Name),
+		ProjectID: oldRepo.ProjectID,
+	})
+
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -358,7 +393,7 @@ func RemoveRepository(w http.ResponseWriter, r *http.Request) {
 	err := helpers.Store(r).DeleteRepository(repository.ProjectID, repository.ID)
 	if errors.Is(err, db.ErrInvalidOperation) {
 		helpers.WriteJSON(w, http.StatusBadRequest, map[string]any{
-			"error": "Repository is in use by one or more templates",
+			"error": "Repository is in use",
 			"inUse": true,
 		})
 		return
@@ -377,6 +412,12 @@ func RemoveRepository(w http.ResponseWriter, r *http.Request) {
 		ObjectType:  db.EventRepository,
 		ObjectID:    repository.ID,
 		Description: fmt.Sprintf("Repository %s deleted", repository.GetRedactedGitURL()),
+	})
+
+	helpers.Audit(r).Record(r.Context(), audit.Event{
+		Kind:      audit.ResourceRepositoryDelete,
+		Target:    audit.ResourceTarget(audit.TargetRepository, repository.ID, repository.Name),
+		ProjectID: repository.ProjectID,
 	})
 
 	w.WriteHeader(http.StatusNoContent)

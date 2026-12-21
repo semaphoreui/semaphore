@@ -7,8 +7,15 @@ const (
 	ProjectManager    ProjectUserRole = "manager"
 	ProjectTaskRunner ProjectUserRole = "task_runner"
 	ProjectGuest      ProjectUserRole = "guest"
-	ProjectNone       ProjectUserRole = ""
 )
+
+func (r ProjectUserRole) IsValid() bool {
+	switch r {
+	case ProjectOwner, ProjectManager, ProjectTaskRunner, ProjectGuest:
+		return true
+	}
+	return false
+}
 
 type ProjectUserPermission int64
 
@@ -17,31 +24,38 @@ const (
 	CanUpdateProject
 	CanManageProjectResources
 	CanManageProjectUsers
+	CanRunWorkflows
+	CanEditWorkflows
+	CanApproveWorkflows
+	// CanReadProject on a project shows the whole project, on a grant only that object.
+	CanReadProject
 )
 
-var rolePermissions = map[ProjectUserRole]ProjectUserPermission{
-	ProjectOwner:      CanRunProjectTasks | CanManageProjectResources | CanUpdateProject | CanManageProjectUsers,
-	ProjectManager:    CanRunProjectTasks | CanManageProjectResources,
-	ProjectTaskRunner: CanRunProjectTasks,
-	ProjectGuest:      0,
+// The verbs a grant on a template or on a workflow may hold.
+const (
+	TemplateGrantPermissions = CanRunProjectTasks | CanManageProjectResources | CanReadProject
+	WorkflowGrantPermissions = CanRunWorkflows | CanEditWorkflows | CanApproveWorkflows | CanReadProject
+)
+
+// LiftPermissions gives a mask written before the workflow verbs the same bits migration 2.20.17 gives
+// stored roles: run tasks → run and approve workflows, manage resources → edit workflows.
+func LiftPermissions(mask ProjectUserPermission) ProjectUserPermission {
+	if mask&CanRunProjectTasks != 0 {
+		mask |= CanRunWorkflows | CanApproveWorkflows
+	}
+	if mask&CanManageProjectResources != 0 {
+		mask |= CanEditWorkflows
+	}
+	return mask
 }
 
-func (r ProjectUserRole) IsValid() bool {
-	_, ok := rolePermissions[r]
-	return ok
+// Viewer is the member a list is answered for. Lists skip the visibility filter for an admin.
+type Viewer struct {
+	UserID int
+	Admin  bool
 }
 
 type ProjectUser struct {
-	ID        int             `db:"id" json:"-"`
-	ProjectID int             `db:"project_id" json:"project_id"`
-	UserID    int             `db:"user_id" json:"user_id"`
-	Role      ProjectUserRole `db:"role" json:"role"`
-}
-
-func (r ProjectUserRole) Can(permissions ProjectUserPermission) bool {
-	return (rolePermissions[r] & permissions) == permissions
-}
-
-func (r ProjectUserRole) GetPermissions() ProjectUserPermission {
-	return rolePermissions[r]
+	ProjectID int `db:"project_id" json:"project_id"`
+	UserID    int `db:"user_id" json:"user_id"`
 }

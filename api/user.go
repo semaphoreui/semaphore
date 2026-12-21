@@ -1,20 +1,13 @@
 package api
 
 import (
-	"crypto/rand"
-	"encoding/base64"
-	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
-	"strings"
-	"time"
 
-	"github.com/gorilla/mux"
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
-	"github.com/semaphoreui/semaphore/pkg/tz"
 	"github.com/semaphoreui/semaphore/pro_interfaces"
+	"github.com/semaphoreui/semaphore/services/audit"
 	"github.com/semaphoreui/semaphore/util"
 	log "github.com/sirupsen/logrus"
 )
@@ -37,12 +30,21 @@ func (c *UserController) GetUser(w http.ResponseWriter, r *http.Request) {
 
 	var user struct {
 		db.User
-		CanCreateProject      bool `json:"can_create_project"`
-		HasActiveSubscription bool `json:"has_active_subscription"`
+		CanCreateProject      bool                `json:"can_create_project"`
+		CanReadAuditLog       bool                `json:"can_read_audit_log"`
+		GlobalPermissions     db.GlobalPermission `json:"global_permissions"`
+		HasActiveSubscription bool                `json:"has_active_subscription"`
 	}
 
 	user.User = *helpers.GetFromContext(r, "user").(*db.User)
 	user.CanCreateProject = user.Admin || util.Config.NonAdminCanCreateProject
+	permissions, err := effectiveGlobalPermissions(r, &user.User)
+	if err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+	user.GlobalPermissions = permissions
+	user.CanReadAuditLog = permissions.Can(db.CanReadGlobalAudit)
 	user.HasActiveSubscription = c.subscriptionService.HasActiveSubscription()
 	if !user.HasActiveSubscription {
 		user.Pro = false
@@ -75,18 +77,15 @@ func linkLdapIdentity(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ldapUser, userDN, err := tryFindLDAPUser(provider, creds.Username, creds.Password)
+	// Linking needs no groups, a group search error must not look like wrong credentials.
+	provider.GroupSearchDN = ""
+	ldapUser, userDN, _, err := tryFindLDAPUser(provider, creds.Username, creds.Password)
 	if err != nil || ldapUser == nil {
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
 
-	if !ldapProfileMatchesSemaphoreUser(*ldapUser, *currentUser) {
-		helpers.WriteErrorStatus(w, "LDAP directory profile does not match your account", http.StatusForbidden)
-		return
-	}
-
-	err = linkExternalIdentity(helpers.Store(r), *currentUser, db.IdentityTypeLdap, providerID, userDN)
+	linked, err := linkExternalIdentity(helpers.Store(r), *currentUser, db.IdentityTypeLdap, providerID, userDN)
 	if err != nil {
 		switch {
 		case errors.Is(err, errIdentityLinkedToAnother):
@@ -104,75 +103,12 @@ func linkLdapIdentity(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.WriteHeader(http.StatusNoContent)
-}
-
-func getAPITokens(w http.ResponseWriter, r *http.Request) {
-	user := helpers.GetFromContext(r, "user").(*db.User)
-
-	tokens, err := helpers.Store(r).GetAPITokens(user.ID)
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return
-	}
-
-	for i := range tokens {
-		if len(tokens[i].ID) >= 8 {
-			tokens[i].ID = tokens[i].ID[:8]
-		}
-		// If ID is shorter than 8 chars, leave it as-is
-	}
-
-	helpers.WriteJSON(w, http.StatusOK, tokens)
-}
-
-func createAPIToken(w http.ResponseWriter, r *http.Request) {
-	user := helpers.GetFromContext(r, "user").(*db.User)
-
-	var body struct {
-		Name      string     `json:"name"`
-		ExpiresAt *time.Time `json:"expires_at"`
-	}
-	if r.ContentLength > 0 {
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil && err != io.EOF {
-			w.WriteHeader(http.StatusBadRequest)
-			return
-		}
-	}
-	if body.ExpiresAt != nil && !body.ExpiresAt.After(tz.Now()) {
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	}
-
-	tokenID := make([]byte, 32)
-	if _, err := io.ReadFull(rand.Reader, tokenID); err != nil {
-		panic(err)
-	}
-
-	token, err := helpers.Store(r).CreateAPIToken(db.APIToken{
-		ID:        strings.ToLower(base64.URLEncoding.EncodeToString(tokenID)),
-		UserID:    user.ID,
-		Expired:   false,
-		ExpiresAt: body.ExpiresAt,
-		Name:      body.Name,
-	})
-	if err != nil {
-		panic(err)
-	}
-
-	helpers.WriteJSON(w, http.StatusCreated, token)
-}
-
-func deleteAPIToken(w http.ResponseWriter, r *http.Request) {
-	user := helpers.GetFromContext(r, "user").(*db.User)
-
-	tokenID := mux.Vars(r)["token_id"]
-
-	err := helpers.Store(r).DeleteAPIToken(user.ID, tokenID)
-
-	if err != nil {
-		helpers.WriteError(w, err)
-		return
+	if linked {
+		helpers.Audit(r).Record(r.Context(), audit.Event{
+			Kind:     audit.IAMExternalIdentityLink,
+			Target:   audit.UserTarget(currentUser.ID, currentUser.Username),
+			Metadata: audit.AuthMethodMetadata{Method: audit.LoginMethodLDAP, Provider: providerID},
+		})
 	}
 
 	w.WriteHeader(http.StatusNoContent)

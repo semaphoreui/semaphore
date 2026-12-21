@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"github.com/semaphoreui/semaphore/api/helpers"
@@ -13,12 +14,29 @@ import (
 // allowedUserOptionKeys lists the suffixes a user is allowed to store via the
 // per-user options API. The handler always namespaces them with the user ID.
 var allowedUserOptionKeys = map[string]bool{
-	"lang":              true,
-	"nav.unpinnedItems": true,
+	"lang":                    true,
+	"nav.unpinnedItems":       true,
+	db.UserOptionWhatsNewSeen: true,
 }
 
-func userOptionKey(userID int, suffix string) string {
-	return fmt.Sprintf("user%d.%s", userID, suffix)
+// whatsNewSeenValueRE is the only shape the value of db.UserOptionWhatsNewSeen may have: a
+// JSON string holding a release as "major.minor". The same key is written by the server when
+// a user is created, and the interface compares the two as numbers.
+var whatsNewSeenValueRE = regexp.MustCompile(`^"\d{1,4}\.\d{1,4}"$`)
+
+// validateUserOptionValue checks the value of an allowed key. Every value must be valid JSON;
+// a key with a fixed format is checked against it as well, so that nothing else can be stored
+// under it.
+func validateUserOptionValue(key, value string) error {
+	if !json.Valid([]byte(value)) {
+		return fmt.Errorf("user option value must be valid JSON")
+	}
+
+	if key == db.UserOptionWhatsNewSeen && !whatsNewSeenValueRE.MatchString(value) {
+		return fmt.Errorf("%s must be a release as a JSON string, for example \"2.21\"", key)
+	}
+
+	return nil
 }
 
 func getUserOptions(w http.ResponseWriter, r *http.Request) {
@@ -56,14 +74,14 @@ func setUserOption(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !json.Valid([]byte(opt.Value)) {
+	if err := validateUserOptionValue(opt.Key, opt.Value); err != nil {
 		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "user option value must be valid JSON",
+			"error": err.Error(),
 		})
 		return
 	}
 
-	err := helpers.Store(r).SetOption(userOptionKey(user.ID, opt.Key), opt.Value)
+	err := helpers.Store(r).SetOption(db.UserOptionKey(user.ID, opt.Key), opt.Value)
 	if err != nil {
 		helpers.WriteJSON(w, http.StatusInternalServerError, map[string]string{
 			"error": "Can not set user option",

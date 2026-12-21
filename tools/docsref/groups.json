@@ -134,6 +134,13 @@
       ]
     },
     {
+      "title": "Interface",
+      "intro": "What the web interface shows on its own. See [What's new dialog](/admin-guide/whats-new).",
+      "prefixes": [
+        "whats_new."
+      ]
+    },
+    {
       "title": "Subscription",
       "intro": "Activating Pro or Enterprise. See [License](/admin-guide/license).",
       "prefixes": [
@@ -149,6 +156,21 @@
       ]
     },
     {
+      "title": "Audit log",
+      "intro": "Recording who did what in Semaphore, and sending the events to a SIEM. See [Audit log](/admin-guide/audit-log).",
+      "prefixes": [
+        "audit."
+      ]
+    },
+    {
+      "title": "MCP server",
+      "intro": "The built-in MCP server that lets AI agents work with Semaphore. See [MCP server](/user-guide/mcp).",
+      "edition": "pro",
+      "prefixes": [
+        "mcp."
+      ]
+    },
+    {
       "title": "Debugging",
       "intro": "Switches useful when diagnosing a problem. Do not leave them on in production.",
       "prefixes": [
@@ -158,9 +180,11 @@
     }
   ],
   "editions": {
+    "audit.syslog.": "pro",
+    "audit.splunk_hec.": "pro",
     "log.": "pro",
     "syslog.": "pro",
     "runner.executor.docker.": "pro",
-    "runner.executor.k8s.": "pro"
+    "runner.executor.k8s.": "enterprise"
   }
 }

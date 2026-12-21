@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image/png"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/pro_interfaces"
+	"github.com/semaphoreui/semaphore/services/audit"
 	log "github.com/sirupsen/logrus"
 	"golang.org/x/crypto/bcrypt"
 
@@ -46,7 +48,14 @@ func (c *UsersController) GetUsers(w http.ResponseWriter, r *http.Request) {
 		panic(err)
 	}
 
-	if currentUser.Admin {
+	// Everyone may look members up by name; the details are for those who manage users.
+	managesUsers, err := hasGlobalPermission(r, currentUser, db.CanManageGlobalUsers)
+	if err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+
+	if managesUsers {
 		helpers.WriteJSON(w, http.StatusOK, users)
 	} else {
 		var result = make([]minimalUser, 0)
@@ -69,10 +78,13 @@ func (c *UsersController) AddUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The route requires CanManageGlobalUsers; the admin and Pro flags stay with admins, so that a user
+	// manager cannot create an account more powerful than their own.
 	editor := helpers.GetFromContext(r, "user").(*db.User)
-	if !editor.Admin {
-		c.log.WithField("editor", editor.Username).Debug("Not permitted to create users")
-		w.WriteHeader(http.StatusUnauthorized)
+	if !editor.Admin && (user.Admin || user.Pro) {
+		c.log.WithField("editor", editor.Username).Debug("Not permitted to create admin or Pro users")
+		helpers.RecordDenied(r, "admin", 0)
+		w.WriteHeader(http.StatusForbidden)
 		return
 	}
 
@@ -110,6 +122,12 @@ func (c *UsersController) AddUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	helpers.Audit(r).Record(r.Context(), audit.Event{
+		Kind:     audit.IAMUserCreate,
+		Target:   audit.UserTarget(newUser.ID, newUser.Username),
+		Metadata: audit.UserCreateMetadata{Admin: newUser.Admin, Pro: newUser.Pro, External: newUser.External},
+	})
+
 	helpers.WriteJSON(w, http.StatusCreated, newUser)
 }
 func (c *UsersController) ReadonlyUserMiddleware(next http.Handler) http.Handler {
@@ -129,7 +147,12 @@ func (c *UsersController) ReadonlyUserMiddleware(next http.Handler) http.Handler
 
 		editor := helpers.GetFromContext(r, "user").(*db.User)
 
-		if !editor.Admin && editor.ID != user.ID {
+		mayManage, err := userMayManageUser(r, editor, user)
+		if err != nil {
+			helpers.WriteError(w, err)
+			return
+		}
+		if !mayManage && editor.ID != user.ID {
 			user = db.User{
 				ID:       user.ID,
 				Username: user.Username,
@@ -159,11 +182,20 @@ func (c *UsersController) GetUserMiddleware(next http.Handler) http.Handler {
 
 		editor := helpers.GetFromContext(r, "user").(*db.User)
 
-		if !editor.Admin && editor.ID != user.ID {
+		mayManage, err := userMayManageUser(r, editor, user)
+		if err != nil {
+			helpers.WriteError(w, err)
+			return
+		}
+		if !mayManage && editor.ID != user.ID {
 			c.log.WithFields(log.Fields{
 				"editor":  editor.Username,
 				"user_id": user.ID,
 			}).Debug("Not permitted to access another user")
+			// Reads of another user are not audited, attempts to change them are.
+			if r.Method != http.MethodGet && r.Method != http.MethodHead {
+				helpers.RecordDenied(r, "admin", 0)
+			}
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
@@ -173,20 +205,29 @@ func (c *UsersController) GetUserMiddleware(next http.Handler) http.Handler {
 	})
 }
 
+// userUpdateRequest is the body of PUT /users/{user_id}. CurrentPwd is read only when the body also carries
+// a new password, see allowPasswordChange.
+type userUpdateRequest struct {
+	db.UserWithPwd
+	CurrentPwd string `json:"current_password"`
+}
+
 func (c *UsersController) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	targetUser := helpers.GetFromContext(r, "_user").(db.User)
 	editor := helpers.GetFromContext(r, "user").(*db.User)
 
-	var user db.UserWithPwd
-	if !helpers.Bind(w, r, &user) {
+	var req userUpdateRequest
+	if !helpers.Bind(w, r, &req) {
 		return
 	}
+	user := req.UserWithPwd
 
 	if !editor.Admin && (user.Pro && !targetUser.Pro) {
 		c.log.WithFields(log.Fields{
 			"editor":  editor.Username,
 			"user_id": targetUser.ID,
 		}).Debug("Not permitted to mark users as Pro")
+		helpers.RecordDenied(r, "admin", 0)
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
@@ -210,18 +251,19 @@ func (c *UsersController) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if !editor.Admin && editor.ID != targetUser.ID {
-		c.log.WithFields(log.Fields{
-			"editor":  editor.Username,
-			"user_id": targetUser.ID,
-		}).Debug("Not permitted to update another user")
+	// GetUserMiddleware let the editor in: an admin, a user manager allowed to touch this user, or the user.
+	if editor.ID == targetUser.ID && targetUser.Admin != user.Admin {
+		c.log.WithField("editor", editor.Username).Debug("Not permitted to change own admin status")
+		helpers.RecordDenied(r, "admin", 0)
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
 
-	if editor.ID == targetUser.ID && targetUser.Admin != user.Admin {
-		c.log.WithField("editor", editor.Username).Debug("Not permitted to change own admin status")
-		w.WriteHeader(http.StatusUnauthorized)
+	// Only an admin hands out the admin flag.
+	if !editor.Admin && targetUser.Admin != user.Admin {
+		c.log.WithField("editor", editor.Username).Debug("Not permitted to change the admin flag")
+		helpers.RecordDenied(r, "admin", 0)
+		w.WriteHeader(http.StatusForbidden)
 		return
 	}
 
@@ -231,11 +273,34 @@ func (c *UsersController) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The password column is also written by POST /users/{user_id}/password; both routes apply one rule.
+	if user.Pwd != "" && !c.allowPasswordChange(w, r, editor, targetUser, req.CurrentPwd) {
+		return
+	}
+
+	meta := userUpdateMetadata(targetUser, user)
 	user.ID = targetUser.ID
 	if err := helpers.Store(r).UpdateUser(user); err != nil {
+		if errors.Is(err, db.ErrInvalidOperation) {
+			helpers.WriteError(w, err)
+			return
+		}
 		c.log.WithError(err).WithField("user_id", targetUser.ID).Error("Failed to update user")
 		w.WriteHeader(http.StatusBadRequest)
 		return
+	}
+
+	helpers.Audit(r).Record(r.Context(), audit.Event{
+		Kind:     audit.IAMUserUpdate,
+		Target:   audit.UserTarget(targetUser.ID, user.Username),
+		Metadata: meta,
+	})
+	if user.Pwd != "" {
+		passwordKind := audit.IAMUserPasswordAdminReset
+		if editor.ID == targetUser.ID {
+			passwordKind = audit.IAMUserPasswordChange
+		}
+		helpers.Audit(r).Record(r.Context(), audit.Event{Kind: passwordKind, Target: audit.UserTarget(targetUser.ID, user.Username)})
 	}
 
 	w.WriteHeader(http.StatusNoContent)
@@ -250,34 +315,12 @@ func (c *UsersController) UpdateUserPassword(w http.ResponseWriter, r *http.Requ
 		CurrentPwd string `json:"current_password"`
 	}
 
-	if !editor.Admin && editor.ID != user.ID {
-		c.log.WithFields(log.Fields{
-			"editor":  editor.Username,
-			"user_id": user.ID,
-		}).Debug("Not permitted to change another user's password")
-		w.WriteHeader(http.StatusUnauthorized)
-		return
-	}
-
-	if user.External {
-		c.log.WithField("user_id", user.ID).Debug("Password is not editable for external users")
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	}
-
 	if !helpers.Bind(w, r, &pwd) {
 		return
 	}
 
-	// CWE-620: require the current password when a user changes their own,
-	// so a stolen session can't be used to take over the account. Admins
-	// changing someone else's password are exempt — they can't know it.
-	if editor.ID == user.ID {
-		if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(pwd.CurrentPwd)); err != nil {
-			c.log.WithField("user_id", user.ID).Debug("Current password does not match")
-			helpers.WriteErrorStatus(w, "Current password is incorrect", http.StatusBadRequest)
-			return
-		}
+	if !c.allowPasswordChange(w, r, editor, user, pwd.CurrentPwd) {
+		return
 	}
 
 	if err := helpers.Store(r).SetUserPassword(user.ID, pwd.Pwd); err != nil {
@@ -286,27 +329,69 @@ func (c *UsersController) UpdateUserPassword(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	passwordKind := audit.IAMUserPasswordAdminReset
+	if editor.ID == user.ID {
+		passwordKind = audit.IAMUserPasswordChange
+	}
+	helpers.Audit(r).Record(r.Context(), audit.Event{Kind: passwordKind, Target: audit.UserTarget(user.ID, user.Username)})
+
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// allowPasswordChange reports whether editor may give target a new password. When it does not, it has
+// already answered the request. Every handler that writes a password calls it before the write, so that
+// sibling routes cannot drift apart (GHSA-3gg5-457g-m9cg).
+//
+// CWE-620: a user changing their own password must give the current one, so that a stolen session or API
+// token can't be turned into the account's credential. This holds for admins too. An editor resetting
+// someone else's password is exempt: GetUserMiddleware only admits editors who may manage that user, and
+// they can't know the password. External users have no local password to change.
+func (c *UsersController) allowPasswordChange(
+	w http.ResponseWriter,
+	r *http.Request,
+	editor *db.User,
+	target db.User,
+	currentPwd string,
+) bool {
+	if target.External {
+		c.log.WithField("user_id", target.ID).Debug("Password is not editable for external users")
+		w.WriteHeader(http.StatusBadRequest)
+		return false
+	}
+
+	if editor.ID != target.ID {
+		return true
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(target.Password), []byte(currentPwd)); err != nil {
+		c.log.WithField("user_id", target.ID).Debug("Current password does not match")
+		helpers.Audit(r).Record(r.Context(), audit.Event{
+			Kind:    audit.IAMUserPasswordChange,
+			Outcome: audit.OutcomeFailure,
+			Reason:  audit.ReasonInvalidCurrentPassword,
+			Target:  audit.UserTarget(target.ID, target.Username),
+		})
+		helpers.WriteErrorStatus(w, "Current password is incorrect", http.StatusBadRequest)
+		return false
+	}
+
+	return true
 }
 
 func (c *UsersController) DeleteUser(w http.ResponseWriter, r *http.Request) {
 	user := helpers.GetFromContext(r, "_user").(db.User)
-	editor := helpers.GetFromContext(r, "user").(*db.User)
-
-	if !editor.Admin && editor.ID != user.ID {
-		c.log.WithFields(log.Fields{
-			"editor":  editor.Username,
-			"user_id": user.ID,
-		}).Debug("Not permitted to delete another user")
-		w.WriteHeader(http.StatusUnauthorized)
-		return
-	}
 
 	if err := helpers.Store(r).DeleteUser(user.ID); err != nil {
+		if errors.Is(err, db.ErrInvalidOperation) {
+			helpers.WriteError(w, err)
+			return
+		}
 		c.log.WithError(err).WithField("user_id", user.ID).Error("Failed to delete user")
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
+
+	helpers.Audit(r).Record(r.Context(), audit.Event{Kind: audit.IAMUserDelete, Target: audit.UserTarget(user.ID, user.Username)})
 
 	if err := helpers.Store(r).DeleteOptions(fmt.Sprintf("user%d", user.ID)); err != nil {
 		c.log.WithError(err).WithField("user_id", user.ID).Error("Failed to delete options of removed user")
@@ -357,11 +442,22 @@ func (c *UsersController) DeleteUserIdentity(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	if err := helpers.Store(r).DeleteExternalIdentity(user.ID, idType, provider); err != nil {
+	err = helpers.Store(r).DeleteExternalIdentity(user.ID, idType, provider)
+	if errors.Is(err, db.ErrNotFound) {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if err != nil {
 		c.log.WithError(err).WithField("user_id", user.ID).Error("Failed to delete user identity")
 		helpers.WriteErrorStatus(w, "Failed to delete identity", http.StatusInternalServerError)
 		return
 	}
+
+	helpers.Audit(r).Record(r.Context(), audit.Event{
+		Kind:     audit.IAMExternalIdentityUnlink,
+		Target:   audit.UserTarget(user.ID, user.Username),
+		Metadata: audit.AuthMethodMetadata{Method: idType, Provider: provider},
+	})
 
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -394,6 +490,8 @@ func (c *UsersController) TotpQr(w http.ResponseWriter, r *http.Request) {
 	}
 	pngBytes := buf.Bytes()
 
+	helpers.Audit(r).Record(r.Context(), audit.Event{Kind: audit.IAMMFAViewQR, Target: audit.UserTarget(user.ID, user.Username)})
+
 	w.Header().Add("Content-Type", "image/png")
 	_, _ = w.Write(pngBytes)
 }
@@ -412,7 +510,7 @@ func (c *UsersController) EnableTotp(w http.ResponseWriter, r *http.Request) {
 	}
 
 	key, err := totp.Generate(totp.GenerateOpts{
-		Issuer:      "Semaphore",
+		Issuer:      util.Config.Mfa.Totp.Issuer,
 		AccountName: user.Email,
 	})
 
@@ -440,6 +538,8 @@ func (c *UsersController) EnableTotp(w http.ResponseWriter, r *http.Request) {
 
 	newTotp.RecoveryCode = code
 
+	helpers.Audit(r).Record(r.Context(), audit.Event{Kind: audit.IAMMFAEnable, Target: audit.UserTarget(user.ID, user.Username)})
+
 	helpers.WriteJSON(w, http.StatusOK, newTotp)
 }
 
@@ -456,10 +556,44 @@ func (c *UsersController) DisableTotp(w http.ResponseWriter, r *http.Request) {
 	}
 
 	err := helpers.Store(r).DeleteTotpVerification(user.ID, totpID)
+	if errors.Is(err, db.ErrNotFound) {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
 	}
 
+	helpers.Audit(r).Record(r.Context(), audit.Event{Kind: audit.IAMMFADisable, Target: audit.UserTarget(user.ID, user.Username)})
+
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func userUpdateMetadata(before db.User, after db.UserWithPwd) audit.UserUpdateMetadata {
+	meta := audit.UserUpdateMetadata{Fields: []string{}}
+	if before.Username != after.Username {
+		meta.Fields = append(meta.Fields, "username")
+	}
+	if before.Name != after.Name {
+		meta.Fields = append(meta.Fields, "name")
+	}
+	if before.Email != after.Email {
+		meta.Fields = append(meta.Fields, "email")
+	}
+	if before.Alert != after.Alert {
+		meta.Fields = append(meta.Fields, "alert")
+	}
+	if before.Admin != after.Admin {
+		meta.Fields = append(meta.Fields, "admin")
+		meta.Admin = &audit.BoolChange{Old: before.Admin, New: after.Admin}
+	}
+	if before.Pro != after.Pro {
+		meta.Fields = append(meta.Fields, "pro")
+		meta.Pro = &audit.BoolChange{Old: before.Pro, New: after.Pro}
+	}
+	if after.Pwd != "" {
+		meta.Fields = append(meta.Fields, "password")
+	}
+	return meta
 }

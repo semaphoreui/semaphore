@@ -3,8 +3,13 @@ package ssh
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/semaphoreui/semaphore/db"
+	"github.com/semaphoreui/semaphore/pkg/task_logger"
+	"github.com/semaphoreui/semaphore/util"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -89,4 +94,85 @@ func TestAgent_Close_FailedInitialization(t *testing.T) {
 	if err != nil {
 		t.Errorf("Expected no error when closing incomplete agent, got: %v", err)
 	}
+}
+
+// TestGetGitEnv_SshCommandHasOneSshPrefix covers every host-key checking mode:
+// gitHostKeyCheckingOpts must return options only, because GetGitEnv prepends
+// "ssh". A second one is read by ssh as the host to connect to and every SSH
+// repository fails with "Could not resolve hostname ssh".
+func TestGetGitEnv_SshCommandHasOneSshPrefix(t *testing.T) {
+	original := util.Config
+	t.Cleanup(func() { util.Config = original })
+
+	modes := []util.SshStrictHostKeyChecking{
+		util.SshStrictHostKeyCheckingYes,
+		util.SshStrictHostKeyCheckingNo,
+		util.SshStrictHostKeyCheckingAcceptNew,
+	}
+
+	for _, mode := range modes {
+		t.Run(string(mode), func(t *testing.T) {
+			util.Config = &util.ConfigType{Ssh: &util.SshConfig{
+				StrictHostKeyChecking: mode,
+				KnownHostsFile:        filepath.Join(t.TempDir(), "known_hosts"),
+			}}
+
+			key := AccessKeyInstallation{SSHAgent: &Agent{SocketFile: "/tmp/agent.sock"}}
+
+			var cmd string
+			for _, env := range key.GetGitEnv() {
+				if strings.HasPrefix(env, "GIT_SSH_COMMAND=") {
+					cmd = strings.TrimPrefix(env, "GIT_SSH_COMMAND=")
+				}
+			}
+
+			require.NotEmpty(t, cmd)
+			assert.NotContains(t, cmd, "ssh ssh")
+
+			fields := strings.Fields(cmd)
+			require.Greater(t, len(fields), 1)
+			assert.Equal(t, "ssh", fields[0])
+			assert.True(t, strings.HasPrefix(fields[1], "-"),
+				"the argument after ssh must be an option, got %q", fields[1])
+		})
+	}
+}
+
+// A string key holds a bare value with no login and no private key, so no
+// role that authenticates a user can use it. The installer must say so instead
+// of handing an empty installation to the executor.
+func TestKeyInstaller_Install_StringKeyIsRejectedForUserRoles(t *testing.T) {
+	key := db.AccessKey{Name: "token", Type: db.AccessKeyString, String: "s3cr3t"}
+
+	tests := []struct {
+		name string
+		role db.AccessKeyRole
+	}{
+		{"ansible user", db.AccessKeyRoleAnsibleUser},
+		{"ansible become user", db.AccessKeyRoleAnsibleBecomeUser},
+		{"ansible password vault", db.AccessKeyRoleAnsiblePasswordVault},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			installation, err := KeyInstaller{}.Install(key, tt.role, task_logger.NopLogger{})
+
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "not supported")
+			assert.Nil(t, installation.SSHAgent)
+			assert.Empty(t, installation.Password, "the value must not leak into the installation")
+		})
+	}
+}
+
+// For the git role the installer only starts an agent for an ssh key; any
+// other type is left to the git client, which rejects what it cannot use.
+func TestKeyInstaller_Install_StringKeyForGitStartsNoAgent(t *testing.T) {
+	key := db.AccessKey{Name: "token", Type: db.AccessKeyString, String: "s3cr3t"}
+
+	installation, err := KeyInstaller{}.Install(key, db.AccessKeyRoleGit, task_logger.NopLogger{})
+
+	require.NoError(t, err)
+	assert.Nil(t, installation.SSHAgent)
+	assert.Empty(t, installation.Login)
+	assert.Empty(t, installation.Password)
 }

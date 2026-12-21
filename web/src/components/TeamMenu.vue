@@ -1,38 +1,29 @@
 <template>
-  <v-tabs class="pl-4">
-    <v-tab
-      key="team"
-      :to="`/project/${projectId}/team`"
-      data-testid="team-members"
-    >
-      Members
-    </v-tab>
-
-    <v-tab
-      v-if="systemInfo.teams.invites_enabled"
-      key="invites"
-      :to="`/project/${projectId}/invites`"
-      data-testid="team-invites"
-    >
-      Invites
-    </v-tab>
-
-    <v-tab
-      key="roles"
-      :to="`/project/${projectId}/roles`"
-      data-testid="team-roles"
-    >
-      Roles
-    </v-tab>
-  </v-tabs>
+  <PageTabs class="pl-4" :tabs="tabs" data-testid="team-menu" />
 </template>
 
 <script>
+import PageTabs from '@/components/PageTabs.vue';
+
 export default {
+  components: { PageTabs },
 
   props: {
     projectId: Number,
     systemInfo: Object,
+  },
+
+  computed: {
+    tabs() {
+      const path = `/project/${this.projectId}`;
+      return [
+        { to: `${path}/team`, title: 'Members', testId: 'team-members' },
+        this.systemInfo.teams.invites_enabled && {
+          to: `${path}/invites`, title: 'Invites', testId: 'team-invites',
+        },
+        { to: `${path}/roles`, title: 'Roles', testId: 'team-roles' },
+      ].filter(Boolean);
+    },
   },
 
 };
