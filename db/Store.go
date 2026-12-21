@@ -663,6 +663,11 @@ type TaskManager interface {
 	GetTaskStageResult(projectID int, taskID int, stageID int) (TaskStageResult, error)
 	GetTaskStageOutputs(projectID int, taskID int, stageID int) ([]TaskOutput, error)
 	GetTaskStats(projectID int, templateID *int, unit TaskStatUnit, filter TaskFilter) ([]TaskStat, error)
+
+	GetAnsibleTaskHosts(projectID int, taskID int) ([]AnsibleTaskHost, error)
+	// ReplaceAnsibleTaskHosts clears the task's rows and inserts the given ones, an empty slice only clears.
+	// hostIDs gives the id of a host by its lower-case name, a host without one gets none.
+	ReplaceAnsibleTaskHosts(projectID int, taskID int, hosts []AnsibleTaskHost, hostIDs map[string]int) error
 }
 
 type AnsibleTaskRepository interface {
