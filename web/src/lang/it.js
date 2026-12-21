@@ -426,6 +426,8 @@ export default {
   allowInventoryInTask: 'Inventario',
   allowLimitInTask: 'Limite',
   addLimit: 'Aggiungi limite',
+  retryFailedHosts: 'Solo sugli host non riusciti',
+  retryOfTask: 'Nuovo tentativo del compito',
   allowDebug: 'Debug',
   addTag: 'Aggiungi tag',
   skipTags: 'Salta tag',

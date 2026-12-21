@@ -437,6 +437,8 @@ export default {
   allowInventoryInTask: 'Інвентар',
   allowLimitInTask: 'Обмеження',
   addLimit: 'Додати обмеження',
+  retryFailedHosts: 'Лише на хостах з помилкою',
+  retryOfTask: 'Повтор завдання',
   allowDebug: 'Налагодження',
   addTag: 'Додати тег',
   skipTags: 'Пропустити теги',

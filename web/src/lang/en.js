@@ -769,6 +769,8 @@ export default {
   allowInventoryInTask: 'Inventory',
   allowLimitInTask: 'Limit',
   addLimit: 'Add limit',
+  retryFailedHosts: 'Only on the failed hosts',
+  retryOfTask: 'Retry of task',
   allowDebug: 'Debug',
   skipGalaxyInstall: 'Skip Galaxy install',
   galaxy: 'Galaxy',

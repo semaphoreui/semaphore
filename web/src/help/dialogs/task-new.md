@@ -63,6 +63,16 @@ The inventory the task runs against. The field starts with the inventory of the 
 lists the inventories of the project made for the app of the template. When the chosen inventory
 is gone by the time the task starts, the task runs against the inventory of the template.
 
+## Only on the failed hosts {#newTask-retryFailed}
+
+Shown when you run an earlier Ansible task again, and that task failed on some hosts or could
+not reach them. The number in brackets is how many such hosts the task had.
+
+The task runs only on those hosts instead of every host of the template, whether or not the template
+allows overriding the limit. **Limit** is hidden while the box is ticked. A `--limit` among the CLI
+args of the task is ignored too. Hosts that are only in plays the earlier task did not get to are
+not among them.
+
 ## Limit {#taskParams-limit}
 
 Shown for an Ansible template that allows overriding the limit.

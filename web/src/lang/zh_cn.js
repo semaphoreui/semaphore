@@ -426,6 +426,8 @@ export default {
   allowInventoryInTask: '库存',
   allowLimitInTask: '限制',
   addLimit: '添加限制',
+  retryFailedHosts: '仅在失败的主机上',
+  retryOfTask: '重试任务',
   allowDebug: '调试',
   addTag: '添加标签',
   skipTags: '跳过标签',

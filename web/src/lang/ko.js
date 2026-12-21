@@ -426,6 +426,8 @@ export default {
   allowInventoryInTask: '인벤토리',
   allowLimitInTask: '제한',
   addLimit: '제한 추가',
+  retryFailedHosts: '실패한 호스트에서만',
+  retryOfTask: '작업 재시도',
   allowDebug: '디버그',
   addTag: '태그 추가',
   skipTags: '태그 건너뛰기',

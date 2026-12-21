@@ -67,6 +67,17 @@ O inventário sobre o qual a tarefa é executada. O campo começa com o inventá
 os inventários do projeto criados para a aplicação do modelo. Quando o inventário escolhido já não
 existe no momento em que a tarefa é iniciada, a tarefa é executada sobre o inventário do modelo.
 
+## Apenas nos hosts com falha {#newTask-retryFailed}
+
+Mostrado quando volta a executar uma tarefa Ansible anterior e essa tarefa falhou em alguns
+hosts ou não conseguiu ligar-se a eles. O número entre parênteses indica quantos hosts desses a
+tarefa teve.
+
+A tarefa é executada apenas nesses hosts em vez de em todos os hosts do modelo, quer o modelo
+permita ou não substituir o limite. **Limite** fica oculto enquanto a caixa estiver marcada. Um
+`--limit` nos argumentos CLI da tarefa também é ignorado. Os hosts que estão apenas em plays a que a
+tarefa anterior não chegou não estão entre eles.
+
 ## Limite {#taskParams-limit}
 
 Apresentado num modelo Ansible que permite substituir o limite.

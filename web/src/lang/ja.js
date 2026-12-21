@@ -426,6 +426,8 @@ export default {
   allowInventoryInTask: 'インベントリ',
   allowLimitInTask: '制限',
   addLimit: '制限を追加',
+  retryFailedHosts: '失敗したホストのみ',
+  retryOfTask: 'タスクの再試行',
   allowDebug: 'デバッグ',
   addTag: 'タグを追加',
   skipTags: 'スキップタグ',

@@ -441,6 +441,8 @@ export default {
   allowInventoryInTask: '清單',
   allowLimitInTask: '限制',
   addLimit: '新增限制',
+  retryFailedHosts: '僅在失敗的主機上',
+  retryOfTask: '重試任務',
   allowDebug: '除錯',
   addTag: '新增標籤',
   skipTags: '跳過標籤',

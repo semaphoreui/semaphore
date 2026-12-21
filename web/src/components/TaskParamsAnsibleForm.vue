@@ -2,7 +2,7 @@
   <div class="TaskParamsAnsibleForm">
 
     <ArgsPicker
-      v-if="templateParams.allow_override_limit"
+      v-if="templateParams.allow_override_limit && !hideLimit"
       test-id="taskParams-limit"
       data-testid="taskParams-limit"
       :vars="params.limit"
@@ -141,6 +141,8 @@ export default {
     modelValue: Object,
     app: String,
     templateParams: Object,
+    // A retry on the failed hosts takes its limit from the task it retries.
+    hideLimit: Boolean,
   },
 
   emits: ['update:modelValue'],

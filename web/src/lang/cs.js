@@ -482,6 +482,8 @@ export default {
   allowInventoryInTask: 'Inventář',
   allowLimitInTask: 'Limit',
   addLimit: 'Přidat limit',
+  retryFailedHosts: 'Pouze na hostitelích s chybou',
+  retryOfTask: 'Opakování úlohy',
   allowDebug: 'Ladění',
   addTag: 'Přidat tag',
   skipTags: 'Přeskočit tagy',
