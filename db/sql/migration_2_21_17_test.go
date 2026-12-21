@@ -132,6 +132,62 @@ func TestMigration_2_21_17_Rollback(t *testing.T) {
 	require.NoError(t, db.Migrate(store, &target))
 }
 
+func TestMigration_2_21_17_RollbackExternalToken(t *testing.T) {
+	for _, source := range []db.AccessKeySourceStorageType{
+		db.AccessKeySourceStorageEnv, db.AccessKeySourceStorageFile, db.AccessKeySourceStorageVault,
+	} {
+		t.Run(string(source), func(t *testing.T) {
+			target := "2.21.17"
+			store := InitConfigCreateTestStoreAt(&target)
+			projectID, inventoryID := newMcpTestInventory(t, store)
+			sourceKey := "PRIVATE_TOKEN"
+			external := db.AccessKey{
+				Name: "external", Type: db.AccessKeyString, ProjectID: &projectID,
+				SourceStorageType: &source, SourceStorageKey: &sourceKey,
+			}
+			switch source {
+			case db.AccessKeySourceStorageFile:
+				sourceKey = "/secrets/private-token"
+			case db.AccessKeySourceStorageVault:
+				storage, err := store.CreateSecretStorage(db.SecretStorage{
+					ProjectID: projectID, Name: "vault", Type: db.SecretStorageTypeVault,
+				})
+				require.NoError(t, err)
+				external.SourceStorageID = &storage.ID
+			}
+			key, err := store.CreateAccessKey(external)
+			require.NoError(t, err)
+			servers, err := store.SetMcpServers(projectID, inventoryID, []db.McpServer{
+				{Name: "gateway", URL: "https://gateway", TokenKeyID: &key.ID},
+			})
+			require.NoError(t, err)
+			require.Len(t, servers, 1)
+
+			err = db.Rollback(store, "2.21.16")
+			require.ErrorContains(t, err, fmt.Sprintf("MCP server %d", servers[0].ID))
+			assert.NotContains(t, err.Error(), sourceKey)
+
+			applied, err := store.IsMigrationApplied(db.Migration{Version: target})
+			require.NoError(t, err)
+			require.True(t, applied)
+			rows, err := store.GetMcpServersWithTokens(projectID, inventoryID)
+			require.NoError(t, err)
+			require.Len(t, rows, 1)
+			require.NotNil(t, rows[0].Token)
+			assert.Equal(t, key.ID, rows[0].Token.ID)
+			assert.Equal(t, &source, rows[0].Token.SourceStorageType)
+			assert.Equal(t, &sourceKey, rows[0].Token.SourceStorageKey)
+
+			// An external key left in the Key Store should not block the retry.
+			local := newMcpTokenKey(t, store, projectID, "local", "enc-1")
+			servers[0].TokenKeyID = &local.ID
+			_, err = store.SetMcpServers(projectID, inventoryID, servers)
+			require.NoError(t, err)
+			require.NoError(t, db.Rollback(store, "2.21.16"))
+		})
+	}
+}
+
 func TestMigration_2_21_17_Dialects(t *testing.T) {
 	for _, dialect := range []string{"mysql", util.DbDriverSQLite, "postgres"} {
 		t.Run(dialect, func(t *testing.T) {

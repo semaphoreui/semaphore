@@ -9,9 +9,9 @@ alter table `access_key` add constraint `access_key__mcp_fk` foreign key (`mcp_i
 create unique index `access_key__mcp_id` on `access_key` (`mcp_id`);
 
 -- A secret may be shared by several servers or used elsewhere, so each server gets its own copy and
--- the secret stays in the Key Store.
-insert into `access_key` (`name`, `type`, `project_id`, `secret`, `source_storage_id`, `source_storage_key`, `source_storage_type`, `owner`, `mcp_id`)
-select m.`name`, k.`type`, k.`project_id`, k.`secret`, k.`source_storage_id`, k.`source_storage_key`, k.`source_storage_type`, 'mcp', m.`id`
+-- the secret stays in the Key Store. PreRollback rejects externally sourced tokens.
+insert into `access_key` (`name`, `type`, `project_id`, `secret`, `owner`, `mcp_id`)
+select m.`name`, k.`type`, k.`project_id`, k.`secret`, 'mcp', m.`id`
 from `project__inventory_mcp` m
 join `access_key` k on k.`id` = m.`token_key_id`;
 
