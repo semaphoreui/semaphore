@@ -52,3 +52,26 @@ func TestUpdateTask_KeepsRecordedInventory(t *testing.T) {
 	require.NotNil(t, stored.EffectiveInventoryID)
 	assert.Equal(t, inventory.ID, *stored.EffectiveInventoryID)
 }
+
+func TestCreateTask_CleanupKeepsTheTaskAnUnfinishedRetryRepeats(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	projectID, repositoryID := newTemplateTestProject(t, store)
+	tpl, err := store.CreateTemplate(db.Template{ProjectID: projectID, RepositoryID: repositoryID, Name: "tpl", Playbook: "tpl.yml"})
+	require.NoError(t, err)
+	now := time.Now()
+	source, err := store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now.Add(-3 * time.Hour)}, 0)
+	require.NoError(t, err)
+	other, err := store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now.Add(-2 * time.Hour)}, 0)
+	require.NoError(t, err)
+	_, err = store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now.Add(-time.Hour), Params: db.MapStringAnyField{"retry_failed_task_id": source.ID}}, 2)
+	require.NoError(t, err)
+
+	// The retry still waits when another task of the template is created
+	_, err = store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now}, 2)
+	require.NoError(t, err)
+
+	_, err = store.GetTask(projectID, source.ID)
+	assert.NoError(t, err)
+	_, err = store.GetTask(projectID, other.ID)
+	assert.ErrorIs(t, err, db.ErrNotFound)
+}

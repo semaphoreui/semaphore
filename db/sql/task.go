@@ -157,7 +157,28 @@ func (d *SqlDb) clearTasks(projectID int, templateID int, maxTasks int) {
 		return
 	}
 
-	_, err = d.exec("DELETE FROM task WHERE template_id=? AND created<?", templateID, oldestTask.Created)
+	// A retry of failed hosts reads the hosts of the task it repeats when it starts
+	var unfinished []db.Task
+	if _, err = d.selectAll(&unfinished, "SELECT params FROM task WHERE template_id=? AND `end` IS NULL", templateID); err != nil {
+		return
+	}
+	keep := []int{0}
+	for _, task := range unfinished {
+		var params db.AnsibleTaskParams
+		if task.ExtractParams(&params) == nil && params.RetryFailedTaskID != 0 {
+			keep = append(keep, params.RetryFailedTaskID)
+		}
+	}
+
+	query, args, err := squirrel.Delete("task").
+		Where("template_id=? AND created<?", templateID, oldestTask.Created).
+		Where(squirrel.NotEq{"id": keep}).
+		ToSql()
+	if err != nil {
+		return
+	}
+
+	_, err = d.exec(query, args...)
 
 	if err != nil {
 		return

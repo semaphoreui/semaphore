@@ -652,3 +652,35 @@ func TestGetRunner_RecordsInventoryOfSentJob(t *testing.T) {
 	require.NotNil(t, tr.Task.EffectiveInventoryID)
 	assert.Equal(t, sentInventory.ID, *tr.Task.EffectiveInventoryID)
 }
+
+func TestPrepareRemoteJob_ARetryGoesToTheRunnerWithTheFailedHosts(t *testing.T) {
+	store := sql.InitConfigCreateTestStore()
+	pool := tasks.CreateTaskPool(store, tasks.NewMemoryTaskStateStore(), nil, nil, nil, nil, nil, nil, nil)
+	c := &RunnerController{taskPool: &pool, encryptionService: server.NewAccessKeyEncryptionService(store, store, store, store)}
+	project, err := store.CreateProject(db.Project{Name: "retry"})
+	require.NoError(t, err)
+	key, err := store.CreateAccessKey(db.AccessKey{ProjectID: &project.ID, Type: db.AccessKeyNone})
+	require.NoError(t, err)
+	repo, err := store.CreateRepository(db.Repository{ProjectID: project.ID, SSHKeyID: key.ID, Name: "repo", GitURL: "git@example.com:test/test", GitBranch: "main"})
+	require.NoError(t, err)
+	inventory, err := store.CreateInventory(db.Inventory{ProjectID: project.ID})
+	require.NoError(t, err)
+	template, err := store.CreateTemplate(db.Template{Name: "play", Playbook: "site.yml", App: db.AppAnsible, ProjectID: project.ID, RepositoryID: repo.ID, InventoryID: &inventory.ID})
+	require.NoError(t, err)
+	source, err := store.CreateTask(db.Task{ProjectID: project.ID, TemplateID: template.ID}, 0)
+	require.NoError(t, err)
+	require.NoError(t, store.ReplaceAnsibleTaskHosts(project.ID, source.ID, []db.AnsibleTaskHost{
+		{ProjectID: project.ID, TaskID: source.ID, Host: "web-01", Ok: 1},
+		{ProjectID: project.ID, TaskID: source.ID, Host: "web-02", Failed: 1},
+	}, nil))
+	tr := tasks.NewTaskRunner(db.Task{ID: 77, ProjectID: project.ID, TemplateID: template.ID, Params: db.MapStringAnyField{"retry_failed_task_id": source.ID}}, &pool, "", nil)
+	tr.Template = template
+	state := runners.RunnerState{AccessKeys: make(map[int]db.AccessKey)}
+
+	c.prepareRemoteJob(tr, &db.Runner{ID: 1}, &state)
+
+	require.Len(t, state.NewJobs, 1)
+	assert.Equal(t, []string{"web-02"}, state.NewJobs[0].Task.Params["limit"])
+	assert.Equal(t, true, state.NewJobs[0].Template.TaskParams["allow_override_limit"])
+	assert.NotContains(t, tr.Task.Params, "limit")
+}
