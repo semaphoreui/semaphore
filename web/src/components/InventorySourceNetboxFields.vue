@@ -231,6 +231,7 @@
             <v-text-field
               v-model="row.name"
               :label="$t('inventory_sources_netbox_variable_name')"
+              :rules="[v => !blank(v) || blank(row.path) || $t('value_required')]"
               placeholder="bgp_asn"
               persistent-placeholder
               :disabled="disabled"
@@ -242,6 +243,7 @@
             <v-text-field
               v-model="row.path"
               :label="$t('inventory_sources_netbox_variable_path')"
+              :rules="[v => !blank(v) || blank(row.name) || $t('value_required')]"
               placeholder="custom_fields.asn"
               persistent-placeholder
               :disabled="disabled"
@@ -306,7 +308,7 @@ export default {
   },
 
   methods: {
-    // A filter with one part filled would be dropped and the source would read every record
+    // A row with one part filled would be dropped, a lost filter makes the source read every record
     blank(value) {
       return !(value ?? '').trim();
     },

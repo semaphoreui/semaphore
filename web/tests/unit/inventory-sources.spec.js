@@ -642,6 +642,22 @@ describe('InventorySourceForm.vue', () => {
     expect(valid).to.equal(false);
   });
 
+  it.each([
+    ['only a name', 'bgp_asn', ''],
+    ['only a path', '', 'custom_fields.asn'],
+  ])('refuses a NetBox variable row with %s', async (_, name, path) => {
+    const { wrapper, field } = await mountNetbox();
+    await wrapper.find('[data-testid="inventorySourceNetbox-variableAdd"]').trigger('click');
+    await flush();
+    field('variableName-0').vm.$emit('update:modelValue', name);
+    field('variablePath-0').vm.$emit('update:modelValue', path);
+    await flush();
+
+    const { valid } = await wrapper.vm.$refs.form.validate();
+
+    expect(valid).to.equal(false);
+  });
+
   it('requires the path of another host name field', async () => {
     const { wrapper, field } = await mountNetbox();
     field('hostName').vm.$emit('update:modelValue', true);
