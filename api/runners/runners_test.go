@@ -315,10 +315,14 @@ type ansibleTaskRepoFake struct {
 	taskID    int
 }
 
-func (f *ansibleTaskRepoFake) ReplaceAnsibleTaskHosts(projectID int, taskID int, inventoryID *int, hosts []db.AnsibleTaskHost) error {
+func (f *ansibleTaskRepoFake) RecordTaskHosts(projectID int, taskID int, hosts []db.AnsibleTaskHost) (map[string]int, error) {
 	f.calls++
 	f.projectID = projectID
 	f.taskID = taskID
+	return nil, nil
+}
+
+func (f *ansibleTaskRepoFake) LinkInventoryHosts(projectID int, taskID int, inventoryID int, hosts []db.AnsibleTaskHost, hostIDs map[string]int) error {
 	return nil
 }
 

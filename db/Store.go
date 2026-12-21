@@ -672,11 +672,11 @@ type TaskManager interface {
 
 type AnsibleTaskRepository interface {
 	CreateAnsibleTaskError(error AnsibleTaskError) error
-	GetAnsibleTaskHosts(projectID int, taskID int) ([]AnsibleTaskHost, error)
 	GetAnsibleTaskErrors(projectID int, taskID int) ([]AnsibleTaskError, error)
-	// ReplaceAnsibleTaskHosts clears the task's rows and inserts the given ones, an empty slice only clears.
-	// A nil inventoryID means the task has no inventory.
-	ReplaceAnsibleTaskHosts(projectID int, taskID int, inventoryID *int, hosts []AnsibleTaskHost) error
+	// RecordTaskHosts runs before the host results of a task are written and gives the id of a host by its lower-case name.
+	RecordTaskHosts(projectID int, taskID int, hosts []AnsibleTaskHost) (map[string]int, error)
+	// LinkInventoryHosts runs after the host results of a task are written.
+	LinkInventoryHosts(projectID int, taskID int, inventoryID int, hosts []AnsibleTaskHost, hostIDs map[string]int) error
 }
 
 // ScheduleManager handles schedule-related operations

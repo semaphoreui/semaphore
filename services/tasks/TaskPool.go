@@ -658,7 +658,22 @@ func (p *TaskPool) StoreTaskHosts(tsk *TaskRunner, document string) error {
 		inventoryID = &tsk.Inventory.ID
 	}
 
-	return p.ansibleTaskRepo.ReplaceAnsibleTaskHosts(tsk.Task.ProjectID, tsk.Task.ID, inventoryID, hosts)
+	// What a build adds around the rows is secondary: its failure must not lose them.
+	hostIDs, err := p.ansibleTaskRepo.RecordTaskHosts(tsk.Task.ProjectID, tsk.Task.ID, hosts)
+	if err != nil {
+		log.WithError(err).WithFields(log.Fields{"task_id": tsk.Task.ID, "context": "task_hosts"}).Error("failed to record the task hosts")
+	}
+
+	if err = p.store.ReplaceAnsibleTaskHosts(tsk.Task.ProjectID, tsk.Task.ID, hosts, hostIDs); err != nil {
+		return err
+	}
+
+	if inventoryID != nil {
+		if err = p.ansibleTaskRepo.LinkInventoryHosts(tsk.Task.ProjectID, tsk.Task.ID, *inventoryID, hosts, hostIDs); err != nil {
+			log.WithError(err).WithFields(log.Fields{"task_id": tsk.Task.ID, "context": "task_hosts"}).Error("failed to link the task hosts to the inventory")
+		}
+	}
+	return nil
 }
 
 // refreshTaskStatusFromDB updates tsk with the persisted task row. In HA mode

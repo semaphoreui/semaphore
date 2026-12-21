@@ -315,7 +315,7 @@ func (c *TaskController) NewTaskMiddleware(next http.Handler) http.Handler {
 func (c *TaskController) GetAnsibleTaskHosts(w http.ResponseWriter, r *http.Request) {
 	task := helpers.GetFromContext(r, "task").(db.Task)
 	project := helpers.GetFromContext(r, "project").(db.Project)
-	hosts, err := c.ansibleTaskRepo.GetAnsibleTaskHosts(project.ID, task.ID)
+	hosts, err := c.store.GetAnsibleTaskHosts(project.ID, task.ID)
 	if err != nil {
 		helpers.WriteError(w, err)
 		return

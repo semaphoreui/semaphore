@@ -1,6 +1,7 @@
 package tasks
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/semaphoreui/semaphore/db"
@@ -16,20 +17,104 @@ type ansibleTaskRepoFake struct {
 	taskID    int
 	inventory *int
 	hosts     []db.AnsibleTaskHost
+	hostIDs   map[string]int
+	recordErr error
+	linkErr   error
+	steps     *[]string
 }
 
-func (f *ansibleTaskRepoFake) ReplaceAnsibleTaskHosts(projectID int, taskID int, inventoryID *int, hosts []db.AnsibleTaskHost) error {
+func (f *ansibleTaskRepoFake) RecordTaskHosts(projectID int, taskID int, hosts []db.AnsibleTaskHost) (map[string]int, error) {
 	f.calls++
 	f.projectID = projectID
 	f.taskID = taskID
-	f.inventory = inventoryID
 	f.hosts = hosts
-	return nil
+	if f.steps != nil {
+		*f.steps = append(*f.steps, "record")
+	}
+	return f.hostIDs, f.recordErr
+}
+
+func (f *ansibleTaskRepoFake) LinkInventoryHosts(projectID int, taskID int, inventoryID int, hosts []db.AnsibleTaskHost, hostIDs map[string]int) error {
+	f.inventory = &inventoryID
+	if f.steps != nil {
+		*f.steps = append(*f.steps, "link")
+	}
+	return f.linkErr
+}
+
+// hostRowsStore keeps the rows a task pool writes without a database.
+type hostRowsStore struct {
+	db.Store
+	hosts   []db.AnsibleTaskHost
+	hostIDs map[string]int
+	err     error
+	steps   *[]string
+}
+
+func (s *hostRowsStore) ReplaceAnsibleTaskHosts(projectID int, taskID int, hosts []db.AnsibleTaskHost, hostIDs map[string]int) error {
+	s.hosts = hosts
+	s.hostIDs = hostIDs
+	if s.steps != nil {
+		*s.steps = append(*s.steps, "rows")
+	}
+	return s.err
 }
 
 func newHostsPool(repo *ansibleTaskRepoFake) (*TaskPool, *TaskRunner) {
 	tsk := &TaskRunner{Task: db.Task{ID: 42, ProjectID: 7}}
-	return &TaskPool{ansibleTaskRepo: repo}, tsk
+	return &TaskPool{store: &hostRowsStore{}, ansibleTaskRepo: repo}, tsk
+}
+
+func TestTaskPool_StoreTaskHosts_RowsGetTheRecordedIDs(t *testing.T) {
+	repo := &ansibleTaskRepoFake{hostIDs: map[string]int{"web-01": 9}}
+	pool, tsk := newHostsPool(repo)
+
+	require.NoError(t, pool.StoreTaskHosts(tsk, `{"version":1,"hosts":{"web-01":{"ok":1}}}`))
+
+	rows := pool.store.(*hostRowsStore)
+	require.Len(t, rows.hosts, 1)
+	assert.Equal(t, map[string]int{"web-01": 9}, rows.hostIDs)
+}
+
+func TestTaskPool_StoreTaskHosts_RowsSurviveAFailedRecord(t *testing.T) {
+	repo := &ansibleTaskRepoFake{recordErr: errors.New("record failed")}
+	pool, tsk := newHostsPool(repo)
+
+	require.NoError(t, pool.StoreTaskHosts(tsk, `{"version":1,"hosts":{"web-01":{"ok":1}}}`))
+
+	assert.Len(t, pool.store.(*hostRowsStore).hosts, 1)
+}
+
+// A build tells a repeated report from the first one by the rows the task already has.
+func TestTaskPool_StoreTaskHosts_RecordsBeforeTheRowsAndLinksAfter(t *testing.T) {
+	var steps []string
+	repo := &ansibleTaskRepoFake{steps: &steps}
+	pool, tsk := newHostsPool(repo)
+	pool.store.(*hostRowsStore).steps = &steps
+	tsk.Inventory.ID = 5
+
+	require.NoError(t, pool.StoreTaskHosts(tsk, `{"version":1,"hosts":{"web-01":{"ok":1}}}`))
+
+	assert.Equal(t, []string{"record", "rows", "link"}, steps)
+}
+
+func TestTaskPool_StoreTaskHosts_AFailedWriteIsAnError(t *testing.T) {
+	pool, tsk := newHostsPool(&ansibleTaskRepoFake{})
+	pool.store.(*hostRowsStore).err = errors.New("write failed")
+
+	err := pool.StoreTaskHosts(tsk, `{"version":1,"hosts":{"web-01":{"ok":1}}}`)
+
+	assert.EqualError(t, err, "write failed")
+}
+
+func TestTaskPool_StoreTaskHosts_AFailedLinkIsNotAnError(t *testing.T) {
+	repo := &ansibleTaskRepoFake{linkErr: errors.New("link failed")}
+	pool, tsk := newHostsPool(repo)
+	tsk.Inventory.ID = 5
+
+	require.NoError(t, pool.StoreTaskHosts(tsk, `{"version":1,"hosts":{"web-01":{"ok":1}}}`))
+
+	assert.Len(t, pool.store.(*hostRowsStore).hosts, 1)
 }
 
 func TestTaskPool_StoreTaskHosts(t *testing.T) {
@@ -127,10 +212,9 @@ func TestPopulateDetails_OverriddenInventoryReachesHostResults(t *testing.T) {
 		encryptionService: &EncryptionServiceMock{},
 		ansibleTaskRepo:   fake,
 	}
-	tsk := &TaskRunner{
-		pool: pool,
-		Task: db.Task{ID: 42, TemplateID: tpl.ID, ProjectID: proj.ID, InventoryID: &taskInventory.ID},
-	}
+	task, err := store.CreateTask(db.Task{TemplateID: tpl.ID, ProjectID: proj.ID, InventoryID: &taskInventory.ID}, 0)
+	require.NoError(t, err)
+	tsk := &TaskRunner{pool: pool, Task: task}
 	require.NoError(t, tsk.populateDetails())
 
 	require.NoError(t, pool.StoreTaskHosts(tsk, `{"version":1,"hosts":{"web-01":{"ok":1}}}`))
