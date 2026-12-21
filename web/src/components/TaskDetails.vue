@@ -174,7 +174,7 @@
                 <tr>
                   <td><b>Branch</b></td>
                   <td data-testid="taskDetails-branch">
-                    {{ item.get_branch || '—' }}
+                    {{ item.git_branch || '—' }}
                   </td>
                 </tr>
                 <tr>
