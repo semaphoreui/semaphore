@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"time"
 
 	"github.com/semaphoreui/semaphore/db"
 )
@@ -22,7 +23,9 @@ func marshalValue(v reflect.Value) (any, error) {
 		return marshalValue(v.Elem())
 	}
 
-	if v.Type() == surveyDefaultValueType {
+	// time.Time has no exported fields, so walking it would write {}; its JSON
+	// codec writes an RFC 3339 string instead.
+	if v.Type() == surveyDefaultValueType || v.Type() == reflect.TypeFor[time.Time]() {
 		raw, err := json.Marshal(v.Interface())
 		if err != nil {
 			return nil, err
@@ -208,13 +211,20 @@ func unmarshalValueWithBackupTags(data any, v reflect.Value) error {
 		return unmarshalValueWithBackupTags(data, v.Elem())
 	}
 
-	if v.Type() == surveyDefaultValueType {
+	if v.Type() == reflect.TypeFor[time.Time]() {
+		// Older backups wrote every time as {}; read it as before, a zero time.
+		if m, ok := data.(map[string]any); ok && len(m) == 0 {
+			return nil
+		}
+	}
+
+	if v.Type() == surveyDefaultValueType || v.Type() == reflect.TypeFor[time.Time]() {
 		raw, err := json.Marshal(data)
 		if err != nil {
 			return err
 		}
 		if !v.CanAddr() {
-			return fmt.Errorf("cannot set survey default value")
+			return fmt.Errorf("cannot set %v", v.Type())
 		}
 		return v.Addr().Interface().(json.Unmarshaler).UnmarshalJSON(raw)
 	}

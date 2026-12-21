@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/stretchr/testify/assert"
@@ -154,4 +155,42 @@ func TestBackupMarshal_SurveyDefaultValue(t *testing.T) {
 	assert.Equal(t, []string{"a", "b"}, out.Vars[1].DefaultValue.Values)
 	assert.True(t, out.Vars[1].DefaultValue.IsArray())
 	assert.Nil(t, out.Vars[2].DefaultValue)
+}
+
+// The time of a "run at" schedule survives a backup and a restore.
+func TestBackupMarshal_ScheduleRunAt(t *testing.T) {
+	runAt := time.Date(2026, 12, 24, 1, 31, 49, 0, time.UTC)
+	in := BackupSchedule{Schedule: db.Schedule{
+		Name:   "once",
+		Type:   db.ScheduleTypeRunAt,
+		Active: true,
+		RunAt:  &runAt,
+	}}
+
+	data, err := marshalValue(reflect.ValueOf(in))
+	require.NoError(t, err)
+	assert.Equal(t, "2026-12-24T01:31:49Z", data.(map[string]any)["run_at"])
+
+	// Through JSON text, as a backup file is.
+	raw, err := json.Marshal(data)
+	require.NoError(t, err)
+	var decoded any
+	require.NoError(t, json.Unmarshal(raw, &decoded))
+
+	var out BackupSchedule
+	require.NoError(t, unmarshalValueWithBackupTags(decoded, reflect.ValueOf(&out).Elem()))
+	require.NotNil(t, out.RunAt)
+	assert.True(t, runAt.Equal(*out.RunAt))
+}
+
+// A backup written before times were kept has "run_at": {} and still restores.
+func TestBackupMarshal_ScheduleRunAtEmptyObject(t *testing.T) {
+	var decoded any
+	require.NoError(t, json.Unmarshal([]byte(`{"name":"once","type":"run_at","run_at":{}}`), &decoded))
+
+	var out BackupSchedule
+	require.NoError(t, unmarshalValueWithBackupTags(decoded, reflect.ValueOf(&out).Elem()))
+	assert.Equal(t, "once", out.Name)
+	require.NotNil(t, out.RunAt)
+	assert.True(t, out.RunAt.IsZero())
 }
