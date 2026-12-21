@@ -2040,6 +2040,9 @@ definitions:
           type: string
       skip_galaxy_install:
         type: boolean
+      retry_failed_task_id:
+        type: integer
+        description: An earlier task of the template. The new task runs only on the hosts that failed or were unreachable in it
 
   TerraformTaskParams:
     type: object

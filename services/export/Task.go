@@ -1,6 +1,7 @@
 package export
 
 import (
+	"maps"
 	"slices"
 	"strconv"
 
@@ -81,6 +82,16 @@ func (e *TaskExporter) restoreValue(val EntityObject[db.Task], store db.Store, e
 	old.BuildTaskID, err = exporter.getNewKeyIntRef(Task, val.scope, old.BuildTaskID, e)
 	if err != nil {
 		return err
+	}
+
+	// A retry names the task it repeats by id, and that task may be gone
+	var params db.AnsibleTaskParams
+	if old.ExtractParams(&params) == nil && params.RetryFailedTaskID != 0 {
+		old.Params = maps.Clone(old.Params)
+		delete(old.Params, "retry_failed_task_id")
+		if source, err := exporter.getNewKeyInt(Task, val.scope, params.RetryFailedTaskID); err == nil {
+			old.Params["retry_failed_task_id"] = source
+		}
 	}
 
 	newObj, err := store.CreateTask(old, 0)

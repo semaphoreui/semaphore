@@ -1299,6 +1299,10 @@ func (p *TaskPool) AddTaskFrom(
 		return
 	}
 
+	if err = p.validateRetry(taskObj, tpl); err != nil {
+		return
+	}
+
 	// A task-supplied commit hash redirects the checkout away from the
 	// template's pinned branch, so it is honored only when the template allows
 	// branch overrides — the same gate used for task.GitBranch (see
