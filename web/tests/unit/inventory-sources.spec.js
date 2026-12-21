@@ -658,6 +658,16 @@ describe('InventorySourceForm.vue', () => {
     expect(post.data.params).to.deep.equal({ url: 'https://nb.example.com', skip_tls_verify: true });
   });
 
+  it('sends the CA certificate of the source', async () => {
+    const { wrapper, field } = await mountNetbox();
+    field('caCert').vm.$emit('update:modelValue', ' -----BEGIN CERTIFICATE----- ');
+    await flush();
+
+    const post = await saveNetbox(wrapper);
+
+    expect(post.data.params).to.deep.equal({ url: 'https://nb.example.com', ca_cert: '-----BEGIN CERTIFICATE-----' });
+  });
+
   it('checks a directory source and shows what a sync would do', async () => {
     http.respond((c) => {
       if (c.url.endsWith('/sources/check')) {

@@ -32,7 +32,11 @@ form: src/components/InventorySourceForm.vue, src/components/InventorySourceNetb
 
 ## Перевіряти сертифікат {#inventorySourceNetbox-verifyCertificate}
 
-Перевіряє сертифікат NetBox. Вимкніть, якщо Semaphore не довіряє сертифікату вашого NetBox.
+Перевіряє сертифікат NetBox. Якщо Semaphore не довіряє сертифікату, вставте сертифікат його центру сертифікації в поле нижче і не вимикайте перевірку. Без перевірки хтось у мережі може видати себе за NetBox і отримати токен.
+
+## Кореневий сертифікат {#inventorySourceNetbox-caCert}
+
+Кореневий сертифікат центру сертифікації, який видав сертифікат NetBox, у форматі PEM. Потрібен, якщо сервер Semaphore ще не довіряє йому. Порожньо означає системні сертифікати.
 
 ## Адреса підключення {#inventorySourceNetbox-address}
 

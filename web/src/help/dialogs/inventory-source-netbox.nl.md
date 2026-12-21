@@ -32,7 +32,11 @@ De kenmerken die groepen maken: `site`, `role`, `platform`, `tenant`, `tag` en d
 
 ## Certificaat controleren {#inventorySourceNetbox-verifyCertificate}
 
-Controleert het certificaat van NetBox. Zet het uit als Semaphore het certificaat van uw NetBox niet vertrouwt.
+Controleert het certificaat van NetBox. Als Semaphore het certificaat niet vertrouwt, plak dan het certificaat van de certificeringsinstantie in het veld hieronder en laat de controle aan staan. Zonder de controle kan iemand op het netwerk zich voordoen als NetBox en het token krijgen.
+
+## CA-certificaat {#inventorySourceNetbox-caCert}
+
+Het basiscertificaat van de certificeringsinstantie die het certificaat van NetBox heeft uitgegeven, in PEM-vorm. Het is nodig als de Semaphore-server het nog niet vertrouwt. Leeg betekent de systeemcertificaten.
 
 ## Verbindingsadres {#inventorySourceNetbox-address}
 

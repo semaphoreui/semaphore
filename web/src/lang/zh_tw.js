@@ -562,6 +562,7 @@ export default {
   inventory_sources_netbox_group_by: '分組依據',
   inventory_sources_netbox_advanced: '進階',
   inventory_sources_netbox_verify_certificate: '驗證憑證',
+  inventory_sources_netbox_ca_cert: 'CA 憑證 (PEM)',
   inventory_sources_netbox_address: '連線位址',
   inventory_sources_netbox_address_primary: '主要位址',
   inventory_sources_netbox_address_oob: '頻外位址',

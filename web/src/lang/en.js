@@ -559,6 +559,7 @@ export default {
   inventory_sources_netbox_group_by: 'Group by',
   inventory_sources_netbox_advanced: 'Advanced',
   inventory_sources_netbox_verify_certificate: 'Verify the certificate',
+  inventory_sources_netbox_ca_cert: 'CA certificate (PEM)',
   inventory_sources_netbox_address: 'Connection address',
   inventory_sources_netbox_address_primary: 'Primary address',
   inventory_sources_netbox_address_oob: 'Out-of-band address',

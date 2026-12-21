@@ -32,7 +32,11 @@ Znaky, ze kterých vznikají skupiny: `site`, `role`, `platform`, `tenant`, `tag
 
 ## Ověřovat certifikát {#inventorySourceNetbox-verifyCertificate}
 
-Ověřuje certifikát NetBox. Vypněte, pokud Semaphore nedůvěřuje certifikátu vašeho NetBox.
+Ověřuje certifikát NetBoxu. Pokud Semaphore certifikátu nedůvěřuje, vložte certifikát jeho certifikační autority do pole níže a ověřování nechte zapnuté. Bez ověřování se někdo v síti může vydávat za NetBox a získat token.
+
+## Certifikát CA {#inventorySourceNetbox-caCert}
+
+Kořenový certifikát certifikační autority, která vydala certifikát NetBoxu, ve formátu PEM. Je potřeba, když mu server Semaphore ještě nedůvěřuje. Prázdné pole znamená systémové certifikáty.
 
 ## Adresa připojení {#inventorySourceNetbox-address}
 

@@ -32,7 +32,11 @@ As características que criam grupos: `site`, `role`, `platform`, `tenant`, `tag
 
 ## Verificar o certificado {#inventorySourceNetbox-verifyCertificate}
 
-Verifica o certificado do NetBox. Desative se o Semaphore não confiar no certificado do seu NetBox.
+Verifica o certificado do NetBox. Se o Semaphore não confiar no certificado, cole o certificado da autoridade certificadora dele no campo abaixo e mantenha a verificação ativada. Sem a verificação, alguém na rede pode se passar pelo NetBox e obter o token.
+
+## Certificado da AC {#inventorySourceNetbox-caCert}
+
+O certificado raiz da autoridade certificadora que emitiu o certificado do NetBox, em formato PEM. É necessário quando o servidor Semaphore ainda não confia nele. Vazio significa os certificados do sistema.
 
 ## Endereço de conexão {#inventorySourceNetbox-address}
 

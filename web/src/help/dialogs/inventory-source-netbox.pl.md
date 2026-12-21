@@ -32,7 +32,11 @@ Cechy, z których powstają grupy: `site`, `role`, `platform`, `tenant`, `tag` i
 
 ## Sprawdzaj certyfikat {#inventorySourceNetbox-verifyCertificate}
 
-Sprawdza certyfikat NetBox. Wyłącz, jeśli Semaphore nie ufa certyfikatowi twojego NetBox.
+Sprawdza certyfikat NetBox. Jeśli Semaphore nie ufa certyfikatowi, wklej certyfikat jego urzędu certyfikacji w polu poniżej i zostaw sprawdzanie włączone. Bez sprawdzania ktoś w sieci może podszyć się pod NetBox i uzyskać token.
+
+## Certyfikat urzędu certyfikacji {#inventorySourceNetbox-caCert}
+
+Certyfikat główny urzędu certyfikacji, który wystawił certyfikat NetBox, w formacie PEM. Jest potrzebny, gdy serwer Semaphore jeszcze mu nie ufa. Puste oznacza certyfikaty systemowe.
 
 ## Adres połączenia {#inventorySourceNetbox-address}
 

@@ -523,6 +523,7 @@ export default {
   inventory_sources_netbox_group_by: 'Groeperen op',
   inventory_sources_netbox_advanced: 'Geavanceerd',
   inventory_sources_netbox_verify_certificate: 'Certificaat controleren',
+  inventory_sources_netbox_ca_cert: 'CA-certificaat (PEM)',
   inventory_sources_netbox_address: 'Verbindingsadres',
   inventory_sources_netbox_address_primary: 'Primair adres',
   inventory_sources_netbox_address_oob: 'Out-of-band-adres',

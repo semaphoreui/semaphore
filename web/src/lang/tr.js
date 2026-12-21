@@ -519,6 +519,7 @@ export default {
   inventory_sources_netbox_group_by: 'Şuna göre grupla',
   inventory_sources_netbox_advanced: 'Gelişmiş',
   inventory_sources_netbox_verify_certificate: 'Sertifikayı doğrula',
+  inventory_sources_netbox_ca_cert: 'CA sertifikası (PEM)',
   inventory_sources_netbox_address: 'Bağlantı adresi',
   inventory_sources_netbox_address_primary: 'Birincil adres',
   inventory_sources_netbox_address_oob: 'Bant dışı adres',

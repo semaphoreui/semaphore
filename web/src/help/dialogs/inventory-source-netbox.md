@@ -32,7 +32,11 @@ The features that make groups: `site`, `role`, `platform`, `tenant`, `tag` and t
 
 ## Verify the certificate {#inventorySourceNetbox-verifyCertificate}
 
-Checks the certificate of NetBox. Turn it off for a NetBox whose certificate Semaphore does not trust.
+Checks the certificate of NetBox. When Semaphore does not trust the certificate, put the certificate of its authority into the field below and keep the check on. Without the check, someone on the network can pose as NetBox and get the token.
+
+## CA certificate {#inventorySourceNetbox-caCert}
+
+The root certificate of the certificate authority that issued the certificate of NetBox, in PEM form. It is needed when the Semaphore server does not trust it already. Empty means the system certificates.
 
 ## Connection address {#inventorySourceNetbox-address}
 

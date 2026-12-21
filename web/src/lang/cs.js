@@ -633,6 +633,7 @@ export default {
   inventory_sources_netbox_group_by: 'Seskupit podle',
   inventory_sources_netbox_advanced: 'Upřesnit',
   inventory_sources_netbox_verify_certificate: 'Ověřovat certifikát',
+  inventory_sources_netbox_ca_cert: 'Certifikát CA (PEM)',
   inventory_sources_netbox_address: 'Adresa připojení',
   inventory_sources_netbox_address_primary: 'Primární adresa',
   inventory_sources_netbox_address_oob: 'Adresa out-of-band',

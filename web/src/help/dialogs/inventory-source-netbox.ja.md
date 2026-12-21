@@ -32,7 +32,11 @@ NetBox のアドレス。例: `https://netbox.example.com`。このフィール�
 
 ## 証明書を検証する {#inventorySourceNetbox-verifyCertificate}
 
-NetBox の証明書を検証します。Semaphore が NetBox の証明書を信頼しない場合はオフにします。
+NetBox の証明書を検証します。Semaphore が証明書を信頼していない場合は、その認証局の証明書を下のフィールドに貼り付け、検証はオンのままにしてください。検証をオフにすると、ネットワーク上の第三者が NetBox になりすましてトークンを取得できます。
+
+## CA 証明書 {#inventorySourceNetbox-caCert}
+
+NetBox の証明書を発行した認証局のルート証明書を PEM 形式で入力します。Semaphore サーバーがまだ信頼していない場合に必要です。空の場合はシステムの証明書が使われます。
 
 ## 接続アドレス {#inventorySourceNetbox-address}
 

@@ -523,6 +523,7 @@ export default {
   inventory_sources_netbox_group_by: '그룹화 기준',
   inventory_sources_netbox_advanced: '고급',
   inventory_sources_netbox_verify_certificate: '인증서 확인',
+  inventory_sources_netbox_ca_cert: 'CA 인증서 (PEM)',
   inventory_sources_netbox_address: '연결 주소',
   inventory_sources_netbox_address_primary: '기본 주소',
   inventory_sources_netbox_address_oob: '대역 외 주소',

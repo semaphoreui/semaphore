@@ -120,6 +120,20 @@
             data-testid="inventorySourceNetbox-verifyCertificate"
           ></v-checkbox>
 
+          <v-textarea
+            v-model="item.params.ca_cert"
+            :label="$t('inventory_sources_netbox_ca_cert')"
+            placeholder="-----BEGIN CERTIFICATE-----"
+            persistent-placeholder
+            rows="3"
+            auto-grow
+            :disabled="disabled || item.params.skip_tls_verify"
+            variant="outlined"
+            density="compact"
+            class="mb-2"
+            data-testid="inventorySourceNetbox-caCert"
+          ></v-textarea>
+
           <v-radio-group
             v-model="item.params.address"
             :label="$t('inventory_sources_netbox_address')"

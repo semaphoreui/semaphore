@@ -523,6 +523,7 @@ export default {
   inventory_sources_netbox_group_by: '分组依据',
   inventory_sources_netbox_advanced: '高级',
   inventory_sources_netbox_verify_certificate: '验证证书',
+  inventory_sources_netbox_ca_cert: 'CA 证书 (PEM)',
   inventory_sources_netbox_address: '连接地址',
   inventory_sources_netbox_address_primary: '主地址',
   inventory_sources_netbox_address_oob: '带外地址',

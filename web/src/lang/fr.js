@@ -523,6 +523,7 @@ export default {
   inventory_sources_netbox_group_by: 'Grouper par',
   inventory_sources_netbox_advanced: 'Avancé',
   inventory_sources_netbox_verify_certificate: 'Vérifier le certificat',
+  inventory_sources_netbox_ca_cert: 'Certificat d\'AC (PEM)',
   inventory_sources_netbox_address: 'Adresse de connexion',
   inventory_sources_netbox_address_primary: 'Adresse principale',
   inventory_sources_netbox_address_oob: 'Adresse hors bande',

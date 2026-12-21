@@ -32,7 +32,11 @@ Die Merkmale, aus denen Gruppen entstehen: `site`, `role`, `platform`, `tenant`,
 
 ## Zertifikat prüfen {#inventorySourceNetbox-verifyCertificate}
 
-Prüft das Zertifikat von NetBox. Schalten Sie es aus, wenn Semaphore dem Zertifikat Ihres NetBox nicht vertraut.
+Prüft das Zertifikat von NetBox. Wenn Semaphore dem Zertifikat nicht vertraut, fügen Sie das Zertifikat seiner Zertifizierungsstelle in das Feld darunter ein und lassen Sie die Prüfung eingeschaltet. Ohne die Prüfung kann sich jemand im Netzwerk als NetBox ausgeben und das Token erhalten.
+
+## CA-Zertifikat {#inventorySourceNetbox-caCert}
+
+Das Stammzertifikat der Zertifizierungsstelle, die das Zertifikat von NetBox ausgestellt hat, im PEM-Format. Es wird gebraucht, wenn der Semaphore-Server ihm noch nicht vertraut. Leer bedeutet die Systemzertifikate.
 
 ## Verbindungsadresse {#inventorySourceNetbox-address}
 

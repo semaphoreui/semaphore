@@ -523,6 +523,7 @@ export default {
   inventory_sources_netbox_group_by: 'グループ化の基準',
   inventory_sources_netbox_advanced: '詳細設定',
   inventory_sources_netbox_verify_certificate: '証明書を検証する',
+  inventory_sources_netbox_ca_cert: 'CA 証明書 (PEM)',
   inventory_sources_netbox_address: '接続アドレス',
   inventory_sources_netbox_address_primary: 'プライマリアドレス',
   inventory_sources_netbox_address_oob: 'アウトオブバンドアドレス',

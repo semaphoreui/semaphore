@@ -32,7 +32,11 @@ NetBox 的位址，例如 `https://netbox.example.com`。此欄位為必填。
 
 ## 驗證憑證 {#inventorySourceNetbox-verifyCertificate}
 
-驗證 NetBox 的憑證。如果 Semaphore 不信任你的 NetBox 的憑證，請關閉。
+驗證 NetBox 的憑證。如果 Semaphore 不信任該憑證，請把其憑證授權單位的憑證貼到下面的欄位，並保持驗證開啟。關閉驗證後，網路上的其他人可以冒充 NetBox 並取得權杖。
+
+## CA 憑證 {#inventorySourceNetbox-caCert}
+
+簽發 NetBox 憑證的憑證授權單位的根憑證，PEM 格式。當 Semaphore 伺服器尚未信任它時需要填寫。留空表示使用系統憑證。
 
 ## 連線位址 {#inventorySourceNetbox-address}
 

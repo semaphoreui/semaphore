@@ -32,7 +32,11 @@ NetBox 的地址，例如 `https://netbox.example.com`。此字段必填。
 
 ## 验证证书 {#inventorySourceNetbox-verifyCertificate}
 
-验证 NetBox 的证书。如果 Semaphore 不信任你的 NetBox 的证书，请关闭。
+验证 NetBox 的证书。如果 Semaphore 不信任该证书，请把其证书颁发机构的证书粘贴到下面的字段，并保持验证开启。关闭验证后，网络上的其他人可以冒充 NetBox 并获取令牌。
+
+## CA 证书 {#inventorySourceNetbox-caCert}
+
+签发 NetBox 证书的证书颁发机构的根证书，PEM 格式。当 Semaphore 服务器尚未信任它时需要填写。留空表示使用系统证书。
 
 ## 连接地址 {#inventorySourceNetbox-address}
 

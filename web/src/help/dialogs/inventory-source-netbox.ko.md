@@ -32,7 +32,11 @@ NetBox 주소. 예: `https://netbox.example.com`. 이 필드는 필수입니다.
 
 ## 인증서 확인 {#inventorySourceNetbox-verifyCertificate}
 
-NetBox 인증서를 확인합니다. Semaphore가 NetBox 인증서를 신뢰하지 않으면 끄세요.
+NetBox의 인증서를 확인합니다. Semaphore가 인증서를 신뢰하지 않으면 해당 인증 기관의 인증서를 아래 필드에 붙여 넣고 확인은 켜 두세요. 확인을 끄면 네트워크의 누군가가 NetBox인 척하여 토큰을 얻을 수 있습니다.
+
+## CA 인증서 {#inventorySourceNetbox-caCert}
+
+NetBox 인증서를 발급한 인증 기관의 루트 인증서를 PEM 형식으로 입력합니다. Semaphore 서버가 아직 신뢰하지 않을 때 필요합니다. 비워 두면 시스템 인증서를 사용합니다.
 
 ## 연결 주소 {#inventorySourceNetbox-address}
 

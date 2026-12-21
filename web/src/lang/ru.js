@@ -566,6 +566,7 @@ export default {
   inventory_sources_netbox_group_by: 'Группировать по',
   inventory_sources_netbox_advanced: 'Дополнительно',
   inventory_sources_netbox_verify_certificate: 'Проверять сертификат',
+  inventory_sources_netbox_ca_cert: 'Корневой сертификат (PEM)',
   inventory_sources_netbox_address: 'Адрес подключения',
   inventory_sources_netbox_address_primary: 'Основной адрес',
   inventory_sources_netbox_address_oob: 'Адрес управления',

@@ -32,7 +32,11 @@ Les critères qui créent des groupes : `site`, `role`, `platform`, `tenant`, `t
 
 ## Vérifier le certificat {#inventorySourceNetbox-verifyCertificate}
 
-Vérifie le certificat de NetBox. Désactivez-le si Semaphore ne fait pas confiance au certificat de votre NetBox.
+Vérifie le certificat de NetBox. Si Semaphore ne fait pas confiance au certificat, collez le certificat de son autorité de certification dans le champ ci-dessous et laissez la vérification activée. Sans la vérification, quelqu'un sur le réseau peut se faire passer pour NetBox et obtenir le jeton.
+
+## Certificat d'AC {#inventorySourceNetbox-caCert}
+
+Le certificat racine de l'autorité de certification qui a émis le certificat de NetBox, au format PEM. Il est nécessaire quand le serveur Semaphore ne lui fait pas déjà confiance. Vide signifie les certificats du système.
 
 ## Adresse de connexion {#inventorySourceNetbox-address}
 

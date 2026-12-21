@@ -32,7 +32,11 @@ Grup oluşturan özellikler: `site`, `role`, `platform`, `tenant`, `tag` ve list
 
 ## Sertifikayı doğrula {#inventorySourceNetbox-verifyCertificate}
 
-NetBox sertifikasını doğrular. Semaphore NetBox sertifikanıza güvenmiyorsa kapatın.
+NetBox sertifikasını doğrular. Semaphore sertifikaya güvenmiyorsa, sertifika yetkilisinin sertifikasını aşağıdaki alana yapıştırın ve doğrulamayı açık bırakın. Doğrulama olmadan ağdaki biri kendini NetBox olarak tanıtıp jetonu ele geçirebilir.
+
+## CA sertifikası {#inventorySourceNetbox-caCert}
+
+NetBox sertifikasını veren sertifika yetkilisinin kök sertifikası, PEM biçiminde. Semaphore sunucusu ona henüz güvenmiyorsa gerekir. Boş bırakmak sistem sertifikaları anlamına gelir.
 
 ## Bağlantı adresi {#inventorySourceNetbox-address}
 

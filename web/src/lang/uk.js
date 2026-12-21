@@ -557,6 +557,7 @@ export default {
   inventory_sources_netbox_group_by: 'Групувати за',
   inventory_sources_netbox_advanced: 'Додатково',
   inventory_sources_netbox_verify_certificate: 'Перевіряти сертифікат',
+  inventory_sources_netbox_ca_cert: 'Кореневий сертифікат (PEM)',
   inventory_sources_netbox_address: 'Адреса підключення',
   inventory_sources_netbox_address_primary: 'Основна адреса',
   inventory_sources_netbox_address_oob: 'Адреса керування',

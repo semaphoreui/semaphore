@@ -523,6 +523,7 @@ export default {
   inventory_sources_netbox_group_by: 'Raggruppa per',
   inventory_sources_netbox_advanced: 'Avanzate',
   inventory_sources_netbox_verify_certificate: 'Verifica il certificato',
+  inventory_sources_netbox_ca_cert: 'Certificato CA (PEM)',
   inventory_sources_netbox_address: 'Indirizzo di connessione',
   inventory_sources_netbox_address_primary: 'Indirizzo primario',
   inventory_sources_netbox_address_oob: 'Indirizzo out-of-band',
