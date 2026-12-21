@@ -608,34 +608,38 @@ describe('InventorySourceForm.vue', () => {
     expect(http.requests.find((r) => r.method === 'put').data.params).to.deep.equal({ url: ' x ' });
   });
 
-  it('does not send a NetBox filter row with an empty name', async () => {
+  it('does not send an empty NetBox filter row', async () => {
     const { wrapper, field } = await mountNetbox();
     await wrapper.find('[data-testid="inventorySourceNetbox-filterAdd"]').trigger('click');
     await wrapper.find('[data-testid="inventorySourceNetbox-filterAdd"]').trigger('click');
     await flush();
     field('filterName-0').vm.$emit('update:modelValue', 'status');
     field('filterValue-0').vm.$emit('update:modelValue', 'active');
-    field('filterValue-1').vm.$emit('update:modelValue', 'true');
-    await flush();
-
-    const post = await saveNetbox(wrapper);
-
-    expect(post.data.params).to.deep.equal({
-      url: 'https://nb.example.com', filters: [{ name: 'status', value: 'active' }],
-    });
-  });
-
-  it('drops NetBox rows and fields that were cleared to null', async () => {
-    const { wrapper, field } = await mountNetbox();
-    await wrapper.find('[data-testid="inventorySourceNetbox-filterAdd"]').trigger('click');
-    field('filterName-0').vm.$emit('update:modelValue', null);
-    field('filterValue-0').vm.$emit('update:modelValue', 'active');
+    field('filterName-1').vm.$emit('update:modelValue', null);
     field('groupBy').vm.$emit('update:modelValue', ['site', null]);
     await flush();
 
     const post = await saveNetbox(wrapper);
 
-    expect(post.data.params).to.deep.equal({ url: 'https://nb.example.com', group_by: ['site'] });
+    expect(post.data.params).to.deep.equal({
+      url: 'https://nb.example.com', filters: [{ name: 'status', value: 'active' }], group_by: ['site'],
+    });
+  });
+
+  it.each([
+    ['only a name', 'status', ''],
+    ['only a value', null, 'active'],
+  ])('refuses a NetBox filter row with %s', async (_, name, value) => {
+    const { wrapper, field } = await mountNetbox();
+    await wrapper.find('[data-testid="inventorySourceNetbox-filterAdd"]').trigger('click');
+    await flush();
+    field('filterName-0').vm.$emit('update:modelValue', name);
+    field('filterValue-0').vm.$emit('update:modelValue', value);
+    await flush();
+
+    const { valid } = await wrapper.vm.$refs.form.validate();
+
+    expect(valid).to.equal(false);
   });
 
   it('requires the path of another host name field', async () => {

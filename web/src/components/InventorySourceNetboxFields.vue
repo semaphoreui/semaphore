@@ -55,6 +55,7 @@
         v-model="row.name"
         :items="filterNames"
         :label="$t('inventory_sources_netbox_filter_name')"
+        :rules="[v => !blank(v) || blank(row.value) || $t('value_required')]"
         :disabled="disabled"
         variant="outlined"
         density="compact"
@@ -64,6 +65,7 @@
       <v-text-field
         v-model="row.value"
         :label="$t('inventory_sources_netbox_filter_value')"
+        :rules="[v => !blank(v) || blank(row.name) || $t('value_required')]"
         :disabled="disabled"
         variant="outlined"
         density="compact"
@@ -304,6 +306,11 @@ export default {
   },
 
   methods: {
+    // A filter with one part filled would be dropped and the source would read every record
+    blank(value) {
+      return !(value ?? '').trim();
+    },
+
     // A chip of spaces is dropped as it is entered
     filled(values) {
       return values.map((value) => (value ?? '').trim()).filter(Boolean);
