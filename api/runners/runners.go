@@ -389,9 +389,9 @@ func (c *RunnerController) collectTaskAccessKeys(tsk *tasks.TaskRunner, runnerID
 // collectMcpTokenKeys returns the tokens of the task's MCP servers as access
 // keys, by key ID. They go into the task's own job and never into the keys the
 // jobs of a response share: a token is a snapshot taken with the server's URL
-// when the task was loaded (InventoryService), and editing a server changes
-// its URL and token but keeps the key ID. In a shared map the token of one
-// task would replace the token of another and be sent to that task's URL.
+// when the task was loaded (InventoryService), and both can be edited later
+// while the key ID stays the same. In a shared map the token of one task would
+// replace the token of another and be sent to that task's URL.
 //
 // The tokens are already decrypted; they never travel in the serialized
 // inventory (McpServer.Token is json:"-").
@@ -419,7 +419,7 @@ func (c *RunnerController) collectMcpTokenKeys(tsk *tasks.TaskRunner, runnerID i
 			ID:        *server.TokenKeyID,
 			ProjectID: &tsk.Inventory.ProjectID,
 			Type:      db.AccessKeyString,
-			Owner:     db.AccessKeyMcp,
+			Owner:     db.AccessKeyShared,
 			String:    server.Token,
 		}
 	}

@@ -82,7 +82,7 @@ func (f resourceFixture) listedInventories(t *testing.T, query string) []string 
 	r, _ := f.request(http.MethodGet, "", nil, nil)
 	r.URL.RawQuery = query
 	w := httptest.NewRecorder()
-	f.inventoryController().GetInventory(w, r)
+	GetInventory(w, r)
 	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 
 	var rows []map[string]any
@@ -146,7 +146,7 @@ func TestAddInventory_TakesNoOwner(t *testing.T) {
 			body := fmt.Sprintf(`{"name":"ws","project_id":%d,"inventory":"prod",%s}`, f.project.ID, tt.fields)
 			r, rec := f.request(http.MethodPost, body, nil, nil)
 			w := httptest.NewRecorder()
-			f.inventoryController().AddInventory(w, r)
+			AddInventory(w, r)
 
 			require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
 			assert.NotContains(t, w.Body.String(), "template_id")
@@ -184,7 +184,7 @@ func TestUpdateInventory_KeepsTheTemplatesAttached(t *testing.T) {
 				inventory.ID, f.project.ID, name, inventory.Type, inventory.Inventory, tt.fields)
 			r, rec := f.request(http.MethodPut, body, map[string]any{"inventory": inventory}, nil)
 			w := httptest.NewRecorder()
-			f.inventoryController().UpdateInventory(w, r)
+			UpdateInventory(w, r)
 
 			require.Equal(t, http.StatusNoContent, w.Code, w.Body.String())
 			updated := only(t, rec, audit.ResourceInventoryUpdate)

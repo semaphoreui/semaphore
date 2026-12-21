@@ -4,7 +4,6 @@ import {
   isValidMcpServerUrl,
   mcpServerRows,
   mcpServersRequest,
-  mcpTokenChange,
   newMcpServerRow,
 } from '@/lib/mcp';
 import {
@@ -50,22 +49,22 @@ describe('lib/mcp', () => {
     });
   });
 
-  it('turns the servers of the API into rows without a token value', () => {
+  it('turns the servers of the API into rows with the secret of the token', () => {
     const rows = mcpServerRows([
       {
-        id: 5, inventory_id: 2, name: 'github', url: 'https://a', enabled: false, has_token: true,
+        id: 5, inventory_id: 2, name: 'github', url: 'https://a', enabled: false, token_key_id: 11,
       },
       {
-        id: 6, inventory_id: 2, name: 'docs', url: 'https://b', enabled: true, has_token: false,
+        id: 6, inventory_id: 2, name: 'docs', url: 'https://b', enabled: true, token_key_id: null,
       },
     ]);
 
     expect(rows).to.deep.equal([
       {
-        key: 1, id: 5, name: 'github', url: 'https://a', enabled: false, hasToken: true, token: '', removeToken: false,
+        key: 1, id: 5, name: 'github', url: 'https://a', enabled: false, tokenKeyId: 11,
       },
       {
-        key: 2, id: 6, name: 'docs', url: 'https://b', enabled: true, hasToken: false, token: '', removeToken: false,
+        key: 2, id: 6, name: 'docs', url: 'https://b', enabled: true, tokenKeyId: null,
       },
     ]);
     expect(mcpServerRows(undefined)).to.deep.equal([]);
@@ -73,57 +72,33 @@ describe('lib/mcp', () => {
 
   it('starts a new row enabled and empty', () => {
     expect(newMcpServerRow(9)).to.deep.equal({
-      key: 9, id: null, name: '', url: '', enabled: true, hasToken: false, token: '', removeToken: false,
-    });
-  });
-
-  describe('mcpTokenChange', () => {
-    it('creates a token for a server without one', () => {
-      expect(mcpTokenChange({ hasToken: false, token: 'abc' })).to.deep.equal({ operation: 'create', secret: 'abc' });
-    });
-
-    it('replaces the token of a server with one', () => {
-      expect(mcpTokenChange({ hasToken: true, token: 'abc' })).to.deep.equal({ operation: 'update', secret: 'abc' });
-    });
-
-    it('trims a pasted line break', () => {
-      expect(mcpTokenChange({ hasToken: false, token: ' abc\n' })).to.deep.equal({ operation: 'create', secret: 'abc' });
-    });
-
-    it('deletes a token marked for removal', () => {
-      expect(mcpTokenChange({ hasToken: true, token: '', removeToken: true })).to.deep.equal({ operation: 'delete' });
-    });
-
-    it('leaves the token alone otherwise', () => {
-      expect(mcpTokenChange({ hasToken: true, token: '' })).to.equal(null);
-      expect(mcpTokenChange({ hasToken: false, token: '   ' })).to.equal(null);
-      // Nothing to delete on a server without a token.
-      expect(mcpTokenChange({ hasToken: false, token: '', removeToken: true })).to.equal(null);
+      key: 9, id: null, name: '', url: '', enabled: true, tokenKeyId: null,
     });
   });
 
   it('builds the mcp_servers of a request', () => {
     const request = mcpServersRequest([
       {
-        id: 5, name: 'github', url: 'https://a', enabled: true, hasToken: true, token: '', removeToken: false,
+        id: 5, name: 'github', url: 'https://a', enabled: true, tokenKeyId: 11,
       },
       {
-        id: 6, name: 'docs', url: 'https://b', enabled: false, hasToken: true, token: '', removeToken: true,
+        // A cleared select may leave undefined: null must still reach the server.
+        id: 6, name: 'docs', url: 'https://b', enabled: false, tokenKeyId: undefined,
       },
       {
-        id: null, name: 'new', url: 'https://c', enabled: true, hasToken: false, token: 't0k', removeToken: false,
+        id: null, name: 'new', url: 'https://c', enabled: true, tokenKeyId: 12,
       },
     ]);
 
     expect(request).to.deep.equal([
       {
-        id: 5, name: 'github', url: 'https://a', enabled: true,
+        id: 5, name: 'github', url: 'https://a', enabled: true, token_key_id: 11,
       },
       {
-        id: 6, name: 'docs', url: 'https://b', enabled: false, token: { operation: 'delete' },
+        id: 6, name: 'docs', url: 'https://b', enabled: false, token_key_id: null,
       },
       {
-        name: 'new', url: 'https://c', enabled: true, token: { operation: 'create', secret: 't0k' },
+        name: 'new', url: 'https://c', enabled: true, token_key_id: 12,
       },
     ]);
   });

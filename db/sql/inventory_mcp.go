@@ -1,6 +1,8 @@
 package sql
 
 import (
+	"database/sql"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -10,52 +12,36 @@ import (
 	"github.com/semaphoreui/semaphore/pkg/common_errors"
 )
 
-// mcpServerSelect reads servers together with whether each has a token. The
-// join on the inventory scopes every query by project.
-const mcpServerSelect = "select m.id, m.inventory_id, m.name, m.url, m.enabled, " +
-	"(k.id is not null) as has_token " +
+// mcpServerSelect reads the servers of an inventory. The join on the inventory
+// scopes every query by project.
+const mcpServerSelect = "select m.id, m.inventory_id, m.name, m.url, m.enabled, m.token_key_id " +
 	"from project__inventory_mcp m " +
 	"join project__inventory i on i.id = m.inventory_id " +
-	"left join access_key k on k.mcp_id = m.id and k.owner = ? " +
 	"where i.id = ? and i.project_id = ? " +
 	"order by m.id"
 
 func (d *SqlDb) GetMcpServers(projectID int, inventoryID int) ([]db.McpServer, error) {
 	servers := make([]db.McpServer, 0)
 
-	_, err := d.selectAll(&servers, mcpServerSelect, db.AccessKeyMcp, inventoryID, projectID)
+	_, err := d.selectAll(&servers, mcpServerSelect, inventoryID, projectID)
 
 	return servers, err
-}
-
-func (d *SqlDb) GetMcpServerTokens(projectID int, inventoryID int) ([]db.AccessKey, error) {
-	keys := make([]db.AccessKey, 0)
-
-	_, err := d.selectAll(&keys,
-		"select k.* from access_key k "+
-			"join project__inventory_mcp m on m.id = k.mcp_id "+
-			"join project__inventory i on i.id = m.inventory_id "+
-			"where i.id = ? and i.project_id = ? and k.project_id = ? and k.owner = ? "+
-			"order by k.mcp_id",
-		inventoryID, projectID, projectID, db.AccessKeyMcp)
-
-	return keys, err
 }
 
 // mcpServerWithTokenSelect reads servers and the keys of their tokens in one
 // statement: two statements, even in one transaction, may see different
 // commits (READ COMMITTED is the PostgreSQL default). It lists every column of
 // access_key, each as key_<column>; mcpServerWithTokenRow maps them.
-const mcpServerWithTokenSelect = "select m.id, m.inventory_id, m.name, m.url, m.enabled, " +
+const mcpServerWithTokenSelect = "select m.id, m.inventory_id, m.name, m.url, m.enabled, m.token_key_id, " +
 	"k.id as key_id, k.name as key_name, k.type as key_type, k.project_id as key_project_id, " +
 	"k.secret as key_secret, k.plain as key_plain, k.storage_id as key_storage_id, " +
-	"k.environment_id as key_environment_id, k.mcp_id as key_mcp_id, k.user_id as key_user_id, " +
+	"k.environment_id as key_environment_id, k.user_id as key_user_id, " +
 	"k.task_id as key_task_id, k.expire_at as key_expire_at, k.owner as key_owner, " +
 	"k.source_storage_id as key_source_storage_id, k.source_storage_key as key_source_storage_key, " +
 	"k.source_storage_type as key_source_storage_type, k.synchronized as key_synchronized " +
 	"from project__inventory_mcp m " +
 	"join project__inventory i on i.id = m.inventory_id " +
-	"left join access_key k on k.mcp_id = m.id and k.owner = ? and k.project_id = ? " +
+	"left join access_key k on k.id = m.token_key_id and k.owner = ? and k.project_id = ? " +
 	"where i.id = ? and i.project_id = ? " +
 	"order by m.id"
 
@@ -67,6 +53,7 @@ type mcpServerWithTokenRow struct {
 	Name        string `db:"name"`
 	URL         string `db:"url"`
 	Enabled     bool   `db:"enabled"`
+	TokenKeyID  *int   `db:"token_key_id"`
 
 	KeyID                *int                           `db:"key_id"`
 	KeyName              *string                        `db:"key_name"`
@@ -76,7 +63,6 @@ type mcpServerWithTokenRow struct {
 	KeyPlain             *string                        `db:"key_plain"`
 	KeyStorageID         *int                           `db:"key_storage_id"`
 	KeyEnvironmentID     *int                           `db:"key_environment_id"`
-	KeyMcpID             *int                           `db:"key_mcp_id"`
 	KeyUserID            *int                           `db:"key_user_id"`
 	KeyTaskID            *int                           `db:"key_task_id"`
 	KeyExpireAt          *time.Time                     `db:"key_expire_at"`
@@ -94,7 +80,7 @@ func (r mcpServerWithTokenRow) server() db.McpServer {
 		Name:        r.Name,
 		URL:         r.URL,
 		Enabled:     r.Enabled,
-		HasToken:    r.KeyID != nil,
+		TokenKeyID:  r.TokenKeyID,
 	}
 }
 
@@ -111,7 +97,6 @@ func (r mcpServerWithTokenRow) token() *db.AccessKey {
 		Plain:             r.KeyPlain,
 		StorageID:         r.KeyStorageID,
 		EnvironmentID:     r.KeyEnvironmentID,
-		McpID:             r.KeyMcpID,
 		UserID:            r.KeyUserID,
 		TaskID:            r.KeyTaskID,
 		ExpireAt:          r.KeyExpireAt,
@@ -140,7 +125,7 @@ func (d *SqlDb) GetMcpServersWithTokens(projectID int, inventoryID int) ([]db.Mc
 	rows := make([]mcpServerWithTokenRow, 0)
 
 	if _, err := d.selectAll(&rows, mcpServerWithTokenSelect,
-		db.AccessKeyMcp, projectID, inventoryID, projectID); err != nil {
+		db.AccessKeyShared, projectID, inventoryID, projectID); err != nil {
 		return nil, err
 	}
 
@@ -152,30 +137,30 @@ func (d *SqlDb) GetMcpServersWithTokens(projectID int, inventoryID int) ([]db.Mc
 	return servers, nil
 }
 
-func (d *SqlDb) SetMcpServers(projectID int, inventoryID int, changes []db.McpServerChange) (servers []db.McpServer, err error) {
-	if err = validateMcpServerChanges(changes); err != nil {
+func (d *SqlDb) SetMcpServers(projectID int, inventoryID int, servers []db.McpServer) (stored []db.McpServer, err error) {
+	if err = db.ValidateMcpServers(servers); err != nil {
 		return
 	}
 
 	err = d.mcpTx(func(tx *gorp.Transaction) error {
-		if _, e := d.setMcpServers(tx, projectID, inventoryID, changes); e != nil {
+		if e := d.setMcpServers(tx, projectID, inventoryID, servers); e != nil {
 			return e
 		}
 		var e error
-		servers, e = d.selectMcpServersTx(tx, projectID, inventoryID)
+		stored, e = d.selectMcpServersTx(tx, projectID, inventoryID)
 		return e
 	})
 
 	return
 }
 
-func (d *SqlDb) CreateMcpInventory(inventory db.Inventory, changes []db.McpServerChange) (newInventory db.Inventory, servers []db.McpServer, err error) {
+func (d *SqlDb) CreateMcpInventory(inventory db.Inventory, servers []db.McpServer) (newInventory db.Inventory, stored []db.McpServer, err error) {
 	if inventory.Type != db.InventoryMcp {
 		err = common_errors.NewValidationError("inventory type must be mcp")
 		return
 	}
 
-	if err = validateMcpServerChanges(changes); err != nil {
+	if err = db.ValidateMcpServers(servers); err != nil {
 		return
 	}
 
@@ -194,11 +179,11 @@ func (d *SqlDb) CreateMcpInventory(inventory db.Inventory, changes []db.McpServe
 		newInventory = inventory
 		newInventory.ID = id
 
-		if _, e = d.setMcpServers(tx, inventory.ProjectID, id, changes); e != nil {
+		if e = d.setMcpServers(tx, inventory.ProjectID, id, servers); e != nil {
 			return e
 		}
 
-		servers, e = d.selectMcpServersTx(tx, inventory.ProjectID, id)
+		stored, e = d.selectMcpServersTx(tx, inventory.ProjectID, id)
 		return e
 	})
 
@@ -210,13 +195,13 @@ func (d *SqlDb) CreateMcpInventory(inventory db.Inventory, changes []db.McpServe
 	return
 }
 
-func (d *SqlDb) UpdateMcpInventory(inventory db.Inventory, changes []db.McpServerChange) (servers []db.McpServer, removedTokens int, err error) {
+func (d *SqlDb) UpdateMcpInventory(inventory db.Inventory, servers []db.McpServer) (stored []db.McpServer, err error) {
 	if inventory.Type != db.InventoryMcp {
 		err = common_errors.NewValidationError("inventory type must be mcp")
 		return
 	}
 
-	if err = validateMcpServerChanges(changes); err != nil {
+	if err = db.ValidateMcpServers(servers); err != nil {
 		return
 	}
 
@@ -234,35 +219,19 @@ func (d *SqlDb) UpdateMcpInventory(inventory db.Inventory, changes []db.McpServe
 			return e
 		}
 
-		if removedTokens, e = d.setMcpServers(tx, inventory.ProjectID, inventory.ID, changes); e != nil {
+		if e = d.setMcpServers(tx, inventory.ProjectID, inventory.ID, servers); e != nil {
 			return e
 		}
 
-		servers, e = d.selectMcpServersTx(tx, inventory.ProjectID, inventory.ID)
+		stored, e = d.selectMcpServersTx(tx, inventory.ProjectID, inventory.ID)
 		return e
 	})
 
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 
 	return
-}
-
-// validateMcpServerChanges checks the whole list before anything is written.
-func validateMcpServerChanges(changes []db.McpServerChange) error {
-	list := make([]db.McpServer, len(changes))
-	for i, c := range changes {
-		list[i] = c.Server
-
-		if c.Token != nil {
-			if err := c.Token.Validate(); err != nil {
-				return err
-			}
-		}
-	}
-
-	return db.ValidateMcpServers(list)
 }
 
 // mcpTx runs fn in a transaction, committing only when fn succeeds.
@@ -288,26 +257,29 @@ func (d *SqlDb) mcpTx(fn func(tx *gorp.Transaction) error) (err error) {
 
 func (d *SqlDb) selectMcpServersTx(tx *gorp.Transaction, projectID int, inventoryID int) ([]db.McpServer, error) {
 	servers := make([]db.McpServer, 0)
-	_, err := tx.Select(&servers, d.PrepareQuery(mcpServerSelect), db.AccessKeyMcp, inventoryID, projectID)
+	_, err := tx.Select(&servers, d.PrepareQuery(mcpServerSelect), inventoryID, projectID)
 	return servers, err
 }
 
-// setMcpServers applies changes and returns the number of tokens deleted
-// together with the servers missing from the list.
-func (d *SqlDb) setMcpServers(tx *gorp.Transaction, projectID int, inventoryID int, changes []db.McpServerChange) (removedTokens int, err error) {
+// setMcpServers replaces the servers of the inventory with the given list.
+func (d *SqlDb) setMcpServers(tx *gorp.Transaction, projectID int, inventoryID int, servers []db.McpServer) error {
 	count, err := tx.SelectInt(
 		d.PrepareQuery("select count(*) from project__inventory where id = ? and project_id = ? and type = ?"),
 		inventoryID, projectID, db.InventoryMcp)
 	if err != nil {
-		return 0, err
+		return err
 	}
 	if count == 0 {
-		return 0, db.ErrNotFound
+		return db.ErrNotFound
 	}
 
-	var existing []db.McpServer
-	if _, err = tx.Select(&existing, d.PrepareQuery(mcpServerSelect), db.AccessKeyMcp, inventoryID, projectID); err != nil {
-		return 0, err
+	if err = d.verifyMcpTokenKeys(tx, projectID, servers); err != nil {
+		return err
+	}
+
+	existing, err := d.selectMcpServersTx(tx, projectID, inventoryID)
+	if err != nil {
+		return err
 	}
 
 	existingByID := make(map[int]db.McpServer, len(existing))
@@ -315,133 +287,114 @@ func (d *SqlDb) setMcpServers(tx *gorp.Transaction, projectID int, inventoryID i
 		existingByID[s.ID] = s
 	}
 
-	kept := make(map[int]struct{}, len(changes))
-	for _, c := range changes {
-		if c.Server.ID == 0 {
+	kept := make(map[int]struct{}, len(servers))
+	for _, s := range servers {
+		if s.ID == 0 {
 			continue
 		}
-		if _, ok := existingByID[c.Server.ID]; !ok {
-			return 0, common_errors.NewValidationError(fmt.Sprintf("mcp server %d does not belong to the inventory", c.Server.ID))
+		if _, ok := existingByID[s.ID]; !ok {
+			return common_errors.NewValidationError(fmt.Sprintf("mcp server %d does not belong to the inventory", s.ID))
 		}
-		if _, ok := kept[c.Server.ID]; ok {
-			return 0, common_errors.NewValidationError(fmt.Sprintf("mcp server %d is listed twice", c.Server.ID))
+		if _, ok := kept[s.ID]; ok {
+			return common_errors.NewValidationError(fmt.Sprintf("mcp server %d is listed twice", s.ID))
 		}
-		kept[c.Server.ID] = struct{}{}
+		kept[s.ID] = struct{}{}
 	}
 
-	// A server missing from the list goes together with its token. The key is
-	// deleted explicitly rather than left to the cascade, which SQLite applies
-	// only with foreign_keys on.
 	for _, s := range existing {
 		if _, ok := kept[s.ID]; ok {
 			continue
 		}
-		if err = d.deleteMcpToken(tx, projectID, s.ID); err != nil {
-			return 0, err
-		}
-		if s.HasToken {
-			removedTokens++
-		}
 		if _, err = d.execTx(tx, "delete from project__inventory_mcp where id = ?", s.ID); err != nil {
-			return 0, err
+			return err
 		}
 	}
 
 	// Renamed servers first get a name no valid server can have ('~' is not
 	// allowed), so that two servers can swap names within one request
 	// without hitting the unique (inventory_id, name) index.
-	for _, c := range changes {
-		if c.Server.ID == 0 || existingByID[c.Server.ID].Name == c.Server.Name {
+	for _, s := range servers {
+		if s.ID == 0 || existingByID[s.ID].Name == s.Name {
 			continue
 		}
 		if _, err = d.execTx(tx, "update project__inventory_mcp set name = ? where id = ?",
-			"~"+strconv.Itoa(c.Server.ID), c.Server.ID); err != nil {
-			return 0, err
+			"~"+strconv.Itoa(s.ID), s.ID); err != nil {
+			return err
 		}
 	}
 
-	for _, c := range changes {
-		serverID := c.Server.ID
-		hasToken := false
-
-		if serverID == 0 {
-			serverID, err = d.connection.InsertTx(tx, "id",
-				"insert into project__inventory_mcp (inventory_id, name, url, enabled) values (?, ?, ?, ?)",
-				inventoryID, c.Server.Name, c.Server.URL, c.Server.Enabled)
-			if err != nil {
-				return 0, err
-			}
+	for _, s := range servers {
+		if s.ID == 0 {
+			_, err = d.connection.InsertTx(tx, "id",
+				"insert into project__inventory_mcp (inventory_id, name, url, enabled, token_key_id) values (?, ?, ?, ?, ?)",
+				inventoryID, s.Name, s.URL, s.Enabled, s.TokenKeyID)
 		} else {
-			hasToken = existingByID[serverID].HasToken
-
-			if _, err = d.execTx(tx, "update project__inventory_mcp set name = ?, url = ?, enabled = ? where id = ?",
-				c.Server.Name, c.Server.URL, c.Server.Enabled, serverID); err != nil {
-				return 0, err
-			}
-
-			// The key carries the server name to be recognisable in the audit log.
-			if _, err = d.execTx(tx, "update access_key set name = ? where mcp_id = ? and owner = ? and project_id = ?",
-				c.Server.Name, serverID, db.AccessKeyMcp, projectID); err != nil {
-				return 0, err
-			}
+			_, err = d.execTx(tx,
+				"update project__inventory_mcp set name = ?, url = ?, enabled = ?, token_key_id = ? where id = ?",
+				s.Name, s.URL, s.Enabled, s.TokenKeyID, s.ID)
 		}
+		if err != nil {
+			return err
+		}
+	}
 
-		if c.Token == nil {
+	return nil
+}
+
+// verifyMcpTokenKeys checks that every token of the list is a shared secret of
+// the project of type "string". The foreign key alone would also accept a key
+// of another project, or an internal one: an environment secret, a storage
+// credential or the survey secrets of a task.
+func (d *SqlDb) verifyMcpTokenKeys(tx *gorp.Transaction, projectID int, servers []db.McpServer) error {
+	for _, s := range servers {
+		if s.TokenKeyID == nil {
 			continue
 		}
 
-		if err = d.applyMcpTokenChange(tx, projectID, serverID, c.Server.Name, hasToken, *c.Token); err != nil {
-			return 0, err
+		var key struct {
+			Type db.AccessKeyType `db:"type"`
+		}
+		err := tx.SelectOne(&key,
+			d.PrepareQuery("select type from access_key where id = ? and project_id = ? and owner = ?"),
+			*s.TokenKeyID, projectID, db.AccessKeyShared)
+
+		if errors.Is(err, sql.ErrNoRows) {
+			return common_errors.NewValidationError(fmt.Sprintf("mcp server %s: secret %d not found in the project", s.Name, *s.TokenKeyID))
+		}
+		if err != nil {
+			return err
+		}
+		if key.Type != db.AccessKeyString {
+			return common_errors.NewValidationError(fmt.Sprintf("mcp server %s: the token must be a secret of type %s", s.Name, db.AccessKeyString))
 		}
 	}
 
-	return removedTokens, nil
+	return nil
 }
 
-func (d *SqlDb) applyMcpTokenChange(
-	tx *gorp.Transaction,
-	projectID int,
-	serverID int,
-	serverName string,
-	hasToken bool,
-	change db.McpTokenChange,
-) error {
-	keyType := change.Key.Type
-	if keyType == "" {
-		keyType = db.AccessKeyString
+// getMcpTokenKeyRefs lists the inventories whose MCP servers use the key as
+// their token. The reference sits in project__inventory_mcp, which has no
+// project_id, so getObjectRefsFrom does not find it.
+func (d *SqlDb) getMcpTokenKeyRefs(projectID int, keyID int) ([]db.ObjectReferrer, error) {
+	var rows []struct {
+		ID   int    `db:"id"`
+		Name string `db:"name"`
 	}
 
-	switch change.Operation {
-	case db.McpTokenCreate:
-		if hasToken {
-			return common_errors.NewValidationError("mcp server " + serverName + " already has a token, use update")
-		}
-
-		// Owner, project and server come from here, never from the caller's key.
-		_, err := d.connection.InsertTx(tx, "id",
-			"insert into access_key (name, type, project_id, secret, owner, mcp_id) values (?, ?, ?, ?, ?, ?)",
-			serverName, keyType, projectID, change.Key.Secret, db.AccessKeyMcp, serverID)
-		return err
-
-	case db.McpTokenUpdate:
-		if !hasToken {
-			return common_errors.NewValidationError("mcp server " + serverName + " has no token, use create")
-		}
-
-		_, err := d.execTx(tx, "update access_key set type = ?, secret = ? where mcp_id = ? and owner = ? and project_id = ?",
-			keyType, change.Key.Secret, serverID, db.AccessKeyMcp, projectID)
-		return err
-
-	case db.McpTokenDelete:
-		return d.deleteMcpToken(tx, projectID, serverID)
-
-	default:
-		return common_errors.NewValidationError("invalid mcp token operation: " + string(change.Operation))
+	_, err := d.selectAll(&rows,
+		"select distinct i.id, i.name from project__inventory i "+
+			"join project__inventory_mcp m on m.inventory_id = i.id "+
+			"where i.project_id = ? and m.token_key_id = ? "+
+			"order by i.name, i.id",
+		projectID, keyID)
+	if err != nil {
+		return nil, err
 	}
-}
 
-func (d *SqlDb) deleteMcpToken(tx *gorp.Transaction, projectID int, serverID int) error {
-	_, err := d.execTx(tx, "delete from access_key where mcp_id = ? and owner = ? and project_id = ?",
-		serverID, db.AccessKeyMcp, projectID)
-	return err
+	refs := make([]db.ObjectReferrer, 0, len(rows))
+	for _, row := range rows {
+		refs = append(refs, db.ObjectReferrer{ID: row.ID, Name: row.Name})
+	}
+
+	return refs, nil
 }

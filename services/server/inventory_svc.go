@@ -105,12 +105,20 @@ func (s *InventoryServiceImpl) fillMcpServers(inventory *db.Inventory) error {
 		if !server.Enabled {
 			continue
 		}
-		if key := item.Token; key != nil {
+		if server.TokenKeyID != nil {
+			key := item.Token
+			if key == nil {
+				return fmt.Errorf("token of mcp server %s: secret %d not found in the project", server.Name, *server.TokenKeyID)
+			}
 			if err = s.encryptionService.DeserializeSecret(key); err != nil {
 				return fmt.Errorf("token of mcp server %s: %w", server.Name, err)
 			}
+			// The secret is edited in the Key Store, apart from the server: it
+			// can have lost its value or become a key of another type.
+			if key.String == "" {
+				return fmt.Errorf("token of mcp server %s: secret %s is empty or not of type %s", server.Name, key.Name, db.AccessKeyString)
+			}
 			server.Token = key.String
-			server.TokenKeyID = &key.ID
 		}
 		enabled = append(enabled, server)
 	}

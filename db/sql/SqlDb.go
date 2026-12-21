@@ -769,6 +769,14 @@ func (d *SqlDb) getObjectRefs(projectID int, objectProps db.ObjectProps, objectI
 		if err != nil {
 			return
 		}
+
+		// An mcp inventory has no keys of its own, so it is not in the list yet.
+		var mcpInventories []db.ObjectReferrer
+		mcpInventories, err = d.getMcpTokenKeyRefs(projectID, objectID)
+		if err != nil {
+			return
+		}
+		refs.Inventories = append(refs.Inventories, mcpInventories...)
 	}
 
 	// A host config refers to a key through ssh_key_id. Without this, deleting
