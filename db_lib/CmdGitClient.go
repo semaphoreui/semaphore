@@ -207,7 +207,7 @@ func (c CmdGitClient) Checkout(r GitRepository, target string) error {
 		}
 	}
 
-	return c.run(r, GitRepositoryFullPath, "checkout", "--end-of-options", target)
+	return c.run(r, GitRepositoryFullPath, "checkout", target)
 }
 
 func (c CmdGitClient) CanBePulled(r GitRepository) bool {
