@@ -1,5 +1,6 @@
 import './setup';
 import { expect } from 'chai';
+import { flushPromises, mount } from '@vue/test-utils';
 import TaskForm from '@/components/TaskForm.vue';
 import mockAxios, { httpError } from './helpers/axiosMock';
 
@@ -30,5 +31,37 @@ describe('TaskForm.vue build tasks', () => {
     const builds = await TaskForm.methods.loadBuildTasks.call(ctx);
 
     expect(builds).to.deep.equal([]);
+  });
+});
+
+describe('TaskForm.vue integer survey variables', () => {
+  [
+    ['42', true],
+    ['-5', true],
+    ['-', false],
+    ['1.5', false],
+    ['abc', false],
+  ].forEach(([value, accepted]) => {
+    it(`${accepted ? 'accepts' : 'rejects'} "${value}"`, async () => {
+      const w = mount(TaskForm, {
+        props: {
+          projectId: 7,
+          itemId: 'new',
+          template: {
+            id: 3,
+            app: 'bash',
+            survey_vars: [{
+              name: 'offset', title: 'Offset', type: 'int', default_value: value,
+            }],
+          },
+        },
+        global: { mocks: { $t: (k) => k } },
+      });
+      await flushPromises();
+      const field = w.findComponent('[data-testid="newTask-survey-offset"]');
+      expect(field.props('modelValue')).to.equal(value);
+      const errors = await field.vm.validate();
+      expect(errors).to.deep.equal(accepted ? [] : ['Offset mustBeInteger']);
+    });
   });
 });
