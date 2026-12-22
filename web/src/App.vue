@@ -1375,6 +1375,12 @@ const LANGUAGES = {
   uk: {
     title: 'Українська',
   },
+  ja: {
+    title: '日本語',
+  },
+  ko: {
+    title: '한국어',
+  },
 };
 
 function getLangInfo(locale) {
