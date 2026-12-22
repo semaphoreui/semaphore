@@ -20,7 +20,7 @@ form: src/components/ScheduleForm.vue, src/components/TaskParamsForm.vue, src/co
 запущено із шаблону, з власними інвентарем, репозиторієм, групою змінних та іншими
 налаштуваннями шаблону, а також з параметрами нижче там, де шаблон дозволяє завданню їх змінювати.
 
-## Workflow to run {#scheduleForm-workflowId}
+## Workflow для запуску {#scheduleForm-workflowId}
 
 Показується, коли ціллю запуску вибрано **Workflow**. Workflow, який запускає розклад;
 поле обов’язкове. Запуск workflow за розкладом потребує Semaphore Pro. Без цієї функції поле
@@ -60,7 +60,7 @@ Ansible або Terraform, OpenTofu і Terragrunt.
 Значення змінної типу secret не зберігається разом із розкладом: заплановане завдання виконується
 без нього.
 
-## Гілка {#taskParams-gitBranch}
+## Гілка / тег {#taskParams-gitBranch}
 
 Відображається, коли шаблон дозволяє завданню перевизначати гілку.
 
@@ -101,7 +101,7 @@ Terraform або OpenTofu поле називається **Workspace**, але 
 
 Запускає playbook з `--diff`: Ansible показує зміни, які він вносить у файли і шаблони.
 
-## Skip Galaxy install {#taskParams-skipGalaxyInstall}
+## Пропустити встановлення Galaxy {#taskParams-skipGalaxyInstall}
 
 Відображається для шаблону Ansible, який дозволяє завданню це змінювати.
 

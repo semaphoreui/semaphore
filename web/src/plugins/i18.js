@@ -1,10 +1,11 @@
 import { createI18n } from 'vue-i18n';
-import { messages } from '../lang';
+import { messages, languages } from '../lang';
+import resolveLocale from '../lib/locale';
 
 let locale = localStorage.getItem('lang');
 
 if (!locale) {
-  locale = navigator.language.replace('-', '_').toLocaleLowerCase();
+  locale = resolveLocale(navigator.language.replace('-', '_').toLocaleLowerCase(), languages);
 }
 
 // Composition mode: `$t`, `$te` and `$i18n.locale` are injected into every component.
