@@ -242,7 +242,11 @@ func (c CmdGitClient) GetLastCommitHash(r GitRepository) (hash string, err error
 }
 
 func (c CmdGitClient) GetLastRemoteCommitHash(r GitRepository) (hash string, err error) {
-	out, err := c.output(r, GitRepositoryTmpPath, "ls-remote", "--end-of-options", r.Repository.GetGitURL(true), r.Repository.GitBranch)
+	// ls-remote matches the end of ref names: "main" would also match "backup/main".
+	// Ask for the full names. Refs are sorted, so a branch comes before a tag.
+	branch := r.Repository.GitBranch
+	out, err := c.output(r, GitRepositoryTmpPath, "ls-remote", "--end-of-options", r.Repository.GetGitURL(true),
+		"refs/heads/"+branch, "refs/tags/"+branch)
 	if err != nil {
 		return
 	}

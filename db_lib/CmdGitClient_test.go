@@ -97,6 +97,47 @@ func TestGetRepositoryBranchNames(t *testing.T) {
 	}
 }
 
+// git ls-remote matches a short name against the end of every ref, so for "main"
+// it also returns "backup/main". The commit checker of a schedule must get the
+// commit of the branch the repository is configured with, as a clone does.
+func TestCmdGitClient_GetLastRemoteCommitHash(t *testing.T) {
+	setupGitClientTest(t)
+
+	upstream := t.TempDir()
+	gitInit(t, upstream)
+	first := gitOut(t, upstream, "rev-parse", "HEAD")
+	gitOut(t, upstream, "branch", "backup/main")
+	gitOut(t, upstream, "branch", "backup/develop")
+	gitOut(t, upstream, "tag", "main")
+	gitOut(t, upstream, "tag", "v1.0")
+	second := gitCommitFile(t, upstream, "second", "2")
+
+	tests := []struct {
+		name     string
+		ref      string
+		expected string
+	}{
+		{name: "branch whose name other refs end with", ref: "main", expected: second},
+		{name: "branch with a slash", ref: "backup/main", expected: first},
+		{name: "tag", ref: "v1.0", expected: first},
+	}
+
+	client := CreateCmdGitClient(nopKeyInstaller{})
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			hash, err := client.GetLastRemoteCommitHash(newTestGitRepo(t, upstream, tt.ref))
+			require.NoError(t, err)
+			assert.Equal(t, tt.expected, hash)
+		})
+	}
+
+	t.Run("missing branch whose name another branch ends with", func(t *testing.T) {
+		_, err := client.GetLastRemoteCommitHash(newTestGitRepo(t, upstream, "develop"))
+		assert.Error(t, err)
+	})
+}
+
 // TestCmdGitClient_AppliesHostConfigs proves the credential mappings of the
 // project reach the git command. Without this the whole feature is inert: the
 // config is generated, and git is never told to use it.
