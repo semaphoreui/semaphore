@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -641,10 +642,7 @@ func (t *LocalExecutor) getPlaybookArgs(username string, incomingVersion *string
 	} else if joined := strings.Join(filter.Limit, ","); joined != "" {
 		limit = []string{"--limit=" + joined}
 	}
-	// Ansible takes the last limit it gets, and the hosts of a retry must win over a limit among the arguments
-	if params.RetryFailedTaskID != 0 {
-		taskArgs = append(taskArgs, limit...)
-	} else {
+	if params.RetryFailedTaskID == 0 {
 		templateArgs = append(templateArgs, limit...)
 	}
 
@@ -656,8 +654,16 @@ func (t *LocalExecutor) getPlaybookArgs(username string, incomingVersion *string
 		templateArgs = append(templateArgs, "--skip-tags="+skipTags)
 	}
 
-	args = append(args, templateArgs...)
-	args = append(args, taskArgs...)
+	cliArgs := append(templateArgs, taskArgs...)
+	if params.RetryFailedTaskID != 0 {
+		// Ansible takes the last limit it gets and reads what follows "--" as playbooks
+		at := slices.Index(cliArgs, "--")
+		if at < 0 {
+			at = len(cliArgs)
+		}
+		cliArgs = slices.Insert(cliArgs, at, limit...)
+	}
+	args = append(args, cliArgs...)
 	args = append(args, playbookFile)
 
 	if line, ok := inputMap[db.AccessKeyRoleAnsibleUser]; ok {

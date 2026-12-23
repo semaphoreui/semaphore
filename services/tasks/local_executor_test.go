@@ -791,4 +791,12 @@ func TestLocalExecutor_getPlaybookArgs_LimitOfARetryFollowsTheArguments(t *testi
 	require.NoError(t, err)
 
 	assert.Equal(t, []string{"--limit=all", "-vl", "all", "--limit=web,db"}, args[len(args)-5:len(args)-1])
+
+	// What follows "--" is a playbook for Ansible, so the limit stays before it
+	taskArgs = `["-vl","all","--","more.yml"]`
+
+	args, _, err = executor.getPlaybookArgs("denis", nil)
+	require.NoError(t, err)
+
+	assert.Equal(t, []string{"-vl", "all", "--limit=web,db", "--", "more.yml"}, args[len(args)-6:len(args)-1])
 }
