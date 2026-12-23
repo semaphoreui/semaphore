@@ -242,25 +242,23 @@ func (c CmdGitClient) GetLastCommitHash(r GitRepository) (hash string, err error
 }
 
 func (c CmdGitClient) GetLastRemoteCommitHash(r GitRepository) (hash string, err error) {
-	// ls-remote matches the end of ref names: "main" would also match "backup/main".
-	// Ask for the full names. Refs are sorted, so a branch comes before a tag.
 	branch := r.Repository.GitBranch
-	out, err := c.output(r, GitRepositoryTmpPath, "ls-remote", "--end-of-options", r.Repository.GetGitURL(true),
-		"refs/heads/"+branch, "refs/tags/"+branch)
+	out, err := c.output(r, GitRepositoryTmpPath, "ls-remote", "--end-of-options", r.Repository.GetGitURL(true), branch)
 	if err != nil {
 		return
 	}
 
-	firstSpaceIndex := strings.IndexAny(out, "\t ")
-	if firstSpaceIndex == -1 {
-		err = fmt.Errorf("can't retreave remote commit hash")
-	}
-	if err != nil {
-		return
+	// ls-remote matches the end of ref names: for "main" it also lists "backup/main".
+	// Take the exact name: as it is (HEAD, refs/heads/main), as a branch, as a tag, under refs/.
+	for _, prefix := range []string{"", "refs/heads/", "refs/tags/", "refs/"} {
+		for _, line := range strings.Split(out, "\n") {
+			if commit, ref, ok := strings.Cut(line, "\t"); ok && ref == prefix+branch {
+				return commit, nil
+			}
+		}
 	}
 
-	hash = out[0:firstSpaceIndex]
-	return
+	return "", fmt.Errorf("can't retreave remote commit hash")
 }
 
 func (c CmdGitClient) GetRemoteBranches(r GitRepository) ([]string, error) {

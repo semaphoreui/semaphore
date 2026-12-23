@@ -111,6 +111,8 @@ func TestCmdGitClient_GetLastRemoteCommitHash(t *testing.T) {
 	gitOut(t, upstream, "tag", "main")
 	gitOut(t, upstream, "tag", "v1.0")
 	second := gitCommitFile(t, upstream, "second", "2")
+	// Neither a branch nor a commit, but listed before refs/heads/backup/main.
+	gitOut(t, upstream, "update-ref", "refs/backup/main", "HEAD^{tree}")
 
 	tests := []struct {
 		name     string
@@ -120,6 +122,13 @@ func TestCmdGitClient_GetLastRemoteCommitHash(t *testing.T) {
 		{name: "branch whose name other refs end with", ref: "main", expected: second},
 		{name: "branch with a slash", ref: "backup/main", expected: first},
 		{name: "tag", ref: "v1.0", expected: first},
+		// A clone rejects the names below, but a schedule can watch a repository
+		// that no task clones.
+		{name: "HEAD", ref: "HEAD", expected: second},
+		{name: "full branch name", ref: "refs/heads/main", expected: second},
+		{name: "full tag name", ref: "refs/tags/v1.0", expected: first},
+		{name: "branch name without refs", ref: "heads/main", expected: second},
+		{name: "tag name without refs", ref: "tags/v1.0", expected: first},
 	}
 
 	client := CreateCmdGitClient(nopKeyInstaller{})
