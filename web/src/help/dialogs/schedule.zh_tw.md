@@ -56,8 +56,7 @@ form: src/components/ScheduleForm.vue, src/components/TaskParamsForm.vue, src/co
 
 在範本允許任務選擇清單時顯示。
 
-排程任務執行時所針對的清單，用來取代範本的清單。對於 Terraform 或 OpenTofu 範本，此欄位稱為 **Workspace**，但伺服器只會將此選擇套用於
-Ansible 範本，其他範本則保留範本的工作區。
+排程任務執行時所針對的清單，用來取代範本的清單。對於 Terraform 或 OpenTofu 範本，此欄位稱為 **Workspace**。
 
 ## 除錯 {#taskParams-debug}
 

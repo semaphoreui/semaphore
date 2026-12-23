@@ -249,9 +249,7 @@ Kryssrutan är inaktiverad när kodarkivet använder en gemensam utcheckning (mo
 
 Under **Frågor**. Visas för mallar för Ansible, Terraform, OpenTofu och Terragrunt.
 
-Låter användaren välja en annan inventering när en uppgift startas. Bara Ansible-mallar använder
-den inventering som väljs där: en uppgift för Terraform, OpenTofu eller Terragrunt körs i mallens
-arbetsyta även om kryssrutan är markerad.
+Låter användaren välja en annan inventering när en uppgift startas.
 
 ## Begränsning {#templateForm-limit}
 

@@ -263,9 +263,7 @@ La casilla está deshabilitada cuando el repositorio es un monorepo.
 
 En **Solicitudes**. Se muestra para las plantillas de Ansible, Terraform, OpenTofu y Terragrunt.
 
-Permite al usuario elegir otro inventario cuando se inicia una tarea. Solo las plantillas de Ansible
-usan el inventario elegido allí: una tarea de Terraform, OpenTofu o Terragrunt se ejecuta en el
-workspace de la plantilla aunque la casilla esté marcada.
+Permite al usuario elegir otro inventario cuando se inicia una tarea.
 
 ## Límite {#templateForm-limit}
 

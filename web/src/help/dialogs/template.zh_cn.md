@@ -205,8 +205,7 @@ Semaphore 检查仓库是否有新提交的频率：从每分钟一次到每天�
 
 位于**提示**下。对于 Ansible、Terraform、OpenTofu 和 Terragrunt 模板显示。
 
-允许用户在启动任务时选择另一个库存。只有 Ansible 模板会使用在那里选择的库存：即使勾选了此框，Terraform、OpenTofu 或
-Terragrunt 任务也会在模板的工作区中运行。
+允许用户在启动任务时选择另一个库存。
 
 ## 限制 {#templateForm-limit}
 

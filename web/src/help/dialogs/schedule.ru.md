@@ -73,8 +73,7 @@ form: src/components/ScheduleForm.vue, src/components/TaskParamsForm.vue, src/co
 Показывается, когда шаблон позволяет задаче выбирать инвентарь.
 
 Инвентарь, с которым выполняется задача по расписанию, вместо инвентаря шаблона. Для шаблона
-Terraform или OpenTofu поле называется **Workspace**, но сервер применяет выбор только к шаблонам
-Ansible, а для остальных сохраняет workspace шаблона.
+Terraform или OpenTofu поле называется **Workspace**.
 
 ## Отладка {#taskParams-debug}
 

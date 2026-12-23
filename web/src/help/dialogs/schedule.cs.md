@@ -67,8 +67,7 @@ Server hodnotu použije pouze tehdy, dokud šablona přepsání dovoluje.
 Zobrazí se, když šablona dovoluje úloze vybrat inventář.
 
 Inventář, proti kterému naplánovaná úloha běží, místo inventáře šablony. U šablony Terraform nebo
-OpenTofu se pole jmenuje **Workspace**, ale server volbu použije pouze u šablon Ansible a u
-ostatních ponechá workspace šablony.
+OpenTofu se pole jmenuje **Workspace**.
 
 ## Ladění {#taskParams-debug}
 

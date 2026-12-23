@@ -53,7 +53,7 @@ form: src/components/ScheduleForm.vue, src/components/TaskParamsForm.vue, src/co
 
 テンプレートがタスクでのインベントリの選択を許可している場合に表示されます。
 
-テンプレートのインベントリの代わりに、スケジュールされたタスクが対象とするインベントリです。Terraform または OpenTofu のテンプレートでは、このフィールドは **Workspace** と呼ばれますが、サーバーはこの選択を Ansible のテンプレートにのみ適用し、その他のテンプレートではテンプレートのワークスペースを保持します。
+テンプレートのインベントリの代わりに、スケジュールされたタスクが対象とするインベントリです。Terraform または OpenTofu のテンプレートでは、このフィールドは **Workspace** と呼ばれます。
 
 ## デバッグ {#taskParams-debug}
 

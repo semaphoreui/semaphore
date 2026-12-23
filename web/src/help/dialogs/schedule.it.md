@@ -73,8 +73,7 @@ il ramo del modello. Il server usa il valore solo finché il modello consente la
 Visibile quando il modello consente a un compito di scegliere l'inventario.
 
 L'inventario su cui viene eseguito il compito programmato, al posto dell'inventario del modello. Per
-un modello Terraform o OpenTofu il campo si chiama **Workspace**, ma il server applica la scelta
-solo ai modelli Ansible e per gli altri mantiene il workspace del modello.
+un modello Terraform o OpenTofu il campo si chiama **Workspace**.
 
 ## Debug {#taskParams-debug}
 

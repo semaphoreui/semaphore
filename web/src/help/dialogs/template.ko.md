@@ -233,9 +233,7 @@ Semaphore가 리포지토리에서 새 커밋을 확인하는 빈도로, 매분�
 
 **프롬프트** 아래에 있습니다. Ansible, Terraform, OpenTofu, Terragrunt 템플릿에 표시됩니다.
 
-작업을 시작할 때 사용자가 다른 인벤토리를 선택할 수 있게 합니다. 그곳에서 선택한 인벤토리는 Ansible 템플릿만
-사용합니다. Terraform, OpenTofu 또는 Terragrunt 작업은 상자가 체크되어 있어도 템플릿의 워크스페이스에서
-실행됩니다.
+작업을 시작할 때 사용자가 다른 인벤토리를 선택할 수 있게 합니다.
 
 ## 제한 {#templateForm-limit}
 

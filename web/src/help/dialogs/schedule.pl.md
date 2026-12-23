@@ -71,8 +71,7 @@ szablonu. Serwer używa tej wartości tylko wtedy, gdy szablon zezwala na nadpis
 Wyświetlane, gdy szablon pozwala zadaniu wybrać inwentarz.
 
 Inwentarz, na którym jest wykonywane zadanie z harmonogramu, zamiast inwentarza szablonu. Dla
-szablonu Terraform lub OpenTofu pole nazywa się **Workspace**, ale serwer stosuje wybór tylko do
-szablonów Ansible, a dla pozostałych zachowuje workspace szablonu.
+szablonu Terraform lub OpenTofu pole nazywa się **Workspace**.
 
 ## Debug {#taskParams-debug}
 

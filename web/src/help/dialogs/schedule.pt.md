@@ -72,8 +72,7 @@ O servidor só utiliza o valor enquanto o modelo permitir a substituição.
 Apresentado quando o modelo permite que uma tarefa escolha o inventário.
 
 O inventário sobre o qual a tarefa agendada é executada, em vez do inventário do modelo. Num
-modelo Terraform ou OpenTofu o campo chama-se **Workspace**, mas o servidor só aplica a escolha
-aos modelos Ansible e mantém o workspace do modelo para os restantes.
+modelo Terraform ou OpenTofu o campo chama-se **Workspace**.
 
 ## Depurar {#taskParams-debug}
 

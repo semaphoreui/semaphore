@@ -74,8 +74,7 @@ bu değeri yalnızca şablon geçersiz kılmaya izin verdiği sürece kullanır.
 Şablon bir görevin envanteri seçmesine izin verdiğinde gösterilir.
 
 Zamanlanmış görevin, şablonun envanteri yerine üzerinde çalıştığı envanter. Bir Terraform veya
-OpenTofu şablonunda alanın adı **Workspace** olur; ancak sunucu bu seçimi yalnızca Ansible
-şablonlarına uygular, diğerlerinde şablonun çalışma alanını korur.
+OpenTofu şablonunda alanın adı **Workspace** olur.
 
 ## Hata ayıklama {#taskParams-debug}
 

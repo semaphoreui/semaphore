@@ -262,9 +262,7 @@ A caixa fica desativada quando o repositório é um monorepo.
 
 Em **Solicitações**. Apresentado para modelos Ansible, Terraform, OpenTofu e Terragrunt.
 
-Permite que o utilizador escolha outro inventário quando uma tarefa é iniciada. Apenas os modelos
-Ansible utilizam o inventário aí escolhido: uma tarefa Terraform, OpenTofu ou Terragrunt é
-executada no workspace do modelo mesmo quando a caixa está assinalada.
+Permite que o utilizador escolha outro inventário quando uma tarefa é iniciada.
 
 ## Limite {#templateForm-limit}
 

@@ -74,8 +74,7 @@ overschrijven toestaat.
 Wordt getoond wanneer het sjabloon een taak toestaat de inventaris te kiezen.
 
 De inventaris waarop de geplande taak wordt uitgevoerd, in plaats van de inventaris van het
-sjabloon. Voor een Terraform- of OpenTofu-sjabloon heet het veld **Workspace**, maar de server past
-de keuze alleen toe op Ansible-sjablonen en behoudt voor de andere de workspace van het sjabloon.
+sjabloon. Voor een Terraform- of OpenTofu-sjabloon heet het veld **Workspace**.
 
 ## Debug {#taskParams-debug}
 

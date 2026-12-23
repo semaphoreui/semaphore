@@ -258,9 +258,7 @@ Depo bir monorepo olduğunda kutu devre dışıdır.
 
 **İstemler** altında. Ansible, Terraform, OpenTofu ve Terragrunt şablonlarında gösterilir.
 
-Kullanıcının bir görev başlarken başka bir envanter seçmesine izin verir. Orada seçilen envanteri
-yalnızca Ansible şablonları kullanır: bir Terraform, OpenTofu veya Terragrunt görevi, kutu
-işaretli olsa bile şablonun çalışma alanında çalışır.
+Kullanıcının bir görev başlarken başka bir envanter seçmesine izin verir.
 
 ## Limit {#templateForm-limit}
 

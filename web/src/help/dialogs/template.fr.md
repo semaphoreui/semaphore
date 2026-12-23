@@ -265,9 +265,7 @@ La case est désactivée lorsque le dépôt est un monorepo.
 
 Sous **Invites**. Affiché pour les modèles Ansible, Terraform, OpenTofu et Terragrunt.
 
-Permet à l'utilisateur de choisir un autre inventaire au lancement d'une tâche. Seuls les modèles
-Ansible utilisent l'inventaire choisi à ce moment : une tâche Terraform, OpenTofu ou Terragrunt
-s'exécute dans l'espace de travail du modèle même lorsque la case est cochée.
+Permet à l'utilisateur de choisir un autre inventaire au lancement d'une tâche.
 
 ## Limite {#templateForm-limit}
 

@@ -74,8 +74,7 @@ branche du modèle. Le serveur n'utilise la valeur que tant que le modèle autor
 Affiché lorsque le modèle permet à une tâche de choisir l'inventaire.
 
 L'inventaire sur lequel la tâche planifiée s'exécute, à la place de l'inventaire du modèle. Pour un
-modèle Terraform ou OpenTofu, le champ s'appelle **Workspace**, mais le serveur n'applique le choix
-qu'aux modèles Ansible et conserve le workspace du modèle pour les autres.
+modèle Terraform ou OpenTofu, le champ s'appelle **Workspace**.
 
 ## Déboguer {#taskParams-debug}
 

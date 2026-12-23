@@ -259,9 +259,7 @@ Pole jest wyłączone, gdy repozytorium jest monorepo.
 
 W sekcji **Podpowiedzi**. Wyświetlane dla szablonów Ansible, Terraform, OpenTofu i Terragrunt.
 
-Pozwala użytkownikowi wybrać inny inwentarz przy uruchamianiu zadania. Tylko szablony Ansible
-używają wybranego tam inwentarza: zadanie Terraform, OpenTofu lub Terragrunt działa w workspace
-szablonu, nawet gdy pole jest zaznaczone.
+Pozwala użytkownikowi wybrać inny inwentarz przy uruchamianiu zadania.
 
 ## Limit {#templateForm-limit}
 

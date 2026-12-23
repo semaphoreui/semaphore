@@ -59,8 +59,7 @@ olmayan bir ad reddedilir.
 
 Şablon envanterin görevde seçilmesine izin verdiğinde ve projeyi görme izniniz olduğunda
 gösterilir. Terraform, OpenTofu veya Terragrunt şablonlarında alan **Workspace** adıyla
-gösterilir; ancak sunucu bu seçimi yalnızca Ansible şablonları için kullanır: bir Terraform,
-OpenTofu veya Terragrunt görevi, burada ne seçerseniz seçin şablonun çalışma alanında çalışır.
+gösterilir.
 
 Görevin üzerinde çalışacağı envanter. Alanda başlangıçta şablonun envanteri seçilidir; alan,
 projenin şablonun uygulaması için oluşturulmuş envanterlerini listeler. Seçilen envanter görev

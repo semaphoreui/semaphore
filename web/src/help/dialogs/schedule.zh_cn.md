@@ -56,8 +56,7 @@ form: src/components/ScheduleForm.vue, src/components/TaskParamsForm.vue, src/co
 
 当模板允许任务选择库存时显示。
 
-计划任务运行所针对的库存，用来替代模板的库存。对于 Terraform 或 OpenTofu 模板，此字段名为 **Workspace**，但服务器只对
-Ansible 模板应用此选择，对于其他模板则保留模板的工作区。
+计划任务运行所针对的库存，用来替代模板的库存。对于 Terraform 或 OpenTofu 模板，此字段名为 **Workspace**。
 
 ## 调试 {#taskParams-debug}
 

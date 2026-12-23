@@ -201,8 +201,7 @@ Semaphore 檢查儲存庫是否有新提交的頻率：從每分鐘一次到每�
 
 位於**提示**之下。在 Ansible、Terraform、OpenTofu 和 Terragrunt 範本中顯示。
 
-讓使用者在啟動任務時選擇另一個清單。只有 Ansible 範本會使用在該處選擇的清單：即使勾選了此方塊，Terraform、OpenTofu 或
-Terragrunt 任務仍會在範本的工作區中執行。
+讓使用者在啟動任務時選擇另一個清單。
 
 ## 限制 {#templateForm-limit}
 

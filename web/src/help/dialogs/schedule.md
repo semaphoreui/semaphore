@@ -72,8 +72,7 @@ branch of the template. The server uses the value only while the template allows
 Shown when the template allows a task to choose the inventory.
 
 The inventory the scheduled task runs against, in place of the inventory of the template. For a
-Terraform or OpenTofu template the field is called **Workspace**, but the server applies the
-choice to Ansible templates only and keeps the workspace of the template for the others.
+Terraform or OpenTofu template the field is called **Workspace**.
 
 ## Debug {#taskParams-debug}
 

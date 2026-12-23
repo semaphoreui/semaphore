@@ -302,6 +302,9 @@ type TerraformTemplateParams struct {
 	AutoApprove      bool   `json:"auto_approve,omitempty"`
 	OverrideBackend  bool   `json:"override_backend,omitempty"` // override backend if internal backend is used
 	BackendFilename  string `json:"backend_filename,omitempty"`
+
+	// AllowOverrideInventory lets a task choose another workspace.
+	AllowOverrideInventory bool `json:"allow_override_inventory,omitempty"`
 }
 
 // AgentTemplateParams are the task_params of an AI agent template.
@@ -520,6 +523,13 @@ func (tpl *Template) CanOverrideInventory() (ok bool, err error) {
 	switch tpl.App {
 	case AppAnsible, "":
 		var params AnsibleTemplateParams
+		err = tpl.FillParams(&params)
+		if err != nil {
+			return
+		}
+		ok = params.AllowOverrideInventory
+	case AppTerraform, AppTofu, AppTerragrunt:
+		var params TerraformTemplateParams
 		err = tpl.FillParams(&params)
 		if err != nil {
 			return
