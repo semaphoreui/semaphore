@@ -106,18 +106,6 @@ func TestApplyRetry_LimitsTheCopiesToTheFailedHosts(t *testing.T) {
 	assert.NotContains(t, fixture.template.TaskParams, "allow_override_limit")
 }
 
-func TestApplyRetry_DropsALimitFromTheArguments(t *testing.T) {
-	fixture, source := newRetryFixture(t)
-	arguments := `["--forks=10","--limit=web-01","--limit","all","-l","db","-lweb","--lim=x","--list-hosts","-v","--limit","--check","-vl","all","-Cvlall","-fl","-e","l=1","--ssh-extra-args","-o GlobalKnownHostsFile=/dev/null"]`
-	stored := db.Task{ProjectID: source.ProjectID, TemplateID: fixture.template.ID, Arguments: &arguments, Params: db.MapStringAnyField{"retry_failed_task_id": source.ID}}
-	task, tpl := stored, fixture.template
-
-	require.NoError(t, fixture.pool.ApplyRetry(&task, &tpl))
-
-	assert.JSONEq(t, `["--forks=10","--list-hosts","-v","--check","-v","-Cv","-fl","-e","l=1","--ssh-extra-args","-o GlobalKnownHostsFile=/dev/null"]`, *task.Arguments)
-	assert.Contains(t, *stored.Arguments, "--limit=web-01")
-}
-
 func TestApplyRetry_LeavesAnOrdinaryTaskAlone(t *testing.T) {
 	fixture, source := newRetryFixture(t)
 	task := db.Task{ProjectID: source.ProjectID, TemplateID: fixture.template.ID, Params: db.MapStringAnyField{"limit": []string{"web-01"}}}

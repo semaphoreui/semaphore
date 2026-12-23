@@ -631,14 +631,21 @@ func (t *LocalExecutor) getPlaybookArgs(username string, incomingVersion *string
 
 	filter := tplParams.RunFilter(params)
 
+	var limit []string
 	if content, isFile := filter.LimitFile(); isFile {
 		if t.limitFile, err = t.writeTaskTmpFile("limit", content); err != nil {
 			t.Log("Failed to write the limit file: " + err.Error())
 			return nil, nil, err
 		}
-		templateArgs = append(templateArgs, "--limit=@"+t.limitFile)
-	} else if limit := strings.Join(filter.Limit, ","); limit != "" {
-		templateArgs = append(templateArgs, "--limit="+limit)
+		limit = []string{"--limit=@" + t.limitFile}
+	} else if joined := strings.Join(filter.Limit, ","); joined != "" {
+		limit = []string{"--limit=" + joined}
+	}
+	// Ansible takes the last limit it gets, and the hosts of a retry must win over a limit among the arguments
+	if params.RetryFailedTaskID != 0 {
+		taskArgs = append(taskArgs, limit...)
+	} else {
+		templateArgs = append(templateArgs, limit...)
 	}
 
 	if tags := strings.Join(filter.Tags, ","); tags != "" {
