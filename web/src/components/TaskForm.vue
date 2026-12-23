@@ -406,7 +406,8 @@ export default {
       this.editedSecretEnvironment = JSON.parse(v.secret || '{}');
       this.hasCommit = v.commit_hash != null;
 
-      this.normalizeSelectValues();
+      // Only the answers the task has: a missing one gets its default in afterLoadData.
+      this.normalizeSelectValues(Object.keys(this.editedEnvironment));
     },
 
     isLoaded() {
@@ -498,7 +499,9 @@ export default {
         .filter((s) => s.default_value)
         .reduce((res, curr) => ({
           ...res,
-          [curr.name]: curr.default_value,
+          // A copy: removing a chip edits the array in place, and the template keeps its default.
+          [curr.name]: Array.isArray(curr.default_value)
+            ? [...curr.default_value] : curr.default_value,
         }), {});
 
       this.editedEnvironment = {
@@ -526,10 +529,10 @@ export default {
       return `/api/project/${this.projectId}/tasks`;
     },
 
-    normalizeSelectValues() {
+    normalizeSelectValues(names = null) {
       if (!this.template || !this.template.survey_vars) return;
       this.template.survey_vars.forEach((sv) => {
-        if (sv.type !== 'select') return;
+        if (sv.type !== 'select' || (names && !names.includes(sv.name))) return;
         const cur = this.editedEnvironment[sv.name];
         if (cur == null || cur === '') {
           this.editedEnvironment[sv.name] = [];

@@ -1,5 +1,6 @@
 import './setup';
 import { expect } from 'chai';
+import { flushPromises, mount } from '@vue/test-utils';
 import TaskForm from '@/components/TaskForm.vue';
 import mockAxios, { httpError } from './helpers/axiosMock';
 
@@ -30,5 +31,77 @@ describe('TaskForm.vue build tasks', () => {
     const builds = await TaskForm.methods.loadBuildTasks.call(ctx);
 
     expect(builds).to.deep.equal([]);
+  });
+});
+
+describe('TaskForm.vue multi-select survey variables', () => {
+  const regions = (defaultValue) => ({
+    id: 3,
+    app: 'bash',
+    survey_vars: [{
+      name: 'regions',
+      title: 'Regions',
+      type: 'select',
+      required: true,
+      default_value: defaultValue,
+      values: [
+        { name: 'US East', value: 'us-east' },
+        { name: 'EU West', value: 'eu-west' },
+        { name: 'AP South', value: 'ap-south' },
+      ],
+    }],
+  });
+
+  async function mountForm(template, environment) {
+    const wrapper = mount(TaskForm, {
+      props: {
+        projectId: 7,
+        itemId: 'new',
+        template,
+        sourceTask: environment && { environment: JSON.stringify(environment) },
+      },
+      global: { mocks: { $t: (k) => k } },
+    });
+    await flushPromises();
+    return wrapper;
+  }
+
+  const field = (wrapper) => wrapper.findComponent('[data-testid="newTask-survey-regions"]');
+
+  [
+    ['a list', ['us-east', 'eu-west'], ['us-east', 'eu-west']],
+    ['a single value of an older template', 'us-east', ['us-east']],
+    ['nothing', undefined, []],
+  ].forEach(([title, defaultValue, expected]) => {
+    it(`opens with the default: ${title}`, async () => {
+      const wrapper = await mountForm(regions(defaultValue));
+
+      expect(field(wrapper).props('modelValue')).to.deep.equal(expected);
+      expect(await field(wrapper).vm.validate())
+        .to.deep.equal(expected.length ? [] : ['Regions isRequired']);
+    });
+  });
+
+  [
+    ['the answer', { regions: ['ap-south'] }, ['ap-south']],
+    ['an empty answer', { regions: [] }, []],
+    ['a cleared answer', { regions: null }, []],
+  ].forEach(([title, environment, expected]) => {
+    it(`keeps ${title} of the task that is run again`, async () => {
+      const wrapper = await mountForm(regions(['us-east', 'eu-west']), environment);
+
+      expect(field(wrapper).props('modelValue')).to.deep.equal(expected);
+    });
+  });
+
+  it('keeps the default of the template when a chip is removed', async () => {
+    const template = regions(['us-east', 'eu-west']);
+    const wrapper = await mountForm(template);
+
+    wrapper.vm.deleteItem('regions', 0);
+    await wrapper.vm.$nextTick();
+
+    expect(field(wrapper).props('modelValue')).to.deep.equal(['eu-west']);
+    expect(template.survey_vars[0].default_value).to.deep.equal(['us-east', 'eu-west']);
   });
 });
