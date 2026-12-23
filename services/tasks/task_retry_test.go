@@ -108,13 +108,13 @@ func TestApplyRetry_LimitsTheCopiesToTheFailedHosts(t *testing.T) {
 
 func TestApplyRetry_DropsALimitFromTheArguments(t *testing.T) {
 	fixture, source := newRetryFixture(t)
-	arguments := `["--forks=10","--limit=web-01","--limit","all","-l","db","-lweb","--lim=x","--list-hosts","-v","--limit","--check"]`
+	arguments := `["--forks=10","--limit=web-01","--limit","all","-l","db","-lweb","--lim=x","--list-hosts","-v","--limit","--check","-vl","all","-Cvlall","-fl","-e","l=1"]`
 	stored := db.Task{ProjectID: source.ProjectID, TemplateID: fixture.template.ID, Arguments: &arguments, Params: db.MapStringAnyField{"retry_failed_task_id": source.ID}}
 	task, tpl := stored, fixture.template
 
 	require.NoError(t, fixture.pool.ApplyRetry(&task, &tpl))
 
-	assert.JSONEq(t, `["--forks=10","--list-hosts","-v","--check"]`, *task.Arguments)
+	assert.JSONEq(t, `["--forks=10","--list-hosts","-v","--check","-v","-Cv","-fl","-e","l=1"]`, *task.Arguments)
 	assert.Contains(t, *stored.Arguments, "--limit=web-01")
 }
 

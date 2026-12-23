@@ -86,16 +86,29 @@ func (p *TaskPool) ApplyRetry(task *db.Task, tpl *db.Template) error {
 	if task.Arguments != nil && json.Unmarshal([]byte(*task.Arguments), &args) == nil {
 		kept := []string{}
 		for i := 0; i < len(args); i++ {
-			name, _, hasValue := strings.Cut(args[i], "=")
+			arg := args[i]
+			long, _, _ := strings.Cut(arg, "=")
+			// In "-vl" the letters before the first option that takes a value are flags
+			short := -1
+			if strings.HasPrefix(arg, "-") && !strings.HasPrefix(arg, "--") {
+				short = strings.IndexAny(arg, "lucTfiMteBP")
+			}
+			// Like Ansible, do not take the flag that follows for the value
+			valueFollows := i+1 < len(args) && !strings.HasPrefix(args[i+1], "-")
 			switch {
-			case name == "-l" || len(name) > len("--li") && strings.HasPrefix("--limit", name):
-				// Like Ansible, do not take the flag that follows for the value
-				if !hasValue && i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
+			case len(long) > len("--li") && strings.HasPrefix("--limit", long):
+				if long == arg && valueFollows {
 					i++
 				}
-			case strings.HasPrefix(name, "-l") && !strings.HasPrefix(name, "--"):
+			case short > 0 && arg[short] == 'l':
+				if short > 1 {
+					kept = append(kept, arg[:short])
+				}
+				if short == len(arg)-1 && valueFollows {
+					i++
+				}
 			default:
-				kept = append(kept, args[i])
+				kept = append(kept, arg)
 			}
 		}
 		arguments, err := json.Marshal(kept)
