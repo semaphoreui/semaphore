@@ -63,14 +63,18 @@ func TestCreateTask_CleanupKeepsTheTaskAnUnfinishedRetryRepeats(t *testing.T) {
 	require.NoError(t, err)
 	other, err := store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now.Add(-2 * time.Hour)}, 0)
 	require.NoError(t, err)
-	_, err = store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now.Add(-time.Hour), Params: db.MapStringAnyField{"retry_failed_task_id": source.ID}}, 2)
+	retry, err := store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now.Add(-time.Hour), Params: db.MapStringAnyField{"retry_failed_task_id": source.ID}}, 2)
 	require.NoError(t, err)
 
-	// The retry still waits when another task of the template is created
+	// The retry still waits when other tasks of the template are created
+	_, err = store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now.Add(-time.Minute)}, 2)
+	require.NoError(t, err)
 	_, err = store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now}, 2)
 	require.NoError(t, err)
 
 	_, err = store.GetTask(projectID, source.ID)
+	assert.NoError(t, err)
+	_, err = store.GetTask(projectID, retry.ID)
 	assert.NoError(t, err)
 	_, err = store.GetTask(projectID, other.ID)
 	assert.ErrorIs(t, err, db.ErrNotFound)
