@@ -58,7 +58,8 @@ describe('TaskForm.vue multi-select survey variables', () => {
         projectId: 7,
         itemId: 'new',
         template,
-        sourceTask: environment && { environment: JSON.stringify(environment) },
+        sourceTask: environment === undefined
+          ? undefined : { environment: JSON.stringify(environment) },
       },
       global: { mocks: { $t: (k) => k } },
     });
@@ -91,6 +92,18 @@ describe('TaskForm.vue multi-select survey variables', () => {
       const wrapper = await mountForm(regions(['us-east', 'eu-west']), environment);
 
       expect(field(wrapper).props('modelValue')).to.deep.equal(expected);
+    });
+  });
+
+  [
+    ['with a multi-select variable', regions(['us-east']), { regions: ['us-east'] }],
+    ['without survey variables', { id: 3, app: 'bash' }, {}],
+  ].forEach(([title, template, expected]) => {
+    it(`runs again a task stored with a null environment, template ${title}`, async () => {
+      const wrapper = await mountForm(template, null);
+
+      expect(wrapper.vm.formError).to.equal(null);
+      expect(wrapper.vm.editedEnvironment).to.deep.equal(expected);
     });
   });
 

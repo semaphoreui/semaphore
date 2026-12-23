@@ -402,7 +402,7 @@ export default {
         this.item[field] = v[field];
       });
 
-      this.editedEnvironment = JSON.parse(v.environment || '{}');
+      this.editedEnvironment = JSON.parse(v.environment || '{}') || {};
       this.editedSecretEnvironment = JSON.parse(v.secret || '{}');
       this.hasCommit = v.commit_hash != null;
 
