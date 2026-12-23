@@ -88,10 +88,10 @@ func (p *TaskPool) ApplyRetry(task *db.Task, tpl *db.Template) error {
 		for i := 0; i < len(args); i++ {
 			arg := args[i]
 			long, _, _ := strings.Cut(arg, "=")
-			// In "-vl" the letters before the first option that takes a value are flags
+			// Like Ansible, read "-vl" as "-v -l" only when the letters before the "l" are flags without a value
 			short := -1
-			if strings.HasPrefix(arg, "-") && !strings.HasPrefix(arg, "--") {
-				short = strings.IndexAny(arg, "lucTfiMteBP")
+			if rest := strings.TrimLeft(strings.TrimPrefix(arg, "-"), "vbCDkKJ"); strings.HasPrefix(arg, "-") && strings.HasPrefix(rest, "l") {
+				short = len(arg) - len(rest)
 			}
 			// Like Ansible, do not take the flag that follows for the value
 			valueFollows := i+1 < len(args) && !strings.HasPrefix(args[i+1], "-")
@@ -100,7 +100,7 @@ func (p *TaskPool) ApplyRetry(task *db.Task, tpl *db.Template) error {
 				if long == arg && valueFollows {
 					i++
 				}
-			case short > 0 && arg[short] == 'l':
+			case short > 0:
 				if short > 1 {
 					kept = append(kept, arg[:short])
 				}
