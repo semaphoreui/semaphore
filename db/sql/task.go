@@ -159,13 +159,14 @@ func (d *SqlDb) clearTasks(projectID int, templateID int, maxTasks int) {
 
 	// A retry of failed hosts reads the hosts of the task it repeats when it starts
 	var unfinished []db.Task
-	if _, err = d.selectAll(&unfinished, "SELECT id, params FROM task WHERE template_id=? AND `end` IS NULL", templateID); err != nil {
+	if _, err = d.selectAll(&unfinished, "SELECT id, status, params FROM task WHERE template_id=? AND `end` IS NULL", templateID); err != nil {
 		return
 	}
 	keep := []int{0}
 	for _, task := range unfinished {
+		// A task that failed before it was queued has a final status and no end time
 		var params db.AnsibleTaskParams
-		if task.ExtractParams(&params) == nil && params.RetryFailedTaskID != 0 {
+		if !task.Status.IsFinished() && task.ExtractParams(&params) == nil && params.RetryFailedTaskID != 0 {
 			keep = append(keep, task.ID, params.RetryFailedTaskID)
 		}
 	}

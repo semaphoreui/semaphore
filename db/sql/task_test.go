@@ -63,6 +63,8 @@ func TestCreateTask_CleanupKeepsTheTaskAnUnfinishedRetryRepeats(t *testing.T) {
 	require.NoError(t, err)
 	other, err := store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now.Add(-2 * time.Hour)}, 0)
 	require.NoError(t, err)
+	failed, err := store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now.Add(-90 * time.Minute), Status: task_logger.TaskFailStatus, Params: db.MapStringAnyField{"retry_failed_task_id": other.ID}}, 0)
+	require.NoError(t, err)
 	retry, err := store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now.Add(-time.Hour), Params: db.MapStringAnyField{"retry_failed_task_id": source.ID}}, 2)
 	require.NoError(t, err)
 
@@ -76,6 +78,9 @@ func TestCreateTask_CleanupKeepsTheTaskAnUnfinishedRetryRepeats(t *testing.T) {
 	assert.NoError(t, err)
 	_, err = store.GetTask(projectID, retry.ID)
 	assert.NoError(t, err)
+	// A retry that failed before it was queued has no end time and keeps nothing
+	_, err = store.GetTask(projectID, failed.ID)
+	assert.ErrorIs(t, err, db.ErrNotFound)
 	_, err = store.GetTask(projectID, other.ID)
 	assert.ErrorIs(t, err, db.ErrNotFound)
 }
