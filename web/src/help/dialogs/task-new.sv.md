@@ -65,6 +65,17 @@ Inventeringen som uppgiften körs mot. Fältet börjar med mallens inventering o
 inventeringar för mallens app. Om den valda inventeringen har tagits bort när uppgiften startar
 körs uppgiften mot mallens inventering.
 
+## Endast på värdar som misslyckades {#newTask-retryFailed}
+
+Visas när du kör en tidigare Ansible-uppgift igen och den uppgiften misslyckades på några
+värdar eller inte kunde nå dem. Siffran inom parentes visar hur många sådana värdar uppgiften
+hade.
+
+Uppgiften körs bara på de värdarna i stället för på alla värdar i mallen, oavsett om mallen tillåter
+att begränsningen åsidosätts. **Begränsning** är dold så länge rutan är ikryssad. Även ett `--limit`
+bland uppgiftens CLI-argument ignoreras. Värdar som bara finns i plays som den tidigare uppgiften
+inte hann till ingår inte.
+
 ## Begränsning {#taskParams-limit}
 
 Visas för en Ansible-mall som tillåter åsidosättning av begränsning.

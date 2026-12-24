@@ -1,5 +1,4 @@
-{{if .Sqlite}}
-create index if not exists task__output__stage_id on task__output (stage_id);
-{{else if .Postgresql}}
-create index if not exists task__output__stage_id on task__output (stage_id);
+{{if not .Mysql}}
+-- The host results are read and replaced by task. MySQL has an index on `task_id` for the foreign key.
+create index `task__ansible_host__task_id` on `task__ansible_host` (`task_id`);
 {{end}}

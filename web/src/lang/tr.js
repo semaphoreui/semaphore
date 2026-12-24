@@ -725,6 +725,8 @@ export default {
   allowInventoryInTask: 'Envanter',
   allowLimitInTask: 'Limit',
   addLimit: 'Limit ekle',
+  retryFailedHosts: 'Yalnızca başarısız sunucularda',
+  retryOfTask: 'Görevin yeniden denemesi',
   allowDebug: 'Hata ayıklama',
   skipGalaxyInstall: 'Galaxy kurulumunu atla',
   galaxy: 'Galaxy',

@@ -1,5 +1,3 @@
-{{if .Sqlite}}
-drop index if exists task__output__stage_id;
-{{else if .Postgresql}}
-drop index if exists task__output__stage_id;
+{{if not .Mysql}}
+drop index if exists `task__ansible_host__task_id`;
 {{end}}

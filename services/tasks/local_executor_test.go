@@ -1,6 +1,8 @@
 package tasks
 
 import (
+	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -737,4 +739,64 @@ func TestInstallVaultKeyFiles_PasswordVaultWithoutKey(t *testing.T) {
 	var err error
 	require.NotPanics(t, func() { err = executor.installVaultKeyFiles() })
 	assert.EqualError(t, err, `vault "default" has no password key`)
+}
+
+func TestLocalExecutor_getPlaybookArgs_LongLimitGoesAsAFile(t *testing.T) {
+	executor := newExtraVarsExecutor(t)
+	limit := make([]string, 6000)
+	for i := range limit {
+		limit[i] = fmt.Sprintf("host-%05d.example.com", i)
+	}
+	executor.Template.TaskParams = db.MapStringAnyField{"limit": limit}
+
+	args, _, err := executor.getPlaybookArgs("denis", nil)
+	require.NoError(t, err)
+
+	require.NotEmpty(t, executor.limitFile)
+	assert.Contains(t, args, "--limit=@"+executor.limitFile)
+	content, err := os.ReadFile(executor.limitFile)
+	require.NoError(t, err)
+	assert.Equal(t, strings.Join(limit, "\n")+"\n", string(content))
+}
+
+func TestLocalExecutor_getPlaybookArgs_ShortLimitStaysAnArgument(t *testing.T) {
+	executor := newExtraVarsExecutor(t)
+	executor.Template.TaskParams = db.MapStringAnyField{"limit": []string{"web", "db"}}
+
+	args, _, err := executor.getPlaybookArgs("denis", nil)
+	require.NoError(t, err)
+
+	assert.Contains(t, args, "--limit=web,db")
+	assert.Empty(t, executor.limitFile)
+}
+
+func TestLocalExecutor_getPlaybookArgs_LimitOfARetryFollowsTheArguments(t *testing.T) {
+	executor := newExtraVarsExecutor(t)
+	templateArgs, taskArgs := `["--limit=all"]`, `["-vl","all"]`
+	executor.Template.Arguments, executor.Task.Arguments = &templateArgs, &taskArgs
+	executor.Template.AllowOverrideArgsInTask = true
+	executor.Template.TaskParams = db.MapStringAnyField{"allow_override_limit": true}
+	executor.Task.Params = db.MapStringAnyField{"limit": []string{"web", "db"}}
+
+	args, _, err := executor.getPlaybookArgs("denis", nil)
+	require.NoError(t, err)
+
+	// An ordinary task keeps the order it had: a limit among its arguments wins
+	require.Greater(t, len(args), 5)
+	assert.Equal(t, []string{"--limit=all", "--limit=web,db", "-vl", "all"}, args[len(args)-5:len(args)-1])
+
+	executor.Task.Params["retry_failed_task_id"] = 7
+
+	args, _, err = executor.getPlaybookArgs("denis", nil)
+	require.NoError(t, err)
+
+	assert.Equal(t, []string{"--limit=all", "-vl", "all", "--limit=web,db"}, args[len(args)-5:len(args)-1])
+
+	// What follows "--" is a playbook for Ansible, so the limit stays before it
+	taskArgs = `["-vl","all","--","more.yml"]`
+
+	args, _, err = executor.getPlaybookArgs("denis", nil)
+	require.NoError(t, err)
+
+	assert.Equal(t, []string{"-vl", "all", "--limit=web,db", "--", "more.yml"}, args[len(args)-6:len(args)-1])
 }

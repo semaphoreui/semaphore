@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestMigration_2_21_18_IndexesTaskOutputStage(t *testing.T) {
+func TestMigration_2_21_20_IndexesTaskOutputStage(t *testing.T) {
 	for _, scenario := range []struct {
 		name     string
 		existing bool
@@ -17,7 +17,7 @@ func TestMigration_2_21_18_IndexesTaskOutputStage(t *testing.T) {
 		{name: "index already created manually", existing: true},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
-			before := "2.21.17"
+			before := "2.21.19"
 			store := InitConfigCreateTestStoreAt(&before)
 			t.Cleanup(store.Close)
 
@@ -26,7 +26,7 @@ func TestMigration_2_21_18_IndexesTaskOutputStage(t *testing.T) {
 				require.NoError(t, err)
 			}
 
-			target := "2.21.18"
+			target := "2.21.20"
 			require.NoError(t, db.Migrate(store, &target))
 
 			var columns []string

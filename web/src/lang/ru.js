@@ -436,6 +436,8 @@ export default {
   allowInventoryInTask: 'Инвентарь',
   allowLimitInTask: 'Лимит',
   addLimit: 'Добавить лимит',
+  retryFailedHosts: 'Только на хостах с ошибкой',
+  retryOfTask: 'Повтор задачи',
   allowDebug: 'Отладка',
   skipGalaxyInstall: 'Пропустить установку Galaxy',
   addTag: 'Добавить тег',
