@@ -91,6 +91,28 @@ describe('ItemFormBase mixin', () => {
     expect(wrapper.vm.item).to.deep.equal({ id: 4, name: 'four' });
   });
 
+  it('drops a late answer and a late error of an earlier load of the same item', async () => {
+    const answers = [];
+    http.respond(() => new Promise((resolve, reject) => { answers.push({ resolve, reject }); }));
+    const wrapper = mountHost({ itemId: 3 });
+    await flush();
+    await wrapper.setProps({ needReset: true });
+    await flush();
+    await wrapper.setProps({ needReset: false });
+    await wrapper.setProps({ needReset: true });
+    await flush();
+
+    answers[2].resolve({ id: 3, name: 'new' });
+    await flush();
+    answers[0].resolve({ id: 3, name: 'old' });
+    answers[1].reject(httpError(500, { error: 'late' }));
+    await flush();
+
+    expect(wrapper.vm.item).to.deep.equal({ id: 3, name: 'new' });
+    expect(wrapper.vm.formError).to.equal(null);
+    expect(wrapper.emitted().error).to.equal(undefined);
+  });
+
   it('reports a load error through formError and the error event', async () => {
     http.respond(() => { throw httpError(404, { error: 'Key not found' }); });
     const wrapper = mountHost({ itemId: 3 });
