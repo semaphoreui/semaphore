@@ -194,11 +194,21 @@
       style="margin-bottom: 16px; margin-top: 4px;"
     ></v-skeleton-loader>
 
+    <v-checkbox
+      v-if="failedHostCount > 0"
+      v-model="retryFailed"
+      class="mt-0"
+      hide-details
+      data-testid="newTask-retryFailed"
+      :label="`${$t('retryFailedHosts')} (${failedHostCount})`"
+    />
+
     <TaskParamsAnsibleForm
       v-if="template.app === 'ansible'"
       data-testid="newTask-ansible"
       v-model="item.params"
       :app="template.app"
+      :hide-limit="retryFailed"
       :template-params="template.task_params || {}"
     />
 
@@ -273,6 +283,8 @@ export default {
       },
       inventory: null,
       repository: null,
+      failedHostCount: 0,
+      retryFailed: false,
     };
   },
 
@@ -422,6 +434,32 @@ export default {
       if (this.isAgent && !this.template.task_params?.allow_override_prompt && this.item.params) {
         delete this.item.params.prompt;
       }
+
+      // A re-run of a retry copies the task that one retried, this task names its own source.
+      if (this.item.params) {
+        this.item.params = { ...this.item.params };
+        delete this.item.params.retry_failed_task_id;
+        if (this.retryFailed) {
+          this.item.params.retry_failed_task_id = this.sourceTask.id;
+        }
+      }
+    },
+
+    // A task can be retried on the hosts it failed on, when it has such hosts.
+    async loadFailedHostCount() {
+      if (!this.sourceTask?.id || this.template.app !== 'ansible') {
+        return 0;
+      }
+      try {
+        return (await axios({
+          method: 'get',
+          url: `/api/project/${this.projectId}/tasks/${this.sourceTask.id}/ansible/hosts?failed=1`,
+          responseType: 'json',
+        })).data.length;
+      } catch (e) {
+        // The dialog still runs the whole task when the hosts cannot be read.
+        return 0;
+      }
     },
 
     refreshItem() {
@@ -458,6 +496,11 @@ export default {
 
     async afterLoadData() {
       this.refreshItem();
+
+      this.retryFailed = false;
+      this.failedHostCount = 0;
+      const { sourceTask } = this;
+      const failedHostCount = this.loadFailedHostCount();
 
       [
         this.buildTasks,
@@ -507,6 +550,13 @@ export default {
       };
 
       this.normalizeSelectValues();
+
+      // The count is asked for at once and shown after the defaults are in place.
+      // The dialog may show another task by the time the answer comes.
+      const count = await failedHostCount;
+      if (sourceTask === this.sourceTask) {
+        this.failedHostCount = count;
+      }
     },
 
     getInventoryUrl() {

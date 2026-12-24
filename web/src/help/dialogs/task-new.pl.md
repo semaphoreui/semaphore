@@ -65,6 +65,17 @@ Inwentarz, na którym jest wykonywane zadanie. Pole początkowo zawiera inwentar
 wyświetla inwentarze projektu utworzone dla aplikacji szablonu. Gdy wybrany inwentarz zniknie przed
 rozpoczęciem zadania, zadanie jest wykonywane na inwentarzu szablonu.
 
+## Tylko na hostach z błędem {#newTask-retryFailed}
+
+Wyświetlane, gdy ponownie uruchamiasz wcześniejsze zadanie Ansible, a to zadanie nie powiodło
+się na części hostów lub nie mogło się z nimi połączyć. Liczba w nawiasie pokazuje, ile takich
+hostów miało zadanie.
+
+Zadanie działa tylko na tych hostach zamiast na wszystkich hostach szablonu, niezależnie od tego,
+czy szablon pozwala nadpisać limit. Dopóki pole jest zaznaczone, **Limit** jest ukryty. Pomijany
+jest też `--limit` w argumentach CLI zadania. Hosty, które są tylko w częściach playbooka, do
+których wcześniejsze zadanie nie dotarło, nie należą do tej listy.
+
 ## Limit {#taskParams-limit}
 
 Wyświetlane dla szablonu Ansible, który zezwala na nadpisanie limitu.

@@ -118,6 +118,10 @@ func (e TaskOutput) GetDbKey() string {
 	return NewKeyFromInt(e.ID)
 }
 
+func (e AnsibleTaskHost) GetDbKey() string {
+	return NewKeyFromInt(e.ID)
+}
+
 func (e TaskStageResult) GetDbKey() string {
 	return NewKeyFromInt(e.ID)
 }

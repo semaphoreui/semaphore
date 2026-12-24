@@ -426,6 +426,8 @@ export default {
   allowInventoryInTask: 'Inventaris',
   allowLimitInTask: 'Limiet',
   addLimit: 'Voeg limiet toe',
+  retryFailedHosts: 'Alleen op de mislukte hosts',
+  retryOfTask: 'Herhaling van taak',
   allowDebug: 'Debug',
   addTag: 'Voeg tag toe',
   skipTags: 'Sla tags over',

@@ -769,6 +769,8 @@ export default {
   allowInventoryInTask: 'Inventering',
   allowLimitInTask: 'Begränsning',
   addLimit: 'Lägg till begränsning',
+  retryFailedHosts: 'Endast på värdar som misslyckades',
+  retryOfTask: 'Omkörning av uppgift',
   allowDebug: 'Felsökning',
   skipGalaxyInstall: 'Hoppa över Galaxy-installation',
   galaxy: 'Galaxy',

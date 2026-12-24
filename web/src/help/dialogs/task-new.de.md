@@ -71,6 +71,17 @@ listet die Inventorys des Projekts auf, die für die App der Vorlage gemacht sin
 Inventory beim Start des Tasks nicht mehr vorhanden, läuft der Task gegen das Inventory der
 Vorlage.
 
+## Nur auf fehlgeschlagenen Hosts {#newTask-retryFailed}
+
+Wird angezeigt, wenn Sie einen früheren Ansible-Task erneut ausführen und dieser Task auf
+einigen Hosts fehlgeschlagen ist oder sie nicht erreichen konnte. Die Zahl in Klammern gibt an,
+wie viele solcher Hosts der Task hatte.
+
+Der Task läuft nur auf diesen Hosts statt auf allen Hosts der Vorlage, unabhängig davon, ob die
+Vorlage das Überschreiben des Limits erlaubt. **Limit** ist ausgeblendet, solange das Kästchen
+aktiviert ist. Auch ein `--limit` in den CLI-Argumenten des Tasks wird ignoriert. Hosts, die nur in
+Plays vorkommen, zu denen der frühere Task nicht gekommen ist, gehören nicht dazu.
+
 ## Limit {#taskParams-limit}
 
 Wird bei einer Ansible-Vorlage angezeigt, die das Überschreiben des Limits erlaubt.
