@@ -80,13 +80,13 @@
     </v-dialog>
 
     <v-container fluid class="pa-0 fill-height d-flex align-center justify-center">
-      <v-card class="px-5 py-5" style="border-radius: 15px" data-testid="auth-card">
+      <v-card class="px-5 py-5 auth__card" style="border-radius: 15px" data-testid="auth-card">
         <v-card-text>
           <v-form
             @submit.prevent
             ref="signInForm"
             v-model="signInFormValid"
-            style="width: 350px; max-width: 100%;"
+            style="width: 100%;"
             data-testid="auth-form"
           >
             <v-img
@@ -309,6 +309,26 @@
   </div>
 </template>
 <style lang="scss">
+// 350 px form + card and text padding of the current desktop card (422 px). On a phone the
+// card stays 12 px in from each side of the window.
+.auth__card {
+  width: calc(100% - 24px);
+  max-width: 422px;
+}
+
+@media (max-width: 599.98px) {
+  .auth__card.v-card {
+    padding: 8px !important;
+  }
+}
+
+// Long OIDC provider names wrap inside the button instead of widening the card.
+.auth .v-btn--block {
+  height: auto;
+  min-height: var(--v-btn-height);
+  white-space: normal;
+}
+
 .auth__divider {
   margin-top: 15px;
   margin-bottom: 5px;

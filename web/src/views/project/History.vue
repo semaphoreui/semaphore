@@ -158,8 +158,16 @@
 </template>
 
 <style lang="scss">
-.HistoryTable td {
+.HistoryTable tr:not(.v-data-table__tr--mobile) > td {
   height: 60px !important;
+}
+
+// Stacked rows grow with wrapped text; the 60 px desktop height would overlap the next row.
+.HistoryTable tr.v-data-table__tr--mobile > td {
+  height: auto !important;
+  min-height: 40px;
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 
 // Vuetify 2 did not dim a loading table; Vuetify 4 fades its cells to the disabled opacity.

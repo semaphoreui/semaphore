@@ -81,7 +81,7 @@
       test-id="templateForceStopAllDialog"
     />
 
-    <v-toolbar flat>
+    <v-toolbar flat class="TemplateView__toolbar">
       <v-app-bar-nav-icon
         @click="showDrawer()"
         data-testid="template-drawerToggle"
@@ -102,7 +102,10 @@
           {{ $t('taskTemplates2') }}
         </router-link>
         <v-icon class="TemplateView__crumbIcon">mdi-chevron-right</v-icon>
-        <span class="breadcrumbs__item" data-testid="template-name">{{ item.name }}</span>
+        <span
+          class="breadcrumbs__item TemplateView__name"
+          data-testid="template-name"
+        >{{ item.name }}</span>
       </v-toolbar-title>
 
       <v-spacer></v-spacer>
@@ -114,9 +117,11 @@
             variant="elevated"
             class="mr-3 pr-2 TemplateView__stopAll"
             :disabled="stopAllTasksProgress"
+            :aria-label="$t('stopAll')"
             data-testid="template-stopAllMenu"
           >
-            {{ $t('stopAll') }}
+            <v-icon v-if="$vuetify.display.xs">mdi-stop</v-icon>
+            <template v-else>{{ $t('stopAll') }}</template>
             <v-icon>mdi-chevron-down</v-icon>
           </v-btn>
         </template>
@@ -146,11 +151,13 @@
         v-if="canRun"
         color="primary"
         variant="flat"
-        class="mr-3"
+        class="mr-3 TemplateView__run"
         @click="newTaskDialog = true"
+        :aria-label="$t(TEMPLATE_TYPE_ACTION_TITLES[item.type])"
         data-testid="template-run"
       >
-        {{ $t(TEMPLATE_TYPE_ACTION_TITLES[item.type]) }}
+        <v-icon v-if="$vuetify.display.xs">mdi-play</v-icon>
+        <template v-else>{{ $t(TEMPLATE_TYPE_ACTION_TITLES[item.type]) }}</template>
       </v-btn>
 
       <v-btn
@@ -270,6 +277,52 @@
 .TemplateView__description {
   font-size: 14px;
   margin-bottom: 12px;
+}
+
+// Phone toolbar: hide the breadcrumb prefix, ellipsize the template name, and tighten Stop all /
+// Run so Delete, Copy and Edit stay on screen.
+@media (max-width: 599.98px) {
+  .TemplateView__toolbar .v-toolbar__content {
+    padding-inline: 12px;
+  }
+
+  .TemplateView__title {
+    min-width: 48px;
+    overflow: hidden;
+    // The 20 px inset after the nav icon leaves the name ~28 px; drop it so the name
+    // can keep ~48 px beside Stop all / Run / the action icons.
+    padding-inline-start: 0 !important;
+  }
+
+  .v-toolbar .TemplateView__title.v-toolbar-title:not(:first-child) {
+    margin-left: 6px !important;
+  }
+
+  .TemplateView__title .breadcrumbs__item--link,
+  .TemplateView__crumbIcon {
+    display: none;
+  }
+
+  .TemplateView__name {
+    display: block;
+    min-width: 48px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .TemplateView__stopAll.v-btn,
+  .TemplateView__run.v-btn {
+    margin-right: 4px !important;
+    padding-inline: 8px !important;
+    min-width: 0 !important;
+  }
+
+  // Last action icon uses the Vuetify 2 −12 px end margin; on a 375 px toolbar that
+  // pushes Edit past the edge. Ease the pull so the icon stays ≥ 4 px inside.
+  .TemplateView__toolbar .v-toolbar__content > .v-btn--icon:last-child {
+    margin-inline-end: -4px !important;
+  }
 }
 
 @media #{map.get(settings.$display-breakpoints, 'md-and-up')} {

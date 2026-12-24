@@ -1186,6 +1186,46 @@ html.WorkflowEditor-html body {
   }
 }
 
+// Stacked mobile rows (Vuetify 4: `tr.v-data-table__tr--mobile`). Desktop rows keep nowrap;
+// here long values wrap so an unbroken name cannot widen the page.
+.v-table .v-table__wrapper > table > tbody > tr.v-data-table__tr--mobile > td {
+  white-space: normal;
+  grid-template-columns: auto minmax(0, 1fr);
+
+  > .v-data-table__td-title {
+    flex-shrink: 0;
+    padding-inline-end: 12px;
+  }
+
+  > .v-data-table__td-value {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    text-align: end;
+
+    > * {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    // History task line: `#id ← template name`, which wraps as a flex row on a phone.
+    > div.d-flex.align-center {
+      flex-wrap: wrap;
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+
+      > a {
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+      }
+    }
+  }
+}
+
 .v-table > .v-table__wrapper > table > tbody > tr > th,
 .v-table > .v-table__wrapper > table > thead > tr > th,
 .v-table > .v-table__wrapper > table > tfoot > tr > th,

@@ -1,7 +1,7 @@
 <template>
   <!-- `mandatory` without "force": a group that forces a value selects its first tab when it is
        mounted, and the slider then slides from the first tab to the tab of the page. -->
-  <v-tabs v-model="tab" mandatory>
+  <v-tabs v-model="tab" mandatory show-arrows class="PageTabs">
     <v-tab
       v-for="item in tabs"
       :key="item.to"
@@ -12,6 +12,21 @@
     >{{ item.title }}</v-tab>
   </v-tabs>
 </template>
+<style lang="scss">
+// The strip stays as wide as the page: extra tabs scroll inside it (show-arrows) instead of
+// widening the window.
+.PageTabs {
+  max-width: 100%;
+  min-width: 0;
+}
+
+// App.vue hides a disabled prev arrow (`display: none`). Showing it after a scroll then
+// shrinks the strip; Vuetify treats that as a resize and slides the selected tab back into
+// view, so Settings cannot stay on screen. Keep the arrow in the layout.
+.PageTabs .v-slide-group__prev--disabled {
+  display: flex !important;
+}
+</style>
 <script>
 /**
  * Tabs that switch between separate pages: every tab is a link, and every page draws its own
