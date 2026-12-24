@@ -74,6 +74,7 @@ func globalRoutes() []globalRoute {
 		system(http.MethodDelete, "/api/runners/1/cache", ""),
 		system(http.MethodGet, "/api/role_mappings", ""),
 		system(http.MethodPost, "/api/role_mappings", ""),
+		system(http.MethodGet, "/api/role_mappings/groups", ""),
 		system(http.MethodGet, "/api/role_mappings/1", ""),
 		system(http.MethodPut, "/api/role_mappings/1", ""),
 		system(http.MethodDelete, "/api/role_mappings/1", ""),
@@ -142,6 +143,9 @@ func (fakeRoleMappingStore) UpdateRoleMappingRole(int, int) (db.RoleMapping, db.
 }
 func (fakeRoleMappingStore) DeleteRoleMapping(int) (db.RoleMapping, []db.MappedRole, error) {
 	return db.RoleMapping{}, nil, db.ErrNotFound
+}
+func (fakeRoleMappingStore) GetProviderGroups(string) ([]string, error) {
+	return []string{}, nil
 }
 func (fakeRoleMappingStore) SyncMappedRoles(int, string, []string) ([]db.MappedRole, []db.MappedRole, error) {
 	return nil, nil, nil

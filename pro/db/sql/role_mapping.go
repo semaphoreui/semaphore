@@ -28,6 +28,10 @@ func (d *RoleMappingStoreImpl) DeleteRoleMapping(mappingID int) (db.RoleMapping,
 	return db.RoleMapping{}, nil, db.ErrNotFound
 }
 
+func (d *RoleMappingStoreImpl) GetProviderGroups(provider string) ([]string, error) {
+	return []string{}, nil
+}
+
 func (d *RoleMappingStoreImpl) SyncMappedRoles(userID int, provider string, groups []string) ([]db.MappedRole, []db.MappedRole, error) {
 	return nil, nil, nil
 }

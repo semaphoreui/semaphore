@@ -10,6 +10,8 @@ type RoleMappingStore interface {
 	UpdateRoleMappingRole(mappingID int, roleID int) (old RoleMapping, updated RoleMapping, err error)
 	// DeleteRoleMapping removes a mapping and returns it with the assignments that went with it.
 	DeleteRoleMapping(mappingID int) (RoleMapping, []MappedRole, error)
+	// GetProviderGroups lists the group names the provider reported at the last sign-ins of the users.
+	GetProviderGroups(provider string) ([]string, error)
 	// SyncMappedRoles makes the user's mapped roles equal to the provider's mappings for these groups.
 	SyncMappedRoles(userID int, provider string, groups []string) (added []MappedRole, removed []MappedRole, err error)
 }

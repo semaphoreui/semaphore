@@ -145,6 +145,19 @@ describe('RoleMappings.vue', () => {
     });
   });
 
+  it('suggests the groups of the chosen provider', async () => {
+    http.respond((config) => (config.url === '/api/role_mappings/groups'
+      ? { okta: ['DevOps', 'everyone'] }[config.params.provider] : ROUTES[config.url] || null));
+    const wrapper = await mountWith(RoleMappingForm, {
+      itemId: 'new', providers: [{ id: 'okta', name: 'Okta' }],
+    });
+
+    wrapper.vm.item.provider = 'okta';
+    await flush();
+
+    expect(wrapper.vm.groups).to.deep.equal(['DevOps', 'everyone']);
+  });
+
   it('changes only the role of a mapping', async () => {
     const roles = [...ROUTES['/api/project/1/roles/all'], {
       slug: 'auditor', name: 'Auditor', builtin: false, project_id: null,
