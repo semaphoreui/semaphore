@@ -1,6 +1,7 @@
 package tasks
 
 import (
+	"context"
 	"sync"
 	"testing"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/semaphoreui/semaphore/db/sql"
 	"github.com/semaphoreui/semaphore/pkg/task_logger"
 	"github.com/semaphoreui/semaphore/pkg/tz"
+	"github.com/semaphoreui/semaphore/services/audit"
 	"github.com/semaphoreui/semaphore/util"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -209,4 +211,31 @@ func TestTaskPool_StopTasksByTemplate_DequeuesWaitingTasksByID(t *testing.T) {
 
 	assert.Equal(t, 1, state.QueueLen(), "only the targeted template's waiting task should be dequeued")
 	assert.Equal(t, keepMe.Task.ID, state.QueueGet(0).Task.ID)
+}
+
+func TestAddTaskFrom_BuildTemplateWithoutStartVersionDoesNotPanic(t *testing.T) {
+	fixture := newTaskRunnerRunFixture(t)
+	fixture.pool.register = make(chan *TaskRunner, 2)
+	startVersion := "1.0.0"
+	tpl := fixture.template
+	tpl.Name = "Build"
+	tpl.Type = db.TemplateBuild
+	tpl.StartVersion = &startVersion
+	tpl, err := fixture.store.CreateTemplate(tpl)
+	require.NoError(t, err)
+
+	first, err := fixture.pool.AddTaskFrom(context.Background(), audit.TriggerAPI, db.Task{TemplateID: tpl.ID}, nil, "", tpl.ProjectID, false)
+	require.NoError(t, err)
+	require.NotNil(t, first.Version)
+	assert.Equal(t, "1.0.0", *first.Version)
+
+	// The template update API accepts a build template without start_version.
+	tpl.StartVersion = nil
+	require.NoError(t, fixture.store.UpdateTemplate(tpl))
+
+	assert.NotPanics(t, func() {
+		second, err := fixture.pool.AddTaskFrom(context.Background(), audit.TriggerAPI, db.Task{TemplateID: tpl.ID}, nil, "", tpl.ProjectID, false)
+		require.NoError(t, err)
+		assert.Nil(t, second.Version)
+	})
 }
