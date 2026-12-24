@@ -1,12 +1,15 @@
 <template>
-  <div data-testid="dashboard-menu">
+  <div class="DashboardMenu" data-testid="dashboard-menu">
     <PageTabs class="pl-4" :tabs="tabs" data-testid="dashboard-tabs" />
 
     <v-divider style="margin-top: -1px;" />
   </div>
 </template>
 <style lang="scss">
-
+.DashboardMenu {
+  max-width: 100%;
+  min-width: 0;
+}
 </style>
 <script>
 import PageTabs from '@/components/PageTabs.vue';

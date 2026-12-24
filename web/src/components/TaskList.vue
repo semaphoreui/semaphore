@@ -139,8 +139,16 @@
   </div>
 </template>
 <style lang="scss">
-.TaskListTable td {
+.TaskListTable tr:not(.v-data-table__tr--mobile) > td {
   height: 60px !important;
+}
+
+// Stacked rows grow with wrapped text; the 60 px desktop height would overlap the next row.
+.TaskListTable tr.v-data-table__tr--mobile > td {
+  height: auto !important;
+  min-height: 40px;
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 
 // The message and commit icons of a row are icons of the theme (`.theme--light.v-icon`: .54,

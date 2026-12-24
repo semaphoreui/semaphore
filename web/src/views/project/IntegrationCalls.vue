@@ -160,8 +160,16 @@
 </template>
 
 <style lang="scss">
-.IntegrationCallsTable td {
+.IntegrationCallsTable tr:not(.v-data-table__tr--mobile) > td {
   height: 60px !important;
+}
+
+// Stacked rows grow with wrapped text; the 60 px desktop height would overlap the next row.
+.IntegrationCallsTable tr.v-data-table__tr--mobile > td {
+  height: auto !important;
+  min-height: 40px;
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 
 .IntegrationCallsTable tbody tr {

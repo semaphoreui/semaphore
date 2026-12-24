@@ -114,15 +114,21 @@
 }
 
 // Mobile rows: a flex row of Vuetify 2 (`.v-data-table__mobile-row`: space-between, the header
-// 16 px from the value), not the two grid columns of Vuetify 4; a long URL starts right after
-// the header and runs past the window, as it did.
+// 16 px from the value), not the two grid columns of Vuetify 4. The label stays on one line;
+// a long URL shrinks and wraps inside the row.
 .RepositoriesTable .v-data-table__tr--mobile > td {
   display: flex;
   justify-content: space-between;
   column-gap: 0;
 
   > .v-data-table__td-title {
+    flex-shrink: 0;
     padding-right: 16px;
+  }
+
+  > .v-data-table__td-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 }
 </style>

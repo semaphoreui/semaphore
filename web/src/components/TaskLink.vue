@@ -40,6 +40,10 @@
 @use 'sass:map';
 @use '@/scss/variables' as settings;
 
+.task-link {
+  flex-shrink: 0;
+}
+
 .task-link-with-tooltip {
   text-decoration: underline !important;
   text-decoration-style: dashed !important;
