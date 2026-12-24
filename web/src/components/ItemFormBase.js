@@ -108,11 +108,17 @@ export default {
     async loadData() {
       this.formError = null;
       try {
+        const { itemId } = this;
         await this.beforeLoadData();
 
-        this.item = this.isNew
+        const item = this.isNew
           ? this.getNewItem()
           : await this.loadEndpoint(this.getSingleItemUrl());
+        // The dialog was reopened for another item before this answer came.
+        if (itemId !== this.itemId) {
+          return;
+        }
+        this.item = item;
 
         await this.afterLoadData();
       } catch (err) {

@@ -75,6 +75,22 @@ describe('ItemFormBase mixin', () => {
     expect(wrapper.vm.item).to.deep.equal({ id: 3, name: 'deploy key' });
   });
 
+  it('drops the answer for an item the form no longer shows', async () => {
+    const answers = {};
+    http.respond((config) => new Promise((resolve) => { answers[config.url] = resolve; }));
+    const wrapper = mountHost({ itemId: 3 });
+    await flush();
+
+    await wrapper.setProps({ itemId: 4, needReset: true });
+    await flush();
+    answers['/api/project/7/keys/4']({ id: 4, name: 'four' });
+    await flush();
+    answers['/api/project/7/keys/3']({ id: 3, name: 'three' });
+    await flush();
+
+    expect(wrapper.vm.item).to.deep.equal({ id: 4, name: 'four' });
+  });
+
   it('reports a load error through formError and the error event', async () => {
     http.respond(() => { throw httpError(404, { error: 'Key not found' }); });
     const wrapper = mountHost({ itemId: 3 });
