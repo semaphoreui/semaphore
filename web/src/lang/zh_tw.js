@@ -584,4 +584,5 @@ export default {
   hosts_pro_title: '主機登錄',
   hosts_pro_text: '您的任務執行過的所有主機集中在一個清單中：最後狀態與任務、最後出現時間，以及使用它的範本和清單。快速找出失敗、無法連線或長時間未出現的主機。',
   identityGroups: '上次登入時的群組',
+  editRoleMapping: '編輯對應',
 };

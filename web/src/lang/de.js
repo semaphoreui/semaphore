@@ -592,4 +592,5 @@ export default {
   hosts_pro_title: 'Host-Verzeichnis',
   hosts_pro_text: 'Alle Hosts, auf denen Ihre Tasks gelaufen sind, in einer Liste: letzter Status und letzter Task, wann der Host zuletzt gesehen wurde und welche Vorlagen und Inventories ihn verwenden. Finden Sie Hosts, die fehlschlagen, nicht erreichbar sind oder länger nicht gesehen wurden.',
   identityGroups: 'Gruppen bei der letzten Anmeldung',
+  editRoleMapping: 'Zuordnung bearbeiten',
 };

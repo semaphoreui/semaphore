@@ -1208,6 +1208,7 @@ export default {
   audit_kind_iam_mapped_role_add: 'Mapped role added',
   audit_kind_iam_mapped_role_remove: 'Mapped role removed',
   audit_kind_iam_role_mapping_create: 'Group mapping created',
+  audit_kind_iam_role_mapping_update: 'Group mapping role changed',
   audit_kind_iam_role_mapping_delete: 'Group mapping deleted',
   audit_kind_iam_template_permission_create: 'Template permission added',
   audit_kind_iam_template_permission_update: 'Template permission changed',
@@ -1419,4 +1420,5 @@ export default {
   whatsNewLoadError: 'Failed to load the list of new features.',
   whatsNewOpensInNewTab: 'opens in a new tab',
   identityGroups: 'Groups at last sign-in',
+  editRoleMapping: 'Edit mapping',
 };

@@ -21,6 +21,14 @@ func (c *RoleMappingsController) AddMapping(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotFound)
 }
 
+func (c *RoleMappingsController) GetMapping(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotFound)
+}
+
+func (c *RoleMappingsController) UpdateMapping(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotFound)
+}
+
 func (c *RoleMappingsController) DeleteMapping(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotFound)
 }

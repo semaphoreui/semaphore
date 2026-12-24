@@ -23,7 +23,7 @@
       :rules="[v => !!v || $t('provider_required')]"
       required
       data-testid="roleMapping-provider"
-      :disabled="formSaving"
+      :disabled="formSaving || !isNew"
       variant="outlined"
       density="compact"
     ></v-select>
@@ -34,7 +34,7 @@
       :rules="[v => !!v || $t('group_required')]"
       required
       data-testid="roleMapping-group"
-      :disabled="formSaving"
+      :disabled="formSaving || !isNew"
       variant="outlined"
       density="compact"
     ></v-text-field>
@@ -48,7 +48,7 @@
       :rules="[v => !!v || $t('project_required')]"
       required
       data-testid="roleMapping-projectId"
-      :disabled="formSaving"
+      :disabled="formSaving || !isNew"
       variant="outlined"
       density="compact"
     ></v-select>

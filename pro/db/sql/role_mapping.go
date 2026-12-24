@@ -16,6 +16,14 @@ func (d *RoleMappingStoreImpl) CreateRoleMapping(mapping db.RoleMapping) (db.Rol
 	return mapping, nil, db.ErrNotFound
 }
 
+func (d *RoleMappingStoreImpl) GetRoleMapping(mappingID int) (db.RoleMapping, error) {
+	return db.RoleMapping{}, db.ErrNotFound
+}
+
+func (d *RoleMappingStoreImpl) UpdateRoleMappingRole(mappingID int, roleID int) (db.RoleMapping, db.RoleMapping, error) {
+	return db.RoleMapping{}, db.RoleMapping{}, db.ErrNotFound
+}
+
 func (d *RoleMappingStoreImpl) DeleteRoleMapping(mappingID int) (db.RoleMapping, []db.MappedRole, error) {
 	return db.RoleMapping{}, nil, db.ErrNotFound
 }

@@ -552,4 +552,5 @@ export default {
   secret_storage_pro_text: 'Guarde cada segredo no cofre em que você já confia — e use-o em qualquer tarefa.',
   secret_storage_coming_soon: 'Em breve',
   identityGroups: 'Grupos no último login',
+  editRoleMapping: 'Editar mapeamento',
 };

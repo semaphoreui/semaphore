@@ -144,4 +144,34 @@ describe('RoleMappings.vue', () => {
       provider: 'okta', group: 'DevOps', project_id: 1, role: 'deployer',
     });
   });
+
+  it('changes only the role of a mapping', async () => {
+    const roles = [...ROUTES['/api/project/1/roles/all'], {
+      slug: 'auditor', name: 'Auditor', builtin: false, project_id: null,
+    }];
+    http.respond((config) => ({
+      '/api/role_mappings/3': MAPPING, '/api/project/1/roles/all': roles,
+    }[config.url] || ROUTES[config.url] || null));
+    const wrapper = await mountWith(RoleMappingForm, {
+      itemId: 3, providers: [{ id: 'okta', name: 'Okta' }],
+    });
+    await flush();
+
+    expect(wrapper.vm.item.role).to.equal('deployer');
+    const disabled = (field) => wrapper.find(`[data-testid="roleMapping-${field}"]`)
+      .classes('v-input--disabled');
+    expect(['provider', 'group', 'projectId', 'role'].map(disabled))
+      .to.deep.equal([true, true, true, false]);
+
+    const role = wrapper.findAllComponents({ name: 'VSelect' })
+      .find((select) => select.attributes('data-testid') === 'roleMapping-role');
+    await role.setValue('auditor');
+    await wrapper.vm.save();
+
+    const put = http.requests.find((r) => r.method === 'put');
+    expect(put.url).to.equal('/api/role_mappings/3');
+    expect(put.data).to.include({
+      provider: 'okta', group: 'DevOps', project_id: 1, role: 'auditor',
+    });
+  });
 });

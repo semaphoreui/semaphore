@@ -595,4 +595,5 @@ export default {
   secret_storage_pro_text: 'Храните все секреты в хранилище, которому вы уже доверяете, — и используйте их в любой задаче.',
   secret_storage_coming_soon: 'Скоро',
   identityGroups: 'Группы при последнем входе',
+  editRoleMapping: 'Изменить сопоставление',
 };

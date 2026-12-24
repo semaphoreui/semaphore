@@ -286,6 +286,8 @@ func Route(
 
 	systemAPI.Path("/role_mappings").HandlerFunc(roleMappingsController.GetMappings).Methods("GET", "HEAD")
 	systemAPI.Path("/role_mappings").HandlerFunc(roleMappingsController.AddMapping).Methods("POST")
+	systemAPI.Path("/role_mappings/{mapping_id}").HandlerFunc(roleMappingsController.GetMapping).Methods("GET", "HEAD")
+	systemAPI.Path("/role_mappings/{mapping_id}").HandlerFunc(roleMappingsController.UpdateMapping).Methods("PUT")
 	systemAPI.Path("/role_mappings/{mapping_id}").HandlerFunc(roleMappingsController.DeleteMapping).Methods("DELETE")
 
 	appsAPI := systemAPI.PathPrefix("/apps").Subrouter()
