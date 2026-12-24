@@ -8,7 +8,12 @@ Una mappatura assegna un ruolo in un progetto a ogni utente che accede tramite u
 OpenID Connect e appartiene lì a un gruppo. Semaphore legge i gruppi dell'utente a ogni accesso
 tramite il provider e assegna o toglie i ruoli mappati di conseguenza, quindi un utente che lascia
 il gruppo perde il ruolo al suo accesso successivo. Un ruolo mappato rende l'utente membro del
-progetto. Una mappatura non può essere modificata: eliminala e aggiungine una nuova.
+progetto.
+
+Una nuova mappatura vale subito per gli utenti il cui ultimo accesso tramite il provider
+riportava il gruppo: ricevono il ruolo senza accedere di nuovo. Di una mappatura si può
+modificare solo il ruolo, e la modifica vale subito. Per cambiare il provider, il gruppo o il
+progetto, elimina la mappatura e aggiungine una nuova.
 
 ## Provider {#roleMapping-provider}
 
@@ -28,6 +33,9 @@ Il nome del gruppo così come lo fornisce il provider. Il campo è obbligatorio.
   predefinita, ad esempio `devops`. Un DN completo come `cn=devops,ou=groups,dc=example,dc=com`
   viene ridotto al suo `cn`.
 - OpenID Connect: uno dei valori del claim dei gruppi, così come lo invia il provider.
+
+Il campo propone i gruppi che il provider ha riportato agli accessi dei suoi utenti. Si può
+comunque digitare un nome che non è nell'elenco.
 
 ## Project {#roleMapping-projectId}
 

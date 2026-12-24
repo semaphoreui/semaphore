@@ -8,8 +8,12 @@ Um mapeamento atribui uma função num projeto a todos os utilizadores que inici
 um fornecedor LDAP ou OpenID Connect e que pertencem aí a um grupo. O Semaphore lê os grupos do
 utilizador em cada início de sessão através do fornecedor e atribui ou retira as funções
 mapeadas em conformidade, pelo que um utilizador que sai do grupo perde a função no seu próximo
-início de sessão. Uma função mapeada torna o utilizador membro do projeto. Um mapeamento não pode
-ser editado: elimine-o e adicione um novo.
+início de sessão. Uma função mapeada torna o utilizador membro do projeto.
+
+Um novo mapeamento aplica-se de imediato aos utilizadores cujo último início de sessão através do
+fornecedor indicou o grupo: recebem a função sem iniciar sessão novamente. Num mapeamento só é
+possível alterar a função, e a alteração aplica-se de imediato. Para alterar o fornecedor, o
+grupo ou o projeto, elimine o mapeamento e adicione um novo.
 
 ## Provider {#roleMapping-provider}
 
@@ -28,6 +32,9 @@ O nome do grupo tal como o fornecedor o indica. O campo é obrigatório.
 - LDAP: o valor do atributo de nome do grupo na entrada do grupo, `cn` por omissão, por exemplo
   `devops`. Um DN completo como `cn=devops,ou=groups,dc=example,dc=com` é reduzido ao seu `cn`.
 - OpenID Connect: um dos valores da claim de grupos, tal como o fornecedor o envia.
+
+O campo sugere os grupos que o fornecedor indicou nos inícios de sessão dos seus utilizadores.
+Também é possível escrever um nome que não esteja na lista.
 
 ## Project {#roleMapping-projectId}
 

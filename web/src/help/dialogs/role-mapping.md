@@ -8,7 +8,11 @@ A mapping gives a role in a project to every user who signs in through an LDAP o
 provider and belongs to a group there. Semaphore reads the groups of the user at each sign-in
 through the provider and gives or takes away the mapped roles to match, so a user who leaves the
 group loses the role at their next sign-in. A mapped role makes the user a member of the project.
-A mapping can not be edited: delete it and add a new one.
+
+A new mapping acts at once for the users whose last sign-in through the provider reported the
+group: they get the role without signing in again. Only the role of a mapping can be changed, and
+the change acts at once. To change the provider, the group or the project, delete the mapping and
+add a new one.
 
 ## Provider {#roleMapping-provider}
 
@@ -27,6 +31,9 @@ The name of the group as the provider gives it. The field is required.
 - LDAP: the value of the group name attribute of the group entry, `cn` by default, for example
   `devops`. A full DN such as `cn=devops,ou=groups,dc=example,dc=com` is reduced to its `cn`.
 - OpenID Connect: one of the values of the groups claim, as the provider sends it.
+
+The field offers the groups the provider reported at the sign-ins of its users. A name that is
+not in the list can still be typed.
 
 ## Project {#roleMapping-projectId}
 
