@@ -1418,4 +1418,5 @@ export default {
   whatsNewRelease: 'Release',
   whatsNewLoadError: 'Failed to load the list of new features.',
   whatsNewOpensInNewTab: 'opens in a new tab',
+  identityGroups: 'Groups at last sign-in',
 };

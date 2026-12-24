@@ -1418,4 +1418,5 @@ export default {
   whatsNewRelease: 'Utgåva',
   whatsNewLoadError: 'Det gick inte att läsa in listan med nya funktioner.',
   whatsNewOpensInNewTab: 'öppnas i en ny flik',
+  identityGroups: 'Grupper vid senaste inloggningen',
 };

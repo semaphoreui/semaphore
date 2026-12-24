@@ -551,4 +551,5 @@ export default {
   secret_storage_pro_title: 'Almacenes de secretos',
   secret_storage_pro_text: 'Guarde cada secreto en la bóveda en la que ya confía, y úselo en cualquier tarea.',
   secret_storage_coming_soon: 'Próximamente',
+  identityGroups: 'Grupos en el último inicio de sesión',
 };

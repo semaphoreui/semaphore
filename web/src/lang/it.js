@@ -551,4 +551,5 @@ export default {
   secret_storage_pro_title: 'Archivi di segreti',
   secret_storage_pro_text: 'Conserva ogni segreto nel vault di cui ti fidi già e usalo in qualsiasi task.',
   secret_storage_coming_soon: 'Prossimamente',
+  identityGroups: "Gruppi all'ultimo accesso",
 };
