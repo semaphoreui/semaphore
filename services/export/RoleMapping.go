@@ -53,7 +53,7 @@ func (e *RoleMappingExporter) restoreValue(val EntityObject[roleMapping], store 
 		return err
 	}
 
-	newObj, err := proFactory.NewRoleMappingStore(store).CreateRoleMapping(db.RoleMapping{
+	newObj, _, err := proFactory.NewRoleMappingStore(store).CreateRoleMapping(db.RoleMapping{
 		Provider:  old.Provider,
 		Group:     old.Group,
 		ProjectID: projectID,

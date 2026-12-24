@@ -551,4 +551,6 @@ export default {
   secret_storage_pro_title: 'Geheimenopslag',
   secret_storage_pro_text: 'Bewaar elk geheim in de kluis die u al vertrouwt — en gebruik het in elke taak.',
   secret_storage_coming_soon: 'Binnenkort',
+  identityGroups: 'Groepen bij de laatste aanmelding',
+  editRoleMapping: 'Koppeling bewerken',
 };

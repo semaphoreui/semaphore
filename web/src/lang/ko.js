@@ -551,4 +551,6 @@ export default {
   secret_storage_pro_title: '시크릿 저장소',
   secret_storage_pro_text: '모든 시크릿을 이미 신뢰하는 볼트에 보관하고, 어떤 작업에서든 사용하세요.',
   secret_storage_coming_soon: '출시 예정',
+  identityGroups: '마지막 로그인 시 그룹',
+  editRoleMapping: '매핑 편집',
 };

@@ -551,4 +551,6 @@ export default {
   secret_storage_pro_title: '密钥存储',
   secret_storage_pro_text: '将每个密钥保存在您信任的保险库中，并在任何任务中使用。',
   secret_storage_coming_soon: '即将推出',
+  identityGroups: '上次登录时的组',
+  editRoleMapping: '编辑映射',
 };

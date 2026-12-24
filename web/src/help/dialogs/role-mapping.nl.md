@@ -8,8 +8,12 @@ Een koppeling geeft een rol in een project aan elke gebruiker die inlogt via een
 Connect-provider en daar tot een groep behoort. Semaphore leest bij elke aanmelding via de
 provider de groepen van de gebruiker en geeft of ontneemt de gekoppelde rollen zodat ze
 overeenkomen, dus een gebruiker die de groep verlaat, verliest de rol bij zijn volgende
-aanmelding. Een gekoppelde rol maakt de gebruiker lid van het project. Een koppeling kan niet
-worden bewerkt: verwijder haar en voeg een nieuwe toe.
+aanmelding. Een gekoppelde rol maakt de gebruiker lid van het project.
+
+Een nieuwe koppeling geldt direct voor de gebruikers bij wie de groep bij de laatste aanmelding
+via de provider is doorgegeven: zij krijgen de rol zonder opnieuw aan te melden. Van een
+koppeling kan alleen de rol worden gewijzigd, en de wijziging geldt direct. Verwijder de
+koppeling en voeg een nieuwe toe om de provider, de groep of het project te wijzigen.
 
 ## Provider {#roleMapping-provider}
 
@@ -29,6 +33,9 @@ De naam van de groep zoals de provider die geeft. Het veld is verplicht.
   bijvoorbeeld `devops`. Een volledige DN zoals `cn=devops,ou=groups,dc=example,dc=com` wordt
   teruggebracht tot zijn `cn`.
 - OpenID Connect: een van de waarden van de groepsclaim, zoals de provider die verstuurt.
+
+Het veld stelt de groepen voor die de provider bij de aanmeldingen van zijn gebruikers heeft
+doorgegeven. Een naam die niet in de lijst staat, kan ook worden ingevoerd.
 
 ## Project {#roleMapping-projectId}
 
