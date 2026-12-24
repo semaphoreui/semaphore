@@ -60,6 +60,7 @@ const (
 	IAMMappedRoleAdd               Kind = "iam.mapped_role/add"
 	IAMMappedRoleRemove            Kind = "iam.mapped_role/remove"
 	IAMRoleMappingCreate           Kind = "iam.role_mapping/create"
+	IAMRoleMappingUpdate           Kind = "iam.role_mapping/update"
 	IAMRoleMappingDelete           Kind = "iam.role_mapping/delete"
 	IAMTemplatePermissionCreate    Kind = "iam.template_permission/create"
 	IAMTemplatePermissionUpdate    Kind = "iam.template_permission/update"

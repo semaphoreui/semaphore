@@ -9,12 +9,12 @@
       test-id="roleMappingDialog"
       help-doc="role-mapping"
       save-button-text="Save"
-      :title="$t('newRoleMapping')"
+      :title="$t(itemId === 'new' ? 'newRoleMapping' : 'editRoleMapping')"
       @save="loadItems()"
     >
       <template v-slot:form="{ onSave, onError, needSave, needReset }">
         <RoleMappingForm
-          item-id="new"
+          :item-id="itemId"
           :providers="providers"
           @save="onSave"
           @error="onError"
@@ -113,6 +113,14 @@
         >{{ item.role }}</div>
       </template>
       <template v-slot:item.actions="{ item }">
+        <v-btn
+          icon
+          variant="text"
+          @click="editItem(item.id)"
+          data-testid="roleMappings-rowEdit"
+        >
+          <v-icon>mdi-pencil</v-icon>
+        </v-btn>
         <v-btn
           icon
           variant="text"

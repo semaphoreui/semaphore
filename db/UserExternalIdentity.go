@@ -20,4 +20,6 @@ type UserExternalIdentity struct {
 	Provider    string    `db:"provider" json:"provider"`
 	ExternalUID string    `db:"external_uid" json:"external_uid"`
 	Created     time.Time `db:"created" json:"created"`
+	// LoginGroups are the groups the provider reported at the last sign-in. Nil when they are not known.
+	LoginGroups *StringArrayField `db:"login_groups" json:"groups"`
 }

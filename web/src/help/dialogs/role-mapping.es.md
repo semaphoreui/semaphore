@@ -8,8 +8,12 @@ Una asignación da un rol en un proyecto a cada usuario que inicia sesión media
 u OpenID Connect y pertenece allí a un grupo. Semaphore lee los grupos del usuario en cada inicio de
 sesión a través del proveedor y concede o retira los roles asignados en consecuencia, de modo que un
 usuario que abandona el grupo pierde el rol en su siguiente inicio de sesión. Un rol asignado
-convierte al usuario en miembro del proyecto. Una asignación no se puede editar: elimínela y añada
-una nueva.
+convierte al usuario en miembro del proyecto.
+
+Una asignación nueva se aplica de inmediato a los usuarios cuyo último inicio de sesión a través
+del proveedor incluía el grupo: reciben el rol sin volver a iniciar sesión. De una asignación
+solo se puede cambiar el rol, y el cambio se aplica de inmediato. Para cambiar el proveedor, el
+grupo o el proyecto, elimine la asignación y añada una nueva.
 
 ## Provider {#roleMapping-provider}
 
@@ -29,6 +33,9 @@ El nombre del grupo tal como lo da el proveedor. El campo es obligatorio.
   ejemplo `devops`. Un DN completo como `cn=devops,ou=groups,dc=example,dc=com` se reduce a su
   `cn`.
 - OpenID Connect: uno de los valores del claim de grupos, tal como lo envía el proveedor.
+
+El campo ofrece los grupos que el proveedor comunicó en los inicios de sesión de sus usuarios.
+También se puede escribir un nombre que no esté en la lista.
 
 ## Project {#roleMapping-projectId}
 
