@@ -129,8 +129,8 @@ type fakeRoleMappingStore struct{}
 func (fakeRoleMappingStore) GetRoleMappings() ([]db.RoleMapping, error) {
 	return []db.RoleMapping{}, nil
 }
-func (fakeRoleMappingStore) CreateRoleMapping(db.RoleMapping) (db.RoleMapping, error) {
-	return db.RoleMapping{}, db.ErrNotFound
+func (fakeRoleMappingStore) CreateRoleMapping(db.RoleMapping) (db.RoleMapping, []db.MappedRole, error) {
+	return db.RoleMapping{}, nil, db.ErrNotFound
 }
 func (fakeRoleMappingStore) DeleteRoleMapping(int) (db.RoleMapping, []db.MappedRole, error) {
 	return db.RoleMapping{}, nil, db.ErrNotFound

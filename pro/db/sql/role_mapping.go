@@ -12,8 +12,8 @@ func (d *RoleMappingStoreImpl) GetRoleMappings() ([]db.RoleMapping, error) {
 	return []db.RoleMapping{}, nil
 }
 
-func (d *RoleMappingStoreImpl) CreateRoleMapping(mapping db.RoleMapping) (db.RoleMapping, error) {
-	return mapping, db.ErrNotFound
+func (d *RoleMappingStoreImpl) CreateRoleMapping(mapping db.RoleMapping) (db.RoleMapping, []db.MappedRole, error) {
+	return mapping, nil, db.ErrNotFound
 }
 
 func (d *RoleMappingStoreImpl) DeleteRoleMapping(mappingID int) (db.RoleMapping, []db.MappedRole, error) {
