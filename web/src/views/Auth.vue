@@ -323,10 +323,17 @@
 }
 
 // Long OIDC provider names wrap inside the button instead of widening the card.
+// Vuetify 4 keeps `white-space: nowrap` on `.v-btn__content`, so the wrap has to
+// land there; `overflow-wrap: anywhere` also breaks an unbroken provider name.
 .auth .v-btn--block {
   height: auto;
   min-height: var(--v-btn-height);
   white-space: normal;
+
+  .v-btn__content {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 
 .auth__divider {

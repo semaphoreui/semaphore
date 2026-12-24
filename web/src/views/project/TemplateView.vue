@@ -166,6 +166,7 @@
         color="error"
         @click="askDelete()"
         v-if="canUpdate"
+        :aria-label="$t('deleteTemplate')"
         data-testid="template-delete"
       >
         <v-icon>mdi-delete</v-icon>
@@ -176,6 +177,7 @@
         variant="text"
         @click="copyDialog = true"
         v-if="canUpdate"
+        :aria-label="$t('newTemplate')"
         data-testid="template-copy"
       >
         <v-icon>mdi-content-copy</v-icon>
@@ -186,6 +188,7 @@
         variant="text"
         @click="editDialog = true"
         v-if="canUpdate"
+        :aria-label="$t('editTemplate')"
         data-testid="template-edit"
       >
         <v-icon>mdi-pencil</v-icon>
