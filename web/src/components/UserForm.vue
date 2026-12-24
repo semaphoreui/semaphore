@@ -273,6 +273,17 @@
                 {{ identity.provider }}
               </v-chip>
             </div>
+
+            <template v-for="identity in identities" :key="`groups-${identity.id}`">
+              <div
+                v-if="identity.groups && identity.groups.length > 0"
+                class="text-body-small text-medium-emphasis mt-2"
+                :data-testid="`user-identityGroups-${identity.type}-${identity.provider}`"
+              >
+                {{ $t('identityGroups') }} ({{ identity.provider }}):
+                {{ identity.groups.join(', ') }}
+              </div>
+            </template>
           </template>
 
           <div

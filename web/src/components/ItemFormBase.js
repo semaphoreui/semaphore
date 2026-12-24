@@ -42,6 +42,7 @@ export default {
       formValid: false,
       formError: null,
       formSaving: false,
+      loads: 0,
     };
   },
 
@@ -107,15 +108,25 @@ export default {
 
     async loadData() {
       this.formError = null;
+      this.loads += 1;
+      const load = this.loads;
       try {
         await this.beforeLoadData();
 
-        this.item = this.isNew
+        const item = this.isNew
           ? this.getNewItem()
           : await this.loadEndpoint(this.getSingleItemUrl());
+        // The dialog was reopened before this answer came.
+        if (load !== this.loads) {
+          return;
+        }
+        this.item = item;
 
         await this.afterLoadData();
       } catch (err) {
+        if (load !== this.loads) {
+          return;
+        }
         this.formError = getErrorMessage(err);
         this.$emit('error', {
           message: this.formError,

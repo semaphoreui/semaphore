@@ -8,7 +8,12 @@ En mappning ger en roll i ett projekt till varje användare som loggar in via en
 OpenID Connect-leverantör och tillhör en grupp där. Semaphore läser användarens grupper vid varje
 inloggning via leverantören och tilldelar eller tar bort mappade roller utifrån det, så en
 användare som lämnar gruppen förlorar rollen vid nästa inloggning. En mappad roll gör användaren
-till projektmedlem. En mappning kan inte redigeras: ta bort den och lägg till en ny.
+till projektmedlem.
+
+En ny mappning gäller direkt för de användare vars senaste inloggning via leverantören angav
+gruppen: de får rollen utan att logga in igen. Endast rollen i en mappning kan ändras, och
+ändringen gäller direkt. Ta bort mappningen och lägg till en ny för att ändra leverantör, grupp
+eller projekt.
 
 ## Leverantör {#roleMapping-provider}
 
@@ -27,6 +32,9 @@ Gruppens namn så som leverantören anger det. Fältet är obligatoriskt.
 - LDAP: värdet i gruppostens namnattribut, som standard `cn`, till exempel `devops`. En
   fullständig DN som `cn=devops,ou=groups,dc=example,dc=com` kortas ner till sitt `cn`.
 - OpenID Connect: ett av värdena i grupp-claimet, precis som leverantören skickar det.
+
+Fältet föreslår de grupper som leverantören angav vid sina användares inloggningar. Ett namn som
+inte finns i listan kan också skrivas in.
 
 ## Projekt {#roleMapping-projectId}
 

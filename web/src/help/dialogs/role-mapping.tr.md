@@ -8,7 +8,12 @@ Bir eşleme, bir LDAP veya OpenID Connect sağlayıcısı üzerinden giriş yapa
 olan her kullanıcıya bir projede bir rol verir. Semaphore, sağlayıcı üzerinden yapılan her girişte
 kullanıcının gruplarını okur ve eşlenen rolleri buna göre verir veya geri alır; böylece gruptan
 ayrılan bir kullanıcı bir sonraki girişinde rolü kaybeder. Eşlenen bir rol, kullanıcıyı projenin
-üyesi yapar. Bir eşleme düzenlenemez: silin ve yenisini ekleyin.
+üyesi yapar.
+
+Yeni bir eşleme, sağlayıcı üzerinden son girişinde bu grup bildirilen kullanıcılar için hemen
+geçerli olur: yeniden giriş yapmadan rolü alırlar. Bir eşlemenin yalnızca rolü değiştirilebilir
+ve değişiklik hemen geçerli olur. Sağlayıcıyı, grubu veya projeyi değiştirmek için eşlemeyi silin
+ve yenisini ekleyin.
 
 ## Sağlayıcı {#roleMapping-provider}
 
@@ -27,6 +32,9 @@ Grubun, sağlayıcının verdiği haliyle adı. Alan zorunludur.
 - LDAP: grup kaydındaki grup adı özniteliğinin değeri (varsayılan olarak `cn`), örneğin `devops`.
   `cn=devops,ou=groups,dc=example,dc=com` gibi tam bir DN, kendi `cn` değerine indirgenir.
 - OpenID Connect: grup claim'inin değerlerinden biri, sağlayıcının gönderdiği haliyle.
+
+Alan, sağlayıcının kullanıcılarının girişlerinde bildirdiği grupları önerir. Listede olmayan bir
+ad da yazılabilir.
 
 ## Proje {#roleMapping-projectId}
 

@@ -8,7 +8,11 @@ Mapowanie nadaje rolę w projekcie każdemu użytkownikowi, który loguje się p
 OpenID Connect i należy tam do grupy. Semaphore przy każdym logowaniu odczytuje grupy użytkownika
 przez dostawcę i nadaje lub odbiera mapowane role tak, aby się zgadzały, więc użytkownik, który
 opuści grupę, traci rolę przy następnym logowaniu. Mapowana rola czyni użytkownika członkiem
-projektu. Mapowania nie można edytować: usuń je i dodaj nowe.
+projektu.
+
+Nowe mapowanie działa od razu dla użytkowników, u których przy ostatnim logowaniu przez dostawcę
+podano tę grupę: otrzymują rolę bez ponownego logowania. W mapowaniu można zmienić tylko rolę, a
+zmiana działa od razu. Aby zmienić dostawcę, grupę lub projekt, usuń mapowanie i dodaj nowe.
 
 ## Provider {#roleMapping-provider}
 
@@ -27,6 +31,9 @@ Nazwa grupy w postaci podawanej przez dostawcę. Pole jest wymagane.
 - LDAP: wartość atrybutu nazwy grupy we wpisie grupy, domyślnie `cn`, na przykład `devops`. Pełny
   DN, taki jak `cn=devops,ou=groups,dc=example,dc=com`, jest skracany do swojego `cn`.
 - OpenID Connect: jedna z wartości roszczenia grup, w postaci wysyłanej przez dostawcę.
+
+Pole podpowiada grupy, które dostawca podał przy logowaniach swoich użytkowników. Można też
+wpisać nazwę, której nie ma na liście.
 
 ## Project {#roleMapping-projectId}
 

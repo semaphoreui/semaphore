@@ -551,4 +551,6 @@ export default {
   secret_storage_pro_title: 'シークレットストレージ',
   secret_storage_pro_text: 'すべてのシークレットを使い慣れた信頼できるボルトに保管し、どのタスクでも利用できます。',
   secret_storage_coming_soon: '近日公開',
+  identityGroups: '前回サインイン時のグループ',
+  editRoleMapping: 'マッピングを編集',
 };

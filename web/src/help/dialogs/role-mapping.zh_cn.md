@@ -6,7 +6,9 @@ form: src/components/RoleMappingForm.vue
 
 映射为每个通过 LDAP 或 OpenID Connect 提供方登录、并且在该提供方中属于某个组的用户授予项目中的一个角色。
 Semaphore 会在用户每次通过该提供方登录时读取其所属的组，并相应地授予或收回映射的角色，因此离开该组的用户会在下次登录时失去该角色。
-映射的角色会使用户成为项目的成员。映射无法编辑：请删除它并添加一个新的映射。
+映射的角色会使用户成为项目的成员。
+
+对于上次通过该提供方登录时带有该组的用户，新映射会立即生效：他们无需重新登录即可获得角色。映射只能更改角色，更改会立即生效。要更改提供方、组或项目，请删除该映射并添加一个新的映射。
 
 ## Provider {#roleMapping-provider}
 
@@ -23,6 +25,8 @@ Semaphore 会在用户每次通过该提供方登录时读取其所属的组，�
 - LDAP：组条目的组名属性的值，默认为 `cn`，例如 `devops`。像
   `cn=devops,ou=groups,dc=example,dc=com` 这样的完整 DN 会被简化为其 `cn`。
 - OpenID Connect：组声明的值之一，与提供方发送的一致。
+
+该字段会提示提供方在用户登录时报告的组。也可以输入列表中没有的名称。
 
 ## Project {#roleMapping-projectId}
 

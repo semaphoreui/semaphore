@@ -87,12 +87,13 @@ type MappedRoleMetadata struct {
 	Provider  string  `json:"provider"`
 	Group     string  `json:"group"`
 	MappingID int     `json:"mapping_id"`
-	// Why the role changed: login, mapping_deleted or role_deleted.
+	// Why the role changed: login, mapping_created, mapping_deleted or role_deleted.
 	Cause string `json:"cause"`
 }
 
 const (
 	MappedRoleCauseLogin          = "login"
+	MappedRoleCauseMappingCreated = "mapping_created"
 	MappedRoleCauseMappingDeleted = "mapping_deleted"
 	MappedRoleCauseRoleDeleted    = "role_deleted"
 )
@@ -113,11 +114,13 @@ func NewMappedRoleEvent(kind Kind, m db.MappedRole, cause string) Event {
 	}
 }
 
-// RoleMappingMetadata describes a group mapping that an admin created or deleted.
+// RoleMappingMetadata describes a group mapping that an admin created, changed or deleted.
 type RoleMappingMetadata struct {
 	Provider string  `json:"provider"`
 	Group    string  `json:"group"`
 	Role     RoleRef `json:"role"`
+	// The role the mapping gave before a change.
+	OldRole RoleRef `json:"old_role,omitzero"`
 }
 
 type TemplatePermissionMetadata struct {

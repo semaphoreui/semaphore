@@ -551,4 +551,6 @@ export default {
   secret_storage_pro_title: 'Magazyny sekretów',
   secret_storage_pro_text: 'Trzymaj każdy sekret w sejfie, któremu już ufasz — i używaj go w dowolnym zadaniu.',
   secret_storage_coming_soon: 'Wkrótce',
+  identityGroups: 'Grupy przy ostatnim logowaniu',
+  editRoleMapping: 'Edytuj mapowanie',
 };

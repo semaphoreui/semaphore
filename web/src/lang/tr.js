@@ -1164,6 +1164,7 @@ export default {
   audit_kind_iam_mapped_role_add: 'Eşlenmiş rol eklendi',
   audit_kind_iam_mapped_role_remove: 'Eşlenmiş rol kaldırıldı',
   audit_kind_iam_role_mapping_create: 'Grup eşlemesi oluşturuldu',
+  audit_kind_iam_role_mapping_update: 'Grup eşlemesinin rolü değiştirildi',
   audit_kind_iam_role_mapping_delete: 'Grup eşlemesi silindi',
   audit_kind_iam_template_permission_create: 'Şablon izni eklendi',
   audit_kind_iam_template_permission_update: 'Şablon izni değiştirildi',
@@ -1366,4 +1367,6 @@ export default {
   integration_history_pro_text: 'Entegrasyonlarınızın aldığı her istek: ne zaman geldiği, hangi IP adresinden geldiği, kabul edilip edilmediği ve hangi görevi ya da iş akışını başlattığı. İstek gövdesini görmek için bir çağrıyı açın.',
   hosts_pro_title: 'Sunucu kaydı',
   hosts_pro_text: 'Görevlerinizin çalıştığı tüm sunucular tek bir listede: son durum ve son görev, en son ne zaman görüldüğü ve hangi şablonların ve envanterlerin onu kullandığı. Hata veren, erişilemeyen veya uzun süredir görülmeyen sunucuları bulun.',
+  identityGroups: 'Son oturum açmadaki gruplar',
+  editRoleMapping: 'Eşlemeyi düzenle',
 };
