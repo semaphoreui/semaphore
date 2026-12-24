@@ -252,9 +252,7 @@ Políčko je neaktivní, když je repozitář monorepo.
 V části **Parametry při spuštění**. Zobrazí se u šablon Ansible, Terraform, OpenTofu
 a Terragrunt.
 
-Dovolí uživateli při spuštění úlohy vybrat jiný inventář. Inventář tam vybraný používají pouze
-šablony Ansible: úloha Terraform, OpenTofu nebo Terragrunt běží ve workspace šablony, i když je
-políčko zaškrtnuté.
+Dovolí uživateli při spuštění úlohy vybrat jiný inventář.
 
 ## Limit {#templateForm-limit}
 

@@ -259,9 +259,7 @@ La casella è disattivata quando il repository è un monorepo.
 
 Sotto **Richieste**. Visibile per i modelli Ansible, Terraform, OpenTofu e Terragrunt.
 
-Consente all'utente di scegliere un altro inventario all'avvio di un compito. Solo i modelli Ansible
-usano l'inventario scelto lì: un compito Terraform, OpenTofu o Terragrunt viene eseguito nel
-workspace del modello anche quando la casella è selezionata.
+Consente all'utente di scegliere un altro inventario all'avvio di un compito.
 
 ## Limite {#templateForm-limit}
 

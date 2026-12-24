@@ -165,9 +165,7 @@ The panel is 420 px wide, the full height of the window.
   `path.win32`.
 - The help states what the server does, not what a feature is meant to do: the backup keeps every
   value that is not a dedicated secret field (a password inside a repository URL, an inventory,
-  plain variables), and the workspace of a Terraform task is always the one of its template
-  (`Template.CanOverrideInventory()` is Ansible only). Both were over-promised once (PR #4442
-  review, 2026-11-17).
+  plain variables). It was over-promised once (PR #4442 review, 2026-11-17).
 
 ## Open
 

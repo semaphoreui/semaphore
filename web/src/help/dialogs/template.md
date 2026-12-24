@@ -251,9 +251,7 @@ The box is disabled when the repository is a monorepo.
 
 Under **Prompts**. Shown for Ansible, Terraform, OpenTofu and Terragrunt templates.
 
-Lets the user pick another inventory when a task starts. Only Ansible templates use the inventory
-picked there: a Terraform, OpenTofu or Terragrunt task runs in the workspace of the template even
-when the box is ticked.
+Lets the user pick another inventory when a task starts.
 
 ## Limit {#templateForm-limit}
 

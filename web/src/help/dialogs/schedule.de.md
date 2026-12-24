@@ -74,8 +74,7 @@ erlaubt.
 Wird angezeigt, wenn die Vorlage einem Task erlaubt, das Inventory zu wählen.
 
 Das Inventory, gegen das der geplante Task anstelle des Inventorys der Vorlage läuft. Bei einer
-Terraform- oder OpenTofu-Vorlage heißt das Feld **Workspace**, der Server wendet die Auswahl aber
-nur auf Ansible-Vorlagen an und behält bei den anderen den Workspace der Vorlage bei.
+Terraform- oder OpenTofu-Vorlage heißt das Feld **Workspace**.
 
 ## Debug {#taskParams-debug}
 

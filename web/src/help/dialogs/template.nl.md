@@ -265,9 +265,7 @@ Het vakje is uitgeschakeld wanneer de repository een monorepo is.
 
 Onder **Vragen**. Wordt getoond voor Ansible-, Terraform-, OpenTofu- en Terragrunt-sjablonen.
 
-Laat de gebruiker een andere inventaris kiezen wanneer een taak start. Alleen Ansible-sjablonen
-gebruiken de inventaris die daar is gekozen: een Terraform-, OpenTofu- of Terragrunt-taak draait in
-de workspace van het sjabloon, ook wanneer het vakje is aangevinkt.
+Laat de gebruiker een andere inventaris kiezen wanneer een taak start.
 
 ## Limiet {#templateForm-limit}
 

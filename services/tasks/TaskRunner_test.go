@@ -1021,3 +1021,81 @@ func TestPopulateDetails_InvalidManagedInventoryReturnsError(t *testing.T) {
 	})
 	assert.ErrorContains(t, err, "inventory variables: ")
 }
+
+// storeInventoryServiceMock returns the stored inventory, so a test can tell which one was asked for.
+type storeInventoryServiceMock struct {
+	store db.InventoryManager
+}
+
+func (s *storeInventoryServiceMock) GetInventory(projectID int, inventoryID int) (db.Inventory, error) {
+	return s.store.GetInventory(projectID, inventoryID)
+}
+
+func TestPopulateDetails_TerraformWorkspaceOverride(t *testing.T) {
+	tests := []struct {
+		name          string
+		app           db.TemplateApp
+		inventoryType db.InventoryType
+		allowOverride bool
+		selectInTask  bool
+		expected      string
+	}{
+		{"terraform uses the workspace of the task", db.AppTerraform, db.InventoryTerraformWorkspace, true, true, "staging"},
+		{"tofu uses the workspace of the task", db.AppTofu, db.InventoryTofuWorkspace, true, true, "staging"},
+		{"terragrunt uses the workspace of the task", db.AppTerragrunt, db.InventoryTerragruntWorkspace, true, true, "staging"},
+		{"override not allowed", db.AppTerraform, db.InventoryTerraformWorkspace, false, true, "production"},
+		{"no workspace in the task", db.AppTerraform, db.InventoryTerraformWorkspace, true, false, "production"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			store := sql.InitConfigCreateTestStore()
+			util.Config.Apps = map[string]util.App{string(tt.app): {}}
+			t.Cleanup(func() { util.Config.Apps = nil })
+
+			proj, err := store.CreateProject(db.Project{})
+			require.NoError(t, err)
+			key, err := store.CreateAccessKey(db.AccessKey{ProjectID: &proj.ID, Type: db.AccessKeyNone})
+			require.NoError(t, err)
+			repo, err := store.CreateRepository(db.Repository{
+				ProjectID: proj.ID,
+				SSHKeyID:  key.ID,
+				Name:      "Test",
+				GitURL:    "git@example.com:test/test",
+				GitBranch: "master",
+			})
+			require.NoError(t, err)
+			production, err := store.CreateInventory(db.Inventory{
+				ProjectID: proj.ID, Name: "Production", Type: tt.inventoryType, Inventory: "production",
+			})
+			require.NoError(t, err)
+			staging, err := store.CreateInventory(db.Inventory{
+				ProjectID: proj.ID, Name: "Staging", Type: tt.inventoryType, Inventory: "staging",
+			})
+			require.NoError(t, err)
+			tpl, err := store.CreateTemplate(db.Template{
+				Name:         "Test",
+				App:          tt.app,
+				ProjectID:    proj.ID,
+				RepositoryID: repo.ID,
+				InventoryID:  &production.ID,
+				TaskParams:   db.MapStringAnyField{"allow_override_inventory": tt.allowOverride},
+			})
+			require.NoError(t, err)
+
+			tsk := TaskRunner{
+				pool: &TaskPool{
+					store:             store,
+					inventoryService:  &storeInventoryServiceMock{store: store},
+					encryptionService: &EncryptionServiceMock{},
+				},
+				Task: db.Task{TemplateID: tpl.ID, ProjectID: proj.ID},
+			}
+			if tt.selectInTask {
+				tsk.Task.InventoryID = &staging.ID
+			}
+
+			require.NoError(t, tsk.populateDetails())
+			assert.Equal(t, tt.expected, tsk.Inventory.Inventory)
+		})
+	}
+}

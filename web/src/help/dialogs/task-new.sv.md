@@ -57,9 +57,7 @@ inte är ett giltigt Git-grennamn avvisas.
 ## Inventering {#newTask-inventoryId}
 
 Visas när mallen tillåter val av inventering i en uppgift och du har åtkomst att se projektet. För
-en mall för Terraform, OpenTofu eller Terragrunt har fältet etiketten **Workspace**, men servern
-använder valet enbart för Ansible-mallar: en uppgift för Terraform, OpenTofu eller Terragrunt körs
-alltid i mallens arbetsyta oavsett vad du väljer här.
+en mall för Terraform, OpenTofu eller Terragrunt har fältet etiketten **Workspace**.
 
 Inventeringen som uppgiften körs mot. Fältet börjar med mallens inventering och listar projektets
 inventeringar för mallens app. Om den valda inventeringen har tagits bort när uppgiften startar

@@ -216,3 +216,31 @@ func TestTemplateValidate_GalaxyArgs(t *testing.T) {
 	tpl = newTemplate(MapStringAnyField{"galaxy_collection_args": "--pre"})
 	assert.ErrorContains(t, tpl.Validate(), "invalid task params")
 }
+
+func TestTemplateCanOverrideInventory(t *testing.T) {
+	tests := []struct {
+		name       string
+		app        TemplateApp
+		taskParams MapStringAnyField
+		expected   bool
+	}{
+		{"legacy empty app allowed", "", MapStringAnyField{"allow_override_inventory": true}, true},
+		{"ansible allowed", AppAnsible, MapStringAnyField{"allow_override_inventory": true}, true},
+		{"terraform allowed", AppTerraform, MapStringAnyField{"allow_override_inventory": true}, true},
+		{"tofu allowed", AppTofu, MapStringAnyField{"allow_override_inventory": true}, true},
+		{"terragrunt allowed", AppTerragrunt, MapStringAnyField{"allow_override_inventory": true}, true},
+		{"terraform forbidden", AppTerraform, MapStringAnyField{"allow_override_inventory": false}, false},
+		{"terraform not set", AppTerraform, MapStringAnyField{"allow_destroy": true}, false},
+		{"terraform without params", AppTerraform, nil, false},
+		{"app without inventory", AppBash, MapStringAnyField{"allow_override_inventory": true}, false},
+		{"agent", AppClaude, MapStringAnyField{"allow_override_inventory": true}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tpl := Template{App: tt.app, TaskParams: tt.taskParams}
+			ok, err := tpl.CanOverrideInventory()
+			require.NoError(t, err)
+			assert.Equal(t, tt.expected, ok)
+		})
+	}
+}

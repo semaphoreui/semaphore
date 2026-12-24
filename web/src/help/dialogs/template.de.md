@@ -271,9 +271,7 @@ Das Kästchen ist deaktiviert, wenn das Repository ein Monorepo ist.
 
 Unter **Prompts**. Wird bei Ansible-, Terraform-, OpenTofu- und Terragrunt-Vorlagen angezeigt.
 
-Lässt den Benutzer beim Start eines Tasks ein anderes Inventory wählen. Nur Ansible-Vorlagen
-verwenden das dort gewählte Inventory: Ein Terraform-, OpenTofu- oder Terragrunt-Task läuft im
-Workspace der Vorlage, auch wenn das Kästchen angehakt ist.
+Lässt den Benutzer beim Start eines Tasks ein anderes Inventory wählen.
 
 ## Limit {#templateForm-limit}
 

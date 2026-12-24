@@ -73,8 +73,7 @@ de la plantilla. El servidor usa el valor solo mientras la plantilla permita sob
 Se muestra cuando la plantilla permite que una tarea elija el inventario.
 
 El inventario sobre el que se ejecuta la tarea programada, en lugar del inventario de la plantilla.
-Para una plantilla de Terraform u OpenTofu el campo se llama **Workspace**, pero el servidor aplica
-la elección solo a las plantillas de Ansible y conserva el workspace de la plantilla para las demás.
+Para una plantilla de Terraform u OpenTofu el campo se llama **Workspace**.
 
 ## Depurar {#taskParams-debug}
 

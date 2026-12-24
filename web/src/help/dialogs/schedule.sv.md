@@ -73,8 +73,7 @@ mallens gren. Servern använder bara värdet så länge mallen tillåter åsidos
 Visas när mallen tillåter en uppgift att välja inventering.
 
 Inventeringen som den schemalagda uppgiften körs mot i stället för mallens inventering. För en
-mall för Terraform eller OpenTofu heter fältet **Workspace**, men servern tillämpar valet enbart
-för Ansible-mallar och behåller mallens arbetsyta för övriga.
+mall för Terraform eller OpenTofu heter fältet **Workspace**.
 
 ## Felsökning {#taskParams-debug}
 
