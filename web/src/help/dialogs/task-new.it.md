@@ -67,6 +67,17 @@ L'inventario su cui viene eseguito il compito. Il campo parte con l'inventario d
 gli inventari del progetto creati per l'app del modello. Quando l'inventario scelto non esiste più
 al momento dell'avvio del compito, il compito viene eseguito sull'inventario del modello.
 
+## Solo sugli host non riusciti {#newTask-retryFailed}
+
+Mostrato quando si esegue di nuovo un compito Ansible precedente e quel compito non è riuscito
+su alcuni host o non è riuscito a raggiungerli. Il numero tra parentesi indica quanti host di
+questo tipo aveva il compito.
+
+Il compito viene eseguito solo su quegli host anziché su tutti gli host del modello, che il modello
+consenta o meno di sovrascrivere il limite. **Limite** è nascosto finché la casella è selezionata.
+Anche un `--limit` tra gli argomenti CLI del compito viene ignorato. Gli host presenti solo nei play
+a cui il compito precedente non è arrivato non sono inclusi.
+
 ## Limite {#taskParams-limit}
 
 Visibile per un modello Ansible che consente di sovrascrivere il limite.

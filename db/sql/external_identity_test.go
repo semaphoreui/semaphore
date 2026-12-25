@@ -36,6 +36,14 @@ func TestExternalIdentityCRUD(t *testing.T) {
 	found, err := store.GetExternalIdentity(db.IdentityTypeLdap, "ldap", "cn=jdoe,dc=example,dc=org")
 	require.NoError(t, err)
 	assert.Equal(t, user.ID, found.UserID)
+	assert.Nil(t, found.LoginGroups)
+
+	_, err = store.Sql().Exec(store.PrepareQuery("update user__external_identity set login_groups = ? where id = ?"), `["devops","Dev Ops"]`, created.ID)
+	require.NoError(t, err)
+	found, err = store.GetExternalIdentity(db.IdentityTypeLdap, "ldap", "cn=jdoe,dc=example,dc=org")
+	require.NoError(t, err)
+	require.NotNil(t, found.LoginGroups)
+	assert.Equal(t, db.StringArrayField{"devops", "Dev Ops"}, *found.LoginGroups)
 
 	// Unique (type, provider, external_uid).
 	_, err = store.CreateExternalIdentity(db.UserExternalIdentity{

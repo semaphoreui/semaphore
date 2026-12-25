@@ -282,6 +282,12 @@ func (t *TaskRunner) run() {
 
 		localJob.Secret = secret
 
+		if err = t.pool.ApplyRetry(&localJob.Task, &localJob.Template); err != nil {
+			t.Log("Cannot retry the failed hosts: " + err.Error())
+			t.SetStatus(task_logger.TaskFailStatus)
+			return
+		}
+
 		if t.pool.signer != nil && t.Template.JWTParams != nil && t.Template.JWTParams.Enabled {
 			ttl, terr := t.Template.JWTParams.ParsedTTL()
 			if terr != nil {

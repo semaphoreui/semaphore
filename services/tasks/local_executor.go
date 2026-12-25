@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -79,7 +80,9 @@ type LocalExecutor struct {
 	// secretVaultID and secretVaultPassword are the one-off vault the
 	// secrets file is encrypted with; the password only ever reaches the
 	// stdin of ansible-playbook.
-	extraVarsFile       string
+	extraVarsFile string
+	// limitFile holds a limit too long for an argument, removed when the task ends.
+	limitFile           string
 	secretVarsFile      string
 	secretVaultID       string
 	secretVaultPassword string
@@ -627,53 +630,40 @@ func (t *LocalExecutor) getPlaybookArgs(username string, incomingVersion *string
 		return
 	}
 
-	var limit string
-	var tags string
-	var skipTags string
+	filter := tplParams.RunFilter(params)
 
-	// Fill fields from template
-	if len(tplParams.Limit) > 0 {
-		limit = strings.Join(tplParams.Limit, ",")
+	var limit []string
+	if content, isFile := filter.LimitFile(); isFile {
+		if t.limitFile, err = t.writeTaskTmpFile("limit", content); err != nil {
+			t.Log("Failed to write the limit file: " + err.Error())
+			return nil, nil, err
+		}
+		limit = []string{"--limit=@" + t.limitFile}
+	} else if joined := strings.Join(filter.Limit, ","); joined != "" {
+		limit = []string{"--limit=" + joined}
+	}
+	if params.RetryFailedTaskID == 0 {
+		templateArgs = append(templateArgs, limit...)
 	}
 
-	if len(tplParams.Tags) > 0 {
-		tags = strings.Join(tplParams.Tags, ",")
-	}
-
-	if len(tplParams.SkipTags) > 0 {
-		skipTags = strings.Join(tplParams.SkipTags, ",")
-	}
-
-	// Fill fields from task
-
-	if tplParams.AllowOverrideLimit && params.Limit != nil {
-		limit = strings.Join(params.Limit, ",")
-	}
-
-	if tplParams.AllowOverrideTags && params.Tags != nil {
-		tags = strings.Join(params.Tags, ",")
-	}
-
-	if tplParams.AllowOverrideSkipTags && params.SkipTags != nil {
-		skipTags = strings.Join(params.SkipTags, ",")
-	}
-
-	// Add final args
-
-	if limit != "" {
-		templateArgs = append(templateArgs, "--limit="+limit)
-	}
-
-	if tags != "" {
+	if tags := strings.Join(filter.Tags, ","); tags != "" {
 		templateArgs = append(templateArgs, "--tags="+tags)
 	}
 
-	if skipTags != "" {
+	if skipTags := strings.Join(filter.SkipTags, ","); skipTags != "" {
 		templateArgs = append(templateArgs, "--skip-tags="+skipTags)
 	}
 
-	args = append(args, templateArgs...)
-	args = append(args, taskArgs...)
+	cliArgs := append(templateArgs, taskArgs...)
+	if params.RetryFailedTaskID != 0 {
+		// Ansible takes the last limit it gets and reads what follows "--" as playbooks
+		at := slices.Index(cliArgs, "--")
+		if at < 0 {
+			at = len(cliArgs)
+		}
+		cliArgs = slices.Insert(cliArgs, at, limit...)
+	}
+	args = append(args, cliArgs...)
 	args = append(args, playbookFile)
 
 	if line, ok := inputMap[db.AccessKeyRoleAnsibleUser]; ok {
@@ -1260,6 +1250,9 @@ func (t *LocalExecutor) Cleanup() {
 	t.destroyKeys()
 	t.destroyInventoryFile()
 	t.destroyExtraVarsFiles()
+	if t.limitFile != "" {
+		_ = os.Remove(t.limitFile)
+	}
 	if t.outputsCapture != nil {
 		t.outputsCapture.Close()
 	}

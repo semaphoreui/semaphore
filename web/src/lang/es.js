@@ -426,6 +426,8 @@ export default {
   allowInventoryInTask: 'Inventario',
   allowLimitInTask: 'Límite',
   addLimit: 'Agregar límite',
+  retryFailedHosts: 'Solo en los hosts con errores',
+  retryOfTask: 'Reintento de la tarea',
   allowDebug: 'Depurar',
   addTag: 'Agregar etiqueta',
   skipTags: 'Omitir etiquetas',
@@ -551,4 +553,6 @@ export default {
   secret_storage_pro_title: 'Almacenes de secretos',
   secret_storage_pro_text: 'Guarde cada secreto en la bóveda en la que ya confía, y úselo en cualquier tarea.',
   secret_storage_coming_soon: 'Próximamente',
+  identityGroups: 'Grupos en el último inicio de sesión',
+  editRoleMapping: 'Editar asignación',
 };

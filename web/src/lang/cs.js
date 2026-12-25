@@ -482,6 +482,8 @@ export default {
   allowInventoryInTask: 'Inventář',
   allowLimitInTask: 'Limit',
   addLimit: 'Přidat limit',
+  retryFailedHosts: 'Pouze na hostitelích s chybou',
+  retryOfTask: 'Opakování úlohy',
   allowDebug: 'Ladění',
   addTag: 'Přidat tag',
   skipTags: 'Přeskočit tagy',
@@ -654,4 +656,6 @@ export default {
   integration_history_pro_text: 'Každý požadavek, který vaše integrace přijmou: kdy dorazil, z jaké IP adresy, zda byl přijat a jakou úlohu nebo workflow spustil. Otevřete volání a zobrazte tělo požadavku.',
   hosts_pro_title: 'Registr hostitelů',
   hosts_pro_text: 'Všichni hostitelé, na kterých běžely vaše úlohy, v jednom seznamu: poslední stav a úloha, kdy byl hostitel naposledy viděn a které šablony a inventáře ho používají. Najděte hostitele, kteří selhávají, jsou nedostupní nebo se dlouho neozvali.',
+  identityGroups: 'Skupiny při posledním přihlášení',
+  editRoleMapping: 'Upravit mapování',
 };

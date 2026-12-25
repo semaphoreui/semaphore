@@ -69,6 +69,17 @@ en vermeldt de inventarissen van het project die voor de app van het sjabloon zi
 Wanneer de gekozen inventaris niet meer bestaat op het moment dat de taak start, draait de taak op
 de inventaris van het sjabloon.
 
+## Alleen op de mislukte hosts {#newTask-retryFailed}
+
+Wordt getoond wanneer u een eerdere Ansible-taak opnieuw uitvoert en die taak op sommige hosts
+is mislukt of ze niet kon bereiken. Het getal tussen haakjes geeft aan hoeveel van zulke hosts de
+taak had.
+
+De taak draait alleen op die hosts in plaats van op alle hosts van het sjabloon, ongeacht of het
+sjabloon het overschrijven van de limiet toestaat. **Limiet** is verborgen zolang het vakje is
+aangevinkt. Ook een `--limit` in de CLI-argumenten van de taak wordt genegeerd. Hosts die alleen
+voorkomen in plays waar de eerdere taak niet aan toe kwam, horen er niet bij.
+
 ## Limiet {#taskParams-limit}
 
 Wordt getoond voor een Ansible-sjabloon dat het overschrijven van de limiet toestaat.

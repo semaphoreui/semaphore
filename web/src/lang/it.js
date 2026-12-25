@@ -426,6 +426,8 @@ export default {
   allowInventoryInTask: 'Inventario',
   allowLimitInTask: 'Limite',
   addLimit: 'Aggiungi limite',
+  retryFailedHosts: 'Solo sugli host non riusciti',
+  retryOfTask: 'Nuovo tentativo del compito',
   allowDebug: 'Debug',
   addTag: 'Aggiungi tag',
   skipTags: 'Salta tag',
@@ -551,4 +553,6 @@ export default {
   secret_storage_pro_title: 'Archivi di segreti',
   secret_storage_pro_text: 'Conserva ogni segreto nel vault di cui ti fidi già e usalo in qualsiasi task.',
   secret_storage_coming_soon: 'Prossimamente',
+  identityGroups: "Gruppi all'ultimo accesso",
+  editRoleMapping: 'Modifica mappatura',
 };

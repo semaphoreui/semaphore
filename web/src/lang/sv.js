@@ -769,6 +769,8 @@ export default {
   allowInventoryInTask: 'Inventering',
   allowLimitInTask: 'Begränsning',
   addLimit: 'Lägg till begränsning',
+  retryFailedHosts: 'Endast på värdar som misslyckades',
+  retryOfTask: 'Omkörning av uppgift',
   allowDebug: 'Felsökning',
   skipGalaxyInstall: 'Hoppa över Galaxy-installation',
   galaxy: 'Galaxy',
@@ -1208,6 +1210,7 @@ export default {
   audit_kind_iam_mapped_role_add: 'Mappad roll tillagd',
   audit_kind_iam_mapped_role_remove: 'Mappad roll borttagen',
   audit_kind_iam_role_mapping_create: 'Gruppmappning skapad',
+  audit_kind_iam_role_mapping_update: 'Roll i gruppmappning ändrad',
   audit_kind_iam_role_mapping_delete: 'Gruppmappning borttagen',
   audit_kind_iam_template_permission_create: 'Mallbehörighet tillagd',
   audit_kind_iam_template_permission_update: 'Mallbehörighet ändrad',
@@ -1418,4 +1421,6 @@ export default {
   whatsNewRelease: 'Utgåva',
   whatsNewLoadError: 'Det gick inte att läsa in listan med nya funktioner.',
   whatsNewOpensInNewTab: 'öppnas i en ny flik',
+  identityGroups: 'Grupper vid senaste inloggningen',
+  editRoleMapping: 'Redigera mappning',
 };

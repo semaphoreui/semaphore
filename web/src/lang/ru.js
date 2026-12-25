@@ -436,6 +436,8 @@ export default {
   allowInventoryInTask: 'Инвентарь',
   allowLimitInTask: 'Лимит',
   addLimit: 'Добавить лимит',
+  retryFailedHosts: 'Только на хостах с ошибкой',
+  retryOfTask: 'Повтор задачи',
   allowDebug: 'Отладка',
   skipGalaxyInstall: 'Пропустить установку Galaxy',
   addTag: 'Добавить тег',
@@ -594,4 +596,6 @@ export default {
   secret_storage_pro_title: 'Хранилища секретов',
   secret_storage_pro_text: 'Храните все секреты в хранилище, которому вы уже доверяете, — и используйте их в любой задаче.',
   secret_storage_coming_soon: 'Скоро',
+  identityGroups: 'Группы при последнем входе',
+  editRoleMapping: 'Изменить сопоставление',
 };
