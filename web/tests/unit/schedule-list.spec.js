@@ -117,6 +117,58 @@ describe('Schedule list', () => {
     expect(states(wrapper)).to.deep.equal([[3, true]]);
   });
 
+  // The list is loaded anew, as after saving the edit dialog, while the reload is still pending.
+  // The list loaded meanwhile can be older or newer than the answer to that reload.
+  [
+    { age: 'older', loaded: false, answered: true },
+    { age: 'newer', loaded: true, answered: false },
+  ].forEach(({ age, loaded, answered }) => {
+    it(`shows the saved state when the list is loaded anew with ${age} data during the reload`, async () => {
+      let answer;
+      let reloads = 0;
+      const wrapper = await mountList(() => [{ id: 3, active: false }], (config) => {
+        if (config.method === 'put') {
+          throw httpError(500, { error: 'failed' });
+        }
+        reloads += 1;
+        if (reloads > 1) {
+          return [{ id: 3, active: true }];
+        }
+        return new Promise((resolve) => {
+          answer = () => resolve([{ id: 3, active: answered }]);
+        });
+      });
+
+      const failed = toggle(wrapper, 3, true);
+      await flush();
+      wrapper.vm.items = [{ id: 3, active: loaded }];
+      answer();
+      await failed;
+
+      expect(states(wrapper)).to.deep.equal([[3, true]]);
+    });
+  });
+
+  it('leaves a list loaded while saving as it is when the reload fails', async () => {
+    let refuse;
+    const wrapper = await mountList(() => [{ id: 3, active: false }], (config) => {
+      if (config.method !== 'put') {
+        throw httpError(503, { error: 'unavailable' });
+      }
+      return new Promise((resolve, reject) => {
+        refuse = () => reject(httpError(500, { error: 'failed' }));
+      });
+    });
+
+    const failed = toggle(wrapper, 3, true);
+    await flush();
+    wrapper.vm.items = [{ id: 3, active: true }];
+    refuse();
+    await failed;
+
+    expect(states(wrapper)).to.deep.equal([[3, true]]);
+  });
+
   it('drops a refused row that no longer exists', async () => {
     const wrapper = await mountList(() => [{ id: 3, active: false }], (config) => {
       if (config.method === 'put') {
