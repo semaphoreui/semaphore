@@ -268,6 +268,8 @@ import axios from 'axios';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezonePlugin from 'dayjs/plugin/timezone';
+import EventBus from '@/event-bus';
+import { getErrorMessage } from '@/lib/error';
 
 dayjs.extend(utc);
 dayjs.extend(timezonePlugin);
@@ -327,14 +329,22 @@ export default {
     },
 
     async setActive(scheduleId, active) {
-      await axios({
-        method: 'put',
-        url: `/api/project/${this.projectId}/schedules/${scheduleId}/active`,
-        responseType: 'json',
-        data: {
-          active,
-        },
-      });
+      try {
+        await axios({
+          method: 'put',
+          url: `/api/project/${this.projectId}/schedules/${scheduleId}/active`,
+          responseType: 'json',
+          data: {
+            active,
+          },
+        });
+      } catch (err) {
+        EventBus.$emit('i-snackbar', {
+          color: 'error',
+          text: getErrorMessage(err),
+        });
+        await this.loadItems();
+      }
     },
 
     getHeaders() {
