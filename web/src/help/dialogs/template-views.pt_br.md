@@ -34,7 +34,7 @@ Um membro vê apenas os modelos que ele pode ver, em qualquer visualização.
 
 ## Sort by {#viewsForm-sortColumn}
 
-A coluna pela qual os modelos da aba são ordenados; **Name** é a única. Uma aba sem ela também é
+A coluna pela qual os modelos da aba são ordenados; **Nome** é a única. Uma aba sem ela também é
 ordenada pelo nome, então o campo importa junto com **Reverse**.
 
 ## Reverse {#viewsForm-sortReverse}

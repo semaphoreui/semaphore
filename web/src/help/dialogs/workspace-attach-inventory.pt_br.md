@@ -8,7 +8,7 @@ Anexa a este modelo um workspace que já existe no projeto, para que ele apareç
 workspaces do modelo com o seu estado e os seus aliases. Um workspace pode ser anexado a vários
 modelos ao mesmo tempo: ele permanece nos outros modelos aos quais está anexado e na página
 Inventário. Anexar não torna o workspace o padrão: as tarefas continuam sendo
-executadas no workspace padrão até você ativar o interruptor **Default** do workspace anexado.
+executadas no workspace padrão até você ativar o interruptor **Padrão** do workspace anexado.
 
 ## Workspace {#workspaceSelect-inventoryId}
 

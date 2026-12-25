@@ -22,7 +22,7 @@ sido iniciada a partir do modelo, com o inventário, o repositório, o grupo de 
 outras configurações do próprio modelo, e com os parâmetros abaixo onde o modelo permite que uma
 tarefa os altere.
 
-## Workflow to run {#scheduleForm-workflowId}
+## Workflow a executar {#scheduleForm-workflowId}
 
 Exibido quando o destino é **Workflow**. O workflow que o agendamento inicia; este campo
 é obrigatório. Agendar workflows requer Semaphore Pro. Sem esse recurso, o campo fica
@@ -100,7 +100,7 @@ Exibido para um modelo de Ansible, a menos que o modelo o oculte.
 
 Executa o playbook com `--diff`: o Ansible mostra as alterações que faz em arquivos e templates.
 
-## Skip Galaxy install {#taskParams-skipGalaxyInstall}
+## Pular instalação do Galaxy {#taskParams-skipGalaxyInstall}
 
 Exibido para um modelo de Ansible que permite que uma tarefa o altere.
 

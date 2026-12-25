@@ -2,7 +2,7 @@
 form: src/components/HostConfigForm.vue
 ---
 
-# Edit mapping
+# Editar mapeamento
 
 Um mapeamento informa ao Semaphore qual credencial do Armazenamento de Chaves usar para um host
 SSH ou uma URL Git. Um repositório leva uma chave, mas uma tarefa também pode acessar outros
@@ -21,7 +21,7 @@ O que o mapeamento corresponde:
 - **URL**: uma URL Git ou o início de uma. O Git se conecta a todos os repositórios sob essa URL
   com a credencial do mapeamento.
 
-Mudar para **Host** limpa uma **Credential** que um mapeamento de host não pode usar.
+Mudar para **Host** limpa uma **Credencial** que um mapeamento de host não pode usar.
 
 ## Host ou URL {#hostConfigForm-host}
 
@@ -46,7 +46,7 @@ substitui o mapeamento de `acme` para esse repositório específico.
 Com uma chave SSH, um mapeamento de URL faz o Git se conectar por SSH ao host da URL na porta
 `22`, seja qual for a porta indicada na URL.
 
-## Credential {#hostConfigForm-sshKeyId}
+## Credencial {#hostConfigForm-sshKeyId}
 
 A chave do Armazenamento de Chaves usada para as conexões às quais o mapeamento corresponde. O
 campo é obrigatório.

@@ -49,7 +49,7 @@ Que tipo de resposta a caixa de diálogo da tarefa pede:
 
 Alterar o tipo limpa o valor padrão, e um tipo sem lista limpa os valores.
 
-## Pass variable as {#surveyVarDialog-target}
+## Passar variável como {#surveyVarDialog-target}
 
 Como a resposta chega à tarefa:
 
@@ -81,7 +81,7 @@ Exibido quando o tipo é **Enum** ou **Select**.
 Adiciona uma linha vazia à lista de valores. Um **Enum** ou um **Select** precisa de pelo menos um
 valor. O ícone de lixeira de uma linha a remove.
 
-## Default value {#surveyVarDialog-defaultValue}
+## Valor padrão {#surveyVarDialog-defaultValue}
 
 Exibido para todos os tipos, exceto **Secret**.
 

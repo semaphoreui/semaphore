@@ -22,7 +22,7 @@ vírgulas, colchetes nem dois-pontos, e tem no máximo 250 caracteres.
 
 Opcional. Uma nota para as pessoas, exibida na lista de hosts. O Ansible não a recebe.
 
-## Groups {#inventoryHostForm-groups}
+## Grupos {#inventoryHostForm-groups}
 
 Opcional. Os grupos em que este host está. Um host pode estar em vários grupos. Os grupos são
 criados na aba Groups.

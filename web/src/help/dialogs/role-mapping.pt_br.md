@@ -2,7 +2,7 @@
 form: src/components/RoleMappingForm.vue
 ---
 
-# New mapping
+# Novo mapeamento
 
 Um mapeamento dá uma função em um projeto a todo usuário que entra por um provedor LDAP ou OpenID
 Connect e pertence a um grupo nele. O Semaphore lê os grupos do usuário a cada login pelo provedor
@@ -14,7 +14,7 @@ grupo: eles recebem a função sem fazer login novamente. Em um mapeamento só �
 função, e a alteração vale imediatamente. Para alterar o provedor, o grupo ou o projeto, exclua o
 mapeamento e adicione um novo.
 
-## Provider {#roleMapping-provider}
+## Provedor {#roleMapping-provider}
 
 O diretório LDAP ou o provedor OpenID Connect de onde vem o grupo. A lista contém os provedores
 configurados na configuração do servidor. O campo é obrigatório.
@@ -22,9 +22,9 @@ configurados na configuração do servidor. O campo é obrigatório.
 Os grupos só são lidos quando o provedor está configurado para isso: um provedor LDAP precisa de
 uma base de busca de grupos (`group_search_dn`), um provedor OpenID Connect indica a claim com os
 grupos (`groups_claim`). Um mapeamento de um provedor que depois é removido da configuração
-permanece na lista, marcado como **Provider not configured**.
+permanece na lista, marcado como **Provedor não configurado**.
 
-## Group {#roleMapping-group}
+## Grupo {#roleMapping-group}
 
 O nome do grupo como o provedor o informa. O campo é obrigatório.
 
@@ -35,7 +35,7 @@ O nome do grupo como o provedor o informa. O campo é obrigatório.
 O campo sugere os grupos que o provedor informou nos logins de seus usuários. Também é possível
 digitar um nome que não esteja na lista.
 
-## Project {#roleMapping-projectId}
+## Projeto {#roleMapping-projectId}
 
 O projeto em que a função é concedida. O campo é obrigatório. Um administrador vê todos os
 projetos; qualquer outro usuário vê apenas os projetos dos quais é membro.

@@ -16,7 +16,7 @@ preenchido. Um campo marcado com `*` é obrigatório, um campo Integer aceita ap
 campo de lista aceita um valor ou, quando a variável permite vários, qualquer quantidade deles.
 **Executar** não inicia nada até que todos os campos sejam válidos.
 
-Os valores são armazenados com a execução e exibidos na página dela em **Variables**. Uma tarefa
+Os valores são armazenados com a execução e exibidos na página dela em **Variáveis**. Uma tarefa
 do workflow não os recebe por conta própria: uma variável do modelo dela recebe um valor apenas
 quando o nó dela a vincula a uma variável do workflow. O nome sozinho não entrega nada.
 

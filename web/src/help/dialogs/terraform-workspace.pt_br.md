@@ -13,7 +13,7 @@ anexados a ele ao mesmo tempo. Um workspace que você cria em um modelo é anexa
 nenhum modelo até que você o anexe a um. Escolher um workspace no formulário de um modelo também
 o anexa.
 As tarefas de um modelo são executadas no workspace padrão dele, aquele cujo interruptor
-**Default** está ativado; ative o interruptor de outro workspace para torná-lo o padrão. O nome de
+**Padrão** está ativado; ative o interruptor de outro workspace para torná-lo o padrão. O nome de
 um workspace abre a página dele, com os aliases e o histórico do estado. A mesma caixa de diálogo
 edita um workspace quando você a abre com o botão de lápis.
 

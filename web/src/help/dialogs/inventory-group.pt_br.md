@@ -24,7 +24,7 @@ sejam letras, dígitos e sublinhados, como `web-eu`, mas o nome funciona mesmo a
 
 Opcional. Uma nota para as pessoas, exibida na lista de grupos. O Ansible não a recebe.
 
-## Child groups {#inventoryGroupForm-children}
+## Grupos filhos {#inventoryGroupForm-children}
 
 Opcional. Grupos dentro deste grupo. Os hosts de um grupo filho também pertencem a este grupo. Um
 grupo não pode ser seu próprio ancestral.

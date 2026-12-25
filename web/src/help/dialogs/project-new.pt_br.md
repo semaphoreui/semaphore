@@ -50,5 +50,5 @@ modelos de tarefa para Ansible, OpenTofu, Terragrunt, Bash e PowerShell, organiz
 visualizações **Build**, **Deploy** e **Tools**.
 
 Deixe a opção desativada para um projeto sem exemplos: ele recebe apenas a chave **None** e a
-visualização **All**. Os exemplos são itens comuns do projeto: edite-os
+visualização **Todos**. Os exemplos são itens comuns do projeto: edite-os
 ou exclua-os como quiser.

@@ -23,11 +23,11 @@ endpoint dessa integração e passam pela autorização dela. O campo é obrigat
 
 Exibido quando o servidor oferece suporte a workflows.
 
-O que a integração inicia: **Template** inicia uma tarefa de um modelo de tarefa, **Workflow**
+O que a integração inicia: **Modelo** inicia uma tarefa de um modelo de tarefa, **Workflow**
 inicia uma execução de um workflow. Mudar para **Workflow** descarta os parâmetros da tarefa
 abaixo.
 
-## Workflow to run {#integrationForm-workflowId}
+## Workflow a executar {#integrationForm-workflowId}
 
 Exibido quando **Alvo** é **Workflow**.
 
@@ -37,7 +37,7 @@ workflow exigem a edição Pro: sem ela, o campo fica desativado e o servidor re
 
 ## Template de tarefa a executar {#integrationForm-templateId}
 
-Exibido quando **Alvo** é **Template**.
+Exibido quando **Alvo** é **Modelo**.
 
 O modelo de tarefa do qual uma requisição inicia uma tarefa. O campo é obrigatório. Depois que um
 modelo é escolhido, os parâmetros das tarefas dele aparecem abaixo.
@@ -90,7 +90,7 @@ Exibido quando o modelo executa um playbook do Ansible.
 
 As opções do `ansible-playbook` para cada tarefa, cada uma exibida quando o modelo a permite:
 **Limite**, **Tags**, **Pular tags**, **Depurar**, **Execução Simulada** (`--check`),
-**Diferença** e **Skip Galaxy install**.
+**Diferença** e **Pular instalação do Galaxy**.
 
 ## Opções do Terraform {#taskParams-terraform}
 
