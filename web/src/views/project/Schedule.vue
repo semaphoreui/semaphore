@@ -111,6 +111,7 @@
              the names -->
         <v-switch
           :disabled="!can(USER_PERMISSIONS.manageProjectResources)"
+          :readonly="saving.includes(item.id)"
           v-model="item.active"
           inset
           style="min-width: max-content"
@@ -268,6 +269,8 @@ import axios from 'axios';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezonePlugin from 'dayjs/plugin/timezone';
+import EventBus from '@/event-bus';
+import { getErrorMessage } from '@/lib/error';
 
 dayjs.extend(utc);
 dayjs.extend(timezonePlugin);
@@ -285,6 +288,8 @@ export default {
       openedItems: [],
       scheduleType: null,
       workflows: null,
+      /** Rows whose switch is being saved: a second click would leave nothing to put back. */
+      saving: [],
     };
   },
 
@@ -327,14 +332,59 @@ export default {
     },
 
     async setActive(scheduleId, active) {
-      await axios({
-        method: 'put',
-        url: `/api/project/${this.projectId}/schedules/${scheduleId}/active`,
-        responseType: 'json',
-        data: {
-          active,
-        },
-      });
+      // The row that was clicked: a list loaded from here on holds a saved state of its own.
+      const item = this.items.find((x) => x.id === scheduleId);
+      this.saving.push(scheduleId);
+      try {
+        await axios({
+          method: 'put',
+          url: `/api/project/${this.projectId}/schedules/${scheduleId}/active`,
+          responseType: 'json',
+          data: {
+            active,
+          },
+        });
+      } catch (err) {
+        EventBus.$emit('i-snackbar', {
+          color: 'error',
+          text: getErrorMessage(err),
+        });
+        if (item) {
+          item.active = !active;
+        }
+        await this.restoreActive(scheduleId);
+      } finally {
+        this.saving = this.saving.filter((id) => id !== scheduleId);
+      }
+    },
+
+    // Asks for the saved state of a schedule whose switch could not be saved. Only that row is
+    // changed: the answer can be older than a toggle of another row.
+    async restoreActive(scheduleId) {
+      let list;
+      let saved;
+      try {
+        // Asked again if the list is loaded anew meanwhile: it can be newer than the answer.
+        do {
+          list = this.items;
+          // eslint-disable-next-line no-await-in-loop
+          saved = (await axios({
+            method: 'get',
+            url: this.getItemsUrl(),
+            responseType: 'json',
+          })).data;
+        } while (list !== this.items);
+      } catch (err) {
+        return; // the error of the toggle is already shown
+      }
+
+      const row = saved.find((x) => x.id === scheduleId);
+      const shown = this.items.find((x) => x.id === scheduleId);
+      if (!row) {
+        this.items = this.items.filter((x) => x.id !== scheduleId);
+      } else if (shown) {
+        shown.active = row.active;
+      }
     },
 
     getHeaders() {
