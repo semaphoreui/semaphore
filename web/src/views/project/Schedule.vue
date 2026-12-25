@@ -111,6 +111,7 @@
              the names -->
         <v-switch
           :disabled="!can(USER_PERMISSIONS.manageProjectResources)"
+          :readonly="saving.includes(item.id)"
           v-model="item.active"
           inset
           style="min-width: max-content"
@@ -287,6 +288,8 @@ export default {
       openedItems: [],
       scheduleType: null,
       workflows: null,
+      /** Rows whose switch is being saved: a second click would leave nothing to put back. */
+      saving: [],
     };
   },
 
@@ -329,6 +332,7 @@ export default {
     },
 
     async setActive(scheduleId, active) {
+      this.saving.push(scheduleId);
       try {
         await axios({
           method: 'put',
@@ -343,7 +347,36 @@ export default {
           color: 'error',
           text: getErrorMessage(err),
         });
-        await this.loadItems();
+        await this.restoreActive(scheduleId, !active);
+      } finally {
+        this.saving = this.saving.filter((id) => id !== scheduleId);
+      }
+    },
+
+    // Puts back the switch of a schedule that was not saved, then asks for its saved state. Only
+    // that row is changed: the answer can be older than a toggle of another row.
+    async restoreActive(scheduleId, previous) {
+      const item = this.items.find((x) => x.id === scheduleId);
+      if (item) {
+        item.active = previous;
+      }
+
+      let saved;
+      try {
+        saved = (await axios({
+          method: 'get',
+          url: this.getItemsUrl(),
+          responseType: 'json',
+        })).data;
+      } catch (err) {
+        return; // the error of the toggle is already shown
+      }
+
+      const row = saved.find((x) => x.id === scheduleId);
+      if (!row) {
+        this.items = this.items.filter((x) => x.id !== scheduleId);
+      } else if (item) {
+        item.active = row.active;
       }
     },
 
