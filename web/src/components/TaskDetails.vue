@@ -167,7 +167,7 @@
       </v-col>
       <v-col cols="12" md="6">
         <v-card
-          v-if="item?.params"
+          v-if="item?.params || item?.git_branch"
           :color="cardColor"
           :style="cardStyle"
           class="mb-5"
@@ -184,13 +184,13 @@
                 <tr>
                   <td><b>Branch</b></td>
                   <td data-testid="taskDetails-branch">
-                    {{ item.get_branch || '—' }}
+                    {{ item.git_branch || '—' }}
                   </td>
                 </tr>
                 <tr>
                   <td><b>Limit</b></td>
                   <td data-testid="taskDetails-limit">
-                    <span v-if="Array.isArray(item.params.limit) && item.params.limit.length > 0">
+                    <span v-if="Array.isArray(item.params?.limit) && item.params.limit.length > 0">
                       {{ item.params.limit.join(', ') }}</span>
                     <span v-else>'No'</span>
                   </td>
@@ -198,23 +198,27 @@
                 <tr>
                   <td><b>Debug</b></td>
                   <td data-testid="taskDetails-debug">
-                    {{ item.params.debug ? 'Yes' : 'No' }}
+                    {{ item.params?.debug ? 'Yes' : 'No' }}
                   </td>
                 </tr>
                 <tr>
                   <td><b>Debug level</b></td>
-                  <td data-testid="taskDetails-debugLevel">{{ item.params.debug_level || '—' }}</td>
+                  <td data-testid="taskDetails-debugLevel">
+                    {{ item.params?.debug_level || '—' }}
+                  </td>
                 </tr>
                 <tr>
                   <td><b>Diff</b> <code>--diff</code></td>
-                  <td data-testid="taskDetails-diff">{{ item.params.diff ? 'Yes' : 'No' }}</td>
+                  <td data-testid="taskDetails-diff">{{ item.params?.diff ? 'Yes' : 'No' }}</td>
                 </tr>
                 <tr>
                   <td><b>Dry run</b> <code>--check</code></td>
-                  <td data-testid="taskDetails-dryRun">{{ item.params.dry_run ? 'Yes' : 'No' }}</td>
+                  <td data-testid="taskDetails-dryRun">
+                    {{ item.params?.dry_run ? 'Yes' : 'No' }}
+                  </td>
                 </tr>
                 <!-- An agent task's own prompt; without one it ran with the template's. -->
-                <tr v-if="item.params.prompt">
+                <tr v-if="item.params?.prompt">
                   <td><b>{{ $t('agentPrompt') }}</b></td>
                   <td
                     class="TaskDetails__prompt"
