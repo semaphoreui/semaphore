@@ -225,13 +225,12 @@ export default {
     },
 
     setType(type) {
-      let url;
+      // A new repository has no URL until something is typed in.
+      let url = this.item.git_url || '';
 
-      const m = this.item.git_url.match(/^\w+:\/\/(.*)$/);
+      const m = url.match(/^\w+:\/\/(.*)$/);
       if (m != null) {
         url = m[1];
-      } else {
-        url = this.item.git_url;
       }
 
       if (type === 'local') {
