@@ -323,6 +323,15 @@ func SetScheduleActive(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The schedule pool removes or disables a run_at schedule whose time has passed.
+	if schedule.Active && oldSchedule.Type == db.ScheduleTypeRunAt &&
+		oldSchedule.RunAt != nil && oldSchedule.RunAt.Before(time.Now()) {
+		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "run_at must be in the future",
+		})
+		return
+	}
+
 	err := helpers.Store(r).SetScheduleActive(oldSchedule.ProjectID, oldSchedule.ID, schedule.Active)
 	if err != nil {
 		helpers.WriteError(w, err)
