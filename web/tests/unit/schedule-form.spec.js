@@ -210,4 +210,75 @@ describe('ScheduleForm.vue', () => {
     expect(wrapper.findAll('.ScheduleForm__workflowUnavailable')).to.have.length(1);
     expect(wrapper.find('.ScheduleForm__target').exists()).to.equal(false);
   });
+
+  it('clears monthly days when reopening a non-monthly schedule', async () => {
+    localStorage.setItem('schedule__raw_cron', '1');
+    try {
+      const schedules = {
+        1: {
+          id: 1, name: 'Monthly 15th', template_id: 11, cron_format: '0 9 15 * *',
+        },
+        2: {
+          id: 2, name: 'Weekly Mon', template_id: 11, cron_format: '0 9 * * 1',
+        },
+      };
+      http.respond((c) => {
+        const match = /\/schedules\/(\d+)$/.exec(c.url);
+        return respondTo(c.url, match ? schedules[match[1]] : undefined);
+      });
+
+      const wrapper = mountForm({ itemId: 1, features: {} });
+      await flush();
+
+      expect(wrapper.vm.timing).to.equal('monthly');
+      expect(wrapper.vm.days).to.deep.equal([15]);
+      expect(wrapper.get('[data-testid="scheduleForm-day-15"] input').element.checked).to.equal(true);
+
+      await wrapper.setProps({ itemId: 2, needReset: true });
+      await flush();
+      expect(wrapper.vm.timing).to.equal('weekly');
+
+      wrapper.getComponent('[data-testid="scheduleForm-timing"]').vm.$emit('update:modelValue', 'monthly');
+      await flush();
+
+      expect(wrapper.vm.days).to.deep.equal([]);
+      expect(wrapper.get('[data-testid="scheduleForm-day-15"] input').element.checked).to.equal(false);
+      expect(wrapper.vm.item.cron_format).to.equal('0 9 * * *');
+    } finally {
+      localStorage.removeItem('schedule__raw_cron');
+    }
+  });
+
+  it('clears monthly days when reopening a wildcard-day yearly schedule', async () => {
+    localStorage.setItem('schedule__raw_cron', '1');
+    try {
+      const schedules = {
+        1: {
+          id: 1, name: 'Monthly 15th', template_id: 11, cron_format: '0 9 15 * *',
+        },
+        2: {
+          id: 2, name: 'Yearly Jan', template_id: 11, cron_format: '0 9 * 1 *',
+        },
+      };
+      http.respond((c) => {
+        const match = /\/schedules\/(\d+)$/.exec(c.url);
+        return respondTo(c.url, match ? schedules[match[1]] : undefined);
+      });
+
+      const wrapper = mountForm({ itemId: 1, features: {} });
+      await flush();
+
+      expect(wrapper.vm.timing).to.equal('monthly');
+      expect(wrapper.vm.days).to.deep.equal([15]);
+
+      await wrapper.setProps({ itemId: 2, needReset: true });
+      await flush();
+
+      expect(wrapper.vm.timing).to.equal('yearly');
+      expect(wrapper.vm.days).to.deep.equal([]);
+      expect(wrapper.get('[data-testid="scheduleForm-day-15"] input').element.checked).to.equal(false);
+    } finally {
+      localStorage.removeItem('schedule__raw_cron');
+    }
+  });
 });

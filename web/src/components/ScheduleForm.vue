@@ -886,6 +886,7 @@ export default {
       const fields = cron.fields; // JSON.parse(JSON.stringify(cron.fields));
 
       this.months = [];
+      this.days = [];
       this.weekdays = [];
       this.hours = [];
       this.minutes = [];
@@ -915,7 +916,7 @@ export default {
         this.days = fields.dayOfMonth.values;
         this.timing = 'monthly';
       } else {
-        this.months = [];
+        this.days = [];
       }
 
       if (this.isYearly(this.item.cron_format)) {
