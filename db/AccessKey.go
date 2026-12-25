@@ -161,6 +161,8 @@ const (
 	AccessKeyRoleAnsibleBecomeUser
 	AccessKeyRoleAnsiblePasswordVault
 	AccessKeyRoleGit
+	// AccessKeyRoleAgentAPIKey is the LLM API key of an AI agent template.
+	AccessKeyRoleAgentAPIKey
 )
 
 func (key *AccessKey) Validate(validateSecretFields bool) error {

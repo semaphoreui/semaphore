@@ -1,6 +1,7 @@
 package db
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/semaphoreui/semaphore/pkg/agentprompt"
@@ -68,7 +69,51 @@ func TestTemplateApp_AgentInventoryTypes(t *testing.T) {
 }
 
 func agentTemplate(app TemplateApp, params MapStringAnyField) *Template {
-	return &Template{Name: "agent", App: app, TaskParams: params}
+	keyID := 5
+	return &Template{Name: "agent", App: app, TaskParams: params, HarnessKeyID: &keyID}
+}
+
+func TestTemplate_Validate_HarnessKey(t *testing.T) {
+	orig := util.Config
+	defer func() { util.Config = orig }()
+
+	util.Config = &util.ConfigType{
+		Apps: map[string]util.App{"codex": {Active: true}, "claude": {Active: true}, "bash": {Active: true}},
+	}
+
+	for _, app := range []TemplateApp{AppCodex, AppClaude} {
+		t.Run(string(app)+" needs a key", func(t *testing.T) {
+			tpl := agentTemplate(app, MapStringAnyField{"prompt": "fix the tests"})
+			require.NoError(t, tpl.Validate())
+
+			tpl.HarnessKeyID = nil
+			assert.EqualError(t, tpl.Validate(), "agent template API key can not be empty")
+		})
+	}
+
+	t.Run("a script takes none", func(t *testing.T) {
+		tpl := agentTemplate(AppBash, nil)
+		tpl.Playbook = "deploy.sh"
+		assert.EqualError(t, tpl.Validate(), "template API key is supported only for AI agent templates")
+
+		tpl.HarnessKeyID = nil
+		assert.NoError(t, tpl.Validate())
+	})
+}
+
+// The key never travels with the template, whoever serializes it.
+func TestTemplate_HarnessKeyIsNotSerialized(t *testing.T) {
+	tpl := agentTemplate(AppClaude, nil)
+	secret := "ciphertext"
+	tpl.HarnessKey = &AccessKey{ID: 5, Name: "llm key", Secret: &secret, String: "sk-plain"}
+
+	body, err := json.Marshal(tpl)
+	require.NoError(t, err)
+
+	assert.Contains(t, string(body), `"harness_key_id":5`)
+	for _, leaked := range []string{"sk-plain", "ciphertext", "llm key"} {
+		assert.NotContains(t, string(body), leaked)
+	}
 }
 
 func TestTemplate_Validate_Agent(t *testing.T) {

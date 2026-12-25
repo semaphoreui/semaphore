@@ -104,6 +104,15 @@ func hydrateJobAccessKeys(jobData *JobData, accessKeys map[int]db.AccessKey) {
 		jobData.Template.Vaults = vaults
 	}
 
+	// The API key of an agent comes only from the job's own keys, like the
+	// tokens below. A key the server did not send stays nil; the executor then
+	// refuses to start the agent.
+	if jobData.Template.HarnessKeyID != nil {
+		if key, ok := jobData.AccessKeys[*jobData.Template.HarnessKeyID]; ok {
+			jobData.Template.HarnessKey = &key
+		}
+	}
+
 	// The token of an MCP server comes only from the job's own keys, never
 	// from the keys the jobs of a response share: the server's URL and token
 	// were read together, and another job can hold a different token under the

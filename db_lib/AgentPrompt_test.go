@@ -140,7 +140,8 @@ func TestAgentApp_RunExpandsPromptAndMasksItsSecrets(t *testing.T) {
 			}, db.Repository{ProjectID: 1, GitURL: t.TempDir()}, agentInventory(), logger)
 
 			err := agent.Run(LocalAppRunningArgs{
-				TaskParams: &db.AgentTaskParams{},
+				TaskParams:  &db.AgentTaskParams{},
+				AgentAPIKey: agentTestAPIKey,
 				AgentPromptValues: agentprompt.Values{
 					ExtraVars:  map[string]string{"repo": "semaphore"},
 					EnvVars:    map[string]string{"STAGE": "prod"},
@@ -189,7 +190,8 @@ func TestAgentApp_RunKeepsTaskPromptAsItIs(t *testing.T) {
 		db.Repository{ProjectID: 1, GitURL: t.TempDir()}, db.Inventory{}, logger)
 
 	err := agent.Run(LocalAppRunningArgs{
-		TaskParams: &db.AgentTaskParams{Prompt: "Tell ${{ secrets.env.API_KEY }} and ${{ vars.extra.repo }}"},
+		TaskParams:  &db.AgentTaskParams{Prompt: "Tell ${{ secrets.env.API_KEY }} and ${{ vars.extra.repo }}"},
+		AgentAPIKey: agentTestAPIKey,
 		AgentPromptValues: agentprompt.Values{
 			ExtraVars:  map[string]string{"repo": "semaphore"},
 			EnvSecrets: map[string]string{"API_KEY": "key-123-secret"},

@@ -18,12 +18,17 @@ func (f taskControlFixture) agentTemplate(t *testing.T, params db.MapStringAnyFi
 	t.Cleanup(func() { util.Config = config })
 	util.Config.Apps = map[string]util.App{string(db.AppClaude): {Active: true}}
 
+	secret := "encrypted"
+	key, err := f.store.CreateAccessKey(db.AccessKey{Name: "llm key", Type: db.AccessKeyString, ProjectID: &f.project.ID, Secret: &secret})
+	require.NoError(t, err)
+
 	tpl, err := f.store.CreateTemplate(db.Template{
 		Name:         "agent",
 		App:          db.AppClaude,
 		ProjectID:    f.project.ID,
 		RepositoryID: f.template.RepositoryID,
 		TaskParams:   params,
+		HarnessKeyID: &key.ID,
 	})
 	require.NoError(t, err)
 	return tpl

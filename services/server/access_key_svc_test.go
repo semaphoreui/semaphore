@@ -388,6 +388,53 @@ func TestAccessKeyService_Delete_RefusedBeforeSecretIsRemoved(t *testing.T) {
 	assert.False(t, spy.deleted, "the secret must still be in its storage")
 }
 
+// The same for everything else that holds the row of the key. An endpoint does
+// not: it loses its secret, and the key goes together with the remote value.
+func TestAccessKeyService_Delete_UsedKeyKeepsItsSecret(t *testing.T) {
+	projectID := 1
+	storageID := 5
+	user := []db.ObjectReferrer{{ID: 7, Name: "the user"}}
+
+	tests := []struct {
+		name    string
+		refs    db.ObjectReferrers
+		deleted bool
+	}{
+		{"agent template", db.ObjectReferrers{Templates: user}, false},
+		{"repository", db.ObjectReferrers{Repositories: user}, false},
+		{"inventory", db.ObjectReferrers{Inventories: user}, false},
+		{"inventory source", db.ObjectReferrers{InventorySources: user}, false},
+		{"endpoint", db.ObjectReferrers{Endpoints: user}, true},
+		{"integration group", db.ObjectReferrers{IntegrationGroups: user}, true},
+		{"nothing", db.ObjectReferrers{}, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			repo := &mockAccessKeyRepo{
+				keys: []db.AccessKey{{
+					ID: 10, ProjectID: &projectID, Name: "k",
+					Type: db.AccessKeyString, SourceStorageID: &storageID,
+				}},
+				refs: tt.refs,
+			}
+			spy := &spyEncryption{}
+
+			err := NewAccessKeyService(repo, spy, &mockSecretStorageRepository{}, repo).Delete(projectID, 10)
+
+			assert.Equal(t, tt.deleted, spy.deleted, "the secret in its storage")
+			if tt.deleted {
+				require.NoError(t, err)
+				assert.Equal(t, []int{10}, repo.deletedKeys)
+				return
+			}
+			assert.ErrorIs(t, err, db.ErrInvalidOperation)
+			assert.ErrorContains(t, err, "the user")
+			assert.Empty(t, repo.deletedKeys)
+		})
+	}
+}
+
 // The same for a type change: the repository rejects it, but only after the
 // remote secret has been overwritten with a payload the old row can not read.
 func TestAccessKeyService_Update_RefusedBeforeSecretIsSerialized(t *testing.T) {

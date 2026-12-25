@@ -164,6 +164,23 @@ func TestKeyInstaller_Install_StringKeyIsRejectedForUserRoles(t *testing.T) {
 	}
 }
 
+// The API key of an AI agent is the one role that takes a string key, and
+// nothing else.
+func TestKeyInstaller_Install_AgentAPIKey(t *testing.T) {
+	installation, err := KeyInstaller{}.Install(
+		db.AccessKey{Name: "llm key", Type: db.AccessKeyString, String: "s3cr3t"},
+		db.AccessKeyRoleAgentAPIKey, task_logger.NopLogger{})
+	require.NoError(t, err)
+	assert.Equal(t, "s3cr3t", installation.Password)
+	assert.Nil(t, installation.SSHAgent)
+
+	installation, err = KeyInstaller{}.Install(
+		db.AccessKey{Name: "login", Type: db.AccessKeyLoginPassword, LoginPassword: db.LoginPassword{Password: "s3cr3t"}},
+		db.AccessKeyRoleAgentAPIKey, task_logger.NopLogger{})
+	assert.ErrorContains(t, err, "not supported for agent API key")
+	assert.Empty(t, installation.Password)
+}
+
 // For the git role the installer only starts an agent for an ssh key; any
 // other type is left to the git client, which rejects what it cannot use.
 func TestKeyInstaller_Install_StringKeyForGitStartsNoAgent(t *testing.T) {

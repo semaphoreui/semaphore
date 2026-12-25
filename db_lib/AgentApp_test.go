@@ -18,7 +18,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const agentTestToken = "tok-3f9a1c7e5b"
+const (
+	agentTestToken  = "tok-3f9a1c7e5b"
+	agentTestAPIKey = "llm-key-91be44"
+)
 
 // lineLogger keeps every logged line.
 type lineLogger struct {
@@ -75,7 +78,6 @@ echo "args: $*"
 echo "token var: $SEMAPHORE_MCP_TOKEN_1"
 echo "codex home: $CODEX_HOME"
 echo "claude dir: $CLAUDE_CONFIG_DIR"
-echo "codex key: $CODEX_API_KEY"
 echo "prompt: $(cat)"
 echo "pwd: $(pwd)"
 `), 0o755))
@@ -98,8 +100,9 @@ func TestAgentApp_RunPassesPromptOnStdinAndMasksTokens(t *testing.T) {
 
 			err := agent.Run(LocalAppRunningArgs{
 				CliArgs:         map[string][]string{"default": {"--model", "m1"}},
-				EnvironmentVars: []string{"OPENAI_API_KEY=sk-test", "ANTHROPIC_API_KEY=ak-test", "CODEX_HOME=/elsewhere"},
+				EnvironmentVars: []string{"CODEX_HOME=/elsewhere"},
 				TaskParams:      &db.AgentTaskParams{},
+				AgentAPIKey:     agentTestAPIKey,
 			})
 			require.NoError(t, err)
 
@@ -119,7 +122,6 @@ func TestAgentApp_RunPassesPromptOnStdinAndMasksTokens(t *testing.T) {
 			if app == db.AppCodex {
 				assert.True(t, strings.HasSuffix(argsLine, "--model m1 -"), argsLine)
 				assert.NotContains(t, out, "codex home: /elsewhere", "the environment can not redirect the config")
-				assert.Contains(t, out, "codex key: sk-test")
 			} else {
 				assert.True(t, strings.HasPrefix(argsLine,
 					"args: -p --output-format=stream-json --verbose --include-partial-messages --mcp-config="), argsLine)
@@ -145,7 +147,7 @@ func TestAgentApp_RunMasksEnvironmentSecrets(t *testing.T) {
 	}
 
 	const (
-		apiKey      = "ak-env-secret-7d1e"
+		envSecret   = "env-secret-7d1e"
 		surveyValue = "survey-secret-c04b"
 	)
 
@@ -154,7 +156,7 @@ func TestAgentApp_RunMasksEnvironmentSecrets(t *testing.T) {
 			script := filepath.Join(t.TempDir(), "agent")
 			require.NoError(t, os.WriteFile(script, []byte(`#!/bin/sh
 cat > /dev/null
-echo "api key: $ANTHROPIC_API_KEY"
+echo "registry: $REGISTRY_TOKEN"
 echo "survey: $DEPLOY_PASSWORD"
 echo "plain: $REGION"
 `), 0o755))
@@ -167,19 +169,20 @@ echo "plain: $REGION"
 			}, db.Repository{ProjectID: 1, GitURL: t.TempDir()}, agentInventory(), logger)
 
 			err := agent.Run(LocalAppRunningArgs{
-				EnvironmentVars: []string{"ANTHROPIC_API_KEY=" + apiKey, "DEPLOY_PASSWORD=" + surveyValue, "REGION=eu-west-1"},
+				EnvironmentVars: []string{"REGISTRY_TOKEN=" + envSecret, "DEPLOY_PASSWORD=" + surveyValue, "REGION=eu-west-1"},
 				TaskParams:      &db.AgentTaskParams{},
+				AgentAPIKey:     agentTestAPIKey,
 				AgentPromptValues: agentprompt.Values{
 					EnvVars:    map[string]string{"REGION": "eu-west-1"},
-					EnvSecrets: map[string]string{"ANTHROPIC_API_KEY": apiKey, "DEPLOY_PASSWORD": surveyValue},
+					EnvSecrets: map[string]string{"REGISTRY_TOKEN": envSecret, "DEPLOY_PASSWORD": surveyValue},
 				},
 			})
 			require.NoError(t, err)
 
 			out := logger.text()
-			assert.NotContains(t, out, apiKey)
+			assert.NotContains(t, out, envSecret)
 			assert.NotContains(t, out, surveyValue)
-			assert.Contains(t, out, "api key: "+maskedSecret)
+			assert.Contains(t, out, "registry: "+maskedSecret)
 			assert.Contains(t, out, "survey: "+maskedSecret)
 			assert.Contains(t, out, "plain: eu-west-1")
 		})
@@ -235,8 +238,8 @@ echo '{"type":"result","subtype":"success","is_error":false,"result":"done","num
 	t.Cleanup(agent.Clear)
 
 	require.NoError(t, agent.Run(LocalAppRunningArgs{
-		EnvironmentVars: []string{"ANTHROPIC_API_KEY=ak-test"},
-		TaskParams:      &db.AgentTaskParams{},
+		TaskParams:  &db.AgentTaskParams{},
+		AgentAPIKey: agentTestAPIKey,
 	}))
 
 	// The log holds the agent's events in the format of agentlog, not the
@@ -254,7 +257,66 @@ echo '{"type":"result","subtype":"success","is_error":false,"result":"done","num
 	assert.Contains(t, text, "Agent finished: 1 turn(s), 1.2s")
 }
 
-func TestAgentApp_RunWarnsWithoutAPIKey(t *testing.T) {
+// The agent authenticates with the key of its template only: neither the
+// Variable Groups nor the config of the server replace it or add another
+// credential. The key is masked in the log.
+func TestAgentApp_RunAuthenticatesWithTheTemplateKeyOnly(t *testing.T) {
+	if _, err := exec.LookPath("sh"); err != nil {
+		t.Skip("sh is not available")
+	}
+
+	tests := []struct {
+		app    db.TemplateApp
+		keyVar string
+		others []string
+	}{
+		{db.AppClaude, "ANTHROPIC_API_KEY", []string{"ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"}},
+		{db.AppCodex, "CODEX_API_KEY", []string{"CODEX_ACCESS_TOKEN"}},
+	}
+	for _, tt := range tests {
+		t.Run(string(tt.app), func(t *testing.T) {
+			// What the agent got goes to a file, since the log masks the key.
+			got := filepath.Join(t.TempDir(), "env")
+			script := filepath.Join(t.TempDir(), "agent")
+			require.NoError(t, os.WriteFile(script, []byte("#!/bin/sh\ncat > /dev/null\nenv > "+got+"\necho \"key: $"+tt.keyVar+"\"\n"), 0o755))
+			setupAgentConfig(t, map[string]util.App{string(tt.app): {Active: true, AppPath: script}})
+
+			names := append([]string{tt.keyVar}, tt.others...)
+			util.Config.EnvVars = map[string]string{}
+			groupVars := []string{"KEPT=yes"}
+			for _, name := range names {
+				util.Config.EnvVars[name] = "from-config"
+				groupVars = append(groupVars, name+"=from-group")
+			}
+
+			logger := &lineLogger{}
+			agent := newAgentApp(db.Template{
+				ID: 1, ProjectID: 1, App: tt.app,
+				TaskParams: db.MapStringAnyField{"prompt": "hi"},
+			}, db.Repository{ProjectID: 1, GitURL: t.TempDir()}, db.Inventory{}, logger)
+			t.Cleanup(agent.Clear)
+
+			require.NoError(t, agent.Run(LocalAppRunningArgs{
+				EnvironmentVars: groupVars,
+				TaskParams:      &db.AgentTaskParams{},
+				AgentAPIKey:     agentTestAPIKey,
+			}))
+
+			content, err := os.ReadFile(got)
+			require.NoError(t, err)
+			env := strings.Split(string(content), "\n")
+			assert.Contains(t, env, tt.keyVar+"="+agentTestAPIKey)
+			assert.Contains(t, env, "KEPT=yes")
+			assert.NotContains(t, string(content), "from-config")
+			assert.NotContains(t, string(content), "from-group")
+
+			assert.Contains(t, logger.text(), "key: "+maskedSecret)
+			assert.NotContains(t, logger.text(), agentTestAPIKey)
+		})
+	}
+}
+
+func TestAgentApp_RunRefusesWithoutAPIKey(t *testing.T) {
 	setupAgentConfig(t, map[string]util.App{"claude": {Active: true, AppPath: fakeAgent(t)}})
 
 	logger := &lineLogger{}
@@ -264,8 +326,13 @@ func TestAgentApp_RunWarnsWithoutAPIKey(t *testing.T) {
 	}, db.Repository{ProjectID: 1, GitURL: t.TempDir()}, db.Inventory{}, logger)
 	t.Cleanup(agent.Clear)
 
-	require.NoError(t, agent.Run(LocalAppRunningArgs{TaskParams: &db.AgentTaskParams{}}))
-	assert.Contains(t, logger.text(), "No API key for claude: add ANTHROPIC_API_KEY")
+	err := agent.Run(LocalAppRunningArgs{
+		EnvironmentVars: []string{"ANTHROPIC_API_KEY=from-group"},
+		TaskParams:      &db.AgentTaskParams{},
+	})
+
+	assert.ErrorContains(t, err, "the API key of claude is empty")
+	assert.NotContains(t, logger.text(), "Running claude")
 }
 
 func TestAgentApp_RunRejectsForbiddenPromptAndWrongInventory(t *testing.T) {

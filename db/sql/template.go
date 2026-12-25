@@ -2,6 +2,8 @@ package sql
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/go-gorp/gorp/v3"
@@ -47,6 +49,10 @@ func (d *SqlDb) CreateTemplate(tmpl db.Template) (db.Template, error) {
 		return db.Template{}, err
 	}
 
+	if err := d.verifyTemplateHarnessKey(tmpl); err != nil {
+		return db.Template{}, err
+	}
+
 	tmpl.ApplyLegacyEnvironmentField()
 
 	query, args, err := sq.Insert("project__template").
@@ -76,6 +82,7 @@ func (d *SqlDb) CreateTemplate(tmpl db.Template) (db.Template, error) {
 			"allow_parallel_tasks":          tmpl.AllowParallelTasks,
 			"jwt_params":                    tmpl.JWTParams,
 			"executor_image":                tmpl.NormalizedExecutorImage(),
+			"harness_key_id":                tmpl.HarnessKeyID,
 		}).
 		ToSql()
 	if err != nil {
@@ -131,6 +138,10 @@ func (d *SqlDb) UpdateTemplate(tmpl db.Template) error {
 		return err
 	}
 
+	if err := d.verifyTemplateHarnessKey(tmpl); err != nil {
+		return err
+	}
+
 	query, args, err := sq.Update("project__template").
 		SetMap(map[string]any{
 			"inventory_id":                  tmpl.InventoryID,
@@ -157,6 +168,7 @@ func (d *SqlDb) UpdateTemplate(tmpl db.Template) error {
 			"allow_parallel_tasks":          tmpl.AllowParallelTasks,
 			"jwt_params":                    tmpl.JWTParams,
 			"executor_image":                tmpl.NormalizedExecutorImage(),
+			"harness_key_id":                tmpl.HarnessKeyID,
 		}).
 		Where(sq.Eq{
 			"id":         tmpl.ID,
@@ -313,6 +325,7 @@ func (d *SqlDb) getTemplates(
 		"pt.allow_parallel_tasks",
 		"pt.jwt_params",
 		"pt.executor_image",
+		"pt.harness_key_id",
 		"pt.suppress_success_alerts",
 		"pt.suppress_error_alerts",
 		"(SELECT `id` FROM `task` WHERE template_id = pt.id ORDER BY `id` DESC LIMIT 1) last_task_id",
@@ -703,4 +716,31 @@ func (d *SqlDb) verifyTemplateRepository(tmpl db.Template) error {
 
 	return common_errors.NewValidationError(
 		"a template of a monorepo repository can not have a branch of its own")
+}
+
+// verifyTemplateHarnessKey checks that the API key of an agent template is a
+// shared secret of the project of type "string". The foreign key alone would
+// also accept a key of another project, or an internal one: an environment
+// secret, a storage credential or the survey secrets of a task.
+func (d *SqlDb) verifyTemplateHarnessKey(tmpl db.Template) error {
+	if tmpl.HarnessKeyID == nil {
+		return nil
+	}
+
+	key, err := d.GetAccessKey(tmpl.ProjectID, *tmpl.HarnessKeyID)
+	if err != nil && !errors.Is(err, db.ErrNotFound) {
+		return err
+	}
+
+	if err != nil || key.Owner != db.AccessKeyShared {
+		return common_errors.NewValidationError(
+			fmt.Sprintf("template API key: secret %d not found in the project", *tmpl.HarnessKeyID))
+	}
+
+	if key.Type != db.AccessKeyString {
+		return common_errors.NewValidationError(
+			fmt.Sprintf("template API key must be a secret of type %s", db.AccessKeyString))
+	}
+
+	return nil
 }

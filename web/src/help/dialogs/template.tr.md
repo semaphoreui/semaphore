@@ -351,6 +351,15 @@ argümanlar, her çipe bir tane; örneğin `--pre` veya `--upgrade`. **Rol kurul
 için geçerli olan kural burada da geçerlidir: `--token`, `--api-key`, `-p` ve
 `--collections-path` kabul edilmez.
 
+## API anahtarı {#templateForm-harnessKeyId}
+
+Claude Code ve Codex şablonlarında gösterilir. Zorunludur.
+
+Ajanın modeline erişmek için kullandığı API anahtarını tutan gizli değer: Claude Code için bir
+Anthropic API anahtarı, Codex için bir OpenAI API anahtarı. Liste, **Anahtar deposu** bölümündeki
+**Metin** türündeki anahtarları gösterir. Ajan yalnızca bu anahtarı kullanır, bir değişken grubunda
+ayarlanmış olanı kullanmaz.
+
 ## İstem {#templateForm-agentPrompt}
 
 Claude Code ve Codex şablonlarında gösterilir.

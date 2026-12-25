@@ -499,7 +499,9 @@ export default {
   // AI agents (Codex, Claude Code) and their MCP inventory
   agentPrompt: '提示詞',
   agent_prompt_required: '提示詞是必填的',
-  agentApiKeyHint: 'API 金鑰取自變數 {variable}：請將其作為機密環境變數加入此範本的變數群組。',
+  agentApiKey: 'API 金鑰',
+  agent_api_key_required: 'API 金鑰是必填的',
+  agentApiKeyHint: '金鑰儲存中類型為「字串」的金鑰',
   mcpServersOptional: 'MCP 伺服器（選填）',
   mcpServers: 'MCP 伺服器',
   mcpAddServer: '新增伺服器',

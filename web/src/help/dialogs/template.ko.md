@@ -315,6 +315,14 @@ Semaphore는 그 파일을 덮어쓰고 작업 후에 삭제합니다.
 하나입니다. 예: `--pre` 또는 `--upgrade`. **Role install args**와 같은 규칙이 적용됩니다. `--token`, `--api-key`,
 `-p`, `--collections-path`는 허용되지 않습니다.
 
+## API 키 {#templateForm-harnessKeyId}
+
+Claude Code, Codex 템플릿에 표시됩니다. 필수입니다.
+
+에이전트가 모델에 연결할 때 사용하는 API 키가 담긴 비밀입니다. Claude Code에는 Anthropic API 키, Codex에는
+OpenAI API 키를 사용합니다. 목록에는 **키 저장소**에 있는 **문자열** 유형의 키가 표시됩니다. 에이전트는 이 키만
+사용하며, 변수 그룹에 설정된 키는 사용하지 않습니다.
+
 ## 프롬프트 {#templateForm-agentPrompt}
 
 Claude Code, Codex 템플릿에 표시됩니다.

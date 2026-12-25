@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/pkg/common_errors"
@@ -79,6 +80,22 @@ func (s *AccessKeyServiceImpl) Delete(projectID int, keyID int) (err error) {
 		err = common_errors.NewValidationError(
 			"the credential is used by the mapping for " + used[0].Name)
 		return
+	}
+
+	refs, err := s.accessKeyRepo.GetAccessKeyRefs(projectID, keyID)
+	if err != nil {
+		return
+	}
+
+	// Only the references that hold the row. Endpoints and integration groups do
+	// not: they lose their secret when it is deleted.
+	for _, holders := range [][]db.ObjectReferrer{
+		refs.Templates, refs.Repositories, refs.Inventories, refs.InventorySources,
+	} {
+		if len(holders) > 0 {
+			err = fmt.Errorf("%w: the access key is used by %q", db.ErrInvalidOperation, holders[0].Name)
+			return
+		}
 	}
 
 	if key.SourceStorageID != nil {

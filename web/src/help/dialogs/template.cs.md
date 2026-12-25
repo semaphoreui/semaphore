@@ -342,6 +342,14 @@ V části **Možnosti aplikace Ansible**. Argumenty přidané k `ansible-galaxy 
 jeden na štítek, například `--pre` nebo `--upgrade`. Platí stejné pravidlo jako u **Role install
 args**: `--token`, `--api-key`, `-p` a `--collections-path` nejsou přijímány.
 
+## Klíč API {#templateForm-harnessKeyId}
+
+Zobrazí se u šablon Claude Code a Codex. Povinné.
+
+Tajný klíč s klíčem API, kterým se agent připojuje ke svému modelu: klíč API Anthropic pro Claude
+Code, klíč API OpenAI pro Codex. Seznam obsahuje klíče typu **Řetězec** z části **Úložiště klíčů**.
+Agent používá pouze tento klíč, nikoli klíč nastavený ve skupině proměnných.
+
 ## Prompt {#templateForm-agentPrompt}
 
 Zobrazí se u šablon Claude Code a Codex.

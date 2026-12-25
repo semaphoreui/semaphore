@@ -604,6 +604,10 @@ func (e BackupTemplate) Verify(backup *BackupFormat) error {
 		return fmt.Errorf("vault_key does not exist in keys[].name")
 	}
 
+	if e.HarnessKey != nil && getEntryByName[BackupAccessKey](e.HarnessKey, backup.Keys) == nil {
+		return fmt.Errorf("harness_key does not exist in keys[].name")
+	}
+
 	for _, grant := range e.Roles {
 		if grant.Slug == "" {
 			return fmt.Errorf("role grant has no slug")
@@ -675,7 +679,17 @@ func (e BackupTemplate) Restore(b *BackupDB) error {
 		ViewID = &k.ID
 	}
 
+	var HarnessKeyID *int
+	if e.HarnessKey != nil {
+		k := findEntityByName[db.AccessKey](e.HarnessKey, b.keys)
+		if k == nil {
+			return fmt.Errorf("harness_key does not exist in keys[].name")
+		}
+		HarnessKeyID = &k.ID
+	}
+
 	template := e.Template
+	template.HarnessKeyID = HarnessKeyID
 	template.ProjectID = b.meta.ID
 	template.RepositoryID = RepositoryID
 	template.EnvironmentIDs = EnvironmentIDs

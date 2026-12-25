@@ -37,7 +37,8 @@ func attachedTemplates(t *testing.T, store *SqlDb, inventoryID int) []int {
 func TestMigration_2_21_16_AttachesInventoriesToTheirTemplates(t *testing.T) {
 	before := "2.21.15"
 	store := InitConfigCreateTestStoreAt(&before)
-	project, err := store.CreateProject(db.Project{Name: "test project"})
+	projectID, repositoryID := newTemplateTestProject(t, store)
+	project, err := store.GetProject(projectID)
 	require.NoError(t, err)
 
 	exec := func(query string, args ...any) {
@@ -48,9 +49,9 @@ func TestMigration_2_21_16_AttachesInventoriesToTheirTemplates(t *testing.T) {
 
 	// The templates are created as bash ones, which take no workspace, and
 	// made workspace templates in the rows themselves.
-	owner := createTestWorkspaceTemplate(t, store, project.ID, "owner")
-	runner := createTestWorkspaceTemplate(t, store, project.ID, "runner")
-	script := createTestWorkspaceTemplate(t, store, project.ID, "script")
+	owner := insertTemplateRow(t, store, projectID, repositoryID, "owner").ID
+	runner := insertTemplateRow(t, store, projectID, repositoryID, "runner").ID
+	script := insertTemplateRow(t, store, projectID, repositoryID, "script").ID
 	exec("update project__template set app = 'tofu' where id in (?, ?)", owner, runner)
 
 	// Owned by a template and its default workspace at once.

@@ -25,7 +25,7 @@ func codexOutput(secrets ...string) AgentOutput {
 }
 
 func TestAgentLaunch_NewOutput_Codex(t *testing.T) {
-	l, err := NewAgentLaunch(db.AppCodex, "/home/agent", agentInventory().McpServers)
+	l, err := NewAgentLaunch(db.AppCodex, "/home/agent", agentTestAPIKey, agentInventory().McpServers)
 	require.NoError(t, err)
 
 	logged := feed(l.NewOutput(),

@@ -293,6 +293,8 @@ type mockAccessKeyRepo struct {
 	hostConfigs []db.HostConfig
 
 	keys              []db.AccessKey
+	refs              db.ObjectReferrers
+	deletedKeys       []int
 	UpdateAccessKeyFn func(db.AccessKey) error
 	CreateAccessKeyFn func(db.AccessKey) (db.AccessKey, error)
 }
@@ -306,7 +308,7 @@ func (m *mockAccessKeyRepo) GetAccessKey(_ int, keyID int) (db.AccessKey, error)
 	return db.AccessKey{}, db.ErrNotFound
 }
 func (m *mockAccessKeyRepo) GetAccessKeyRefs(int, int) (db.ObjectReferrers, error) {
-	return db.ObjectReferrers{}, nil
+	return m.refs, nil
 }
 func (m *mockAccessKeyRepo) GetAccessKeys(int, db.GetAccessKeyOptions, db.RetrieveQueryParams) ([]db.AccessKey, error) {
 	return nil, nil
@@ -323,7 +325,10 @@ func (m *mockAccessKeyRepo) CreateAccessKey(k db.AccessKey) (db.AccessKey, error
 	}
 	return k, nil
 }
-func (m *mockAccessKeyRepo) DeleteAccessKey(int, int) error { return nil }
+func (m *mockAccessKeyRepo) DeleteAccessKey(_ int, keyID int) error {
+	m.deletedKeys = append(m.deletedKeys, keyID)
+	return nil
+}
 func (m *mockAccessKeyRepo) GetTaskAccessKey(int, int) (db.AccessKey, error) {
 	return db.AccessKey{}, db.ErrNotFound
 }

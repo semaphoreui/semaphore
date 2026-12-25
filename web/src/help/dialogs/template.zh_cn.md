@@ -278,6 +278,12 @@ Semaphore 写入后端设置的文件名，例如 `semaphore_backend.tf`。默�
 `--pre` 或 `--upgrade`。适用与 **Role install args** 相同的规则：不接受 `--token`、`--api-key`、`-p` 和
 `--collections-path`。
 
+## API 密钥 {#templateForm-harnessKeyId}
+
+对于 Claude Code 和 Codex 模板显示。必填。
+
+保存智能体访问其模型所用 API 密钥的条目：Claude Code 使用 Anthropic API 密钥，Codex 使用 OpenAI API 密钥。列表显示**密钥存储**中类型为**字符串**的密钥。智能体只使用此密钥，不使用变量组中设置的密钥。
+
 ## 提示词 {#templateForm-agentPrompt}
 
 对于 Claude Code 和 Codex 模板显示。

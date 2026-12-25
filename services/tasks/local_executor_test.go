@@ -725,6 +725,44 @@ func TestGetAgentArgs_NoSecretsOnCommandLine(t *testing.T) {
 	assert.Equal(t, []string{"--model", "m1", "--verbose"}, args)
 }
 
+func TestAgentAPIKey(t *testing.T) {
+	keyID := 5
+	secret := func(keyType db.AccessKeyType, value string) *db.AccessKey {
+		return &db.AccessKey{ID: keyID, Name: "llm key", Type: keyType, String: value}
+	}
+
+	tests := []struct {
+		name    string
+		keyID   *int
+		key     *db.AccessKey
+		want    string
+		wantErr string
+	}{
+		{"decrypted secret", &keyID, secret(db.AccessKeyString, "sk-1"), "sk-1", ""},
+		{"template without a key", nil, nil, "", "the template has no API key for claude: choose a secret in the template settings"},
+		{"key not sent to the runner", &keyID, nil, "", "the API key of claude was not delivered to the task"},
+		{"secret without a value", &keyID, secret(db.AccessKeyString, ""), "", `API key of claude: secret "llm key" is empty or not of type string`},
+		{"secret of another type", &keyID, secret(db.AccessKeySSH, "sk-1"), "", `API key of claude, secret "llm key": access key type not supported for agent API key`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			executor := &LocalExecutor{
+				Template:     db.Template{App: db.AppClaude, HarnessKeyID: tt.keyID, HarnessKey: tt.key},
+				KeyInstaller: ssh.KeyInstaller{},
+			}
+
+			got, err := executor.agentAPIKey()
+
+			assert.Equal(t, tt.want, got)
+			if tt.wantErr == "" {
+				assert.NoError(t, err)
+			} else {
+				assert.EqualError(t, err, tt.wantErr)
+			}
+		})
+	}
+}
+
 // A password vault can be saved without a key: the template API does not
 // require vault_key_id. The task has to fail instead of dereferencing the
 // missing key, which panicked and stopped the server.

@@ -346,6 +346,15 @@ Em **Opções de Ansible**. Argumentos adicionados ao `ansible-galaxy collection
 por chip, por exemplo `--pre` ou `--upgrade`. A mesma regra de **Role install args** se aplica:
 `--token`, `--api-key`, `-p` e `--collections-path` não são aceitos.
 
+## Chave de API {#templateForm-harnessKeyId}
+
+Exibido para modelos de Claude Code e Codex. Obrigatório.
+
+O segredo com a chave de API que o agente usa para acessar seu modelo: uma chave de API da Anthropic
+para o Claude Code, uma da OpenAI para o Codex. A lista mostra as chaves do tipo **Texto** do
+**Armazenamento de Chaves**. O agente usa somente esta chave, e não uma definida em um Grupo de
+Variáveis.
+
 ## Prompt {#templateForm-agentPrompt}
 
 Exibido para modelos de Claude Code e Codex.

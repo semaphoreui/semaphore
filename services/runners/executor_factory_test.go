@@ -133,6 +133,29 @@ func TestHydrateJobAccessKeys_WiresKeysIntoJobData(t *testing.T) {
 	assert.Equal(t, inventoryRepoSSHKeyID, jobData.Inventory.Repository.SSHKey.ID, "inventory repo SSH key wired")
 }
 
+// The API key of an agent travels among the access keys, never inside the
+// template, and the runner puts it back by its ID.
+func TestHydrateJobAccessKeys_AgentAPIKeyAfterJSON(t *testing.T) {
+	keyID := 61
+	key := db.AccessKey{ID: keyID, Type: db.AccessKeyString, String: "llm-key-91be44"}
+	body, err := json.Marshal(JobData{Template: db.Template{App: db.AppClaude, HarnessKeyID: &keyID, HarnessKey: &key}})
+	require.NoError(t, err)
+	assert.NotContains(t, string(body), "llm-key-91be44")
+
+	var jobData JobData
+	require.NoError(t, json.Unmarshal(body, &jobData))
+	require.Nil(t, jobData.Template.HarnessKey)
+
+	// Another job of the response can hold another version of the secret.
+	hydrateJobAccessKeys(&jobData, map[int]db.AccessKey{keyID: key})
+	assert.Nil(t, jobData.Template.HarnessKey, "a key of the shared state is not the key of this job")
+
+	jobData.AccessKeys = map[int]db.AccessKey{keyID: key}
+	hydrateJobAccessKeys(&jobData, map[int]db.AccessKey{})
+	require.NotNil(t, jobData.Template.HarnessKey)
+	assert.Equal(t, "llm-key-91be44", jobData.Template.HarnessKey.String)
+}
+
 // The runner gets the MCP server tokens back from the job's own access keys:
 // the inventory itself went over the wire without them.
 func TestHydrateJobAccessKeys_McpTokensAfterJSON(t *testing.T) {

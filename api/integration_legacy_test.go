@@ -52,8 +52,9 @@ func seedLegacyWebhooks(t *testing.T) legacyWebhooks {
 	require.NoError(t, err)
 	repo, err := store.CreateRepository(db.Repository{Name: "r", ProjectID: project.ID, GitURL: "git@example.com:t/t.git", GitBranch: "main", SSHKeyID: noneKey.ID})
 	require.NoError(t, err)
-	template, err := store.CreateTemplate(db.Template{Name: "t", ProjectID: project.ID, RepositoryID: repo.ID, Playbook: "t.yml", App: db.AppBash})
-	require.NoError(t, err)
+	// CreateTemplate writes harness_key_id, which appears only in 2.21.20.
+	exec("insert into project__template (project_id, repository_id, name, playbook, app) values (?, ?, 't', 't.yml', 'bash')", project.ID, repo.ID)
+	templateID := selectInt("select id from project__template where project_id = ? and name = ?", project.ID, "t")
 	exec("insert into project__workflow_template (project_id, name) values (?, ?)", project.ID, "wf")
 	workflowID := selectInt("select id from project__workflow_template where project_id = ? and name = ?", project.ID, "wf")
 
@@ -63,9 +64,9 @@ func seedLegacyWebhooks(t *testing.T) legacyWebhooks {
 		return selectInt("select id from project__integration where project_id = ? and name = ?", project.ID, name)
 	}
 	f := legacyWebhooks{store: store, project: project, key: key, workflowID: workflowID}
-	f.searchableToken = seed("searchable token", &template.ID, nil, "token", &key.ID, "X-Token", true)
-	f.searchableNone = seed("searchable none", &template.ID, nil, "", nil, "", true)
-	f.ownAliases = seed("own aliases", &template.ID, nil, "hmac", &key.ID, "X-Sig", false)
+	f.searchableToken = seed("searchable token", &templateID, nil, "token", &key.ID, "X-Token", true)
+	f.searchableNone = seed("searchable none", &templateID, nil, "", nil, "", true)
+	f.ownAliases = seed("own aliases", &templateID, nil, "hmac", &key.ID, "X-Sig", false)
 	f.workflowHook = seed("workflow hook", nil, &workflowID, "", nil, "", false)
 
 	alias := func(integrationID *int, alias string) {

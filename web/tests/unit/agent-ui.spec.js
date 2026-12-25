@@ -3,7 +3,7 @@ import { expect } from 'chai';
 import Inventory from '@/views/project/Inventory.vue';
 import TemplateForm from '@/components/TemplateForm.vue';
 import EditTemplateDialog from '@/components/EditTemplateDialog.vue';
-import { MCP_INVENTORY } from '@/lib/constants';
+import { APP_FIELDS, MCP_INVENTORY } from '@/lib/constants';
 
 describe('Inventory.vue inventory kinds', () => {
   const kinds = (activeAppIds) => Inventory.computed.kinds.call({ appsMixin: { activeAppIds } });
@@ -55,6 +55,51 @@ describe('TemplateForm.vue agent block', () => {
     });
     ['bash', 'python', 'powershell', 'terragrunt', 'pulumi'].forEach((app) => {
       expect(width(app), app).to.equal(800);
+    });
+  });
+
+  // loadRelativeData over a form that answers the key request with keys of every type.
+  async function loadKeys(props) {
+    const loaded = [];
+    const ctx = {
+      canRead: true,
+      isNew: true,
+      itemId: 'new',
+      item: {},
+      loadProjectResources: async (name) => {
+        loaded.push(name);
+        return name === 'keys' ? [
+          { id: 1, name: 'none', type: 'none' },
+          { id: 2, name: 'llm key', type: 'string' },
+          { id: 3, name: 'ssh', type: 'ssh' },
+        ] : [];
+      },
+      loadProjectEndpoint: async () => [],
+      ...props,
+    };
+    await TemplateForm.methods.loadRelativeData.call(ctx);
+    return {
+      asked: loaded.includes('keys'),
+      offered: TemplateForm.computed.agentApiKeys.call(ctx).map((key) => key.id),
+    };
+  }
+
+  it('offers the string secrets of the project as the API key of an agent', async () => {
+    expect(await loadKeys({ app: 'claude' })).to.deep.equal({ asked: true, offered: [2] });
+    expect(await loadKeys({ app: 'codex' })).to.deep.equal({ asked: true, offered: [2] });
+  });
+
+  it('asks for no keys without need or without read', async () => {
+    expect(await loadKeys({ app: 'ansible' })).to.deep.equal({ asked: false, offered: [] });
+    expect(await loadKeys({ app: 'claude', canRead: false })).to.deep.equal({ asked: false, offered: [] });
+  });
+
+  it('has the API key field in the agent apps only', () => {
+    ['claude', 'codex'].forEach((app) => {
+      expect(APP_FIELDS[app].harness_key, app).to.deep.equal({ label: 'agentApiKey' });
+    });
+    ['', 'ansible', 'terraform', 'tofu', 'terragrunt', 'pulumi'].forEach((app) => {
+      expect(APP_FIELDS[app].harness_key, app).to.equal(undefined);
     });
   });
 

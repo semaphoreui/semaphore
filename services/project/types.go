@@ -229,6 +229,8 @@ type BackupTemplate struct {
 	BuildTemplate *string               `backup:"build_template"`
 	View          *string               `backup:"view"`
 	Vaults        []BackupTemplateVault `backup:"vaults"`
+	// HarnessKey is the name of the secret with the API key of an AI agent.
+	HarnessKey *string `backup:"harness_key"`
 	//Cron          *string               `backup:"cron"`
 
 	// Deprecated: Left here for compatibility with old backups

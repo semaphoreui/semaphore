@@ -27,6 +27,7 @@ const LABELS = {
     'newTask-retryFailed': { key: 'retryFailedHosts' },
   },
   template: {
+    'templateForm-harnessKeyId': { key: 'agentApiKey' },
     'templateForm-agentPrompt': { key: 'agentPrompt' },
     'templateForm-allowOverridePrompt': { key: 'agentPrompt' },
   },

@@ -337,6 +337,14 @@ Under **Alternativ för Ansible**: ange ett argument per bricka för
 `ansible-galaxy collection install`, till exempel `--pre` eller `--upgrade`. Semaphore avvisar
 okända flaggor samt `--token`, `--api-key`, `-p` och `--collections-path` när du sparar mallen.
 
+## API-nyckel {#templateForm-harnessKeyId}
+
+Visas för mallar för Claude Code och Codex. Obligatoriskt.
+
+Hemligheten med den API-nyckel som agenten använder för att nå sin modell: en API-nyckel från
+Anthropic för Claude Code, en från OpenAI för Codex. Listan visar nycklarna av typen **Sträng** i
+**Nyckelarkiv**. Agenten använder bara den här nyckeln, inte en som angetts i en variabelgrupp.
+
 ## Prompt {#templateForm-agentPrompt}
 
 Visas för mallar för Claude Code och Codex.

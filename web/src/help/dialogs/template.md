@@ -336,6 +336,14 @@ Under **Ansible options**, enter one argument per chip for `ansible-galaxy colle
 such as `--pre` or `--upgrade`. Semaphore rejects unknown flags, `--token`, `--api-key`, `-p`
 and `--collections-path` when you save the template.
 
+## API key {#templateForm-harnessKeyId}
+
+Shown for Claude Code and Codex templates. Required.
+
+The secret with the API key the agent uses to reach its model: an Anthropic API key for Claude
+Code, an OpenAI API key for Codex. The list shows the keys of type **String** from the
+**Key Store**. The agent uses this key only, not one set in a Variable Group.
+
 ## Prompt {#templateForm-agentPrompt}
 
 Shown for Claude Code and Codex templates.

@@ -78,6 +78,11 @@ func (e *TemplateExporter) restoreValue(val EntityObject[db.Template], store db.
 		return err
 	}
 
+	old.HarnessKeyID, err = exporter.getNewKeyIntRef(AccessKey, val.scope, old.HarnessKeyID, e)
+	if err != nil {
+		return err
+	}
+
 	newObj, err := store.CreateTemplate(old)
 	if err != nil {
 		return err
@@ -95,5 +100,5 @@ func (e *TemplateExporter) exportDependsOn() []string {
 }
 
 func (e *TemplateExporter) importDependsOn() []string {
-	return []string{Project, Inventory, Environment, Repository, View}
+	return []string{Project, Inventory, Environment, Repository, View, AccessKey}
 }

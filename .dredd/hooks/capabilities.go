@@ -422,6 +422,8 @@ func alterRequestBody(t *trans.Transaction) {
 	bodyFieldProcessor("repository_id", repoID, &request)
 	bodyFieldProcessor("template_id", templateID, &request)
 	bodyFieldProcessor("build_template_id", nil, &request)
+	// Only an AI agent template takes an API key; the generated one is Ansible.
+	bodyFieldProcessor("harness_key_id", nil, &request)
 	// An integration runs either a template or a workflow; the generated body
 	// carries both ids, so the workflow one is cleared.
 	bodyFieldProcessor("workflow_id", nil, &request)

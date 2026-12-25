@@ -97,6 +97,7 @@ type LocalExecutor struct {
 	preparedInputs       map[string]string
 	preparedParams       any
 	preparedPromptValues agentprompt.Values
+	preparedAgentAPIKey  string
 	preparedTplParams    any
 	prepared             bool
 }
@@ -716,6 +717,31 @@ func (t *LocalExecutor) getAgentArgs() ([]string, error) {
 	return append(templateArgs, taskArgs...), nil
 }
 
+// agentAPIKey returns the LLM API key of an agent task, decrypted, from the
+// secret its template refers to. The secret is edited in the Key Store, apart
+// from the template: it can have lost its value or become a key of another
+// type since the template was saved.
+func (t *LocalExecutor) agentAPIKey() (string, error) {
+	if t.Template.HarnessKeyID == nil {
+		return "", fmt.Errorf("the template has no API key for %s: choose a secret in the template settings", t.Template.App)
+	}
+
+	key := t.Template.HarnessKey
+	if key == nil {
+		return "", fmt.Errorf("the API key of %s was not delivered to the task", t.Template.App)
+	}
+
+	install, err := t.KeyInstaller.Install(*key, db.AccessKeyRoleAgentAPIKey, t.Logger)
+	if err != nil {
+		return "", fmt.Errorf("API key of %s, secret %q: %w", t.Template.App, key.Name, err)
+	}
+	if install.Password == "" {
+		return "", fmt.Errorf("API key of %s: secret %q is empty or not of type %s", t.Template.App, key.Name, db.AccessKeyString)
+	}
+
+	return install.Password, nil
+}
+
 func (t *LocalExecutor) getCLIArgs() (templateArgs []string, taskArgs []string, err error) {
 
 	if t.Template.Arguments != nil {
@@ -856,6 +882,7 @@ func (t *LocalExecutor) Run(username string, incomingVersion *string, alias stri
 		TaskParams:        t.preparedParams,
 		TemplateParams:    t.preparedTplParams,
 		AgentPromptValues: t.preparedPromptValues,
+		AgentAPIKey:       t.preparedAgentAPIKey,
 		StopCh:            t.stopCh,
 	})
 	// A failed playbook still reaches its stats, so they are read regardless.
@@ -1175,6 +1202,11 @@ func (t *LocalExecutor) Prepare(username string, incomingVersion *string, alias 
 		t.preparedPromptValues, err = db_lib.NewAgentPromptValues(t.Environment, t.Secret, t.Template.SurveyVars)
 		if err != nil {
 			t.Log("Failed to read the variables of the prompt: " + err.Error())
+			return
+		}
+		t.preparedAgentAPIKey, err = t.agentAPIKey()
+		if err != nil {
+			t.Log(err.Error())
 			return
 		}
 		argsMap = map[string][]string{"default": args}

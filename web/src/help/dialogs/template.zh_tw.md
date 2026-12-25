@@ -275,6 +275,12 @@ Semaphore 寫入後端設定的檔案名稱，例如 `semaphore_backend.tf`。�
 `--pre` 或 `--upgrade`。適用與 **Role install args** 相同的規則：不接受 `--token`、`--api-key`、`-p` 和
 `--collections-path`。
 
+## API 金鑰 {#templateForm-harnessKeyId}
+
+在 Claude Code 和 Codex 範本中顯示。必填。
+
+存放代理程式存取其模型所用 API 金鑰的項目：Claude Code 使用 Anthropic API 金鑰，Codex 使用 OpenAI API 金鑰。清單顯示**金鑰儲存**中類型為**字串**的金鑰。代理程式只使用此金鑰，不會使用變數群組中設定的金鑰。
+
 ## 提示詞 {#templateForm-agentPrompt}
 
 在 Claude Code 和 Codex 範本中顯示。

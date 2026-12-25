@@ -349,6 +349,14 @@ Sotto **Opzioni Ansible**. Argomenti aggiunti a `ansible-galaxy collection insta
 chip, ad esempio `--pre` o `--upgrade`. Vale la stessa regola di **Role install args**: `--token`,
 `--api-key`, `-p` e `--collections-path` non sono accettati.
 
+## Chiave API {#templateForm-harnessKeyId}
+
+Visibile per i modelli Claude Code e Codex. Obbligatorio.
+
+Il segreto con la chiave API che l'agente usa per accedere al suo modello: una chiave API Anthropic
+per Claude Code, una chiave API OpenAI per Codex. L'elenco mostra le chiavi di tipo **Stringa** del
+**Negozio chiavi**. L'agente usa solo questa chiave, non una impostata in un gruppo di variabili.
+
 ## Prompt {#templateForm-agentPrompt}
 
 Visibile per i modelli Claude Code e Codex.

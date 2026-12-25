@@ -413,6 +413,16 @@ type Template struct {
 	AllowParallelTasks bool `db:"allow_parallel_tasks" json:"allow_parallel_tasks,omitempty"`
 
 	JWTParams *TemplateJWTParams `db:"jwt_params" json:"jwt_params,omitempty"`
+
+	// HarnessKeyID is the ID of the secret holding the LLM API key of an AI
+	// agent template: a shared access key of the project of type "string".
+	// Required for the agent apps, nil for the others.
+	HarnessKeyID *int `db:"harness_key_id" json:"harness_key_id,omitempty" backup:"-"`
+
+	// HarnessKey is the secret HarnessKeyID refers to, filled only to run a
+	// task. It never travels with the template: a remote runner gets it among
+	// the access keys of the job.
+	HarnessKey *AccessKey `db:"-" json:"-" backup:"-"`
 }
 
 type TemplateWithPerms struct {
@@ -575,6 +585,11 @@ func (tpl *Template) Validate() error {
 		if err := agentprompt.Validate(params.Prompt); err != nil {
 			return common_errors.NewValidationError(err.Error())
 		}
+		if tpl.HarnessKeyID == nil {
+			return common_errors.NewValidationError("agent template API key can not be empty")
+		}
+	} else if tpl.HarnessKeyID != nil {
+		return common_errors.NewValidationError("template API key is supported only for AI agent templates")
 	}
 
 	// Terraform and agent templates point at an optional subdirectory.

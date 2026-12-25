@@ -494,7 +494,9 @@ export default {
   // AI agents (Codex, Claude Code) and their MCP inventory
   agentPrompt: 'Промпт',
   agent_prompt_required: 'Промпт обов’язковий',
-  agentApiKeyHint: 'API-ключ береться зі змінної {variable}: додайте її до групи змінних цього шаблону як секретну змінну середовища.',
+  agentApiKey: 'API-ключ',
+  agent_api_key_required: 'API-ключ обов’язковий',
+  agentApiKeyHint: 'Секрет типу «Рядок» зі сховища ключів',
   mcpServersOptional: 'MCP-сервери (необов’язково)',
   mcpServers: 'MCP-сервери',
   mcpAddServer: 'Додати сервер',

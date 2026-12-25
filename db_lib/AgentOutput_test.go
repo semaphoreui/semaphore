@@ -43,7 +43,7 @@ func events(t *testing.T, logged []string) []agentlog.Event {
 
 func claudeOutput(t *testing.T, secrets ...string) AgentOutput {
 	t.Helper()
-	l, err := NewAgentLaunch(db.AppClaude, "/home/agent", nil)
+	l, err := NewAgentLaunch(db.AppClaude, "/home/agent", agentTestAPIKey, nil)
 	require.NoError(t, err)
 	l.Secrets = secrets
 	return l.NewOutput()

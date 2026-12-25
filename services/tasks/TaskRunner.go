@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"slices"
 	"strconv"
@@ -726,6 +727,17 @@ func (t *TaskRunner) populateDetails() error {
 
 	if err = t.loadHostConfigs(); err != nil {
 		return err
+	}
+
+	// The API key of an agent stays encrypted here: whoever starts the task
+	// decrypts it, the local executor or the dispatch to a remote runner.
+	if t.Template.App.IsAgent() && t.Template.HarnessKeyID != nil {
+		var key db.AccessKey
+		key, err = t.pool.store.GetAccessKey(t.Template.ProjectID, *t.Template.HarnessKeyID)
+		if err != nil {
+			return fmt.Errorf("API key of the agent: %w", err)
+		}
+		t.Template.HarnessKey = &key
 	}
 
 	// load and merge all configured environments

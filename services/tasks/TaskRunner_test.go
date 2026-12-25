@@ -462,6 +462,46 @@ func TestPopulateDetails(t *testing.T) {
 
 }
 
+// The task gets the API key of its agent as the Key Store holds it, still
+// encrypted: whoever starts the task decrypts it.
+func TestPopulateDetails_AgentAPIKey(t *testing.T) {
+	config := util.Config
+	t.Cleanup(func() { util.Config = config })
+	store := sql.InitConfigCreateTestStore()
+	util.Config.Apps = map[string]util.App{string(db.AppClaude): {Active: true}}
+
+	proj, err := store.CreateProject(db.Project{})
+	require.NoError(t, err)
+	repoKey, err := store.CreateAccessKey(db.AccessKey{ProjectID: &proj.ID, Type: db.AccessKeyNone})
+	require.NoError(t, err)
+	repo, err := store.CreateRepository(db.Repository{
+		ProjectID: proj.ID, SSHKeyID: repoKey.ID, Name: "Test", GitURL: "git@example.com:test/test", GitBranch: "master",
+	})
+	require.NoError(t, err)
+	ciphertext := "ciphertext"
+	key, err := store.CreateAccessKey(db.AccessKey{
+		ProjectID: &proj.ID, Name: "llm key", Type: db.AccessKeyString, Secret: &ciphertext,
+	})
+	require.NoError(t, err)
+	tpl, err := store.CreateTemplate(db.Template{
+		Name: "agent", App: db.AppClaude, ProjectID: proj.ID, RepositoryID: repo.ID,
+		TaskParams: db.MapStringAnyField{"prompt": "hi"}, HarnessKeyID: &key.ID,
+	})
+	require.NoError(t, err)
+
+	tsk := TaskRunner{
+		pool: &TaskPool{store: store, inventoryService: &InventoryServiceMock{}, encryptionService: &EncryptionServiceMock{}},
+		Task: db.Task{TemplateID: tpl.ID, ProjectID: proj.ID},
+	}
+
+	require.NoError(t, tsk.populateDetails())
+
+	require.NotNil(t, tsk.Template.HarnessKey)
+	assert.Equal(t, key.ID, tsk.Template.HarnessKey.ID)
+	assert.Equal(t, &ciphertext, tsk.Template.HarnessKey.Secret)
+	assert.Empty(t, tsk.Template.HarnessKey.String)
+}
+
 func TestPopulateDetailsInventory(t *testing.T) {
 	store := sql.InitConfigCreateTestStore()
 

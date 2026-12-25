@@ -8,6 +8,19 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// insertTemplateRow adds a bash template to a store, also to one stopped at an
+// older schema. CreateTemplate writes the columns of the newest schema, which
+// such a store does not have yet; this insert uses only the columns every
+// version has.
+func insertTemplateRow(t *testing.T, store *SqlDb, projectID, repositoryID int, name string) db.Template {
+	t.Helper()
+	id, err := store.insert("id",
+		"insert into project__template (project_id, repository_id, name, playbook, app) values (?, ?, ?, 'test.yml', ?)",
+		projectID, repositoryID, name, string(db.AppBash))
+	require.NoError(t, err)
+	return db.Template{ID: id, ProjectID: projectID, RepositoryID: repositoryID, Name: name, Playbook: "test.yml", App: db.AppBash}
+}
+
 // createTestTemplate creates a project with one bash template in it.
 func createTestTemplate(t *testing.T, store *SqlDb) (db.Project, db.Template) {
 	t.Helper()
@@ -30,16 +43,7 @@ func createTestTemplate(t *testing.T, store *SqlDb) (db.Project, db.Template) {
 	})
 	require.NoError(t, err)
 
-	template, err := store.CreateTemplate(db.Template{
-		Name:         "test template",
-		ProjectID:    project.ID,
-		RepositoryID: repo.ID,
-		Playbook:     "test.yml",
-		App:          db.AppBash,
-	})
-	require.NoError(t, err)
-
-	return project, template
+	return project, insertTemplateRow(t, store, project.ID, repo.ID, "test template")
 }
 
 // createTestIntegrationGroup creates an endpoint and a group on it, which

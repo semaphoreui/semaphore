@@ -357,6 +357,15 @@ Sous **Options Ansible**. Des arguments ajoutés à `ansible-galaxy collection i
 par puce, par exemple `--pre` ou `--upgrade`. La même règle s'applique que pour **Role install
 args** : `--token`, `--api-key`, `-p` et `--collections-path` ne sont pas acceptés.
 
+## Clé API {#templateForm-harnessKeyId}
+
+Affiché pour les modèles Claude Code et Codex. Obligatoire.
+
+Le secret contenant la clé API avec laquelle l'agent accède à son modèle : une clé API Anthropic
+pour Claude Code, une clé API OpenAI pour Codex. La liste affiche les clés de type **Chaîne** du
+**Magasin de clés**. L'agent utilise uniquement cette clé, pas une clé définie dans un groupe de
+variables.
+
 ## Prompt {#templateForm-agentPrompt}
 
 Affiché pour les modèles Claude Code et Codex.

@@ -570,7 +570,9 @@ export default {
   // AI agents (Codex, Claude Code) and their MCP inventory
   agentPrompt: 'Prompt',
   agent_prompt_required: 'Prompt je povinný',
-  agentApiKeyHint: 'Klíč API se bere z proměnné {variable}: přidejte ji do skupiny proměnných této šablony jako tajnou proměnnou prostředí.',
+  agentApiKey: 'Klíč API',
+  agent_api_key_required: 'Klíč API je povinný',
+  agentApiKeyHint: 'Tajný klíč typu „Řetězec“ z úložiště klíčů',
   mcpServersOptional: 'Servery MCP (volitelné)',
   mcpServers: 'Servery MCP',
   mcpAddServer: 'Přidat server',

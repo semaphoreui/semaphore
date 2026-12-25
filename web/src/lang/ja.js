@@ -460,7 +460,9 @@ export default {
   // AI agents (Codex, Claude Code) and their MCP inventory
   agentPrompt: 'プロンプト',
   agent_prompt_required: 'プロンプトは必須です',
-  agentApiKeyHint: 'API キーは変数 {variable} から読み取られます。このテンプレートの変数グループに、シークレットの環境変数として追加してください。',
+  agentApiKey: 'API キー',
+  agent_api_key_required: 'API キーは必須です',
+  agentApiKeyHint: 'キーのストアにある「文字列」タイプのシークレット',
   mcpServersOptional: 'MCP サーバー（任意）',
   mcpServers: 'MCP サーバー',
   mcpAddServer: 'サーバーを追加',

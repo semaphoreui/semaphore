@@ -12,8 +12,7 @@ func TestMigration_2_20_18_GivesReadToRolesAndGrants(t *testing.T) {
 	before := "2.20.17"
 	store := InitConfigCreateTestStoreAt(&before)
 	projectID, repositoryID := newTemplateTestProject(t, store)
-	template, err := store.CreateTemplate(db.Template{ProjectID: projectID, RepositoryID: repositoryID, Name: "deploy", Playbook: "site.yml"})
-	require.NoError(t, err)
+	template := insertTemplateRow(t, store, projectID, repositoryID, "deploy")
 	workflowID := insertWorkflow(t, store, projectID, "release")
 	ops, err := store.CreateRole(db.Role{Slug: "ops", Name: "Ops", Permissions: 1 | 16 | 64, ProjectID: &projectID})
 	require.NoError(t, err)

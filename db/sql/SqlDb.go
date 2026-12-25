@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -777,6 +778,18 @@ func (d *SqlDb) getObjectRefs(projectID int, objectProps db.ObjectProps, objectI
 			return
 		}
 		refs.Inventories = append(refs.Inventories, mcpInventories...)
+
+		var aliasInventories []db.ObjectReferrer
+		aliasInventories, err = d.getTerraformAliasKeyRefs(projectID, objectID)
+		if err != nil {
+			return
+		}
+		for _, inventory := range aliasInventories {
+			// The workspace can use the key itself, besides its alias.
+			if !slices.Contains(refs.Inventories, inventory) {
+				refs.Inventories = append(refs.Inventories, inventory)
+			}
+		}
 	}
 
 	// A host config refers to a key through ssh_key_id. Without this, deleting

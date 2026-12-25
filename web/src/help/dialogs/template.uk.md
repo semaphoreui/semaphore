@@ -347,6 +347,14 @@ terraform {
 саме правило, що й для **Role install args**: `--token`, `--api-key`, `-p` і `--collections-path`
 не приймаються.
 
+## API-ключ {#templateForm-harnessKeyId}
+
+Відображається для шаблонів Claude Code і Codex. Обов’язкове поле.
+
+Секрет з API-ключем, з яким агент звертається до своєї моделі: API-ключ Anthropic для Claude Code,
+API-ключ OpenAI для Codex. У списку показано ключі типу **Рядок** з розділу **Сховище ключів**.
+Агент використовує лише цей ключ, а не ключ із групи змінних.
+
 ## Промпт {#templateForm-agentPrompt}
 
 Відображається для шаблонів Claude Code і Codex.

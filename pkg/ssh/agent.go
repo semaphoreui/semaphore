@@ -276,6 +276,12 @@ func (KeyInstaller) Install(key db.AccessKey, usage db.AccessKeyRole, logger tas
 		default:
 			err = fmt.Errorf("access key type not supported for ansible user")
 		}
+	case db.AccessKeyRoleAgentAPIKey:
+		if key.Type != db.AccessKeyString {
+			err = fmt.Errorf("access key type not supported for agent API key")
+			return
+		}
+		installation.Password = key.String
 	}
 
 	return

@@ -30,7 +30,8 @@ type AgentFile struct {
 //
 //	Command Args <template and task args> TrailingArgs
 //
-// with the prompt on stdin and Env, TokenEnv added last to the environment.
+// with the prompt on stdin. The environment loses OtherAuthVars, then Env and
+// TokenEnv are added last.
 type AgentLaunch struct {
 	Command      string
 	Args         []string
@@ -38,23 +39,22 @@ type AgentLaunch struct {
 
 	// Env points the CLI at its config in home. Not secret.
 	Env []string
-	// TokenEnv holds the MCP server tokens as NAME=VALUE. Secret: pass it in
-	// the process environment only, never in argv, a file or a log.
+	// TokenEnv holds the LLM API key and the MCP server tokens as NAME=VALUE.
+	// Secret: pass it in the process environment only, never in argv, a file
+	// or a log.
 	TokenEnv []string
-	// Secrets are the values to be masked in the task log: the tokens, and
-	// whatever secrets the caller adds (AgentEnvSecrets, the prompt's).
+	// OtherAuthVars are the variables with another credential the CLI could
+	// authenticate with instead of the API key. Drop them from the environment
+	// whatever set them: the agent runs only with the key of its template.
+	OtherAuthVars []string
+	// Secrets are the values to be masked in the task log: the API key, the
+	// tokens, and whatever secrets the caller adds (AgentEnvSecrets, the
+	// prompt's).
 	Secrets []string
 
 	// Dirs are created (0700) before Files are written (0600). Relative to home.
 	Dirs  []string
 	Files []AgentFile
-
-	// APIKeyVars lists the variables any of which authenticates the CLI.
-	APIKeyVars []string
-	// APIKeyAlias, when set, is a variable the CLI reads which takes the value
-	// of APIKeyAliasOf if the user did not set it.
-	APIKeyAlias   string
-	APIKeyAliasOf string
 
 	// Servers is the number of MCP servers given to the agent.
 	Servers int
@@ -85,9 +85,11 @@ type agentMcpServer struct {
 
 // agentCLI is what differs between the agent CLIs.
 type agentCLI interface {
+	// apiKeyVar names the variable the CLI reads its API key from.
+	apiKeyVar() string
 	// launch fills the CLI-specific part of l for a config directory in home:
-	// Command, Args, TrailingArgs, Env, Dirs, Files, the API key fields and
-	// the reader of the output.
+	// Command, Args, TrailingArgs, Env, OtherAuthVars, Dirs, Files and the
+	// reader of the output.
 	launch(l *AgentLaunch, home string, servers []agentMcpServer) error
 }
 
@@ -102,17 +104,25 @@ func agentCLIFor(app db.TemplateApp) agentCLI {
 	}
 }
 
-// NewAgentLaunch describes the run of the agent app with the given MCP
-// servers and its config directory at home. It only computes, it writes
-// nothing. Disabled servers are skipped. A server whose token was expected
-// but did not arrive is an error: the agent must not silently run without it.
-func NewAgentLaunch(app db.TemplateApp, home string, mcpServers []db.McpServer) (*AgentLaunch, error) {
+// NewAgentLaunch describes the run of the agent app with the given LLM API
+// key and MCP servers and its config directory at home. It only computes, it
+// writes nothing. Disabled servers are skipped. A missing API key, or a server
+// whose token was expected but did not arrive, is an error: the agent must not
+// silently run without them.
+func NewAgentLaunch(app db.TemplateApp, home string, apiKey string, mcpServers []db.McpServer) (*AgentLaunch, error) {
 	cli := agentCLIFor(app)
 	if cli == nil {
 		return nil, fmt.Errorf("unsupported agent app: %s", app)
 	}
 
-	l := &AgentLaunch{}
+	if apiKey == "" {
+		return nil, fmt.Errorf("the API key of %s is empty", app)
+	}
+
+	l := &AgentLaunch{
+		TokenEnv: []string{cli.apiKeyVar() + "=" + apiKey},
+		Secrets:  []string{apiKey},
+	}
 
 	var servers []agentMcpServer
 	for i, s := range mcpServers {
@@ -158,6 +168,10 @@ type claudeMcpConfig struct {
 	McpServers map[string]claudeMcpServer `json:"mcpServers"`
 }
 
+func (claudeCLI) apiKeyVar() string {
+	return "ANTHROPIC_API_KEY"
+}
+
 func (claudeCLI) launch(l *AgentLaunch, home string, servers []agentMcpServer) error {
 	config := claudeMcpConfig{McpServers: make(map[string]claudeMcpServer, len(servers))}
 	allowed := make([]string, 0, len(servers))
@@ -192,7 +206,7 @@ func (claudeCLI) launch(l *AgentLaunch, home string, servers []agentMcpServer) e
 		l.Args = append(l.Args, "--allowedTools="+strings.Join(allowed, ","))
 	}
 	l.Env = []string{"CLAUDE_CONFIG_DIR=" + path.Join(home, "claude")}
-	l.APIKeyVars = []string{"ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"}
+	l.OtherAuthVars = []string{"ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"}
 	l.output = func(mask secretMask) AgentOutput {
 		return &claudeStreamOutput{mask: mask.apply, cut: mask.lineCut}
 	}
@@ -204,6 +218,11 @@ func (claudeCLI) launch(l *AgentLaunch, home string, servers []agentMcpServer) e
 // same way as for Claude Code.
 type codexCLI struct{}
 
+// apiKeyVar is the variable codex exec reads; OPENAI_API_KEY is not read by it.
+func (codexCLI) apiKeyVar() string {
+	return "CODEX_API_KEY"
+}
+
 func (codexCLI) launch(l *AgentLaunch, home string, servers []agentMcpServer) error {
 	l.Command = string(db.AppCodex)
 	l.Dirs = []string{"codex"}
@@ -211,10 +230,7 @@ func (codexCLI) launch(l *AgentLaunch, home string, servers []agentMcpServer) er
 	l.Args = []string{"exec", "--json", "--skip-git-repo-check"}
 	l.TrailingArgs = []string{"-"}
 	l.Env = []string{"CODEX_HOME=" + path.Join(home, "codex")}
-	l.APIKeyVars = []string{"CODEX_API_KEY", "OPENAI_API_KEY"}
-	// codex exec reads CODEX_API_KEY; users know the key as OPENAI_API_KEY.
-	l.APIKeyAlias = "CODEX_API_KEY"
-	l.APIKeyAliasOf = "OPENAI_API_KEY"
+	l.OtherAuthVars = []string{"CODEX_ACCESS_TOKEN"}
 	l.output = func(mask secretMask) AgentOutput {
 		return &codexJSONOutput{mask: mask.apply, now: time.Now}
 	}

@@ -511,6 +511,10 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 			})
 
 		}
+		var HarnessKey *string
+		if o.HarnessKeyID != nil {
+			HarnessKey, _ = findNameByID[db.AccessKey](*o.HarnessKeyID, b.keys)
+		}
 		var Environments []string
 		for _, envID := range o.EnvironmentIDs {
 			name, _ := findNameByID[db.Environment](envID, b.environments)
@@ -561,6 +565,7 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 			Environments:  Environments,
 			BuildTemplate: BuildTemplate,
 			Vaults:        vaults,
+			HarnessKey:    HarnessKey,
 			Roles:         roles,
 		}
 	}

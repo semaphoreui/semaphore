@@ -460,7 +460,9 @@ export default {
   // AI agents (Codex, Claude Code) and their MCP inventory
   agentPrompt: '프롬프트',
   agent_prompt_required: '프롬프트는 필수입니다',
-  agentApiKeyHint: 'API 키는 변수 {variable}에서 읽습니다. 이 템플릿의 변수 그룹에 비밀 환경 변수로 추가하세요.',
+  agentApiKey: 'API 키',
+  agent_api_key_required: 'API 키는 필수입니다',
+  agentApiKeyHint: '키 저장소에 있는 "문자열" 유형의 비밀',
   mcpServersOptional: 'MCP 서버(선택 사항)',
   mcpServers: 'MCP 서버',
   mcpAddServer: '서버 추가',

@@ -78,7 +78,10 @@ type LocalAppRunningArgs struct {
 	// AgentPromptValues are the variables and secrets the prompt of an AI
 	// agent can name in ${{ … }}; only an agent app reads them.
 	AgentPromptValues agentprompt.Values
-	StopCh            <-chan struct{}
+	// AgentAPIKey is the LLM API key of an AI agent, from the secret its
+	// template refers to. Secret.
+	AgentAPIKey string
+	StopCh      <-chan struct{}
 }
 
 type LocalAppInstallingArgs struct {

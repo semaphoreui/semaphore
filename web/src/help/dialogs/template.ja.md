@@ -251,6 +251,12 @@ Semaphore がバックエンドを書き込むファイルの名前です。例:
 
 **Ansibleオプション** の下にあります。`ansible-galaxy collection install` に追加される引数で、チップ 1 つにつき 1 つです。例: `--pre` または `--upgrade`。**Role install args** と同じ規則が適用されます。`--token`、`--api-key`、`-p`、`--collections-path` は受け付けられません。
 
+## API キー {#templateForm-harnessKeyId}
+
+Claude Code、Codex のテンプレートで表示されます。必須です。
+
+エージェントがモデルに接続するための API キーを保持するシークレットです。Claude Code には Anthropic の API キー、Codex には OpenAI の API キーを使います。一覧には、**キーのストア** にある **文字列** タイプのキーが表示されます。エージェントが使うのはこのキーだけで、変数グループに設定したキーは使いません。
+
 ## プロンプト {#templateForm-agentPrompt}
 
 Claude Code、Codex のテンプレートで表示されます。

@@ -741,32 +741,42 @@
               data-testid="templateForm-galaxyCollectionArgs"
           />
 
-          <template v-if="needField('prompt')">
-            <!-- Required unless a task may give its own prompt (db.Template.Validate). -->
-            <v-textarea
-              v-model="item.task_params.prompt"
-              :label="fieldLabel('prompt') + (item.task_params.allow_override_prompt ? '' : ' *')"
-              :rules="[(v) => !!(v && v.trim()) || !!item.task_params.allow_override_prompt
-                || $t('agent_prompt_required')]"
-              rows="6"
-              auto-grow
-              variant="outlined"
-              density="compact"
-              :disabled="formSaving"
-              :hint="$t('agentPromptHint', { expressions: AGENT_PROMPT_EXPRESSIONS.join(', ') })"
-              persistent-hint
-              class="mb-3"
-              data-testid="templateForm-agentPrompt"
-            ></v-textarea>
+          <!-- Without read the keys are not loaded; a saved template keeps the one it has. -->
+          <v-autocomplete
+            v-if="canRead && needField('harness_key')"
+            v-model="item.harness_key_id"
+            :label="fieldLabel('harness_key') + ' *'"
+            :items="agentApiKeys"
+            item-value="id"
+            item-title="name"
+            :rules="[(v) => !!v || $t('agent_api_key_required')]"
+            :hint="$t('agentApiKeyHint')"
+            persistent-hint
+            variant="outlined"
+            density="compact"
+            required
+            :disabled="formSaving"
+            class="mb-3"
+            data-testid="templateForm-harnessKeyId"
+          ></v-autocomplete>
 
-            <v-alert
-              type="info"
-              variant="tonal"
-              density="compact"
-              class="text-body-medium"
-              data-testid="templateForm-agentApiKeyHint"
-            >{{ $t('agentApiKeyHint', { variable: AGENT_API_KEY_VARS[app] }) }}</v-alert>
-          </template>
+          <!-- Required unless a task may give its own prompt (db.Template.Validate). -->
+          <v-textarea
+            v-if="needField('prompt')"
+            v-model="item.task_params.prompt"
+            :label="fieldLabel('prompt') + (item.task_params.allow_override_prompt ? '' : ' *')"
+            :rules="[(v) => !!(v && v.trim()) || !!item.task_params.allow_override_prompt
+              || $t('agent_prompt_required')]"
+            rows="6"
+            auto-grow
+            variant="outlined"
+            density="compact"
+            :disabled="formSaving"
+            :hint="$t('agentPromptHint', { expressions: AGENT_PROMPT_EXPRESSIONS.join(', ') })"
+            persistent-hint
+            class="mb-3"
+            data-testid="templateForm-agentPrompt"
+          ></v-textarea>
         </div>
 
         <h2 class="mb-4" data-testid="templateForm-appPromptsTitle">
@@ -1005,7 +1015,7 @@ import ItemFormBase from '@/components/ItemFormBase';
 import ArgsPicker from '@/components/ArgsPicker.vue';
 import TemplateVaults from '@/components/TemplateVaults.vue';
 import {
-  AGENT_API_KEY_VARS,
+  AGENT_APPS,
   AGENT_PROMPT_EXPRESSIONS,
   APPS_WITH_OPTIONS_COLUMN,
   TEMPLATE_TYPE_ICONS,
@@ -1070,7 +1080,6 @@ export default {
       itemTypeIndex: 0,
       TEMPLATE_TYPE_ICONS,
       TEMPLATE_TYPE_TITLES,
-      AGENT_API_KEY_VARS,
       AGENT_PROMPT_EXPRESSIONS,
       item: {
         task_params: {},
@@ -1079,6 +1088,7 @@ export default {
       inventory: null,
       repositories: null,
       environment: null,
+      keys: null,
       views: null,
       schedules: null,
       buildTemplates: null,
@@ -1164,6 +1174,11 @@ export default {
     // A vault picks a project key, so the block needs read like the other selectors.
     hasVaults() {
       return this.canRead && this.needField('vault');
+    },
+
+    // The only type the server accepts for the API key of an agent.
+    agentApiKeys() {
+      return (this.keys || []).filter((key) => key.type === 'string');
     },
 
     galaxyBadge() {
@@ -1324,6 +1339,7 @@ export default {
         this.repositories != null
         && this.inventory != null
         && this.environment != null
+        && this.keys != null
         && this.item != null
         && this.schedules != null
         && this.views != null
@@ -1479,6 +1495,7 @@ export default {
         this.environment,
         templates,
         this.runnerTags,
+        this.keys,
       ] = await Promise.all([
         this.canRead ? this.loadProjectResources('repositories') : [],
         // Every inventory of the app in the project: an inventory belongs to no template, and a
@@ -1490,6 +1507,8 @@ export default {
         this.canRead ? this.loadProjectResources('environment') : [],
         this.loadProjectResources('templates'),
         this.canRead ? this.loadProjectResources('runner_tags') : [],
+        // only an agent template has a key of its own
+        this.canRead && AGENT_APPS.includes(this.app) ? this.loadProjectResources('keys') : [],
       ]);
 
       // A view of another type (the built-in "All") ignores the assignment, so a

@@ -365,6 +365,15 @@ werden, eines pro Chip, zum Beispiel `--pre` oder `--upgrade`. Es gilt dieselbe 
 **Role install args**: `--token`, `--api-key`, `-p` und `--collections-path` werden nicht
 akzeptiert.
 
+## API-Schlüssel {#templateForm-harnessKeyId}
+
+Wird bei Claude-Code- und Codex-Vorlagen angezeigt. Erforderlich.
+
+Das Geheimnis mit dem API-Schlüssel, mit dem der Agent sein Modell erreicht: ein API-Schlüssel von
+Anthropic für Claude Code, einer von OpenAI für Codex. Die Liste zeigt die Schlüssel vom Typ
+**Zeichenkette** aus dem **Schlüsselspeicher**. Der Agent verwendet nur diesen Schlüssel, nicht
+einen aus einer Variablengruppe.
+
 ## Prompt {#templateForm-agentPrompt}
 
 Wird bei Claude-Code- und Codex-Vorlagen angezeigt.

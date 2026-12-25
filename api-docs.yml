@@ -427,6 +427,9 @@ definitions:
               type: string
             vault_key:
               type: string
+            harness_key:
+              type: string
+              description: Name of the secret with the LLM API key of an AI agent.
             allow_override_branch_in_task:
               type: boolean
             roles:
@@ -2168,6 +2171,13 @@ definitions:
         type: boolean
       task_params:
         $ref: '#/definitions/TaskPrams'
+      harness_key_id:
+        type: integer
+        minimum: 1
+        x-nullable: true
+        description: >-
+          ID of the project secret of type string with the LLM API key of an AI
+          agent. Required for the claude and codex apps, rejected for the others.
 
   Template:
     type: object
@@ -2248,6 +2258,12 @@ definitions:
           Container image used to run the task by the Docker and Kubernetes runner
           executors. Empty means the image configured on the runner is used.
         example: semaphoreui/job:latest
+      harness_key_id:
+        type: integer
+        minimum: 1
+        description: >-
+          ID of the project secret with the LLM API key of an AI agent. Absent
+          when the template is not an agent.
 
   TemplateSurveyVar:
     type: object

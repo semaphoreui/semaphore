@@ -460,7 +460,9 @@ export default {
   // AI agents (Codex, Claude Code) and their MCP inventory
   agentPrompt: 'Prompt',
   agent_prompt_required: 'Prompt jest wymagany',
-  agentApiKeyHint: 'Klucz API pochodzi ze zmiennej {variable}: dodaj ją do grupy zmiennych tego szablonu jako tajną zmienną środowiskową.',
+  agentApiKey: 'Klucz API',
+  agent_api_key_required: 'Klucz API jest wymagany',
+  agentApiKeyHint: 'Sekret typu „Ciąg znaków” z magazynu kluczy',
   mcpServersOptional: 'Serwery MCP (opcjonalnie)',
   mcpServers: 'Serwery MCP',
   mcpAddServer: 'Dodaj serwer',

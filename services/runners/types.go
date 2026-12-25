@@ -22,10 +22,11 @@ type JobData struct {
 	HostConfigs         []db.HostConfig `json:"host_configs,omitempty"`
 
 	// AccessKeys are the decrypted keys that belong to this job alone, by key
-	// ID: the tokens of its MCP servers (McpServer.TokenKeyID). A token is a
-	// snapshot taken together with the server's URL, and two jobs of one
-	// response can hold different tokens under the same key ID, so these keys
-	// are never merged into RunnerState.AccessKeys.
+	// ID: the tokens of its MCP servers (McpServer.TokenKeyID) and the API key
+	// of an agent (Template.HarnessKeyID). A token is a snapshot taken together
+	// with the server's URL, and two jobs of one response can hold different
+	// values under the same key ID, so these keys are never merged into
+	// RunnerState.AccessKeys.
 	AccessKeys map[int]db.AccessKey `json:"access_keys,omitempty"`
 }
 

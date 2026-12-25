@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -103,7 +104,7 @@ func (t *AgentApp) Run(args LocalAppRunningArgs) error {
 	t.home = home
 	t.mu.Unlock()
 
-	launch, err := NewAgentLaunch(t.Name, home, t.Inventory.McpServers)
+	launch, err := NewAgentLaunch(t.Name, home, args.AgentAPIKey, t.Inventory.McpServers)
 	if err != nil {
 		return err
 	}
@@ -122,15 +123,11 @@ func (t *AgentApp) Run(args LocalAppRunningArgs) error {
 	cliArgs = append(cliArgs, launch.TrailingArgs...)
 
 	// The agent's own variables go last: a variable of the environment can not
-	// redirect its config directory or replace a token.
-	env := append([]string{}, args.EnvironmentVars...)
-	env = append(env, launch.Env...)
-	env = append(env, launch.TokenEnv...)
-	env = append(env, apiKeyAliasEnv(env, launch.APIKeyAlias, launch.APIKeyAliasOf)...)
-
-	t.warnOnMissingAPIKey(env, launch.APIKeyVars)
-
-	cmd := t.makeCmd(launch.Command, cliArgs, env)
+	// redirect its config directory or replace its API key or a token.
+	cmd := t.makeCmd(launch.Command, cliArgs, args.EnvironmentVars)
+	cmd.Env = withoutEnvVars(cmd.Env, launch.OtherAuthVars)
+	cmd.Env = append(cmd.Env, launch.Env...)
+	cmd.Env = append(cmd.Env, launch.TokenEnv...)
 	cmd.Stdin = strings.NewReader(prompt)
 	cmd.WaitDelay = 250 * time.Millisecond
 
@@ -185,19 +182,6 @@ func (t *AgentApp) makeCmd(command string, args []string, environmentVars []stri
 	return cmd
 }
 
-// warnOnMissingAPIKey tells in the task log which variable to add when the
-// agent has no API key; the run goes on, the CLI reports its own error.
-func (t *AgentApp) warnOnMissingAPIKey(env []string, apiKeyVars []string) {
-	for _, name := range apiKeyVars {
-		if envValue(env, name) != "" {
-			return
-		}
-	}
-
-	t.Logger.Logf("No API key for %s: add %s as a secret of the template's Variable Group",
-		t.Name, strings.Join(apiKeyVars, " or "))
-}
-
 // logAgentCmd logs the command's output as it is printed, line by line,
 // through output, which masks the secrets and makes log lines of the events a
 // CLI reports its progress in.
@@ -237,25 +221,13 @@ func logAgentCmd(logger task_logger.Logger, cmd *exec.Cmd, output AgentOutput) f
 	}
 }
 
-// envValue returns the last value of name in env, or else the value a child
-// process gets from the base environment.
-func envValue(env []string, name string) string {
-	value := BaseEnvironmentVar(name)
-	for _, e := range env {
-		if v, ok := strings.CutPrefix(e, name+"="); ok {
-			value = v
-		}
-	}
-	return value
-}
-
-// apiKeyAliasEnv sets alias to the value of of, unless alias is set already.
-func apiKeyAliasEnv(env []string, alias string, of string) []string {
-	if alias == "" || envValue(env, alias) != "" {
-		return nil
-	}
-	if key := envValue(env, of); key != "" {
-		return []string{alias + "=" + key}
-	}
-	return nil
+// withoutEnvVars returns env without the variables of the given names. The
+// case is ignored, as Windows does for the names of variables.
+func withoutEnvVars(env []string, names []string) []string {
+	return slices.DeleteFunc(slices.Clone(env), func(e string) bool {
+		name, _, _ := strings.Cut(e, "=")
+		return slices.ContainsFunc(names, func(n string) bool {
+			return strings.EqualFold(n, name)
+		})
+	})
 }

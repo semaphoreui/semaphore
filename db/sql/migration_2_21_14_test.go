@@ -148,9 +148,7 @@ func createTestTemplateIn(t *testing.T, store *SqlDb, projectID int) int {
 	require.NoError(t, err)
 	repo, err := store.CreateRepository(db.Repository{Name: "r", ProjectID: projectID, GitURL: "git@example.com:t/t.git", GitBranch: "main", SSHKeyID: key.ID})
 	require.NoError(t, err)
-	template, err := store.CreateTemplate(db.Template{Name: "t", ProjectID: projectID, RepositoryID: repo.ID, Playbook: "t.yml", App: db.AppBash})
-	require.NoError(t, err)
-	return template.ID
+	return insertTemplateRow(t, store, projectID, repo.ID, "t").ID
 }
 
 func TestMigration_2_21_14_MovesAliasesAndAuthToEndpointsAndGroups(t *testing.T) {

@@ -460,7 +460,9 @@ export default {
   // AI agents (Codex, Claude Code) and their MCP inventory
   agentPrompt: 'Prompt',
   agent_prompt_required: 'Prompt is vereist',
-  agentApiKeyHint: 'De API-sleutel komt uit de variabele {variable}: voeg deze als geheime omgevingsvariabele toe aan een variabelegroep van dit sjabloon.',
+  agentApiKey: 'API-sleutel',
+  agent_api_key_required: 'API-sleutel is vereist',
+  agentApiKeyHint: 'Een geheim van het type "Tekenreeks" uit de sleutelopslag',
   mcpServersOptional: 'MCP-servers (optioneel)',
   mcpServers: 'MCP-servers',
   mcpAddServer: 'Server toevoegen',

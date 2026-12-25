@@ -269,6 +269,15 @@ func (c *RunnerController) prepareRemoteJob(tsk *tasks.TaskRunner, runner *db.Ru
 		jobData.JWT = token
 	}
 
+	// The secret of an agent can have become an SSH key or a password since the
+	// template was saved. The agent can not use it, so the runner must not get it.
+	if key := tsk.Template.HarnessKey; key != nil && key.Type != db.AccessKeyString {
+		tsk.Logf("API key of %s, secret %q: access key type not supported for agent API key", tsk.Template.App, key.Name)
+		tsk.FailDispatch()
+		c.taskPool.FinalizeRemoteTask(tsk, runner)
+		return
+	}
+
 	// Decrypt all keys of the task before publishing anything, so a
 	// task with an undecryptable key fails on its own instead of
 	// aborting the poll for the whole runner, and none of its keys
@@ -277,6 +286,9 @@ func (c *RunnerController) prepareRemoteJob(tsk *tasks.TaskRunner, runner *db.Ru
 	kerr := c.collectTaskAccessKeys(tsk, runner.ID, taskKeys)
 	if kerr == nil {
 		jobData.AccessKeys, kerr = c.collectMcpTokenKeys(tsk, runner.ID)
+	}
+	if kerr == nil {
+		jobData.AccessKeys, kerr = c.addAgentAPIKey(tsk, runner.ID, jobData.AccessKeys)
 	}
 	if kerr != nil {
 		tsk.Log("Failed to decrypt access keys of the task. More details in the server logs.")
@@ -429,6 +441,48 @@ func (c *RunnerController) collectMcpTokenKeys(tsk *tasks.TaskRunner, runnerID i
 			Owner:     db.AccessKeyShared,
 			String:    server.Token,
 		}
+	}
+
+	return keys, nil
+}
+
+// addAgentAPIKey decrypts the LLM API key of an agent task and adds it to the
+// task's own keys, which may be nil. Like an MCP token it never goes into the
+// keys the jobs of a response share: the secret can be edited between two
+// queued tasks, and one of them would then get the version of the other.
+func (c *RunnerController) addAgentAPIKey(tsk *tasks.TaskRunner, runnerID int, keys map[int]db.AccessKey) (map[int]db.AccessKey, error) {
+	key := tsk.Template.HarnessKey
+	if key == nil {
+		return keys, nil
+	}
+
+	// One secret can be the token of an MCP server too. That value was read
+	// together with the URL it is sent to, so it stays.
+	if _, ok := keys[key.ID]; ok {
+		return keys, nil
+	}
+
+	if err := c.encryptionService.DeserializeSecret(key); err != nil {
+		log.WithFields(log.Fields{
+			"runner_id":     runnerID,
+			"task_id":       tsk.Task.ID,
+			"template_id":   tsk.Template.ID,
+			"access_key_id": key.ID,
+			"context":       "runner",
+		}).WithError(err).Error("Failed to decrypt the API key of the agent")
+		return nil, err
+	}
+
+	if keys == nil {
+		keys = make(map[int]db.AccessKey)
+	}
+	keys[key.ID] = db.AccessKey{
+		ID:        key.ID,
+		Name:      key.Name,
+		ProjectID: key.ProjectID,
+		Type:      key.Type,
+		Owner:     key.Owner,
+		String:    key.String,
 	}
 
 	return keys, nil

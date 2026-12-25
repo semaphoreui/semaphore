@@ -187,13 +187,6 @@ export const WORKSPACE_INVENTORY_TYPES = [
 // advanced ones; their template editor is the wide one. '' is an old Ansible template.
 export const APPS_WITH_OPTIONS_COLUMN = ['', 'ansible', 'terraform', 'tofu', ...AGENT_APPS];
 
-// The variable an agent CLI reads its API key from; the user adds it to a Variable Group of the
-// template as a secret.
-export const AGENT_API_KEY_VARS = {
-  claude: 'ANTHROPIC_API_KEY',
-  codex: 'OPENAI_API_KEY',
-};
-
 // What the prompt of an agent template can name in ${{ … }} (pkg/agentprompt): the variables
 // and the secrets of the template's Variable Groups. Only the prompt kept in the template has
 // them replaced; a prompt given by a task goes to the agent as it is written.
@@ -360,6 +353,9 @@ export const AGENT_FIELDS = {
   inventory: {
     label: 'mcpServersOptional',
     optional: true,
+  },
+  harness_key: {
+    label: 'agentApiKey',
   },
   prompt: {
     label: 'agentPrompt',

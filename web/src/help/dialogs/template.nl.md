@@ -357,6 +357,15 @@ toegevoegd, één per chip, bijvoorbeeld `--pre` of `--upgrade`. Dezelfde regel 
 **Role install args**: `--token`, `--api-key`, `-p` en `--collections-path` worden niet
 geaccepteerd.
 
+## API-sleutel {#templateForm-harnessKeyId}
+
+Wordt getoond voor Claude Code- en Codex-sjablonen. Verplicht.
+
+Het geheim met de API-sleutel waarmee de agent zijn model bereikt: een API-sleutel van Anthropic
+voor Claude Code, een van OpenAI voor Codex. De lijst toont de sleutels van het type
+**Tekenreeks** uit de **Sleutel Opslag**. De agent gebruikt alleen deze sleutel, niet een sleutel
+uit een variabelegroep.
+
 ## Prompt {#templateForm-agentPrompt}
 
 Wordt getoond voor Claude Code- en Codex-sjablonen.

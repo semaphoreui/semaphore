@@ -18,6 +18,33 @@ func (d *SqlDb) GetAccessKeyRefs(projectID int, keyID int) (db.ObjectReferrers, 
 	return d.getObjectRefs(projectID, db.AccessKeyProps, keyID)
 }
 
+// getTerraformAliasKeyRefs lists the workspaces whose HTTP backend alias checks
+// requests with the key. The alias holds the key through auth_key_id, but has no
+// ID or name of its own to refer to.
+func (d *SqlDb) getTerraformAliasKeyRefs(projectID int, keyID int) ([]db.ObjectReferrer, error) {
+	var rows []struct {
+		ID   int    `db:"id"`
+		Name string `db:"name"`
+	}
+
+	_, err := d.selectAll(&rows,
+		"select distinct i.id, i.name from project__inventory i "+
+			"join project__terraform_inventory_alias a on a.inventory_id = i.id "+
+			"where a.project_id = ? and a.auth_key_id = ? "+
+			"order by i.name, i.id",
+		projectID, keyID)
+	if err != nil {
+		return nil, err
+	}
+
+	refs := make([]db.ObjectReferrer, 0, len(rows))
+	for _, row := range rows {
+		refs = append(refs, db.ObjectReferrer{ID: row.ID, Name: row.Name})
+	}
+
+	return refs, nil
+}
+
 func (d *SqlDb) GetAccessKeys(projectID int, options db.GetAccessKeyOptions, params db.RetrieveQueryParams) (keys []db.AccessKey, err error) {
 	keys = make([]db.AccessKey, 0)
 

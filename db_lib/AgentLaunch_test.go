@@ -11,13 +11,14 @@ import (
 )
 
 func TestNewAgentLaunch_SkipsDisabledServersAndUsesTokenVars(t *testing.T) {
-	l, err := NewAgentLaunch(db.AppClaude, "/home/agent", agentInventory().McpServers)
+	l, err := NewAgentLaunch(db.AppClaude, "/home/agent", agentTestAPIKey, agentInventory().McpServers)
 	require.NoError(t, err)
 
-	assert.Equal(t, []string{"SEMAPHORE_MCP_TOKEN_1=" + agentTestToken}, l.TokenEnv)
-	assert.Equal(t, []string{agentTestToken}, l.Secrets)
+	assert.Equal(t, []string{"ANTHROPIC_API_KEY=" + agentTestAPIKey, "SEMAPHORE_MCP_TOKEN_1=" + agentTestToken}, l.TokenEnv)
+	assert.Equal(t, []string{agentTestAPIKey, agentTestToken}, l.Secrets)
 	assert.Equal(t, 2, l.Servers)
 	for _, f := range l.Files {
+		assert.NotContains(t, string(f.Content), agentTestAPIKey)
 		assert.NotContains(t, string(f.Content), agentTestToken)
 		assert.NotContains(t, string(f.Content), "disabled-token")
 		assert.NotContains(t, string(f.Content), "mcp.example.com/off")
@@ -26,19 +27,26 @@ func TestNewAgentLaunch_SkipsDisabledServersAndUsesTokenVars(t *testing.T) {
 
 func TestNewAgentLaunch_TokenNotDelivered(t *testing.T) {
 	keyID := 41
-	_, err := NewAgentLaunch(db.AppClaude, "/home/agent", []db.McpServer{
+	_, err := NewAgentLaunch(db.AppClaude, "/home/agent", agentTestAPIKey, []db.McpServer{
 		{ID: 1, Name: "github", URL: "https://mcp.example.com/github", Enabled: true, TokenKeyID: &keyID},
 	})
 	assert.ErrorContains(t, err, "token of mcp server github was not delivered")
 }
 
 func TestNewAgentLaunch_UnsupportedApp(t *testing.T) {
-	_, err := NewAgentLaunch(db.AppBash, "/home/agent", nil)
+	_, err := NewAgentLaunch(db.AppBash, "/home/agent", agentTestAPIKey, nil)
 	assert.ErrorContains(t, err, "unsupported agent app")
 }
 
+func TestNewAgentLaunch_NoAPIKey(t *testing.T) {
+	for _, app := range []db.TemplateApp{db.AppClaude, db.AppCodex} {
+		_, err := NewAgentLaunch(app, "/home/agent", "", nil)
+		assert.EqualError(t, err, "the API key of "+string(app)+" is empty")
+	}
+}
+
 func TestNewAgentLaunch_Claude(t *testing.T) {
-	l, err := NewAgentLaunch(db.AppClaude, "/home/agent", agentInventory().McpServers)
+	l, err := NewAgentLaunch(db.AppClaude, "/home/agent", agentTestAPIKey, agentInventory().McpServers)
 	require.NoError(t, err)
 
 	assert.Equal(t, "claude", l.Command)
@@ -55,8 +63,7 @@ func TestNewAgentLaunch_Claude(t *testing.T) {
 	assert.Empty(t, l.TrailingArgs)
 	assert.Equal(t, []string{"CLAUDE_CONFIG_DIR=/home/agent/claude"}, l.Env)
 	assert.Equal(t, []string{"claude"}, l.Dirs)
-	assert.Equal(t, []string{"ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"}, l.APIKeyVars)
-	assert.Empty(t, l.APIKeyAlias)
+	assert.Equal(t, []string{"ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"}, l.OtherAuthVars)
 
 	require.Len(t, l.Files, 1)
 	assert.Equal(t, "mcp.json", l.Files[0].Path)
@@ -66,7 +73,7 @@ func TestNewAgentLaunch_Claude(t *testing.T) {
 }
 
 func TestNewAgentLaunch_ClaudeNoServers(t *testing.T) {
-	l, err := NewAgentLaunch(db.AppClaude, "/home/agent", nil)
+	l, err := NewAgentLaunch(db.AppClaude, "/home/agent", agentTestAPIKey, nil)
 	require.NoError(t, err)
 
 	assert.NotContains(t, l.Args, "--allowedTools")
@@ -75,7 +82,7 @@ func TestNewAgentLaunch_ClaudeNoServers(t *testing.T) {
 }
 
 func TestNewAgentLaunch_Codex(t *testing.T) {
-	l, err := NewAgentLaunch(db.AppCodex, "/home/agent", []db.McpServer{
+	l, err := NewAgentLaunch(db.AppCodex, "/home/agent", agentTestAPIKey, []db.McpServer{
 		{Name: "github", URL: "https://mcp.example.com/github", Enabled: true, Token: agentTestToken},
 		{Name: "docs", URL: "https://mcp.example.com/docs?q=\"x\"\\y", Enabled: true},
 	})
@@ -86,8 +93,8 @@ func TestNewAgentLaunch_Codex(t *testing.T) {
 	assert.Equal(t, []string{"-"}, l.TrailingArgs)
 	assert.Equal(t, []string{"CODEX_HOME=/home/agent/codex"}, l.Env)
 	assert.Equal(t, []string{"codex"}, l.Dirs)
-	assert.Equal(t, "CODEX_API_KEY", l.APIKeyAlias)
-	assert.Equal(t, "OPENAI_API_KEY", l.APIKeyAliasOf)
+	assert.Equal(t, []string{"CODEX_API_KEY=" + agentTestAPIKey, "SEMAPHORE_MCP_TOKEN_1=" + agentTestToken}, l.TokenEnv)
+	assert.Equal(t, []string{"CODEX_ACCESS_TOKEN"}, l.OtherAuthVars)
 
 	require.Len(t, l.Files, 1)
 	assert.Equal(t, "codex/config.toml", l.Files[0].Path)
@@ -107,18 +114,17 @@ func TestTomlString_EscapesControlCharacters(t *testing.T) {
 	assert.Equal(t, `"a\u000Ab\"c\\"`, tomlString("a\nb\"c\\"))
 }
 
-func TestAPIKeyAliasEnv(t *testing.T) {
-	setupAgentConfig(t, nil)
+func TestWithoutEnvVars(t *testing.T) {
+	env := []string{"A=1", "TOKEN=x=y", "token=z", "TOKEN_2=k", "B="}
 
-	assert.Equal(t, []string{"CODEX_API_KEY=sk-1"}, apiKeyAliasEnv([]string{"OPENAI_API_KEY=sk-1"}, "CODEX_API_KEY", "OPENAI_API_KEY"))
-	assert.Nil(t, apiKeyAliasEnv([]string{"OPENAI_API_KEY=sk-1", "CODEX_API_KEY=ck-2"}, "CODEX_API_KEY", "OPENAI_API_KEY"))
-	assert.Nil(t, apiKeyAliasEnv(nil, "CODEX_API_KEY", "OPENAI_API_KEY"))
-	assert.Nil(t, apiKeyAliasEnv([]string{"OPENAI_API_KEY=sk-1"}, "", ""))
+	assert.Equal(t, []string{"A=1", "TOKEN_2=k", "B="}, withoutEnvVars(env, []string{"TOKEN"}))
+	assert.Equal(t, []string{"A=1", "TOKEN=x=y", "token=z", "TOKEN_2=k", "B="}, env, "the given list stays as it is")
+	assert.Equal(t, env, withoutEnvVars(env, nil))
 }
 
 func TestWriteAgentHome_PrivateModes(t *testing.T) {
 	home := t.TempDir()
-	l, err := NewAgentLaunch(db.AppCodex, home, agentInventory().McpServers)
+	l, err := NewAgentLaunch(db.AppCodex, home, agentTestAPIKey, agentInventory().McpServers)
 	require.NoError(t, err)
 
 	require.NoError(t, writeAgentHome(home, l))
