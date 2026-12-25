@@ -46,4 +46,18 @@ describe('TaskDetails.vue task parameters', () => {
 
     expect(wrapper.get('[data-testid="taskDetails-branch"]').text()).to.equal('—');
   });
+
+  // The API leaves out empty params.
+  it('shows the git branch of a task without params', async () => {
+    await mountDetails({ git_branch: 'main', params: undefined });
+
+    expect(wrapper.get('[data-testid="taskDetails-branch"]').text()).to.equal('main');
+    expect(wrapper.get('[data-testid="taskDetails-debug"]').text()).to.equal('No');
+  });
+
+  it('shows no parameters for a task without params and without a git branch', async () => {
+    await mountDetails({ params: undefined });
+
+    expect(wrapper.find('[data-testid="taskDetails-paramsCard"]').exists()).to.equal(false);
+  });
 });
