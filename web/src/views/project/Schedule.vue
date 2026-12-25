@@ -332,6 +332,8 @@ export default {
     },
 
     async setActive(scheduleId, active) {
+      // The row that was clicked: a list loaded from here on holds a saved state of its own.
+      const item = this.items.find((x) => x.id === scheduleId);
       this.saving.push(scheduleId);
       try {
         await axios({
@@ -347,36 +349,41 @@ export default {
           color: 'error',
           text: getErrorMessage(err),
         });
-        await this.restoreActive(scheduleId, !active);
+        if (item) {
+          item.active = !active;
+        }
+        await this.restoreActive(scheduleId);
       } finally {
         this.saving = this.saving.filter((id) => id !== scheduleId);
       }
     },
 
-    // Puts back the switch of a schedule that was not saved, then asks for its saved state. Only
-    // that row is changed: the answer can be older than a toggle of another row.
-    async restoreActive(scheduleId, previous) {
-      const item = this.items.find((x) => x.id === scheduleId);
-      if (item) {
-        item.active = previous;
-      }
-
+    // Asks for the saved state of a schedule whose switch could not be saved. Only that row is
+    // changed: the answer can be older than a toggle of another row.
+    async restoreActive(scheduleId) {
+      let list;
       let saved;
       try {
-        saved = (await axios({
-          method: 'get',
-          url: this.getItemsUrl(),
-          responseType: 'json',
-        })).data;
+        // Asked again if the list is loaded anew meanwhile: it can be newer than the answer.
+        do {
+          list = this.items;
+          // eslint-disable-next-line no-await-in-loop
+          saved = (await axios({
+            method: 'get',
+            url: this.getItemsUrl(),
+            responseType: 'json',
+          })).data;
+        } while (list !== this.items);
       } catch (err) {
         return; // the error of the toggle is already shown
       }
 
       const row = saved.find((x) => x.id === scheduleId);
+      const shown = this.items.find((x) => x.id === scheduleId);
       if (!row) {
         this.items = this.items.filter((x) => x.id !== scheduleId);
-      } else if (item) {
-        item.active = row.active;
+      } else if (shown) {
+        shown.active = row.active;
       }
     },
 
