@@ -135,6 +135,24 @@ describe('WorkflowRunPanel.vue', () => {
       expect(panelOf(wrapper).element.style.width).to.equal('600px');
     });
 
+    it('grows when its right edge is dragged right in RTL, and shrinks back', async () => {
+      const wrapper = mountPanel();
+      const handle = handleOf(wrapper, 800);
+      const { locale } = wrapper.vm.$vuetify;
+      const previous = locale.current;
+      try {
+        locale.current = 'fa';
+        await drag(wrapper, handle, 800, 1000);
+        expect(panelOf(wrapper).element.style.width).to.equal('1000px');
+
+        handle.dispatchEvent(new MouseEvent('pointermove', { clientX: 600, bubbles: true }));
+        await wrapper.vm.$nextTick();
+        expect(panelOf(wrapper).element.style.width).to.equal('600px');
+      } finally {
+        locale.current = previous;
+      }
+    });
+
     it('stays between the narrowest width and the width of the window', async () => {
       const wrapper = mountPanel();
       const handle = handleOf(wrapper, 800);

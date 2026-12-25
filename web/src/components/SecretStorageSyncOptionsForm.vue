@@ -18,6 +18,7 @@
         <v-text-field
           class="mb-2"
           v-model="p.path"
+          dir="ltr"
           :label="$t('path')"
           variant="outlined"
           density="compact"
@@ -65,7 +66,7 @@
       variant="text"
       color="primary"
       @click="addPath"
-      style="position: absolute; left: 12px; bottom: 12px"
+      style="position: absolute; inset-inline-start: 12px; bottom: 12px"
       data-testid="secretStorageSync-addPath"
     >
       <v-icon start>mdi-plus</v-icon>

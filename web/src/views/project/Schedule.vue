@@ -1,4 +1,3 @@
-
 <template>
   <div
     v-if="items != null && workflows != null"
@@ -77,7 +76,7 @@
             <template v-slot:prepend>
               <v-icon>mdi-calendar-sync</v-icon>
             </template>
-            <v-list-item-title>Cron</v-list-item-title>
+            <v-list-item-title>{{ $t('cron') }}</v-list-item-title>
           </v-list-item>
           <v-list-item
             link
@@ -87,7 +86,7 @@
             <template v-slot:prepend>
               <v-icon>mdi-clock-time-eight-outline</v-icon>
             </template>
-            <v-list-item-title>Run once</v-list-item-title>
+            <v-list-item-title>{{ $t('scheduleRunOnce') }}</v-list-item-title>
           </v-list-item>
         </v-list>
       </v-menu>

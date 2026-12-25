@@ -10,7 +10,8 @@ form: src/components/TerraformAliasForm.vue
 
 エイリアスを保護するキーです。一覧には、プロジェクトのキーのストアにある **パスワードでログイン** タイプのキーだけが表示されます。一覧が空の場合は、先にそこでキーを作成してください。
 
-エイリアスのクライアントは、このキーのログインとパスワードを送信します。保存した後、エイリアスの一覧からアドレスをコピーし、キーのログインとパスワードとともに、設定の `http` バックエンドに入力します。
+保存後、エイリアス一覧からアドレスをコピーし、次の例のように `http` バックエンドに設定します。
+Terraform または OpenTofu のプロセスの環境変数 `TF_HTTP_USERNAME` にこのキーのログイン名を、`TF_HTTP_PASSWORD` にパスワードを設定します。
 
 ```hcl
 terraform {
@@ -18,8 +19,6 @@ terraform {
     address        = "ALIAS_URL"
     lock_address   = "ALIAS_URL"
     unlock_address = "ALIAS_URL"
-    username       = "LOGIN"
-    password       = "PASSWORD"
   }
 }
 ```

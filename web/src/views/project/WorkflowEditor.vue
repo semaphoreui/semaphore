@@ -1033,9 +1033,9 @@ $worklow_pallete_width_collapsed: 60px;
     width: 280px;
     flex: 0 0 280px;
     overflow-y: auto;
-    border-right: 1px solid rgba(127, 127, 127, 0.2);
+    border-inline-end: 1px solid rgba(127, 127, 127, 0.2);
 
-    // The left panel hosts the collapse tab protruding over the canvas, so it
+    // The palette hosts the collapse tab protruding over the canvas, so it
     // must not clip overflow itself — scrolling moves to __sideScroll. z-index
     // lifts the tab above the (positioned) canvas that follows in the DOM.
     &--left {
@@ -1047,8 +1047,8 @@ $worklow_pallete_width_collapsed: 60px;
     &--right {
       width: 360px;
       flex: 0 0 360px;
-      border-right: none;
-      border-left: 1px solid rgba(127, 127, 127, 0.2);
+      border-inline-end: none;
+      border-inline-start: 1px solid rgba(127, 127, 127, 0.2);
     }
 
     &--collapsed {
@@ -1063,12 +1063,12 @@ $worklow_pallete_width_collapsed: 60px;
     overflow-x: hidden;
   }
 
-  // Collapse/expand handle: a tab sticking out of the panel's right edge,
+  // Collapse/expand handle: a tab sticking out from the palette over the canvas,
   // vertically centered.
   &__sideToggle {
     position: absolute;
     top: 50%;
-    right: -20px;
+    inset-inline-end: -20px;
     transform: translateY(-50%);
     width: 20px;
     height: 48px;
@@ -1077,12 +1077,16 @@ $worklow_pallete_width_collapsed: 60px;
     justify-content: center;
     padding: 0;
     border: 1px solid rgba(127, 127, 127, 0.2);
-    border-left: none;
-    border-radius: 0 8px 8px 0;
+    border-inline-start: none;
+    border-start-end-radius: 8px;
+    border-end-end-radius: 8px;
     cursor: pointer;
     background: inherit;
     background: white;
 
+    &:dir(rtl) > .v-icon {
+      transform: scaleX(-1);
+    }
   }
 
   &__canvas {

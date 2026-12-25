@@ -54,7 +54,7 @@
         variant="flat"
         size="small"
         label
-        style="position: absolute; top: -10px; right: 15px"
+        style="position: absolute; top: -10px; inset-inline-end: 15px"
         @click="upgradeToPro('runners')"
         data-testid="runner-tagsUpgrade"
       >
@@ -103,6 +103,7 @@
 
     <v-text-field
       v-model="item.webhook"
+      dir="ltr"
       :label="$t('Webhook')"
       required
       data-testid="runner-webhook"
@@ -123,7 +124,7 @@
     ></v-text-field>
 
     <v-checkbox
-      style="position: absolute; left: 24px; bottom: 15px"
+      style="position: absolute; inset-inline-start: 24px; bottom: 15px"
       class="mt-0"
       v-model="item.active"
       :label="$t('enabled')"

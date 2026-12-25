@@ -14,9 +14,9 @@ clave que la protege. Los alias son una función de Semaphore PRO.
 La clave que protege el alias. La lista ofrece solo claves del tipo **Iniciar sesión con
 contraseña** del Almacén de Claves del proyecto; cree una allí primero cuando la lista esté vacía.
 
-Un cliente del alias envía el usuario y la contraseña de esta clave. Después de guardar, copie la
-dirección de la lista de alias y póngala en el backend `http` de su configuración, con el usuario y
-la contraseña de la clave:
+Después de guardar, copie la dirección de la lista de alias en el backend `http` como se muestra
+a continuación. En el entorno del proceso de Terraform u OpenTofu, asigne el nombre de usuario
+de esta clave a `TF_HTTP_USERNAME` y su contraseña a `TF_HTTP_PASSWORD`.
 
 ```hcl
 terraform {
@@ -24,8 +24,6 @@ terraform {
     address        = "ALIAS_URL"
     lock_address   = "ALIAS_URL"
     unlock_address = "ALIAS_URL"
-    username       = "LOGIN"
-    password       = "PASSWORD"
   }
 }
 ```

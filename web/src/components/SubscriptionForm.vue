@@ -91,7 +91,7 @@
             data-testid="subscription-actionsMenu"
             size="40"
             class="SubscriptionForm__fab"
-            style="position: absolute; top: 15px; right: -15px"
+            style="position: absolute; top: 15px; inset-inline-end: -15px"
           >
             <v-icon>mdi-dots-horizontal</v-icon>
           </v-btn>
@@ -125,7 +125,7 @@
         icon
         size="40"
         class="SubscriptionForm__fab"
-        style="position: absolute; top: 30px; right: -15px"
+        style="position: absolute; top: 30px; inset-inline-end: -15px"
         @click="uploadKeyFile()"
         data-testid="subscription-upload"
       >

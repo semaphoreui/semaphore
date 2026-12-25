@@ -28,6 +28,7 @@
     <v-text-field
       v-if="item.type !== 'aws_sm' && item.type !== 'azure_kv'"
       v-model="item.params.url"
+      dir="ltr"
       :label="$t('Server URL')"
       :disabled="formSaving"
       :rules="[(v) => !!v || $t('url_required')]"
@@ -63,13 +64,17 @@
         density="compact"
       ></v-text-field>
 
-      <SecretSourceToggle v-model="secretStorage" label="Token" :disabled="formSaving" />
+      <SecretSourceToggle
+        v-model="secretStorage"
+        :label="$t('secretStorageToken')"
+        :disabled="formSaving"
+      />
 
       <v-text-field
         v-if="secretStorage === 'database'"
         class="masked-secret-input"
         v-model="item.secret"
-        :label="$t('Token')"
+        :label="$t('secretStorageToken')"
         :disabled="formSaving"
         :rules="[(v) => !!v || itemId !== 'new' || $t('token_required')]"
         required
@@ -82,7 +87,7 @@
       <v-text-field
         v-else
         v-model="item.secret"
-        :label="secretStorage === 'env' ? $t('Env var name') : $t('Path to the file')"
+        :label="secretStorage === 'env' ? $t('secretSourceEnvName') : $t('secretSourceFilePath')"
         :disabled="formSaving"
         :rules="[(v) => !!v || itemId !== 'new' || $t('envvar_required')]"
         required
@@ -124,7 +129,11 @@
         density="compact"
       ></v-text-field>
 
-      <SecretSourceToggle v-model="secretStorage" label="App secret" :disabled="formSaving" />
+      <SecretSourceToggle
+        v-model="secretStorage"
+        :label="$t('secretStorageAppSecret')"
+        :disabled="formSaving"
+      />
 
       <v-text-field
         v-if="secretStorage === 'database'"
@@ -144,7 +153,7 @@
         v-else
         class="TextInput TextInput--no-legend"
         v-model="item.secret"
-        :label="secretStorage === 'env' ? $t('Env var name') : $t('Path to the file')"
+        :label="secretStorage === 'env' ? $t('secretSourceEnvName') : $t('secretSourceFilePath')"
         :disabled="formSaving"
         :rules="[(v) => !!v || itemId !== 'new' || $t('envvar_required')]"
         required
@@ -157,9 +166,9 @@
     <div v-else-if="item.type === 'aws_sm'" data-testid="secretStorage-awsFields">
       <v-text-field
         v-model="item.params.region"
-        label="Region"
+        :label="$t('awsRegion')"
         :disabled="formSaving"
-        :rules="[(v) => !!v || 'Region is required']"
+        :rules="[(v) => !!v || $t('awsRegionRequired')]"
         required
         placeholder="us-east-1"
         data-testid="secretStorage-awsRegion"
@@ -169,9 +178,10 @@
 
       <v-text-field
         v-model="item.params.endpoint_url"
-        label="Endpoint URL (optional)"
+        dir="ltr"
+        :label="$t('awsEndpointUrl')"
         :disabled="formSaving"
-        hint="Leave empty to use the default AWS endpoint"
+        :hint="$t('awsEndpointHint')"
         data-testid="secretStorage-awsEndpointURL"
         variant="outlined"
         density="compact"
@@ -181,7 +191,7 @@
         class="pt-0 mb-2"
         style="margin-top: -5px"
         v-model="item.params.use_iam_role"
-        label="Use IAM Role / Instance Profile"
+        :label="$t('awsUseIamRole')"
         :disabled="formSaving"
         data-testid="secretStorage-awsUseIamRole"
       />
@@ -192,9 +202,9 @@
       >
         <v-text-field
           v-model="item.params.access_key_id"
-          label="Access Key ID"
+          :label="$t('awsAccessKeyId')"
           :disabled="formSaving || useIamRole"
-          :rules="[(v) => !!v || useIamRole || 'Access Key ID is required']"
+          :rules="[(v) => !!v || useIamRole || $t('awsAccessKeyIdRequired')]"
           required
           data-testid="secretStorage-awsAccessKeyId"
           variant="outlined"
@@ -203,7 +213,7 @@
 
         <SecretSourceToggle
           v-model="secretStorage"
-          label="Secret Key"
+          :label="$t('awsSecretKey')"
           :disabled="formSaving || useIamRole"
         />
 
@@ -211,9 +221,9 @@
           v-if="secretStorage === 'database'"
           class="TextInput TextInput--no-legend masked-secret-input"
           v-model="item.secret"
-          label="Secret Access Key"
+          :label="$t('awsSecretAccessKey')"
           :disabled="formSaving || useIamRole"
-          :rules="[(v) => !!v || !awsSecretRequired || 'Secret Access Key is required']"
+          :rules="[(v) => !!v || !awsSecretRequired || $t('awsSecretAccessKeyRequired')]"
           required
           data-testid="secretStorage-awsSecretKey"
           variant="outlined"
@@ -225,7 +235,7 @@
           v-else
           class="TextInput TextInput--no-legend"
           v-model="item.secret"
-          :label="secretStorage === 'env' ? $t('Env var name') : $t('Path to the file')"
+          :label="secretStorage === 'env' ? $t('secretSourceEnvName') : $t('secretSourceFilePath')"
           :disabled="formSaving || useIamRole"
           :rules="[(v) => !!v || !awsSecretRequired || $t('envvar_required')]"
           required
@@ -239,6 +249,7 @@
     <div v-else-if="item.type === 'azure_kv'" data-testid="secretStorage-azureFields">
       <v-text-field
         v-model="item.params.vault_url"
+        dir="ltr"
         label="Vault URL"
         :disabled="formSaving"
         :rules="[(v) => !!v || 'Vault URL is required']"
@@ -271,13 +282,17 @@
         density="compact"
       ></v-text-field>
 
-      <SecretSourceToggle v-model="secretStorage" label="Client Secret" :disabled="formSaving" />
+      <SecretSourceToggle
+        v-model="secretStorage"
+        :label="$t('secretStorageClientSecret')"
+        :disabled="formSaving"
+      />
 
       <v-text-field
         v-if="secretStorage === 'database'"
         class="TextInput TextInput--no-legend masked-secret-input"
         v-model="item.secret"
-        label="Client Secret"
+        :label="$t('secretStorageClientSecret')"
         :disabled="formSaving"
         :rules="[(v) => !!v || itemId !== 'new' || 'Client Secret is required']"
         required
@@ -291,7 +306,7 @@
         v-else
         class="TextInput TextInput--no-legend"
         v-model="item.secret"
-        :label="secretStorage === 'env' ? $t('Env var name') : $t('Path to the file')"
+        :label="secretStorage === 'env' ? $t('secretSourceEnvName') : $t('secretSourceFilePath')"
         :disabled="formSaving"
         :rules="[(v) => !!v || itemId !== 'new' || $t('envvar_required')]"
         required
@@ -306,7 +321,7 @@
       :label="$t('Read only')"
       :disabled="formSaving"
       hide-details
-      style="position: absolute; bottom: 15px; margin: 0; left: 25px"
+      style="position: absolute; bottom: 15px; margin: 0; inset-inline-start: 25px"
       data-testid="secretStorage-readonly"
     />
 

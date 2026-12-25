@@ -14,9 +14,9 @@ escolhe apenas a chave que o protege. Os aliases são uma funcionalidade do Sema
 A chave que protege o alias. A lista oferece apenas chaves do tipo **Login com senha** do
 Armazenamento de Chaves do projeto; crie primeiro uma lá quando a lista estiver vazia.
 
-Um cliente do alias envia o nome de utilizador e a palavra-passe desta chave. Depois de guardar,
-copie o endereço da lista de aliases e coloque-o no backend `http` da sua configuração, com o
-nome de utilizador e a palavra-passe da chave:
+Depois de guardar, copie o endereço da lista de aliases para o backend `http`, conforme o exemplo
+abaixo. No ambiente do processo Terraform ou OpenTofu, atribua o nome de utilizador desta chave
+a `TF_HTTP_USERNAME` e a respetiva palavra-passe a `TF_HTTP_PASSWORD`.
 
 ```hcl
 terraform {
@@ -24,8 +24,6 @@ terraform {
     address        = "ALIAS_URL"
     lock_address   = "ALIAS_URL"
     unlock_address = "ALIAS_URL"
-    username       = "LOGIN"
-    password       = "PASSWORD"
   }
 }
 ```

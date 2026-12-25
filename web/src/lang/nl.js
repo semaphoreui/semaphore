@@ -114,6 +114,7 @@ export default {
   maxNumberOfParallelTasksOptional: 'Maximaal aantal parallelle taken (Optioneel)',
   deleteRepository: 'Repository Verwijderen',
   newRepository: 'Nieuwe Repository',
+  editRepository: 'Repository bewerken',
   urlOrPath: 'URL of pad',
   absPath: 'absoluut pad',
   branch: 'Tak',

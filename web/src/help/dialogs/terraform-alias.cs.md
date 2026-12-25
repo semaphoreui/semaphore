@@ -14,9 +14,9 @@ jsou funkcí Semaphore PRO.
 Klíč, který alias chrání. Seznam nabízí pouze klíče typu **Přihlášení heslem** z Úložiště klíčů
 projektu; když je seznam prázdný, nejprve tam nějaký vytvořte.
 
-Klient aliasu posílá přihlašovací jméno a heslo tohoto klíče. Po uložení zkopírujte adresu ze
-seznamu aliasů a vložte ji do backendu `http` své konfigurace spolu s přihlašovacím jménem
-a heslem klíče:
+Po uložení zkopírujte adresu aliasu do backendu `http` podle příkladu níže. V prostředí procesu
+Terraform nebo OpenTofu nastavte `TF_HTTP_USERNAME` na přihlašovací jméno tohoto klíče a
+`TF_HTTP_PASSWORD` na jeho heslo.
 
 ```hcl
 terraform {
@@ -24,8 +24,6 @@ terraform {
     address        = "ALIAS_URL"
     lock_address   = "ALIAS_URL"
     unlock_address = "ALIAS_URL"
-    username       = "LOGIN"
-    password       = "PASSWORD"
   }
 }
 ```
