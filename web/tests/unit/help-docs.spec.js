@@ -326,11 +326,12 @@ describe('help documents', () => {
       return full;
     }
 
-    // The hooks of a plugin are called with the context of the bundler.
+    // The hooks of a plugin are called with the context of the bundler; Vite gives module ids
+    // with forward slashes on every platform.
     function transform(file, code) {
       const watched = [];
       const context = { addWatchFile: (f) => watched.push(f) };
-      const result = helpDocs(root).transform.call(context, code, file);
+      const result = helpDocs(root).transform.call(context, code, file.split(path.sep).join('/'));
       return { result, watched };
     }
 
