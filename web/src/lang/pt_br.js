@@ -340,7 +340,7 @@ export default {
   workflowApprove: 'Aprovar',
   workflowReject: 'Rejeitar',
   workflowApprovalPending: 'Aprovação pendente',
-  workflowNodeLimit: 'Limit do Ansible',
+  workflowNodeLimit: 'Limite do Ansible',
   workflowTemplateRequired: 'O modelo é obrigatório',
   workflowRunNow: 'Executar workflow',
   workflowRunStarted: 'Execução do workflow iniciada',

@@ -7,7 +7,7 @@ form: src/components/EditRoleForm.vue
 Uma função é um conjunto nomeado de permissões dentro de um projeto. Você atribui funções aos
 membros de um projeto, e um membro pode fazer o que qualquer uma das suas funções permitir. Aberta
 a partir da página Roles de um projeto, a caixa de diálogo edita apenas uma função desse projeto;
-aberta a partir da página Roles fora de um projeto, ela edita uma função compartilhada que todos os
+aberta a partir da página Funções fora de um projeto, ela edita uma função compartilhada que todos os
 projetos podem usar. As funções incorporadas Owner, Manager, Task Runner e Guest não podem ser
 alteradas.
 

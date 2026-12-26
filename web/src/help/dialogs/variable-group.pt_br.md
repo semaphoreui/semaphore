@@ -115,7 +115,7 @@ não é avaliada, o playbook recebe o texto como ele é.
 
 ## Nome da variável de ambiente {#varGroup-envName}
 
-Na aba **Variáveis**, em **Variáveis de ambiente**, em cada linha. Adicione uma linha com o botão
+Na aba **Variables**, em **Variáveis de ambiente**, em cada linha. Adicione uma linha com o botão
 **+** da seção.
 
 O nome de uma variável definida no ambiente do processo que executa a tarefa, por exemplo
@@ -123,7 +123,7 @@ O nome de uma variável definida no ambiente do processo que executa a tarefa, p
 
 ## Valor da variável de ambiente {#varGroup-envValue}
 
-Na aba **Variáveis**, em **Variáveis de ambiente**, em cada linha.
+Na aba **Variables**, em **Variáveis de ambiente**, em cada linha.
 
 O valor da variável, como texto. Ele é armazenado como texto simples e exibido a todos que abrem o
 grupo: coloque senhas e tokens na aba **Secrets**.
@@ -155,7 +155,7 @@ Na aba **Secrets**, em **Variáveis extras**, em cada linha. Adicione uma linha 
 seção.
 
 O nome de uma variável extra cujo valor é um segredo. A tarefa a recebe do mesmo jeito que recebe
-as variáveis extras da aba **Variáveis**; um segredo vence uma variável extra com o mesmo nome. O
+as variáveis extras da aba **Variables**; um segredo vence uma variável extra com o mesmo nome. O
 Ansible recebe os segredos em um arquivo criptografado com o Ansible Vault, o Terraform e o
 OpenTofu como `-var`. Como a caixa de diálogo avisa, um segredo passado dessa forma ainda pode
 aparecer em texto claro no log do Ansible.
@@ -176,7 +176,7 @@ Na aba **Secrets**, em **Variáveis de ambiente**, em cada linha. Adicione uma l
 
 O nome de uma variável de ambiente cujo valor é um segredo, por exemplo `DB_PASSWORD`. Ela é
 definida no ambiente do processo que executa a tarefa, como as variáveis de ambiente da aba
-**Variáveis**.
+**Variables**.
 
 ## Valor da variável de ambiente secreta {#varGroup-secretEnvValue}
 

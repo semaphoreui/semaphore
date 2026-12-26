@@ -314,8 +314,8 @@ terraform {
 
 ## Nome do arquivo de backend {#templateForm-backendFilename}
 
-Este campo opcional aparece se você tiver acesso ao backend. Marque **Override backend
-settings** para editá-lo.
+Este campo opcional aparece se você tiver acesso ao backend. Marque **Substituir
+configurações do backend** para editá-lo.
 
 O nome do arquivo em que o Semaphore grava o backend, por exemplo `semaphore_backend.tf`. O padrão
 é `backend.tf`. O nome precisa terminar com `.tf` e conter apenas letras, dígitos, `_`, `-` e `.`.
@@ -422,5 +422,5 @@ recusada. Sem a caixa, é recusada uma tarefa que traz seu próprio prompt.
 ## Pular instalação do Galaxy {#templateForm-allowOverrideSkipGalaxyInstall}
 
 Em **Solicitações de Ansible**. Permite que o usuário escolha, quando uma
-tarefa é iniciada, se a instalação do Galaxy deve ser pulada. A escolha da tarefa vence o **Skip
-Galaxy install** do modelo.
+tarefa é iniciada, se a instalação do Galaxy deve ser pulada. A escolha da tarefa vence o **Pular
+instalação do Galaxy** do modelo.

@@ -28,6 +28,6 @@ O que um membro que tem a função pode fazer com este workflow:
 - **Pode editar este workflow**: alterar e excluir o workflow e gerenciar estas permissões.
 - **Pode aprovar este workflow**: aprovar ou rejeitar as etapas de aprovação das execuções dele.
 
-Executar, editar ou aprovar inclui ver o workflow: quando você marca qualquer um deles, **Can
-see this workflow** também é marcado e não pode ser desmarcado. Deixe todas as caixas desmarcadas
+Executar, editar ou aprovar inclui ver o workflow: quando você marca qualquer um deles, **Pode
+ver este workflow** também é marcado e não pode ser desmarcado. Deixe todas as caixas desmarcadas
 para salvar uma concessão que não dá nada.

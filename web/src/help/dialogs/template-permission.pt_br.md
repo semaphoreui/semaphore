@@ -30,6 +30,6 @@ O que um membro que tem a função pode fazer com este modelo:
 - **Pode editar este modelo**: alterar e excluir o modelo, parar todas as tarefas dele e gerenciar
   estas permissões.
 
-Executar ou editar inclui ver o modelo: quando você marca qualquer um deles, **Can see this
-template** também é marcado e não pode ser desmarcado. Deixe todas as caixas desmarcadas para
+Executar ou editar inclui ver o modelo: quando você marca qualquer um deles, **Pode ver
+este modelo** também é marcado e não pode ser desmarcado. Deixe todas as caixas desmarcadas para
 salvar uma concessão que não dá nada.
