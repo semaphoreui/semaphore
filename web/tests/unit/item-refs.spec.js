@@ -127,3 +127,37 @@ describe('refs of a secret storage used by a variable group', () => {
     expect(links).to.deep.equal(['/project/7/environment/']);
   });
 });
+
+const scheduleRefs = {
+  templates: [],
+  repositories: [],
+  inventories: [],
+  access_keys: [],
+  schedules: [{ id: 4, name: 'Nightly' }],
+  integrations: [{ id: 9, name: 'Deploy hook' }],
+};
+
+describe('refs of an inventory used by a schedule and an integration', () => {
+  it('links the schedule to the schedules page and the integration to its own', () => {
+    const links = [];
+    const wrapper = mount(ObjectRefsView, {
+      props: { objectRefs: scheduleRefs, projectId: 7, objectTitle: 'inventory' },
+      global: {
+        mocks: { $t: (k) => k },
+        stubs: {
+          'router-link': {
+            props: ['to'],
+            created() {
+              links.push(this.to);
+            },
+            template: '<a><slot /></a>',
+          },
+        },
+      },
+    });
+
+    expect(wrapper.text()).to.contain('Nightly');
+    expect(wrapper.text()).to.contain('Deploy hook');
+    expect(links).to.deep.equal(['/project/7/integrations/9', '/project/7/schedule/']);
+  });
+});

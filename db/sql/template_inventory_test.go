@@ -227,6 +227,62 @@ func TestGetInventoryRefs_TemplatesAttachedToAnInventory(t *testing.T) {
 	})
 }
 
+func TestGetInventoryRefs_TaskParams(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	project, template := createTestTemplate(t, store)
+	_, group := createTestIntegrationGroup(t, store, project.ID)
+	override := createTestWorkspace(t, store, project.ID, "override")
+	other := createTestWorkspace(t, store, project.ID, "other")
+
+	schedule, err := store.CreateSchedule(db.Schedule{
+		Name: "nightly", ProjectID: project.ID, TemplateID: &template.ID, CronFormat: "0 0 * * *",
+		TaskParams: &db.TaskParams{InventoryID: &override.ID},
+	})
+	require.NoError(t, err)
+	integration, err := store.CreateIntegration(db.Integration{
+		Name: "hook", ProjectID: project.ID, GroupID: group.ID, TemplateID: &template.ID,
+		TaskParams: &db.TaskParams{InventoryID: &override.ID},
+	})
+	require.NoError(t, err)
+
+	// Neither of these runs in the inventory.
+	_, err = store.CreateSchedule(db.Schedule{
+		Name: "other inventory", ProjectID: project.ID, TemplateID: &template.ID, CronFormat: "0 0 * * *",
+		TaskParams: &db.TaskParams{InventoryID: &other.ID},
+	})
+	require.NoError(t, err)
+	_, err = store.CreateIntegration(db.Integration{
+		Name: "no params", ProjectID: project.ID, GroupID: group.ID, TemplateID: &template.ID,
+	})
+	require.NoError(t, err)
+
+	refs, err := store.GetInventoryRefs(project.ID, override.ID)
+	require.NoError(t, err)
+	assert.Equal(t, []db.ObjectReferrer{{ID: schedule.ID, Name: "nightly"}}, refs.Schedules)
+	assert.Equal(t, []db.ObjectReferrer{{ID: integration.ID, Name: "hook"}}, refs.Integrations)
+	assert.Empty(t, refs.Templates)
+
+	foreign, err := store.CreateProject(db.Project{Name: "foreign project"})
+	require.NoError(t, err)
+	foreignRefs, err := store.GetInventoryRefs(foreign.ID, override.ID)
+	require.NoError(t, err)
+	assert.Empty(t, foreignRefs.Schedules)
+	assert.Empty(t, foreignRefs.Integrations)
+
+	// What the refs name is what holds the inventory.
+	assert.ErrorIs(t, store.DeleteInventory(project.ID, override.ID), db.ErrInvalidOperation)
+	require.NoError(t, store.DeleteSchedule(project.ID, schedule.ID))
+	assert.ErrorIs(t, store.DeleteInventory(project.ID, override.ID), db.ErrInvalidOperation)
+	require.NoError(t, store.DeleteIntegration(project.ID, integration.ID))
+
+	refs, err = store.GetInventoryRefs(project.ID, override.ID)
+	require.NoError(t, err)
+	// Empty lists, not null: the API returns them as they are.
+	assert.Equal(t, []db.ObjectReferrer{}, refs.Schedules)
+	assert.Equal(t, []db.ObjectReferrer{}, refs.Integrations)
+	require.NoError(t, store.DeleteInventory(project.ID, override.ID))
+}
+
 func TestGetInventoriesWithAttachments(t *testing.T) {
 	store := InitConfigCreateTestStore()
 	project, err := store.CreateProject(db.Project{Name: "test project"})

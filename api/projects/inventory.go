@@ -410,7 +410,7 @@ func RemoveInventory(w http.ResponseWriter, r *http.Request) {
 	err := helpers.Store(r).DeleteInventory(inventory.ProjectID, inventory.ID)
 	if errors.Is(err, db.ErrInvalidOperation) {
 		helpers.WriteJSON(w, http.StatusBadRequest, map[string]any{
-			"error": "Inventory is in use by one or more templates",
+			"error": "Inventory is in use by a template, schedule, integration or workflow revision",
 			"inUse": true,
 		})
 		return
