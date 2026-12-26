@@ -718,6 +718,7 @@
               hide-details
               v-model="item.task_params.skip_galaxy_install"
               :label="$t('skipGalaxyInstall')"
+              v-if="needField('skip_galaxy_install')"
               data-testid="templateForm-skipGalaxyInstall"
           />
 
@@ -852,6 +853,7 @@
               hide-details
               v-model="item.task_params.allow_override_skip_galaxy_install"
               :label="$t('skipGalaxyInstall')"
+              v-if="needField('allow_override_skip_galaxy_install')"
               data-testid="templateForm-allowOverrideSkipGalaxyInstall"
           />
         </div>
