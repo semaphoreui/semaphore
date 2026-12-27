@@ -29,7 +29,7 @@
             :to="`/project/${projectId}/${s.path || s.slug}/${s.pageless ? '' : t.id}`"
             class="object-refs-view__link"
             :data-testid="`objectRefs-link-${s.slug}`"
-          >{{ t.name }}</router-link>
+          >{{ t.name || `#${t.id}` }}</router-link>
         </span>
       </div>
     </div>

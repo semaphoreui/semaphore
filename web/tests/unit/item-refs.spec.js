@@ -160,4 +160,17 @@ describe('refs of an inventory used by a schedule and an integration', () => {
     expect(wrapper.text()).to.contain('Deploy hook');
     expect(links).to.deep.equal(['/project/7/integrations/9', '/project/7/schedule/']);
   });
+
+  it('shows the ID of a schedule without a name', () => {
+    const wrapper = mount(ObjectRefsView, {
+      props: {
+        objectRefs: { schedules: [{ id: 4, name: '' }] },
+        projectId: 7,
+        objectTitle: 'inventory',
+      },
+      global: { mocks: { $t: (k) => k }, stubs: { 'router-link': { template: '<a><slot /></a>' } } },
+    });
+
+    expect(wrapper.find('a').text()).to.equal('#4');
+  });
 });
