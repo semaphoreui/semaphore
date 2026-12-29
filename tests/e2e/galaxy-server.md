@@ -98,4 +98,4 @@ Each row leaves the list unchanged.
 2. Send `GET /api/galaxy_collections` as an administrator. The answer is `403` with `The Galaxy server is turned off`.
 3. Run **Install base**. The task ends in `Failed`; the log has `Cannot use the built-in Galaxy server: The Galaxy server is turned off` and no `Downloading`.
 4. Open the form of **Install base**. Under **Use the Semaphore Galaxy server** it says `The Galaxy server is turned off, so tasks of this template fail.` In the form of a new Ansible template the option is missing.
-5. Start the server with `SEMAPHORE_GALAXY_ENABLED=true` and reload the browser. **Galaxy server** lists the same collections as before case 7.
+5. Stop the server, start it with `SEMAPHORE_GALAXY_ENABLED=true` and reload the browser. **Galaxy server** lists the same collections as before case 7.
