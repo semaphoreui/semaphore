@@ -89,6 +89,7 @@ func TestValidateConfig_RefusesUnknownWhatsNewMode(t *testing.T) {
 		GitSubmoduleJobs:   4,
 		EmailTlsMinVersion: "1.2",
 		Auth:               &AuthConfig{},
+		Galaxy:             &GalaxyConfig{UpstreamURL: "https://galaxy.ansible.com"},
 		WhatsNew:           &WhatsNewConfig{Mode: WhatsNewModeOff},
 	}
 

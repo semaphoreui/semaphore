@@ -165,7 +165,7 @@ func TestAuditController_RefusesFiltersAndExportWithoutAPlan(t *testing.T) {
 func TestAuditRoutes_AreGetOnly(t *testing.T) {
 	prev := util.Config
 	t.Cleanup(func() { util.Config = prev })
-	util.Config = &util.ConfigType{Debugging: &util.DebuggingConfig{}}
+	util.Config = &util.ConfigType{Debugging: &util.DebuggingConfig{}, Galaxy: &util.GalaxyConfig{}}
 	router := Route(
 		nil,
 		nil,

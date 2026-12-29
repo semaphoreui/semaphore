@@ -6,16 +6,6 @@ import (
 	"strings"
 )
 
-const defaultGalaxyUpstreamURL = "https://galaxy.ansible.com"
-
-// GalaxyUpstreamURL is the Galaxy server behind the built-in one.
-func (conf *ConfigType) GalaxyUpstreamURL() string {
-	if conf.Galaxy == nil || conf.Galaxy.UpstreamURL == "" {
-		return defaultGalaxyUpstreamURL
-	}
-	return conf.Galaxy.UpstreamURL
-}
-
 // GalaxyServerURL is the address of the built-in Galaxy server for a task this process runs. A runner
 // always has web_host, the server may not have it and then the task connects to the local port.
 func (conf *ConfigType) GalaxyServerURL() string {

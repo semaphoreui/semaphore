@@ -187,6 +187,7 @@ func newGlobalRoutesFixture(t *testing.T) globalRoutesFixture {
 	t.Helper()
 	store := setupSessionTest(t)
 	util.Config.Debugging = &util.DebuggingConfig{}
+	util.Config.Galaxy = &util.GalaxyConfig{}
 	// The Pro subscription controller reads the key of the config; there is none, so no request leaves the test.
 	util.Config.Subscription = &util.SubscriptionConfig{}
 	util.Config.TmpPath = t.TempDir()

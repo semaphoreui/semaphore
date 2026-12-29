@@ -17,6 +17,7 @@ import (
 func TestRoute_MCPSwitchedOff(t *testing.T) {
 	store := setupSessionTest(t)
 	util.Config.Debugging = &util.DebuggingConfig{}
+	util.Config.Galaxy = &util.GalaxyConfig{}
 	util.Config.MCP = &util.MCPConfig{Enabled: false}
 	user := createUserOptionsTestUser(t, store, "user")
 	router := Route(store, fakeGlobalRoleStore{}, nil, nil, fakeRoleMappingStore{}, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, noLicense{}, nil, nil, nil, nil, nil)
