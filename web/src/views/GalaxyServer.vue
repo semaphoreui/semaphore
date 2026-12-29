@@ -59,15 +59,7 @@
       :pro-user="!!(user || {}).pro"
     />
 
-    <v-alert
-      v-else-if="!enabled"
-      type="info"
-      variant="tonal"
-      class="PageAlert"
-      data-testid="galaxyServer-disabled"
-    >
-      <span v-html="$t('galaxyServerDisabled')"></span>
-    </v-alert>
+    <GalaxyServerDisabled v-else-if="!enabled" />
 
     <template v-else>
       <v-text-field
@@ -121,13 +113,14 @@
 import axios from 'axios';
 import EventBus from '@/event-bus';
 import ItemListPageBase from '@/components/ItemListPageBase';
+import GalaxyServerDisabled from '@/components/GalaxyServerDisabled.vue';
 import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import { getErrorMessage } from '@/lib/error';
 
 export default {
   mixins: [ItemListPageBase],
 
-  components: { ProFeatureEmpty },
+  components: { GalaxyServerDisabled, ProFeatureEmpty },
 
   props: {
     systemInfo: Object,

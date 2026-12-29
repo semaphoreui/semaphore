@@ -69,8 +69,13 @@ describe('GalaxyServer.vue', () => {
 
   it('says how to turn the server on and asks it nothing while it is off', async () => {
     await open({ galaxy_server: true }, false);
-    const alert = wrapper.find('[data-testid="galaxyServer-disabled"]');
-    expect(alert.text()).to.contain('SEMAPHORE_GALAXY_ENABLED=true').and.contain('galaxy.enabled');
+    expect(wrapper.find('[data-testid="galaxyServer-disabledAlert"]').text()).to.contain('turned off');
+    const snippet = () => wrapper.find('[data-testid="galaxyServer-snippet"]').text();
+    expect(snippet()).to.equal('SEMAPHORE_GALAXY_ENABLED=true');
+    await wrapper.find('[data-testid="galaxyServer-tab-config"]').trigger('click');
+    expect(JSON.parse(snippet())).to.deep.equal({ galaxy: { enabled: true } });
+    await wrapper.find('[data-testid="galaxyServer-tab-docker"]').trigger('click');
+    expect(snippet()).to.contain('SEMAPHORE_GALAXY_ENABLED: "true"');
     expect(wrapper.find('[data-testid="galaxyServer-upload"]').exists()).to.equal(false);
     expect(wrapper.find('[data-testid="galaxyServer-table"]').exists()).to.equal(false);
     expect(http.requests).to.deep.equal([]);
