@@ -37,3 +37,11 @@ func (conf *ConfigType) GalaxyServerURL() string {
 	}
 	return strings.TrimSuffix(base, "/") + "/api/galaxy/"
 }
+
+// GalaxyServerCACertFile is the certificate a runner checks its server with, or "".
+func (conf *ConfigType) GalaxyServerCACertFile() string {
+	if conf.Runner == nil || conf.Runner.Connection == nil {
+		return ""
+	}
+	return conf.Runner.Connection.ServerCACertFile
+}

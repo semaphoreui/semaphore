@@ -1342,7 +1342,11 @@ func (t *LocalExecutor) prepareRun(installingArgs db_lib.LocalAppInstallingArgs)
 	installingArgs.EnvironmentVars = append(installingArgs.EnvironmentVars, t.hostConfigEnv()...)
 
 	if t.GalaxyToken != "" {
-		installingArgs.GalaxyServer = &db_lib.GalaxyServer{URL: util.Config.GalaxyServerURL(), Token: t.GalaxyToken}
+		installingArgs.GalaxyServer = &db_lib.GalaxyServer{
+			URL:        util.Config.GalaxyServerURL(),
+			Token:      t.GalaxyToken,
+			CACertFile: util.Config.GalaxyServerCACertFile(),
+		}
 	}
 
 	if err := t.App.InstallRequirements(installingArgs); err != nil {

@@ -25,6 +25,10 @@ stubs, UI and the task side; the server is in `pro_impl/services/galaxy`, `pro_i
   sends one. A router-level test does not see it: the routes match both forms (2026-12-29).
 - ⚠️ Answer 503, not 502, when nothing can be served: the client repeats a 502 for about a minute.
 - `download_url` must be absolute: `ansible-core` before 2.17 does not resolve it.
+- The saved requirements hash also holds the server, so switching the setting installs again. Uploading or
+  deleting a collection does not: unchanged requirements are still skipped.
+- `ansible-galaxy` has no option for a CA. `runner.connection.server_ca_cert_file` reaches it as a temporary
+  `SSL_CERT_FILE` with the system's certificates in it, because that variable replaces them.
 - `updated_at` always moves, because the client caches the version list by it.
 
 ## Open
@@ -32,6 +36,9 @@ stubs, UI and the task side; the server is in `pro_impl/services/galaxy`, `pro_i
 - Roles need the v1 API, and their archives are downloaded without a token.
 - Nothing removes old cached versions; an admin deletes them on the page.
 - A runner older than the server ignores `galaxy_token` and uses its usual servers.
+- `runner.connection.skip_tls_verify` is not passed on: collections need a certificate that can be checked.
+- A server with TLS and no `web_host` sends its own tasks to `https://127.0.0.1`, which its certificate
+  rarely covers. Set `web_host`.
 - Docker and Kubernetes executors do not install Galaxy requirements at all.
 - Collection signatures are not passed on.
 - `galaxy.ansible.com` itself was not tried: it answered 503 to everything while this was built.

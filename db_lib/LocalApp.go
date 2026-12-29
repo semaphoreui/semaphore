@@ -93,6 +93,8 @@ type LocalAppInstallingArgs struct {
 type GalaxyServer struct {
 	URL   string
 	Token string
+	// CACertFile verifies the server in addition to the certificates of the system. May be empty.
+	CACertFile string
 }
 
 type LocalApp interface {
