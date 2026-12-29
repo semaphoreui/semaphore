@@ -391,6 +391,10 @@ type Template struct {
 	SurveyVarsJSON *string     `db:"survey_vars" json:"-" backup:"-"`
 	SurveyVars     []SurveyVar `db:"-" json:"survey_vars,omitempty" backup:"survey_vars"`
 
+	// Outputs selects the names to publish on success. Without a selection,
+	// only workflow tasks capture outputs and they publish all of them.
+	Outputs StringArrayField `db:"outputs" json:"outputs,omitempty" backup:"outputs"`
+
 	SuppressSuccessAlerts bool `db:"suppress_success_alerts" json:"suppress_success_alerts,omitempty"`
 	SuppressErrorAlerts   bool `db:"suppress_error_alerts" json:"suppress_error_alerts,omitempty"`
 
@@ -530,6 +534,10 @@ func (tpl *Template) CanOverrideInventory() (ok bool, err error) {
 	return
 }
 
+func (tpl *Template) CapturesOutputs(task Task) bool {
+	return task.WorkflowRunID != nil || len(tpl.Outputs) > 0
+}
+
 func (tpl *Template) Validate() error {
 	if tpl.RunnerTag != nil && *tpl.RunnerTag == "" {
 		return common_errors.NewValidationError("template runner tag can not be empty")
@@ -612,6 +620,18 @@ func (tpl *Template) Validate() error {
 
 	if err := tpl.JWTParams.Validate(); err != nil {
 		return err
+	}
+
+	if len(tpl.Outputs) > 100 {
+		return common_errors.NewValidationError("a template can declare at most 100 outputs")
+	}
+	for i, name := range tpl.Outputs {
+		if !IsValidWorkflowOutputName(name) {
+			return common_errors.NewValidationError("invalid output name: " + name)
+		}
+		if slices.Contains(tpl.Outputs[:i], name) {
+			return common_errors.NewValidationError("duplicate output name: " + name)
+		}
 	}
 
 	for _, v := range tpl.SurveyVars {

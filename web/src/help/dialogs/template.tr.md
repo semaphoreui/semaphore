@@ -160,6 +160,10 @@ soruların sorulma sırasını belirlemek için çipleri sürükleyin.
 Yanıtlar koda, her değişkenin ayarına göre bir değişken grubunun değişkenleri gibi ya da ortam
 değişkenleri olarak ulaşır. Aynı adı ayarlayan bir değişken grubuna üstün gelirler.
 
+## Çıktılar {#templateForm-outputs}
+
+Her addan sonra Enter tuşuna basın. `SEMAPHORE_OUTPUTS_FILE` içindeki JSON nesnesinin, `set_stats` veya Terraform çıktılarının anahtarlarını kullanın. Başarılı çalıştırmalarda seçilen değerler ayrıntılarda görünür ve sonraki göreve aktarılabilir. Liste boşsa tüm çıktılar yalnızca iş akışlarında kaydedilir. Gizli bilgileri yayımlamayın.
+
 ## Paralel görevlere izin ver {#templateForm-allowParallelTasks}
 
 Bu şablonun görevlerinin aynı anda çalışmasına izin verir. İşaretli değilse şablonun bir görevi,

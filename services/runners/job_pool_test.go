@@ -430,7 +430,7 @@ func TestJobPool_TaskOutputs(t *testing.T) {
 	t.Run("workflow task on an executor with outputs", func(t *testing.T) {
 		rj := &runningJob{job: &outputsExecutor{LocalExecutor: &tasks.LocalExecutor{}, outputs: &document}}
 
-		outputs := p.taskOutputs(&job{workflowTask: true}, rj)
+		outputs := p.taskOutputs(&job{captureOutputs: true}, rj)
 
 		require.NotNil(t, outputs)
 		assert.Equal(t, document, *outputs)
@@ -439,21 +439,21 @@ func TestJobPool_TaskOutputs(t *testing.T) {
 	t.Run("local executor without outputs", func(t *testing.T) {
 		rj := newTestRunningJob(1)
 
-		assert.Nil(t, p.taskOutputs(&job{workflowTask: true}, rj))
+		assert.Nil(t, p.taskOutputs(&job{captureOutputs: true}, rj))
 		_, logs, _, _, _ := rj.getProgress()
 		assert.Empty(t, logs)
 	})
 
-	t.Run("task outside a workflow run", func(t *testing.T) {
+	t.Run("standalone task without declared outputs", func(t *testing.T) {
 		rj := &runningJob{job: &outputsExecutor{LocalExecutor: &tasks.LocalExecutor{}, outputs: &document}}
 
-		assert.Nil(t, p.taskOutputs(&job{workflowTask: false}, rj))
+		assert.Nil(t, p.taskOutputs(&job{captureOutputs: false}, rj))
 	})
 
 	t.Run("executor without outputs support leaves a log line", func(t *testing.T) {
 		rj := &runningJob{job: &MockDockerExecutor{}}
 
-		assert.Nil(t, p.taskOutputs(&job{workflowTask: true}, rj))
+		assert.Nil(t, p.taskOutputs(&job{captureOutputs: true}, rj))
 
 		_, logs, _, _, _ := rj.getProgress()
 		require.Len(t, logs, 1)

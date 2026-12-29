@@ -159,7 +159,7 @@ func NewJobPool(keyInstaller db_lib.AccessKeyInstaller) *JobPool {
 }
 
 // SetTaskOutputsCollector injects the collector that captures the outputs of
-// workflow tasks into the executor provider, when the provider supports it
+// tasks into the executor provider, when the provider supports it
 // (the local executor does; the container executors do not capture outputs
 // yet). Nil, the open-source value, disables capture.
 func (p *JobPool) SetTaskOutputsCollector(collector pro_interfaces.TaskOutputsCollector) {
@@ -171,16 +171,16 @@ func (p *JobPool) SetTaskOutputsCollector(collector pro_interfaces.TaskOutputsCo
 	}
 }
 
-// taskOutputs returns the outputs document a finished workflow task produced,
+// taskOutputs returns the outputs document a finished task produced,
 // or nil. An executor that cannot capture outputs leaves a line in the task
 // log, so a workflow author sees at the task why a downstream node got nothing.
 func (p *JobPool) taskOutputs(t *job, running *runningJob) *string {
-	if !t.workflowTask {
+	if !t.captureOutputs {
 		return nil
 	}
 	provider, ok := running.job.(tasks.OutputsProvider)
 	if !ok {
-		running.Log("Workflow outputs are not captured by this runner's executor; only the local executor supports them.")
+		running.Log("Task outputs are not captured by this runner's executor; only the local executor supports them.")
 		return nil
 	}
 	return provider.Outputs()
@@ -885,7 +885,7 @@ func (p *JobPool) checkNewJobs() {
 			job:             executor,
 			taskID:          newJob.Task.ID,
 			status:          newJob.Task.Status,
-			workflowTask:    newJob.Task.WorkflowRunID != nil,
+			captureOutputs:  newJob.Template.CapturesOutputs(newJob.Task),
 		}
 
 		p.enqueue(&taskRunner)

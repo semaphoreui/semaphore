@@ -158,6 +158,10 @@ ustalić kolejność zadawania pytań.
 Odpowiedzi docierają do kodu jak zmienne grupy zmiennych lub jako zmienne środowiskowe, zależnie od
 ustawienia każdej zmiennej. Mają pierwszeństwo przed grupą zmiennych, która ustawia tę samą nazwę.
 
+## Outputs {#templateForm-outputs}
+
+Po każdej nazwie naciśnij Enter. Użyj kluczy obiektu JSON w `SEMAPHORE_OUTPUTS_FILE`, z `set_stats` lub z wyników Terraform. Po sukcesie wybrane wartości pojawią się w szczegółach i można je przekazać do następnego zadania. Pusta lista zapisuje wszystkie wyniki tylko w przepływach pracy. Nie publikuj sekretów.
+
 ## Allow parallel tasks {#templateForm-allowParallelTasks}
 
 Pozwala zadaniom tego szablonu działać jednocześnie. Bez tej opcji zadanie szablonu czeka w

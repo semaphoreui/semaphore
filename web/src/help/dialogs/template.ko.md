@@ -142,6 +142,10 @@ Docker 및 Kubernetes 실행기만 컨테이너에서 작업을 실행하므로,
 답은 각 변수의 설정에 따라 변수 그룹의 변수처럼, 또는 환경 변수로 코드에 전달됩니다. 답은 같은 이름을 설정하는
 변수 그룹보다 우선합니다.
 
+## Outputs {#templateForm-outputs}
+
+각 이름 뒤에 Enter를 누르세요. `SEMAPHORE_OUTPUTS_FILE`의 JSON 객체, `set_stats` 또는 Terraform 출력의 키를 지정하세요. 성공하면 선택한 값이 세부 정보에 표시되고 다음 작업으로 전달할 수 있습니다. 목록이 비어 있으면 워크플로에서만 모든 출력을 저장합니다. 비밀 정보는 게시하지 마세요.
+
 ## Allow parallel tasks {#templateForm-allowParallelTasks}
 
 이 템플릿의 작업이 동시에 실행될 수 있게 합니다. 이 옵션이 없으면 템플릿의 작업은 실행 중인 작업이 끝날 때까지

@@ -379,3 +379,32 @@ func TestLocalExecutor_RunWithoutOutputsCapture(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, executor.Outputs())
 }
+
+func TestLocalExecutor_StandaloneTemplateOutputs(t *testing.T) {
+	setupOutputsConfig(t)
+	executor := &LocalExecutor{
+		Template:         db.Template{Outputs: db.StringArrayField{"id", "token"}},
+		OutputsCollector: &outputsCollectorFake{capture: &outputsCaptureFake{}},
+	}
+	env, err := executor.beginOutputs(nil)
+	require.NoError(t, err)
+	assert.Contains(t, env, "SEMAPHORE_OUTPUTS_FILE=/tmp/outputs.json")
+
+	setupExecutorConfig(t)
+	document := `{"values":{"id":9007199254740993,"other":true},"skipped":{"token":"sensitive","large":"too_large"}}`
+	job, _ := newOutputsExecutor(&outputsCaptureFake{document: &document}, &outputsApp{})
+	job.Template = executor.Template
+	require.NoError(t, job.Run("", nil, ""))
+	require.NotNil(t, job.Outputs())
+	assert.Equal(t, `{"values":{"id":9007199254740993},"skipped":{"token":"sensitive"}}`, *job.Outputs())
+}
+
+func TestLocalExecutor_WorkflowIgnoresUndeclaredOutputs(t *testing.T) {
+	setupExecutorConfig(t)
+	document := `{"values":{"unexpected":true}}`
+	job, _ := newOutputsExecutor(&outputsCaptureFake{document: &document}, &outputsApp{})
+	job.Task.WorkflowRunID = new(3)
+	job.Template.Outputs = db.StringArrayField{"missing"}
+	require.NoError(t, job.Run("", nil, ""))
+	assert.Nil(t, job.Outputs())
+}

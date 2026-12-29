@@ -163,6 +163,10 @@ De antwoorden bereiken de code zoals de variabelen van een variabele groep, of a
 omgevingsvariabelen, zoals elke variabele instelt. Ze gaan voor een variabele groep die dezelfde
 naam instelt.
 
+## Outputs {#templateForm-outputs}
+
+Druk na elke naam op Enter. Gebruik sleutels uit het JSON-object in `SEMAPHORE_OUTPUTS_FILE`, uit `set_stats` of uit Terraform-uitvoer. Na succes verschijnen de gekozen waarden in de details en kunnen ze naar de volgende taak. Met een lege lijst wordt alle uitvoer alleen in workflows opgeslagen. Publiceer geen geheimen.
+
 ## Allow parallel tasks {#templateForm-allowParallelTasks}
 
 Laat taken van dit sjabloon tegelijkertijd draaien. Zonder deze optie wacht een taak van het

@@ -169,6 +169,10 @@ Die Antworten erreichen den Code wie die Variablen einer Variablengruppe oder al
 Umgebungsvariablen, je nach Einstellung der Variablen. Sie haben Vorrang vor einer
 Variablengruppe, die denselben Namen setzt.
 
+## Outputs {#templateForm-outputs}
+
+Bestätige jeden Namen mit der Eingabetaste. Verwende Schlüssel aus dem JSON-Objekt in `SEMAPHORE_OUTPUTS_FILE`, aus `set_stats` oder aus Terraform-Outputs. Nach Erfolg erscheinen die ausgewählten Werte in den Details und können an den nächsten Task gehen. Bei leerer Liste werden alle Outputs nur in Workflows erfasst. Keine Geheimnisse veröffentlichen.
+
 ## Parallele Tasks erlauben {#templateForm-allowParallelTasks}
 
 Lässt Tasks dieser Vorlage gleichzeitig laufen. Ohne diese Option wartet ein Task der Vorlage in

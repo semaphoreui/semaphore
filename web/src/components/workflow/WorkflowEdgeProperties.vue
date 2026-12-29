@@ -114,8 +114,7 @@
                 variant="outlined"
                 class="WorkflowEdgeProperties__varChip"
                 :color="hintHas(v.name) ? 'success' : null"
-                :title="hintHas(v.name)
-                  ? $t('workflowEdgeInputsMatched', { run: hints.runId }) : null"
+                :title="hintHas(v.name) ? matchTitle : null"
                 :data-testid="`workflowEdgeProps-varChip-${v.name}`"
               >
                 <v-icon v-if="hintHas(v.name)" size="x-small" start>mdi-check</v-icon>
@@ -214,9 +213,7 @@
 </template>
 
 <script>
-// Output names: letters, digits, _ and -, not starting with a digit — the same
-// pattern the server validates (db.IsValidWorkflowOutputName).
-const OUTPUT_KEY_PATTERN = /^[A-Za-z_][A-Za-z0-9_-]*$/;
+import { OUTPUT_KEY_PATTERN } from '@/lib/constants';
 
 export default {
   props: {
@@ -293,11 +290,22 @@ export default {
       if (!entry) return null;
       return { runId: this.outputHints.runId, ...entry };
     },
+    declaredOutputs() {
+      const node = this.sourceNode;
+      if (!node || (node.kind || 'task') !== 'task') return [];
+      return this.templates.find((t) => t.id === node.template_id)?.outputs || [];
+    },
     hintKeys() {
-      return this.hints ? this.hints.keys : [];
+      return this.declaredOutputs.length ? this.declaredOutputs : (this.hints?.keys || []);
+    },
+    matchTitle() {
+      return this.declaredOutputs.length
+        ? this.$t('workflowEdgeInputsDeclared')
+        : this.$t('workflowEdgeInputsMatched', { run: this.hints?.runId });
     },
     // Where the suggested keys come from, or why there are none.
     hintsCaption() {
+      if (this.declaredOutputs.length) return this.$t('workflowEdgeInputsDeclared');
       if (this.hints) return this.$t('workflowEdgeInputsHintsFrom', { run: this.hints.runId });
       if (this.outputHints) {
         return this.$t('workflowEdgeInputsNoSourceOutputs', { run: this.outputHints.runId });
@@ -318,7 +326,7 @@ export default {
       return v.type || 'string';
     },
     hintHas(name) {
-      return !!this.hints && this.hints.keys.includes(name);
+      return this.hintKeys.includes(name);
     },
     mappingKey(name) {
       const m = this.edge.input_mappings.find((x) => x.var === name);
@@ -337,7 +345,11 @@ export default {
     },
     keyHint(name) {
       const key = this.mappingKey(name);
-      if (!key || !this.hints) return '';
+      if (!key) return '';
+      if (this.declaredOutputs.length && !this.declaredOutputs.includes(key)) {
+        return this.$t('workflowEdgeInputsUndeclared');
+      }
+      if (!this.hints || !Object.hasOwn(this.hints.skipped, key)) return '';
       const reason = this.hints.skipped[key];
       if (reason) {
         return this.$t('workflowEdgeInputsKeySkipped', { reason: this.skipReason(reason) });

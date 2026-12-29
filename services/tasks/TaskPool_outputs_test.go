@@ -28,6 +28,22 @@ func TestTaskPool_StoreRemoteTaskOutputs(t *testing.T) {
 		assert.Nil(t, persisted.Artifacts)
 	})
 
+	t.Run("standalone template restricts validated runner outputs", func(t *testing.T) {
+		fixture := newTaskRunnerRunFixture(t)
+		canonical := `{"values":{"image_tag":"1.4.2","other":false}}`
+		collector := &outputsCollectorFake{validate: func(string) (*string, error) {
+			return &canonical, nil
+		}}
+		fixture.pool.SetTaskOutputsCollector(collector)
+		tsk := &TaskRunner{Task: fixture.task, Template: db.Template{Outputs: db.StringArrayField{"image_tag"}}}
+		require.NoError(t, fixture.pool.StoreRemoteTaskOutputs(tsk, canonical))
+		assert.Equal(t, []string{canonical}, collector.validated)
+		persisted, err := fixture.store.GetTaskByID(fixture.task.ID)
+		require.NoError(t, err)
+		require.NotNil(t, persisted.Artifacts)
+		assert.Equal(t, document, *persisted.Artifacts)
+	})
+
 	t.Run("without a collector a workflow task cannot have outputs", func(t *testing.T) {
 		fixture := newTaskRunnerRunFixture(t)
 		tsk := &TaskRunner{Task: fixture.task, pool: &fixture.pool}

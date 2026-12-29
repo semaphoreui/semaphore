@@ -98,6 +98,16 @@ describe('TaskLogView.vue websocket handling', () => {
     expect(wrapper.vm.item.type).to.equal(undefined);
   });
 
+  it('loads published values for a dialog already open at success', async () => {
+    const artifacts = JSON.stringify({ values: { tag: '1.2' } });
+    http.respond(() => ({ artifacts }));
+    await wrapper.vm.onWebsocketDataReceived({
+      project_id: 7, task_id: 42, type: 'update', status: 'success', has_outputs: true,
+    });
+    expect(http.requests.at(-1).url).to.equal('/api/project/7/tasks/42');
+    expect(wrapper.vm.item.artifacts).to.equal(artifacts);
+  });
+
   it('ignores unknown message types', () => {
     wrapper.vm.onWebsocketDataReceived({ project_id: 7, task_id: 42, type: 'weird' });
     expect(wrapper.vm.outputBuffer).to.deep.equal([]);

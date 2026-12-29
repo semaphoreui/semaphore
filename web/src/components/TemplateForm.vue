@@ -444,6 +444,25 @@
 
           <SurveyVars :vars="surveyVars" @change="setSurveyVars" />
 
+          <v-combobox
+            v-if="features?.workflows"
+            v-model="item.outputs"
+            :label="$t('workflowOutputs')"
+            :hint="$t('templateOutputsHint')"
+            :rules="[validateOutputs]"
+            :disabled="formSaving"
+            :delimiters="[',']"
+            variant="outlined"
+            density="compact"
+            persistent-hint
+            multiple
+            chips
+            closable-chips
+            hide-no-data
+            class="mb-4"
+            data-testid="templateForm-outputs"
+          />
+
           <v-checkbox
             class="mt-0"
             v-model="item.allow_parallel_tasks"
@@ -1010,6 +1029,7 @@ import {
   APPS_WITH_OPTIONS_COLUMN,
   TEMPLATE_TYPE_ICONS,
   TEMPLATE_TYPE_TITLES,
+  OUTPUT_KEY_PATTERN,
 } from '@/lib/constants';
 import AppFieldsMixin from '@/components/AppFieldsMixin';
 import AppsMixin from '@/components/AppsMixin';
@@ -1445,6 +1465,14 @@ export default {
 
     setArgs(args) {
       this.args = args;
+    },
+
+    validateOutputs(names) {
+      if (!names?.length) return true;
+      if (names.length > 100 || new Set(names).size !== names.length) {
+        return this.$t('templateOutputsLimit');
+      }
+      return names.every((key) => OUTPUT_KEY_PATTERN.test(key)) || this.$t('workflowEdgeInputsKeyInvalid');
     },
 
     setSurveyVars(v) {

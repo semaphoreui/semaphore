@@ -160,6 +160,10 @@ os chips para definir a ordem em que as perguntas são feitas.
 As respostas chegam ao código como as variáveis de um grupo de variáveis, ou como variáveis de
 ambiente, conforme cada variável define. Elas vencem um grupo de variáveis que define o mesmo nome.
 
+## Outputs {#templateForm-outputs}
+
+Pressione Enter após cada nome. Use chaves do objeto JSON em `SEMAPHORE_OUTPUTS_FILE`, de `set_stats` ou das saídas do Terraform. Em caso de sucesso, os valores escolhidos aparecem nos detalhes e podem passar à tarefa seguinte. Uma lista vazia salva todas as saídas apenas nos workflows. Não publique segredos.
+
 ## Allow parallel tasks {#templateForm-allowParallelTasks}
 
 Permite que as tarefas deste modelo sejam executadas ao mesmo tempo. Sem isso, uma tarefa do

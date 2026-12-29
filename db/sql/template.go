@@ -49,35 +49,39 @@ func (d *SqlDb) CreateTemplate(tmpl db.Template) (db.Template, error) {
 
 	tmpl.ApplyLegacyEnvironmentField()
 
-	query, args, err := sq.Insert("project__template").
-		SetMap(map[string]any{
-			"project_id":                    tmpl.ProjectID,
-			"inventory_id":                  tmpl.InventoryID,
-			"repository_id":                 tmpl.RepositoryID,
-			"name":                          tmpl.Name,
-			"playbook":                      tmpl.Playbook,
-			"working_directory":             tmpl.WorkingDirectory,
-			"arguments":                     tmpl.Arguments,
-			"allow_override_args_in_task":   tmpl.AllowOverrideArgsInTask,
-			"description":                   tmpl.Description,
-			"`type`":                        tmpl.Type,
-			"start_version":                 tmpl.StartVersion,
-			"build_template_id":             tmpl.BuildTemplateID,
-			"view_id":                       tmpl.ViewID,
-			"autorun":                       tmpl.Autorun,
-			"survey_vars":                   db.ObjectToJSON(tmpl.SurveyVars),
-			"suppress_success_alerts":       tmpl.SuppressSuccessAlerts,
-			"suppress_error_alerts":         tmpl.SuppressErrorAlerts,
-			"app":                           tmpl.App,
-			"git_branch":                    tmpl.GitBranch,
-			"runner_tag":                    tmpl.RunnerTag,
-			"task_params":                   tmpl.TaskParams,
-			"allow_override_branch_in_task": tmpl.AllowOverrideBranchInTask,
-			"allow_parallel_tasks":          tmpl.AllowParallelTasks,
-			"jwt_params":                    tmpl.JWTParams,
-			"executor_image":                tmpl.NormalizedExecutorImage(),
-		}).
-		ToSql()
+	fields := map[string]any{
+		"project_id":                    tmpl.ProjectID,
+		"inventory_id":                  tmpl.InventoryID,
+		"repository_id":                 tmpl.RepositoryID,
+		"name":                          tmpl.Name,
+		"playbook":                      tmpl.Playbook,
+		"working_directory":             tmpl.WorkingDirectory,
+		"arguments":                     tmpl.Arguments,
+		"allow_override_args_in_task":   tmpl.AllowOverrideArgsInTask,
+		"description":                   tmpl.Description,
+		"`type`":                        tmpl.Type,
+		"start_version":                 tmpl.StartVersion,
+		"build_template_id":             tmpl.BuildTemplateID,
+		"view_id":                       tmpl.ViewID,
+		"autorun":                       tmpl.Autorun,
+		"survey_vars":                   db.ObjectToJSON(tmpl.SurveyVars),
+		"suppress_success_alerts":       tmpl.SuppressSuccessAlerts,
+		"suppress_error_alerts":         tmpl.SuppressErrorAlerts,
+		"app":                           tmpl.App,
+		"git_branch":                    tmpl.GitBranch,
+		"runner_tag":                    tmpl.RunnerTag,
+		"task_params":                   tmpl.TaskParams,
+		"allow_override_branch_in_task": tmpl.AllowOverrideBranchInTask,
+		"allow_parallel_tasks":          tmpl.AllowParallelTasks,
+		"jwt_params":                    tmpl.JWTParams,
+		"executor_image":                tmpl.NormalizedExecutorImage(),
+	}
+	// Templates without declarations also work on the pre-outputs schema
+	// used when migrating existing projects.
+	if len(tmpl.Outputs) > 0 {
+		fields["outputs"] = db.ObjectToJSON(tmpl.Outputs)
+	}
+	query, args, err := sq.Insert("project__template").SetMap(fields).ToSql()
 	if err != nil {
 		return db.Template{}, err
 	}
@@ -147,6 +151,7 @@ func (d *SqlDb) UpdateTemplate(tmpl db.Template) error {
 			"view_id":                       tmpl.ViewID,
 			"autorun":                       tmpl.Autorun,
 			"survey_vars":                   db.ObjectToJSON(tmpl.SurveyVars),
+			"outputs":                       db.ObjectToJSON(tmpl.Outputs),
 			"suppress_success_alerts":       tmpl.SuppressSuccessAlerts,
 			"suppress_error_alerts":         tmpl.SuppressErrorAlerts,
 			"app":                           tmpl.App,
@@ -305,6 +310,7 @@ func (d *SqlDb) getTemplates(
 		"pt.`app`",
 		"pt.`git_branch`",
 		"pt.survey_vars",
+		"pt.outputs",
 		"pt.`type`",
 		"pt.`tasks`",
 		"pt.runner_tag",

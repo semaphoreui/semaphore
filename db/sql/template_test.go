@@ -275,3 +275,48 @@ func TestTemplateSuppressAlertsRoundTrip(t *testing.T) {
 	assert.True(t, loaded.SuppressSuccessAlerts)
 	assert.False(t, loaded.SuppressErrorAlerts)
 }
+
+func TestTemplateOutputsRoundTrip(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	projectID, repositoryID := newTemplateTestProject(t, store)
+	created, err := store.CreateTemplate(db.Template{
+		ProjectID: projectID, RepositoryID: repositoryID,
+		Name: "producer", Playbook: "produce.sh", Outputs: db.StringArrayField{"version", "image-tag"},
+	})
+	require.NoError(t, err)
+	list, err := store.GetTemplates(projectID, db.TemplateFilter{}, db.RetrieveQueryParams{})
+	require.NoError(t, err)
+	require.Len(t, list, 1)
+	assert.Equal(t, created.Outputs, list[0].Outputs)
+
+	for _, names := range []db.StringArrayField{{"version"}, nil} {
+		created.Outputs = names
+		require.NoError(t, store.UpdateTemplate(created))
+		got, err := store.GetTemplate(projectID, created.ID)
+		require.NoError(t, err)
+		assert.Equal(t, names, got.Outputs)
+	}
+}
+
+func TestTemplateOutputsMigration(t *testing.T) {
+	store := InitConfigCreateTestStoreAt(new("2.21.20"))
+	projectID, repositoryID := newTemplateTestProject(t, store)
+	created, err := store.CreateTemplate(db.Template{
+		ProjectID: projectID, RepositoryID: repositoryID,
+		Name: "producer", Playbook: "produce.sh", Outputs: db.StringArrayField{"image_tag"},
+	})
+	require.NoError(t, err)
+
+	require.NoError(t, db.Rollback(store, "2.21.19"))
+	columns, err := store.Sql().SelectInt("select count(*) from pragma_table_info('project__template') where name='outputs'")
+	require.NoError(t, err)
+	assert.Zero(t, columns)
+
+	require.NoError(t, db.Migrate(store, new("2.21.20")))
+	loaded, err := store.GetTemplate(projectID, created.ID)
+	require.NoError(t, err)
+	assert.Equal(t, created.Name, loaded.Name)
+	assert.Empty(t, loaded.Outputs)
+	assert.False(t, loaded.CapturesOutputs(db.Task{}))
+	assert.True(t, loaded.CapturesOutputs(db.Task{WorkflowRunID: new(1)}))
+}

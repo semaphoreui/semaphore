@@ -513,7 +513,7 @@ export default {
       this.integration = null;
     },
 
-    onWebsocketDataReceived(data) {
+    async onWebsocketDataReceived(data) {
       if (data.project_id !== this.projectId || data.task_id !== this.itemId) {
         return;
       }
@@ -526,6 +526,16 @@ export default {
             ...data,
             type: undefined,
           });
+          // Fetch values through the task API with its usual permission checks.
+          if (data.has_outputs && !this.item.artifacts) {
+            const { data: task } = await this.loadOptionalResource(
+              `/api/project/${this.projectId}/tasks/${data.task_id}`,
+            );
+            if (task && this.projectId === data.project_id && this.itemId === data.task_id) {
+              // eslint-disable-next-line vue/no-mutating-props
+              this.item.artifacts = task.artifacts;
+            }
+          }
           break;
         case 'log':
           this.outputBuffer.push({
@@ -540,7 +550,7 @@ export default {
 
     // Only a 404 proves the origin is gone. A timeout or a 500 means we simply
     // do not know, and must not be reported to the user as "deleted".
-    async loadOrigin(url) {
+    async loadOptionalResource(url) {
       try {
         return { status: 'ready', data: (await axios({ method: 'get', url, responseType: 'json' })).data };
       } catch (e) {
@@ -580,11 +590,11 @@ export default {
         })).data : null,
 
         this.item.schedule_id && this.canRead
-          ? this.loadOrigin(`/api/project/${this.projectId}/schedules/${this.item.schedule_id}`)
+          ? this.loadOptionalResource(`/api/project/${this.projectId}/schedules/${this.item.schedule_id}`)
           : null,
 
         this.item.integration_id && this.canRead
-          ? this.loadOrigin(`/api/project/${this.projectId}/integrations/${this.item.integration_id}`)
+          ? this.loadOptionalResource(`/api/project/${this.projectId}/integrations/${this.item.integration_id}`)
           : null,
       ]);
 

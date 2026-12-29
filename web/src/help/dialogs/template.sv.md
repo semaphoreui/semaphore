@@ -154,6 +154,10 @@ ta bort den; dra brickorna för att bestämma i vilken ordning frågorna ställs
 Svaren når koden på samma sätt som variabler i en variabelgrupp, eller som miljövariabler, enligt
 varje variabels inställning. De har företräde framför en variabelgrupp som definierar samma namn.
 
+## Utdata {#templateForm-outputs}
+
+Tryck på Enter efter varje namn. Använd nycklar från JSON-objektet i `SEMAPHORE_OUTPUTS_FILE`, från `set_stats` eller från Terraform. Efter en lyckad körning visas valda värden i detaljerna och kan skickas till nästa uppgift. En tom lista sparar alla utdata enbart i arbetsflöden. Publicera inga hemligheter.
+
 ## Tillåt parallella uppgifter {#templateForm-allowParallelTasks}
 
 Låter uppgifter från den här mallen köras samtidigt. Utan detta väntar en ny uppgift för mallen i
