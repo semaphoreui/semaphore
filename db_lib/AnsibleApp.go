@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/semaphoreui/semaphore/db"
@@ -101,11 +102,28 @@ func (t *AnsibleApp) InstallRequirements(args LocalAppInstallingArgs) error {
 	t.galaxyInstaller = args.Installer
 	defer t.destroyGalaxyKey()
 
-	err = t.installCollectionsRequirements(args.EnvironmentVars, collectionArgs)
+	err = t.installCollectionsRequirements(collectionsEnv(args), collectionArgs)
 	if err != nil {
 		return err
 	}
 	return t.installRolesRequirements(args.EnvironmentVars, roleArgs)
+}
+
+// collectionsEnv is the environment of `ansible-galaxy collection install`. The built-in Galaxy server is
+// the only server of the list: with a second one ansible-galaxy would take the highest version of both, so
+// anybody could publish a newer version of an internal collection. Roles keep their own server, the built-in
+// one has no roles.
+func collectionsEnv(args LocalAppInstallingArgs) []string {
+	if args.GalaxyServer == nil {
+		return args.EnvironmentVars
+	}
+
+	// Last wins over the variables of the task.
+	return append(slices.Clone(args.EnvironmentVars),
+		"ANSIBLE_GALAXY_SERVER_LIST=semaphore",
+		"ANSIBLE_GALAXY_SERVER_SEMAPHORE_URL="+args.GalaxyServer.URL,
+		"ANSIBLE_GALAXY_SERVER_SEMAPHORE_TOKEN="+args.GalaxyServer.Token,
+	)
 }
 
 // galaxyGitEnvForRun returns the git credentials galaxy's clones need. The

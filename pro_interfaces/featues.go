@@ -43,6 +43,10 @@ type Features struct {
 	// than Git. Without it the API refuses to create or change such a source and its sync fails;
 	// the hosts it brought stay.
 	InventoryExternalSources bool `json:"inventory_external_sources"`
+	// GalaxyServer opens the built-in Galaxy server: its administration and the use of it in tasks. In
+	// a Pro plan only Pro users administer it; in Enterprise everyone with the permission. A task needs
+	// only the plan.
+	GalaxyServer bool `json:"galaxy_server"`
 }
 
 // A refusal of MCP for want of the license names MCPLicenseFeature in the audit record and

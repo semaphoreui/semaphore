@@ -335,6 +335,12 @@ których wymaga repozytorium. Szuka plików `requirements.yml`, `roles/requireme
 `collections/requirements.yml` obok playbooka i w katalogu głównym repozytorium i wykonuje
 instalację tylko wtedy, gdy któryś plik zmienił się od ostatniego zadania.
 
+## Use the Semaphore Galaxy server {#templateForm-useGalaxyServer}
+
+W sekcji **Ansible opcje** zaznacz tę opcję, aby instalować kolekcje tylko z serwera Galaxy wbudowanego w Semaphore. Udostępnia on kolekcje przesłane przez administratora i zachowuje kopię każdej pobranej kolekcji publicznej, więc użyta wcześniej kolekcja zainstaluje się nawet wtedy, gdy serwer publiczny nie działa.
+
+Zastępuje to serwery Galaxy z pliku `ansible.cfg`. Role są nadal instalowane ze swojego zwykłego serwera. Opcja pojawia się, gdy plan obejmuje serwer Galaxy.
+
 ## Role install args {#templateForm-galaxyRoleArgs}
 
 W sekcji **Ansible opcje**. Argumenty dodawane do `ansible-galaxy role install`, jeden na

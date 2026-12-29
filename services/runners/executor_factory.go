@@ -63,7 +63,7 @@ func newExecutor(
 
 	hydrateJobAccessKeys(&jobData, accessKeys)
 
-	return provider.NewExecutor(
+	executor, err := provider.NewExecutor(
 		jobData.Task,
 		jobData.Template,
 		jobData.Inventory,
@@ -72,6 +72,16 @@ func newExecutor(
 		jobData.JWT,
 		jobData.HostConfigs,
 	)
+	if err != nil {
+		return nil, err
+	}
+
+	// Only the local executor installs Galaxy requirements.
+	if local, ok := executor.(*tasks.LocalExecutor); ok {
+		local.GalaxyToken = jobData.GalaxyToken
+	}
+
+	return executor, nil
 }
 
 // hydrateJobAccessKeys decrypts/wires the access keys the server sent us into the

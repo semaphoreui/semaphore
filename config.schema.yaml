@@ -204,6 +204,7 @@ properties:
   # JWT issuance for task executions
   # ==========================================================================
   jwt: { $ref: "#/$defs/JWTConfig" }
+  galaxy: { $ref: "#/$defs/GalaxyConfig" }
 
   # ==========================================================================
   # Feature toggles
@@ -283,6 +284,18 @@ $defs:
         description: >-
           How often keys_file is polled for changes (a Go duration like "15s").
           "0" disables polling (a SIGHUP still forces a reload).
+
+  GalaxyConfig:
+    type: object
+    description: The built-in Galaxy server (Pro).
+    properties:
+      upstream_url:
+        type: string
+        pattern: "^https?://.+$"
+        default: "https://galaxy.ansible.com"
+        description: >
+          Galaxy server that collections are downloaded from when they are
+          neither uploaded nor cached.
 
   JWTConfig:
     type: object

@@ -721,6 +721,16 @@
               data-testid="templateForm-skipGalaxyInstall"
           />
 
+          <v-checkbox
+              v-if="needField('use_galaxy_server')
+                && (features.galaxy_server || item.task_params.use_galaxy_server)"
+              class="mt-0 mb-4"
+              hide-details
+              v-model="item.task_params.use_galaxy_server"
+              :label="$t('useGalaxyServer')"
+              data-testid="templateForm-useGalaxyServer"
+          />
+
           <ArgsPicker
               v-if="needField('galaxy_role_args')"
               :vars="item.task_params.galaxy_role_args"
@@ -1176,6 +1186,7 @@ export default {
       return (params.galaxy_role_args || []).length
         + (params.galaxy_collection_args || []).length
         + (params.skip_galaxy_install ? 1 : 0)
+        + (params.use_galaxy_server ? 1 : 0)
         + (params.allow_override_skip_galaxy_install ? 1 : 0);
     },
 
@@ -1562,6 +1573,7 @@ export default {
       if (this.needField('skip_galaxy_install')) {
         const galaxyDefaults = {
           skip_galaxy_install: false,
+          use_galaxy_server: false,
           allow_override_skip_galaxy_install: false,
           galaxy_role_args: [],
           galaxy_collection_args: [],

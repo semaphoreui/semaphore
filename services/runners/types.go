@@ -20,6 +20,8 @@ type JobData struct {
 	Environment         db.Environment  `json:"environment" binding:"required"`
 	JWT                 string          `json:"jwt,omitempty"`
 	HostConfigs         []db.HostConfig `json:"host_configs,omitempty"`
+	// GalaxyToken opens the built-in Galaxy server for this task; empty when the template does not use it.
+	GalaxyToken string `json:"galaxy_token,omitempty"`
 
 	// AccessKeys are the decrypted keys that belong to this job alone, by key
 	// ID: the tokens of its MCP servers (McpServer.TokenKeyID). A token is a

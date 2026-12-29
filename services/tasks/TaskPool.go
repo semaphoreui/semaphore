@@ -92,6 +92,8 @@ type TaskPool struct {
 	// be told which workflow it runs in (SEMAPHORE_WORKFLOW_* env). Injected via
 	// SetWorkflowRepo; nil means tasks never belong to a workflow (CE / tests).
 	workflowRepo db.WorkflowManager
+	// galaxyService issues the tokens of the built-in Galaxy server. Injected via SetGalaxyService.
+	galaxyService pro_interfaces.GalaxyService
 	// auditRecorder is injected after construction, nil means no audit.
 	auditRecorder audit.Recorder
 	// stop signals the background loops started by Run to exit. Closing it (via
@@ -162,6 +164,29 @@ func (p *TaskPool) SetWorkflowService(svc pro_interfaces.WorkflowService) {
 
 func (p *TaskPool) SetWorkflowRepo(repo db.WorkflowManager) {
 	p.workflowRepo = repo
+}
+
+func (p *TaskPool) SetGalaxyService(svc pro_interfaces.GalaxyService) {
+	p.galaxyService = svc
+}
+
+// GalaxyToken returns the token of the built-in Galaxy server for the task, or "" when the template does
+// not use that server.
+func (p *TaskPool) GalaxyToken(task db.Task, template db.Template) (string, error) {
+	if template.App != db.AppAnsible {
+		return "", nil
+	}
+	var params db.AnsibleTemplateParams
+	if err := template.FillParams(&params); err != nil {
+		return "", err
+	}
+	if !params.UseGalaxyServer {
+		return "", nil
+	}
+	if p.galaxyService == nil {
+		return "", errors.New("the built-in Galaxy server is not available")
+	}
+	return p.galaxyService.IssueTaskToken(task)
 }
 
 func (p *TaskPool) SetAuditRecorder(recorder audit.Recorder) {

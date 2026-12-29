@@ -72,6 +72,9 @@ const (
 	SystemSettingsUpdate  Kind = "system.settings/update"
 	SystemLicenseActivate Kind = "system.license/activate"
 
+	SystemGalaxyCollectionCreate Kind = "system.galaxy_collection/create"
+	SystemGalaxyCollectionDelete Kind = "system.galaxy_collection/delete"
+
 	AuditLifecycleStart  Kind = "audit.lifecycle/start"
 	AuditRetentionDelete Kind = "audit.retention/delete"
 	AuditLogExport       Kind = "audit.log/export"

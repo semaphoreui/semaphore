@@ -48,6 +48,8 @@ export default [
   'iam.workflow_permission/delete',
   'system.settings/update',
   'system.license/activate',
+  'system.galaxy_collection/create',
+  'system.galaxy_collection/delete',
   'audit.lifecycle/start',
   'audit.retention/delete',
   'audit.log/export',

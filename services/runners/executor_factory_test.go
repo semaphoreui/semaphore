@@ -81,6 +81,17 @@ func TestNewExecutor_DispatchesToProvider(t *testing.T) {
 		"survey secrets delivered in the job payload must reach the executor")
 }
 
+func TestNewExecutor_PassesTheGalaxyToken(t *testing.T) {
+	provider, err := newExecutorProvider(&util.ExecutorConfig{Type: util.ExecutorTypeLocal}, nil)
+	require.NoError(t, err)
+
+	executor, err := newExecutor(JobData{GalaxyToken: "secret", Template: db.Template{App: db.AppAnsible}}, nil, provider)
+	require.NoError(t, err)
+	local, ok := executor.(*tasks.LocalExecutor)
+	require.True(t, ok)
+	assert.Equal(t, "secret", local.GalaxyToken)
+}
+
 func TestNewExecutor_RejectsNilProvider(t *testing.T) {
 	// JobPool may end up with a nil provider when the runner config is malformed at
 	// startup. Dispatch must refuse cleanly with a useful message instead of

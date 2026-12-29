@@ -19,7 +19,7 @@ func TestRoute_MCPSwitchedOff(t *testing.T) {
 	util.Config.Debugging = &util.DebuggingConfig{}
 	util.Config.MCP = &util.MCPConfig{Enabled: false}
 	user := createUserOptionsTestUser(t, store, "user")
-	router := Route(store, fakeGlobalRoleStore{}, nil, nil, fakeRoleMappingStore{}, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, noLicense{}, nil, nil, nil, nil, nil)
+	router := Route(store, fakeGlobalRoleStore{}, nil, nil, fakeRoleMappingStore{}, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, noLicense{}, nil, nil, nil, nil, nil)
 
 	send := func(method, path string, signedIn bool) *httptest.ResponseRecorder {
 		r := helpers.SetContextValue(httptest.NewRequest(method, path, nil), "store", store)

@@ -266,6 +266,12 @@ Semaphore 写入后端设置的文件名，例如 `semaphore_backend.tf`。默�
 在剧本运行之前，Semaphore 会使用 `ansible-galaxy` 安装仓库所需的角色和集合。它会在剧本旁边以及仓库的根目录中查找
 `requirements.yml`、`roles/requirements.yml` 和 `collections/requirements.yml`，并且只有当某个文件自上一个任务以来发生了变化时才运行安装。
 
+## Use the Semaphore Galaxy server {#templateForm-useGalaxyServer}
+
+在 **Ansible 选项** 中选择此项后，仅从 Semaphore 内置的 Galaxy 服务器安装集合。该服务器提供管理员上传的集合，并为其下载的每个公共集合保留一份副本，因此即使公共服务器停机，之前用过的集合仍可安装。
+
+此选项会替换 `ansible.cfg` 中的 Galaxy 服务器。角色仍从原来的服务器安装。当您的套餐包含 Galaxy 服务器时，此选项才会显示。
+
 ## Role install args {#templateForm-galaxyRoleArgs}
 
 位于 **Ansible 选项** 下。添加到 `ansible-galaxy role install` 中的参数，每个标签一个，例如

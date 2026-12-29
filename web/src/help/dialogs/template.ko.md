@@ -302,6 +302,12 @@ Semaphore는 그 파일을 덮어쓰고 작업 후에 삭제합니다.
 플레이북 옆과 리포지토리 루트에서 `requirements.yml`, `roles/requirements.yml`, `collections/requirements.yml`을
 찾으며, 마지막 작업 이후 파일이 바뀌었을 때만 설치를 실행합니다.
 
+## Use the Semaphore Galaxy server {#templateForm-useGalaxyServer}
+
+**Ansible 옵션**에서 이 옵션을 선택하면 Semaphore에 내장된 Galaxy 서버에서만 컬렉션을 설치합니다. 이 서버는 관리자가 업로드한 컬렉션을 제공하고 다운로드한 공개 컬렉션의 사본을 보관하므로, 이전에 사용한 컬렉션은 공개 서버가 중단되어도 설치됩니다.
+
+`ansible.cfg`의 Galaxy 서버를 대체합니다. 역할은 계속 기존 서버에서 설치됩니다. 이 옵션은 요금제에 Galaxy 서버가 포함된 경우 표시됩니다.
+
 ## Role install args {#templateForm-galaxyRoleArgs}
 
 **Ansible 옵션** 아래에 있습니다. `ansible-galaxy role install`에 추가되는 인수로, 칩 하나에 인수

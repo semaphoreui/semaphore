@@ -86,6 +86,13 @@ type LocalAppInstallingArgs struct {
 	TplParams       any
 	Params          any
 	Installer       AccessKeyInstaller
+	// GalaxyServer is the only server collections are installed from; nil leaves the choice to ansible.cfg.
+	GalaxyServer *GalaxyServer
+}
+
+type GalaxyServer struct {
+	URL   string
+	Token string
 }
 
 type LocalApp interface {

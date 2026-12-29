@@ -546,6 +546,13 @@ type ConfigDirs struct {
 	SSHAgentSockets string `json:"ssh_agent_sockets,omitempty" env:"SEMAPHORE_SSH_AGENT_SOCKETS_DIR" default:"/tmp/semaphore"`
 }
 
+// GalaxyConfig configures the built-in Galaxy server (Pro).
+type GalaxyConfig struct {
+	// UpstreamURL is the Galaxy server collections are downloaded from when they are neither uploaded
+	// nor cached.
+	UpstreamURL string `json:"upstream_url,omitempty" rule:"^https?://.+$" env:"SEMAPHORE_GALAXY_UPSTREAM_URL" default:"https://galaxy.ansible.com"`
+}
+
 // JWTConfig issuance for task executions (used by playbooks to authenticate to
 type JWTConfig struct {
 	Enabled    bool   `json:"enabled,omitempty" env:"SEMAPHORE_JWT_ENABLED"`
@@ -804,6 +811,9 @@ type ConfigType struct {
 	RunnerRegistrationToken string `json:"runner_registration_token,omitempty" env:"SEMAPHORE_RUNNER_REGISTRATION_TOKEN"`
 
 	JWT *JWTConfig `json:"jwt,omitempty"`
+
+	// Galaxy configures the built-in Galaxy server.
+	Galaxy *GalaxyConfig `json:"galaxy,omitempty"`
 
 	// PasswordLoginDisable rejects the "password" login method, leaving LDAP and
 	// OpenID Connect as the only ways in. Set it once an identity provider is

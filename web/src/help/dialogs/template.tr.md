@@ -336,6 +336,12 @@ ile kurar. `requirements.yml`, `roles/requirements.yml` ve `collections/requirem
 dosyalarını playbook'un yanında ve deponun kökünde arar; kurulumu yalnızca son görevden bu yana
 bir dosya değiştiyse çalıştırır.
 
+## Semaphore Galaxy sunucusunu kullan {#templateForm-useGalaxyServer}
+
+Koleksiyonları yalnızca Semaphore'da yerleşik Galaxy sunucusundan kurmak için **Ansible seçenekleri** altında bunu seçin. Sunucu, yöneticinin yüklediği koleksiyonları sunar ve indirdiği her herkese açık koleksiyonun bir kopyasını saklar. Böylece daha önce kullanılan bir koleksiyon, herkese açık sunucu çalışmasa bile kurulur.
+
+Bu seçenek `ansible.cfg` dosyanızdaki Galaxy sunucularının yerini alır. Roller her zamanki sunucularından kurulmaya devam eder. Seçenek, planınız Galaxy sunucusunu içeriyorsa görünür.
+
 ## Rol kurulum argümanları {#templateForm-galaxyRoleArgs}
 
 **Ansible seçenekleri** altında. `ansible-galaxy role install` komutuna eklenen
