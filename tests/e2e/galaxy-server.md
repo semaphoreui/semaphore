@@ -19,7 +19,7 @@ Use the English UI on a stand with a Pro plan built from the PR branch (`VUE_APP
 
 2. Start the stand-in for `galaxy.ansible.com`: `python3 tests/e2e/fixtures/galaxy_upstream.py <collections> 3199`. It answers 503 to everything while the file `<collections>/down` exists.
 3. Set `"galaxy": {"upstream_url": "http://127.0.0.1:3199"}` in the server configuration and start the server.
-4. Create a local git repository with the three files below. "Require X" in a case means: put X in place of `demo.base` in `collections/requirements.yml`, with a line `    version: "<version>"` under it when the case names one, and commit.
+4. Create a local git repository with the three files below. "Require X" in a case means: set `name` of the only entry in `collections/requirements.yml` to X, set `    version: "<version>"` under it when the case names one and remove that line otherwise, then commit.
 
    ```yaml
    # collections/requirements.yml

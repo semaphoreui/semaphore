@@ -43,6 +43,14 @@ func TestGalaxyUpstreamURL(t *testing.T) {
 }
 
 func TestValidateConfig_GalaxyUpstreamURL(t *testing.T) {
-	assert.NoError(t, validate(&GalaxyConfig{UpstreamURL: "http://hub.example.com"}))
-	assert.Error(t, validate(&GalaxyConfig{UpstreamURL: "ftp://hub.example.com"}))
+	tests := map[string]bool{
+		"http://hub.example.com":  true,
+		"https://hub.example.com": true,
+		"ftp://hub.example.com":   false,
+	}
+	for upstreamURL, valid := range tests {
+		t.Run(upstreamURL, func(t *testing.T) {
+			assert.Equal(t, valid, validate(&GalaxyConfig{UpstreamURL: upstreamURL}) == nil)
+		})
+	}
 }

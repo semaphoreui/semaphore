@@ -74,12 +74,18 @@ func TestCABundle(t *testing.T) {
 }
 
 func TestInstallRequirements_RefusesAnotherServer(t *testing.T) {
-	for _, args := range [][]string{{"--server=https://galaxy.ansible.com"}, {"--pre", "-s", "https://galaxy.ansible.com"}} {
-		err := (&AnsibleApp{}).InstallRequirements(LocalAppInstallingArgs{
-			TplParams:    &db.AnsibleTemplateParams{GalaxyCollectionArgs: args},
-			GalaxyServer: &GalaxyServer{URL: "https://semaphore.example.com/api/galaxy/", Token: "secret"},
+	tests := map[string][]string{
+		"long flag":  {"--server=https://galaxy.ansible.com"},
+		"short flag": {"--pre", "-s", "https://galaxy.ansible.com"},
+	}
+	for name, args := range tests {
+		t.Run(name, func(t *testing.T) {
+			err := (&AnsibleApp{}).InstallRequirements(LocalAppInstallingArgs{
+				TplParams:    &db.AnsibleTemplateParams{GalaxyCollectionArgs: args},
+				GalaxyServer: &GalaxyServer{URL: "https://semaphore.example.com/api/galaxy/", Token: "secret"},
+			})
+			assert.ErrorContains(t, err, "--server")
 		})
-		assert.ErrorContains(t, err, "--server")
 	}
 }
 
