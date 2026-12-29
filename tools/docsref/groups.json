@@ -81,6 +81,7 @@
         "env_vars",
         "forwarded_env_vars",
         "apps",
+        "galaxy.",
         "schedule.",
         "process."
       ]
