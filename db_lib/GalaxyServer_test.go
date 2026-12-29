@@ -82,3 +82,19 @@ func TestInstallRequirements_RefusesAnotherServer(t *testing.T) {
 		assert.ErrorContains(t, err, "--server")
 	}
 }
+
+func TestSentInClear(t *testing.T) {
+	tests := map[string]bool{
+		"http://semaphore.example.com/api/galaxy/":  true,
+		"http://10.0.0.5:3000/api/galaxy/":          true,
+		"https://semaphore.example.com/api/galaxy/": false,
+		"http://127.0.0.1:3000/api/galaxy/":         false,
+		"http://[::1]:3000/api/galaxy/":             false,
+		"http://localhost:3000/api/galaxy/":         false,
+	}
+	for serverURL, expected := range tests {
+		t.Run(serverURL, func(t *testing.T) {
+			assert.Equal(t, expected, sentInClear(serverURL))
+		})
+	}
+}

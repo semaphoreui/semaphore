@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/url"
 	"os"
 	"path"
@@ -111,6 +112,10 @@ func (t *AnsibleApp) InstallRequirements(args LocalAppInstallingArgs) error {
 		return errors.New("the collection install arguments have --server, which can not be used together with the Semaphore Galaxy server")
 	}
 
+	if t.builtInGalaxy && sentInClear(args.GalaxyServer.URL) {
+		t.Log("Warning: the token of the Galaxy server is sent without encryption, use HTTPS for Semaphore.")
+	}
+
 	collectionsVars := collectionsEnv(args)
 	if t.builtInGalaxy && args.GalaxyServer.CACertFile != "" {
 		bundle, bundleErr := caBundle(args.GalaxyServer.CACertFile, collectionsVars, systemCABundles())
@@ -152,6 +157,16 @@ func setsServer(args []string) bool {
 		flag, _, _ := strings.Cut(arg, "=")
 		return flag == "-s" || flag == "--server"
 	})
+}
+
+// sentInClear tells whether the token leaves this host over plain HTTP.
+func sentInClear(serverURL string) bool {
+	u, err := url.Parse(serverURL)
+	if err != nil || u.Scheme != "http" {
+		return false
+	}
+	ip := net.ParseIP(u.Hostname())
+	return u.Hostname() != "localhost" && (ip == nil || !ip.IsLoopback())
 }
 
 func systemCABundles() []string {
