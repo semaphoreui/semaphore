@@ -308,6 +308,8 @@ Semaphore는 그 파일을 덮어쓰고 작업 후에 삭제합니다.
 
 `ansible.cfg`의 Galaxy 서버를 대체합니다. 역할은 계속 기존 서버에서 설치됩니다. 이 옵션은 요금제에 Galaxy 서버가 포함된 경우 표시됩니다.
 
+자체 `source` 또는 Git 주소가 있는 요구 사항은 계속 해당 위치에서 가져옵니다. 업로드된 컬렉션은 같은 이름의 모든 공개 버전을 숨깁니다. 먼저 원격 러너를 업데이트하세요. 이전 버전은 이 옵션을 무시합니다.
+
 ## Role install args {#templateForm-galaxyRoleArgs}
 
 **Ansible 옵션** 아래에 있습니다. `ansible-galaxy role install`에 추가되는 인수로, 칩 하나에 인수

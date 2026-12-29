@@ -2044,6 +2044,12 @@ func validateConfig() {
 		panic(err)
 	}
 
+	if Config.Galaxy != nil {
+		if err := validate(Config.Galaxy); err != nil {
+			panic(err)
+		}
+	}
+
 	if _, err := validateHAConfig(Config.HA); err != nil {
 		panic(err)
 	}

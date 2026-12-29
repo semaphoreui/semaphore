@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/semaphoreui/semaphore/db"
+	"github.com/semaphoreui/semaphore/util"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -42,7 +44,9 @@ func TestRequirementsChange_WhenTheServerChanges(t *testing.T) {
 }
 
 func TestCABundle(t *testing.T) {
-	t.Setenv("SSL_CERT_FILE", "")
+	config := util.Config
+	t.Cleanup(func() { util.Config = config })
+	util.Config = &util.ConfigType{}
 	dir := t.TempDir()
 	write := func(name string) string {
 		file := filepath.Join(dir, name)
@@ -62,7 +66,19 @@ func TestCABundle(t *testing.T) {
 	assert.Equal(t, "system\nown", content(nil, filepath.Join(dir, "missing"), system))
 	assert.Equal(t, "task\nown", content([]string{"SSL_CERT_FILE=" + task}, system))
 	assert.Equal(t, "\nown", content(nil))
+	util.Config.EnvVars = map[string]string{"SSL_CERT_FILE": write("configured")}
+	assert.Equal(t, "configured\nown", content(nil, system))
 
 	_, err := caBundle(filepath.Join(dir, "missing"), nil, nil)
 	assert.ErrorContains(t, err, "CA certificate of the server")
+}
+
+func TestInstallRequirements_RefusesAnotherServer(t *testing.T) {
+	for _, args := range [][]string{{"--server=https://galaxy.ansible.com"}, {"--pre", "-s", "https://galaxy.ansible.com"}} {
+		err := (&AnsibleApp{}).InstallRequirements(LocalAppInstallingArgs{
+			TplParams:    &db.AnsibleTemplateParams{GalaxyCollectionArgs: args},
+			GalaxyServer: &GalaxyServer{URL: "https://semaphore.example.com/api/galaxy/", Token: "secret"},
+		})
+		assert.ErrorContains(t, err, "--server")
+	}
 }

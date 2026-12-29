@@ -269,6 +269,8 @@ Semaphore 寫入後端設定的檔案名稱，例如 `semaphore_backend.tf`。�
 
 此選項會取代 `ansible.cfg` 中的 Galaxy 伺服器。角色仍從原本的伺服器安裝。當您的方案包含 Galaxy 伺服器時，此選項才會顯示。
 
+帶有自己的 `source` 或 Git 位址的相依項目仍從該處安裝。上傳的集合會隱藏同名的所有公開版本。請先更新遠端 Runner：舊版本會忽略此選項。
+
 ## Role install args {#templateForm-galaxyRoleArgs}
 
 位於 **Ansible 選項** 之下。加到 `ansible-galaxy role install` 的參數，每個標籤一個，例如

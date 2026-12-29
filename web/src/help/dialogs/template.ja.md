@@ -249,6 +249,8 @@ Semaphore がバックエンドを書き込むファイルの名前です。例:
 
 `ansible.cfg` の Galaxy サーバー設定は置き換えられます。ロールはこれまでどおり通常のサーバーからインストールされます。このオプションは、プランに Galaxy サーバーが含まれる場合に表示されます。
 
+独自の `source` または Git アドレスを指定した要件は、引き続きそこから取得されます。アップロードされたコレクションは、同じ名前の公開バージョンをすべて隠します。先にリモートランナーを更新してください。古いランナーはこのオプションを無視します。
+
 ## Role install args {#templateForm-galaxyRoleArgs}
 
 **Ansibleオプション** の下にあります。`ansible-galaxy role install` に追加される引数で、チップ 1 つにつき 1 つです。例: `--ignore-certs` または `--server=https://galaxy.example.com`。Semaphore は、渡しても安全なインストールのフラグだけを受け付けます。不明なフラグ、`--token`、`--api-key`、`-p`、`--roles-path` があると、テンプレートの保存に失敗します。

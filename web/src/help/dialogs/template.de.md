@@ -356,6 +356,8 @@ Wählen Sie dies unter **Ansible-Optionen**, um Collections nur vom in Semaphore
 
 Die Galaxy-Server Ihrer `ansible.cfg` werden dadurch ersetzt. Rollen kommen weiterhin von ihrem üblichen Server. Die Option erscheint, wenn Ihr Plan den Galaxy-Server enthält.
 
+Eine Anforderung mit eigener `source` oder einer Git-Adresse kommt weiterhin von dort. Eine hochgeladene Collection verdeckt alle öffentlichen Versionen desselben Namens. Aktualisieren Sie zuerst entfernte Runner: Ältere ignorieren diese Option.
+
 ## Role install args {#templateForm-galaxyRoleArgs}
 
 Unter **Ansible-Optionen**. Argumente, die an `ansible-galaxy role install` angefügt

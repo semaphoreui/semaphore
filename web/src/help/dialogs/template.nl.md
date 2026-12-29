@@ -348,6 +348,8 @@ Selecteer dit onder **Ansible opties** om collections alleen te installeren vana
 
 Dit vervangt de Galaxy-servers in uw `ansible.cfg`. Rollen komen nog steeds van hun gebruikelijke server. De optie verschijnt als uw abonnement de Galaxy-server bevat.
 
+Een vereiste met een eigen `source` of een Git-adres komt nog steeds daarvandaan. Een geüploade collection verbergt alle openbare versies met dezelfde naam. Werk eerst externe runners bij: oudere negeren deze optie.
+
 ## Role install args {#templateForm-galaxyRoleArgs}
 
 Onder **Ansible opties**. Argumenten die aan `ansible-galaxy role install` worden

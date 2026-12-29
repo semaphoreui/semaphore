@@ -339,6 +339,8 @@ Em **Opções de Ansible**, selecione esta opção para instalar coleções some
 
 Isso substitui os servidores Galaxy do seu `ansible.cfg`. As roles continuam sendo instaladas do servidor de sempre. A opção aparece quando seu plano inclui o servidor Galaxy.
 
+Um requisito com seu próprio `source` ou um endereço Git continua vindo de lá. Uma coleção enviada oculta todas as versões públicas com o mesmo nome. Atualize primeiro os runners remotos: os mais antigos ignoram esta opção.
+
 ## Role install args {#templateForm-galaxyRoleArgs}
 
 Em **Opções de Ansible**. Argumentos adicionados ao `ansible-galaxy role install`, um por chip,

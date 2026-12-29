@@ -342,6 +342,8 @@ Koleksiyonları yalnızca Semaphore'da yerleşik Galaxy sunucusundan kurmak içi
 
 Bu seçenek `ansible.cfg` dosyanızdaki Galaxy sunucularının yerini alır. Roller her zamanki sunucularından kurulmaya devam eder. Seçenek, planınız Galaxy sunucusunu içeriyorsa görünür.
 
+Kendi `source` değeri veya Git adresi olan bir gereksinim yine oradan gelir. Yüklenen bir koleksiyon, aynı addaki tüm herkese açık sürümleri gizler. Önce uzak runner'ları güncelleyin: eski sürümler bu seçeneği yok sayar.
+
 ## Rol kurulum argümanları {#templateForm-galaxyRoleArgs}
 
 **Ansible seçenekleri** altında. `ansible-galaxy role install` komutuna eklenen

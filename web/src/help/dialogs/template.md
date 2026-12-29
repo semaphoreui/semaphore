@@ -333,6 +333,9 @@ it downloads, so a collection that was used before installs even when the public
 This replaces the Galaxy servers of your `ansible.cfg`. Roles are still installed from their usual
 server. The option appears when your plan includes the Galaxy server.
 
+A requirement with its own `source` or a Git address still comes from there. An uploaded collection
+hides every public version of the same name. Update remote runners first: older ones ignore this option.
+
 ## Role install args {#templateForm-galaxyRoleArgs}
 
 Under **Ansible options**, enter one argument per chip for `ansible-galaxy role install`,

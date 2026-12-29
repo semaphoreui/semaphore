@@ -19,7 +19,33 @@ Use the English UI on a stand with a Pro plan built from the PR branch (`VUE_APP
 
 2. Start the stand-in for `galaxy.ansible.com`: `python3 tests/e2e/fixtures/galaxy_upstream.py <collections> 3199`. It answers 503 to everything while the file `<collections>/down` exists.
 3. Set `"galaxy": {"upstream_url": "http://127.0.0.1:3199"}` in the server configuration and start the server.
-4. Create a local git repository with `collections/requirements.yml`, `base.yml` (runs the role `demo.base.hello` on `localhost`) and `tools.yml` (runs `acme.tools.hello` and `demo.base.hello`). The requirements hold one collection; each case names it. Commit every change.
+4. Create a local git repository with the three files below. "Require X" in a case means: put X in place of `demo.base` in `collections/requirements.yml`, with a line `    version: "<version>"` under it when the case names one, and commit.
+
+   ```yaml
+   # collections/requirements.yml
+   collections:
+     - name: demo.base
+   ```
+
+   ```yaml
+   # base.yml
+   - hosts: localhost
+     connection: local
+     gather_facts: false
+     roles:
+       - demo.base.hello
+   ```
+
+   ```yaml
+   # tools.yml
+   - hosts: localhost
+     connection: local
+     gather_facts: false
+     roles:
+       - acme.tools.hello
+       - demo.base.hello
+   ```
+
 5. Create a project with that repository, a static inventory `localhost ansible_connection=local`, and two Ansible templates, **Install base** (`base.yml`) and **Install tools** (`tools.yml`). Tick **Use the Semaphore Galaxy server** in both.
 
 Wait up to one minute for a task to reach the named status. Another status, or none within a minute, is a failure: record the status and the last lines of the log.

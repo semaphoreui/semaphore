@@ -350,6 +350,8 @@ Sous **Options Ansible**, cochez cette case pour installer les collections uniqu
 
 Il remplace les serveurs Galaxy de votre `ansible.cfg`. Les rôles viennent toujours de leur serveur habituel. L'option apparaît si votre offre comprend le serveur Galaxy.
 
+Une dépendance avec sa propre `source` ou une adresse Git vient toujours de là. Une collection envoyée masque toutes les versions publiques du même nom. Mettez d'abord à jour les runners distants : les anciens ignorent cette option.
+
 ## Role install args {#templateForm-galaxyRoleArgs}
 
 Sous **Options Ansible**. Des arguments ajoutés à `ansible-galaxy role install`, un par

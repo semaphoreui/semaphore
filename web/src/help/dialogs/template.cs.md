@@ -335,6 +335,8 @@ V části **Možnosti aplikace Ansible** zvolte, aby se kolekce instalovaly pouz
 
 Nahrazuje servery Galaxy z vašeho `ansible.cfg`. Role se dál instalují ze svého obvyklého serveru. Volba se zobrazí, pokud váš plán server Galaxy zahrnuje.
 
+Požadavek s vlastním `source` nebo adresou Git se dál instaluje odtud. Nahraná kolekce skryje všechny veřejné verze stejného názvu. Nejprve aktualizujte vzdálené runnery: starší tuto volbu ignorují.
+
 ## Role install args {#templateForm-galaxyRoleArgs}
 
 V části **Možnosti aplikace Ansible**. Argumenty přidané k `ansible-galaxy role install`, jeden na

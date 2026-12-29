@@ -107,6 +107,9 @@ func (t *AnsibleApp) InstallRequirements(args LocalAppInstallingArgs) error {
 	defer t.destroyGalaxyKey()
 
 	t.builtInGalaxy = args.GalaxyServer != nil
+	if t.builtInGalaxy && setsServer(collectionArgs) {
+		return errors.New("the collection install arguments have --server, which can not be used together with the Semaphore Galaxy server")
+	}
 
 	collectionsVars := collectionsEnv(args)
 	if t.builtInGalaxy && args.GalaxyServer.CACertFile != "" {
@@ -127,7 +130,8 @@ func (t *AnsibleApp) InstallRequirements(args LocalAppInstallingArgs) error {
 
 // collectionsEnv is the environment of `ansible-galaxy collection install`. The built-in Galaxy server is
 // the only server of the list: with a second one ansible-galaxy would take the highest version of both, so
-// anybody could publish a newer version of an internal collection. Roles keep their own server, the built-in
+// anybody could publish a newer version of an internal collection. A requirement with its own source, such
+// as a Git address, still comes from there. Roles keep their own server, the built-in
 // one has no roles.
 func collectionsEnv(args LocalAppInstallingArgs) []string {
 	if args.GalaxyServer == nil {
@@ -140,6 +144,14 @@ func collectionsEnv(args LocalAppInstallingArgs) []string {
 		"ANSIBLE_GALAXY_SERVER_SEMAPHORE_URL="+args.GalaxyServer.URL,
 		"ANSIBLE_GALAXY_SERVER_SEMAPHORE_TOKEN="+args.GalaxyServer.Token,
 	)
+}
+
+// setsServer finds the argument that would win over the server list.
+func setsServer(args []string) bool {
+	return slices.ContainsFunc(args, func(arg string) bool {
+		flag, _, _ := strings.Cut(arg, "=")
+		return flag == "-s" || flag == "--server"
+	})
 }
 
 func systemCABundles() []string {
@@ -161,7 +173,7 @@ func caBundle(certFile string, env, systemBundles []string) (string, error) {
 		return "", fmt.Errorf("can not read the CA certificate of the server: %w", err)
 	}
 
-	trusted := os.Getenv("SSL_CERT_FILE")
+	trusted := BaseEnvironmentVar("SSL_CERT_FILE")
 	for _, v := range env {
 		if value, ok := strings.CutPrefix(v, "SSL_CERT_FILE="); ok {
 			trusted = value

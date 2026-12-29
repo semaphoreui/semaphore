@@ -26,6 +26,23 @@ func TestGalaxyServerURL(t *testing.T) {
 }
 
 func TestGalaxyUpstreamURL(t *testing.T) {
-	assert.Equal(t, "https://galaxy.ansible.com", (&ConfigType{}).GalaxyUpstreamURL())
-	assert.Equal(t, "https://hub.example.com", (&ConfigType{Galaxy: &GalaxyConfig{UpstreamURL: "https://hub.example.com"}}).GalaxyUpstreamURL())
+	tests := []struct {
+		name     string
+		galaxy   *GalaxyConfig
+		expected string
+	}{
+		{"no section", nil, "https://galaxy.ansible.com"},
+		{"empty", &GalaxyConfig{}, "https://galaxy.ansible.com"},
+		{"set", &GalaxyConfig{UpstreamURL: "https://hub.example.com"}, "https://hub.example.com"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.expected, (&ConfigType{Galaxy: tt.galaxy}).GalaxyUpstreamURL())
+		})
+	}
+}
+
+func TestValidateConfig_GalaxyUpstreamURL(t *testing.T) {
+	assert.NoError(t, validate(&GalaxyConfig{UpstreamURL: "http://hub.example.com"}))
+	assert.Error(t, validate(&GalaxyConfig{UpstreamURL: "ftp://hub.example.com"}))
 }

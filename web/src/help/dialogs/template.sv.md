@@ -331,6 +331,8 @@ Välj detta under **Alternativ för Ansible** för att bara installera samlingar
 
 Detta ersätter Galaxy-servrarna i din `ansible.cfg`. Roller installeras fortfarande från sin vanliga server. Alternativet visas när din plan innehåller Galaxy-servern.
 
+Ett krav med egen `source` eller en Git-adress hämtas fortfarande därifrån. En uppladdad samling döljer alla publika versioner med samma namn. Uppdatera fjärr-runners först: äldre ignorerar alternativet.
+
 ## Argument för rollinstallation {#templateForm-galaxyRoleArgs}
 
 Under **Alternativ för Ansible**: ange ett argument per bricka för `ansible-galaxy role install`,

@@ -344,6 +344,8 @@ Em **Opções de Ansible**, selecione esta opção para instalar coleções apen
 
 Substitui os servidores Galaxy do seu `ansible.cfg`. As roles continuam a ser instaladas a partir do servidor habitual. A opção aparece quando o seu plano inclui o servidor Galaxy.
 
+Um requisito com o seu próprio `source` ou um endereço Git continua a vir daí. Uma coleção carregada oculta todas as versões públicas com o mesmo nome. Atualize primeiro os runners remotos: os mais antigos ignoram esta opção.
+
 ## Role install args {#templateForm-galaxyRoleArgs}
 
 Em **Opções de Ansible**. Argumentos acrescentados ao `ansible-galaxy role install`, um por
