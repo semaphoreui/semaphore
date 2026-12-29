@@ -220,6 +220,8 @@ export default {
     'template.id': function onTemplateChange(id, oldId) {
       if (oldId != null && id !== oldId) {
         this.dropAgentPrompt();
+        this.dropTemplateValues();
+        this.loadTemplateData();
       }
     },
 
@@ -288,6 +290,18 @@ export default {
       }
     },
 
+    // Removes what belongs to the previous template: the inventory, the survey answers and the
+    // params copied from it. The server passes every answer on, even one the survey does not ask.
+    dropTemplateValues() {
+      this.inventory = null;
+      this.item.inventory_id = null;
+      this.item.params = {
+        ...this.item.params, tags: undefined, limit: undefined, skip_tags: undefined,
+      };
+      this.editedEnvironment = {};
+      this.editedSecretEnvironment = {};
+    },
+
     refreshItem() {
       this.assignItem(this.modelValue);
 
@@ -310,8 +324,13 @@ export default {
 
     async afterLoadData() {
       this.refreshItem();
+      await this.loadTemplateData();
+    },
 
-      [this.buildTasks, this.inventory] = await Promise.all([
+    async loadTemplateData() {
+      const templateId = this.template.id;
+
+      const [buildTasks, inventory] = await Promise.all([
         this.template.type === 'deploy'
           ? (
             await axios({
@@ -332,6 +351,14 @@ export default {
           ).data
           : [],
       ]);
+
+      // The template was changed meanwhile: its own load fills the form.
+      if (this.template?.id !== templateId) {
+        return;
+      }
+
+      this.buildTasks = buildTasks;
+      this.inventory = inventory;
 
       ['tags', 'limit', 'skip_tags'].forEach((param) => {
         if (!this.item.params[param]) {
