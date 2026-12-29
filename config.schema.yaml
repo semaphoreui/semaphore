@@ -289,6 +289,10 @@ $defs:
     type: object
     description: The built-in Galaxy server (Pro).
     properties:
+      enabled:
+        type: boolean
+        default: false
+        description: Turns the built-in Galaxy server on. Off by default; settings stored in the database cannot turn it on.
       upstream_url:
         type: string
         pattern: "^https?://.+$"

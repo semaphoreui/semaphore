@@ -9,6 +9,9 @@ stubs, UI and the task side; the server is in `pro_impl/services/galaxy`, `pro_i
 
 ## Decisions and why
 
+- **Off by default** (`galaxy.enabled`, `SEMAPHORE_GALAXY_ENABLED`), and only the file or the environment turns
+  it on. While it is off, the page shows how to turn it on, both APIs answer 403 and a task that needs the
+  server fails instead of using a public one.
 - **Opt-in per template** (`use_galaxy_server`). `ANSIBLE_GALAXY_SERVER_LIST` replaces the servers of a
   repository's own `ansible.cfg`, so it cannot be on for everybody. Only the collection step gets it.
 - **Semaphore is the only server listed.** With several, `ansible-galaxy` merges their versions.

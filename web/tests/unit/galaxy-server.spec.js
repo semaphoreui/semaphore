@@ -38,9 +38,11 @@ describe('GalaxyServer.vue', () => {
     wrapper.unmount();
   });
 
-  async function open(features = { galaxy_server: true }) {
+  async function open(features = { galaxy_server: true }, enabled = true) {
     wrapper = mount(GalaxyServer, {
-      props: { isAdmin: true, systemInfo: { features }, user: { admin: true } },
+      props: {
+        isAdmin: true, systemInfo: { features, galaxy: { enabled } }, user: { admin: true },
+      },
       global: {
         plugins: [i18n],
         mocks: { $filters: filters },
@@ -62,6 +64,15 @@ describe('GalaxyServer.vue', () => {
     await open({});
     expect(wrapper.find('[data-testid="proFeatureEmpty"]').exists()).to.equal(true);
     expect(wrapper.find('[data-testid="galaxyServer-upload"]').exists()).to.equal(false);
+    expect(http.requests).to.deep.equal([]);
+  });
+
+  it('says how to turn the server on and asks it nothing while it is off', async () => {
+    await open({ galaxy_server: true }, false);
+    const alert = wrapper.find('[data-testid="galaxyServer-disabled"]');
+    expect(alert.text()).to.contain('SEMAPHORE_GALAXY_ENABLED=true').and.contain('galaxy.enabled');
+    expect(wrapper.find('[data-testid="galaxyServer-upload"]').exists()).to.equal(false);
+    expect(wrapper.find('[data-testid="galaxyServer-table"]').exists()).to.equal(false);
     expect(http.requests).to.deep.equal([]);
   });
 

@@ -354,7 +354,7 @@ führt die Installation nur aus, wenn sich eine Datei seit dem letzten Task geä
 
 Wählen Sie dies unter **Ansible-Optionen**, um Collections nur vom in Semaphore eingebauten Galaxy-Server zu installieren. Er liefert die von einem Administrator hochgeladenen Collections und behält eine Kopie jeder heruntergeladenen öffentlichen Collection. Eine bereits verwendete Collection lässt sich so auch installieren, wenn der öffentliche Server ausfällt.
 
-Die Galaxy-Server Ihrer `ansible.cfg` werden dadurch ersetzt. Rollen kommen weiterhin von ihrem üblichen Server. Die Option erscheint, wenn Ihr Plan den Galaxy-Server enthält.
+Die Galaxy-Server Ihrer `ansible.cfg` werden dadurch ersetzt. Rollen kommen weiterhin von ihrem üblichen Server. Die Option erscheint, wenn Ihr Plan den Galaxy-Server enthält. Der Server muss in der Konfiguration von Semaphore eingeschaltet sein.
 
 Eine Anforderung mit eigener `source` oder einer Git-Adresse kommt weiterhin von dort. Eine hochgeladene Collection verdeckt alle öffentlichen Versionen desselben Namens. Aktualisieren Sie zuerst entfernte Runner: Ältere ignorieren diese Option.
 

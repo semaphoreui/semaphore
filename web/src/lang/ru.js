@@ -610,6 +610,8 @@ export default {
   deleteGalaxyCollection: 'Удалить версию коллекции',
   askDeleteGalaxyCollection: 'Задачи больше не смогут установить эту версию из Semaphore. Когда не останется загруженных версий коллекции, Semaphore будет искать её на публичном сервере Galaxy.',
   useGalaxyServer: 'Использовать сервер Galaxy в Semaphore',
+  galaxyServerDisabled: 'Сервер Galaxy отключён. Чтобы включить его, используйте переменную окружения <code>SEMAPHORE_GALAXY_ENABLED=true</code> или параметр конфигурации <code>galaxy.enabled</code>.',
+  galaxyServerDisabledTemplate: 'Сервер Galaxy отключён, поэтому задачи этого шаблона завершаются ошибкой.',
   audit_kind_system_galaxy_collection_create: 'Коллекция Galaxy загружена',
   audit_kind_system_galaxy_collection_delete: 'Коллекция Galaxy удалена',
 };

@@ -1383,6 +1383,8 @@ export default {
   deleteGalaxyCollection: 'Koleksiyon sürümünü sil',
   askDeleteGalaxyCollection: "Görevler bu sürümü artık Semaphore'dan kuramaz. Koleksiyonun yüklenmiş sürümü kalmadığında Semaphore onu herkese açık Galaxy sunucusunda arar.",
   useGalaxyServer: 'Semaphore Galaxy sunucusunu kullan',
+  galaxyServerDisabled: 'Galaxy sunucusu kapalı. Açmak için <code>SEMAPHORE_GALAXY_ENABLED=true</code> ortam değişkenini veya <code>galaxy.enabled</code> yapılandırma parametresini kullanın.',
+  galaxyServerDisabledTemplate: 'Galaxy sunucusu kapalı, bu nedenle bu şablonun görevleri başarısız olur.',
   audit_kind_system_galaxy_collection_create: 'Galaxy koleksiyonu yüklendi',
   audit_kind_system_galaxy_collection_delete: 'Galaxy koleksiyonu silindi',
 };

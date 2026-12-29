@@ -1436,6 +1436,8 @@ export default {
   deleteGalaxyCollection: 'Delete collection version',
   askDeleteGalaxyCollection: 'Tasks can no longer install this version from Semaphore. When no uploaded version of the collection is left, Semaphore looks for it on the public Galaxy server.',
   useGalaxyServer: 'Use the Semaphore Galaxy server',
+  galaxyServerDisabled: 'The Galaxy server is turned off. To turn it on, use the environment variable <code>SEMAPHORE_GALAXY_ENABLED=true</code> or the config parameter <code>galaxy.enabled</code>.',
+  galaxyServerDisabledTemplate: 'The Galaxy server is turned off, so tasks of this template fail.',
   audit_kind_system_galaxy_collection_create: 'Galaxy collection uploaded',
   audit_kind_system_galaxy_collection_delete: 'Galaxy collection deleted',
 };

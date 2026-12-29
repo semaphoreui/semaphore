@@ -755,6 +755,7 @@
         :user="user"
         :features="(systemInfo || { features: {} }).features"
         :jwt="(systemInfo || {}).jwt"
+        :galaxy="(systemInfo || {}).galaxy"
         :authMethods="(systemInfo || { auth_methods: {} }).auth_methods"
         :systemInfo="systemInfo"
       ></router-view>

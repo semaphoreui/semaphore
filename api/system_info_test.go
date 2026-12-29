@@ -57,6 +57,9 @@ func systemInfoFields(t *testing.T, license pro_interfaces.SubscriptionService) 
 	Release      string `json:"release"`
 	PlanTier     string `json:"plan_tier"`
 	WhatsNewMode string `json:"whats_new_mode"`
+	Galaxy       struct {
+		Enabled bool `json:"enabled"`
+	} `json:"galaxy"`
 }) {
 	t.Helper()
 
@@ -65,6 +68,7 @@ func systemInfoFields(t *testing.T, license pro_interfaces.SubscriptionService) 
 	util.Config.Mfa = &util.MultifactorAuthConfig{Totp: &util.TotpConfig{}, Email: &util.EmailAuthConfig{}}
 	util.Config.Schedule = &util.ScheduleConfig{}
 	util.Config.JWT = &util.JWTConfig{}
+	util.Config.Galaxy = &util.GalaxyConfig{Enabled: true}
 
 	r := httptest.NewRequest(http.MethodGet, "/api/info", nil)
 	r = helpers.SetContextValue(r, "store", store)
@@ -83,6 +87,10 @@ func setBuildVersion(t *testing.T, version string) {
 	old := util.Ver
 	util.Ver = version
 	t.Cleanup(func() { util.Ver = old })
+}
+
+func TestGetSystemInfo_Galaxy(t *testing.T) {
+	assert.True(t, systemInfoFields(t, fixedLicense{err: db.ErrNotFound}).Galaxy.Enabled)
 }
 
 func TestGetSystemInfo_Release(t *testing.T) {
@@ -142,6 +150,7 @@ func TestGetSystemInfo_WhatsNewMode(t *testing.T) {
 			util.Config.Mfa = &util.MultifactorAuthConfig{Totp: &util.TotpConfig{}, Email: &util.EmailAuthConfig{}}
 			util.Config.Schedule = &util.ScheduleConfig{}
 			util.Config.JWT = &util.JWTConfig{}
+			util.Config.Galaxy = &util.GalaxyConfig{Enabled: true}
 			util.Config.WhatsNew = &util.WhatsNewConfig{Mode: mode}
 
 			r := httptest.NewRequest(http.MethodGet, "/api/info", nil)
@@ -176,6 +185,7 @@ func TestGetSystemInfo_MCPEnabled(t *testing.T) {
 			util.Config.Mfa = &util.MultifactorAuthConfig{Totp: &util.TotpConfig{}, Email: &util.EmailAuthConfig{}}
 			util.Config.Schedule = &util.ScheduleConfig{}
 			util.Config.JWT = &util.JWTConfig{}
+			util.Config.Galaxy = &util.GalaxyConfig{Enabled: true}
 			util.Config.MCP = tt.mcp
 
 			r := httptest.NewRequest(http.MethodGet, "/api/info", nil)

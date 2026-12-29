@@ -348,7 +348,7 @@ l'installation que si un fichier a changé depuis la dernière tâche.
 
 Sous **Options Ansible**, cochez cette case pour installer les collections uniquement depuis le serveur Galaxy intégré à Semaphore. Il fournit les collections envoyées par un administrateur et garde une copie de chaque collection publique téléchargée : une collection déjà utilisée s'installe donc même si le serveur public est en panne.
 
-Il remplace les serveurs Galaxy de votre `ansible.cfg`. Les rôles viennent toujours de leur serveur habituel. L'option apparaît si votre offre comprend le serveur Galaxy.
+Il remplace les serveurs Galaxy de votre `ansible.cfg`. Les rôles viennent toujours de leur serveur habituel. L'option apparaît si votre offre comprend le serveur Galaxy. Le serveur doit être activé dans la configuration de Semaphore.
 
 Une dépendance avec sa propre `source` ou une adresse Git vient toujours de là. Une collection envoyée masque toutes les versions publiques du même nom. Mettez d'abord à jour les runners distants : les anciens ignorent cette option.
 

@@ -18,7 +18,7 @@ Use the English UI on a stand with a Pro plan built from the PR branch (`VUE_APP
    | `demo-base-9.0.0.tar.gz` | `{}` | any other folder |
 
 2. Start the stand-in for `galaxy.ansible.com`: `python3 tests/e2e/fixtures/galaxy_upstream.py <collections> 3199`. It answers 503 to everything while the file `<collections>/down` exists.
-3. Set `"galaxy": {"upstream_url": "http://127.0.0.1:3199"}` in the server configuration and start the server.
+3. Set `"galaxy": {"enabled": true, "upstream_url": "http://127.0.0.1:3199"}` in the server configuration and start the server.
 4. Create a local git repository with the three files below. "Require X" in a case means: set `name` of the only entry in `collections/requirements.yml` to X, set `    version: "<version>"` under it when the case names one and remove that line otherwise, then commit.
 
    ```yaml
@@ -91,3 +91,11 @@ Each row leaves the list unchanged.
 | `GET /api/galaxy_collections` as an administrator without a Pro seat | `403`, `The built-in Galaxy server is only available in PRO` |
 | `GET /api/galaxy/v3/collections/demo/base/` without a token | `401`, `The token is not valid or its task has finished` |
 | the same with the administrator's API token | `401` |
+
+## 7. A server that is turned off serves nothing
+
+1. Remove `"enabled": true` from the `galaxy` section and restart the server. Open **Galaxy server**. The page has only the alert `The Galaxy server is turned off. To turn it on, use the environment variable SEMAPHORE_GALAXY_ENABLED=true or the config parameter galaxy.enabled.`, no table and no **Upload collection**.
+2. Send `GET /api/galaxy_collections` as an administrator. The answer is `403` with `The Galaxy server is turned off`.
+3. Run **Install base**. The task ends in `Failed`; the log has `Cannot use the built-in Galaxy server: The Galaxy server is turned off` and no `Downloading`.
+4. Open the form of **Install base**. Under **Use the Semaphore Galaxy server** it says `The Galaxy server is turned off, so tasks of this template fail.` In the form of a new Ansible template the option is missing.
+5. Start the server with `SEMAPHORE_GALAXY_ENABLED=true`. **Galaxy server** lists the same collections as before case 7.

@@ -9,7 +9,7 @@ import (
 // GalaxyService lets a task use the built-in Galaxy server.
 type GalaxyService interface {
 	// IssueTaskToken returns a short-lived token the task reads collections with. It fails when the
-	// license has no Galaxy server: the task must not fall back to a public server, where somebody
+	// license has no Galaxy server or the server is turned off: the task must not fall back to a public server, where somebody
 	// else may own the name of an internal collection.
 	IssueTaskToken(task db.Task) (string, error)
 }

@@ -1435,6 +1435,8 @@ export default {
   deleteGalaxyCollection: 'Ta bort samlingsversion',
   askDeleteGalaxyCollection: 'Uppgifter kan inte längre installera den här versionen från Semaphore. När ingen uppladdad version av samlingen finns kvar söker Semaphore efter den på den publika Galaxy-servern.',
   useGalaxyServer: 'Använd Semaphores Galaxy-server',
+  galaxyServerDisabled: 'Galaxy-servern är avstängd. Slå på den med miljövariabeln <code>SEMAPHORE_GALAXY_ENABLED=true</code> eller konfigurationsparametern <code>galaxy.enabled</code>.',
+  galaxyServerDisabledTemplate: 'Galaxy-servern är avstängd, så uppgifter för den här mallen misslyckas.',
   audit_kind_system_galaxy_collection_create: 'Galaxy-samling uppladdad',
   audit_kind_system_galaxy_collection_delete: 'Galaxy-samling borttagen',
 };

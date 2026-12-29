@@ -28,7 +28,7 @@
       >{{ $t('galaxyServer') }}</v-toolbar-title>
       <v-spacer></v-spacer>
       <v-btn
-        v-if="available"
+        v-if="usable"
         color="primary"
         variant="elevated"
         :loading="uploading"
@@ -58,6 +58,16 @@
       :plan-tier="(systemInfo || {}).plan_tier"
       :pro-user="!!(user || {}).pro"
     />
+
+    <v-alert
+      v-else-if="!enabled"
+      type="info"
+      variant="tonal"
+      class="PageAlert"
+      data-testid="galaxyServer-disabled"
+    >
+      <span v-html="$t('galaxyServerDisabled')"></span>
+    </v-alert>
 
     <template v-else>
       <v-text-field
@@ -133,6 +143,15 @@ export default {
       return !!((this.systemInfo || {}).features || {}).galaxy_server;
     },
 
+    // Set by an administrator in the server configuration.
+    enabled() {
+      return !!((this.systemInfo || {}).galaxy || {}).enabled;
+    },
+
+    usable() {
+      return this.available && this.enabled;
+    },
+
     rows() {
       return this.items.map((c) => ({ ...c, collection: `${c.namespace}.${c.name}` }));
     },
@@ -140,7 +159,7 @@ export default {
 
   watch: {
     // The page can open before the system info is loaded, or a license can be activated on it.
-    available() {
+    usable() {
       this.loadItems();
     },
   },
@@ -169,7 +188,7 @@ export default {
     },
 
     async loadItems() {
-      if (!this.available) {
+      if (!this.usable) {
         this.items = [];
         return;
       }

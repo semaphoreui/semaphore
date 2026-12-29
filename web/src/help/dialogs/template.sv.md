@@ -329,7 +329,7 @@ sedan senaste uppgiften kör Semaphore `ansible-galaxy` innan playbooken startar
 
 Välj detta under **Alternativ för Ansible** för att bara installera samlingar från Galaxy-servern som är inbyggd i Semaphore. Den tillhandahåller samlingar som en administratör har laddat upp och sparar en kopia av varje publik samling den hämtar, så en samling som använts tidigare installeras även när den publika servern ligger nere.
 
-Detta ersätter Galaxy-servrarna i din `ansible.cfg`. Roller installeras fortfarande från sin vanliga server. Alternativet visas när din plan innehåller Galaxy-servern.
+Detta ersätter Galaxy-servrarna i din `ansible.cfg`. Roller installeras fortfarande från sin vanliga server. Alternativet visas när din plan innehåller Galaxy-servern. Servern måste vara påslagen i konfigurationen för Semaphore.
 
 Ett krav med egen `source` eller en Git-adress hämtas fortfarande därifrån. En uppladdad samling döljer alla publika versioner med samma namn. Uppdatera fjärr-runners först: äldre ignorerar alternativet.
 

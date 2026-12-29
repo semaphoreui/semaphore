@@ -723,9 +723,10 @@
 
           <v-checkbox
               v-if="needField('use_galaxy_server')
-                && (features.galaxy_server || item.task_params.use_galaxy_server)"
+                && (features.galaxy_server && galaxyEnabled || item.task_params.use_galaxy_server)"
               class="mt-0 mb-4"
-              hide-details
+              :hide-details="galaxyEnabled || !features.galaxy_server"
+              :messages="$t('galaxyServerDisabledTemplate')"
               v-model="item.task_params.use_galaxy_server"
               :label="$t('useGalaxyServer')"
               data-testid="templateForm-useGalaxyServer"
@@ -1046,6 +1047,7 @@ export default {
     features: Object,
     taskType: String,
     jwt: Object,
+    galaxy: Object,
     // Project resources are not asked for without read_project, the grant covers the template only.
     canRead: {
       type: Boolean,
@@ -1174,6 +1176,10 @@ export default {
     // A vault picks a project key, so the block needs read like the other selectors.
     hasVaults() {
       return this.canRead && this.needField('vault');
+    },
+
+    galaxyEnabled() {
+      return !!(this.galaxy || {}).enabled;
     },
 
     galaxyBadge() {

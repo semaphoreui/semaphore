@@ -548,6 +548,8 @@ type ConfigDirs struct {
 
 // GalaxyConfig configures the built-in Galaxy server (Pro).
 type GalaxyConfig struct {
+	// Enabled turns the built-in Galaxy server on. It is off by default.
+	Enabled bool `json:"enabled" env:"SEMAPHORE_GALAXY_ENABLED"`
 	// UpstreamURL is the Galaxy server collections are downloaded from when they are neither uploaded
 	// nor cached.
 	UpstreamURL string `json:"upstream_url,omitempty" rule:"^https?://.+$" env:"SEMAPHORE_GALAXY_UPSTREAM_URL" default:"https://galaxy.ansible.com"`
@@ -812,8 +814,9 @@ type ConfigType struct {
 
 	JWT *JWTConfig `json:"jwt,omitempty"`
 
-	// Galaxy configures the built-in Galaxy server.
-	Galaxy *GalaxyConfig `json:"galaxy,omitempty"`
+	// Galaxy is set by the file or the environment only: db:"-" keeps settings
+	// stored in the database from turning the server on or moving its upstream.
+	Galaxy *GalaxyConfig `json:"galaxy,omitempty" db:"-"`
 
 	// PasswordLoginDisable rejects the "password" login method, leaving LDAP and
 	// OpenID Connect as the only ways in. Set it once an identity provider is
