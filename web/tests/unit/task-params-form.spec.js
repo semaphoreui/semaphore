@@ -230,6 +230,40 @@ describe('TaskParamsForm.vue template change', () => {
     expect(saved.params.limit).to.deep.equal(['alpha-hosts']);
   });
 
+  it('has the values of the new template before its inventories are loaded', async () => {
+    http.respond(() => new Promise(() => {}));
+    const wrapper = await mountForm(alpha, {});
+
+    await wrapper.setProps({ template: beta });
+    await settle();
+
+    const saved = lastEmitted(wrapper);
+    expect(wrapper.vm.inventory).to.equal(null);
+    expect(JSON.parse(saved.environment)).to.deep.equal({ target_env: 'staging', regions: [] });
+    expect(saved.params.limit).to.deep.equal(['beta-hosts']);
+  });
+
+  it('loads the inventories of the template it was started for', async () => {
+    const deploy = {
+      ...beta, id: 4, type: 'deploy', build_template_id: 5,
+    };
+    let finishBuildTasks;
+    http.respond((c) => (c.url.includes('/tasks?')
+      ? new Promise((resolve) => { finishBuildTasks = resolve; })
+      : inventories));
+    const wrapper = await mountForm(alpha, {});
+
+    await wrapper.setProps({ template: deploy });
+    await settle();
+    await wrapper.setProps({ template: gamma });
+    await settle();
+    finishBuildTasks([]);
+    await settle();
+
+    const loaded = http.requests.map((r) => r.url).filter((url) => url.includes('/inventory?'));
+    expect(loaded.filter((url) => url.includes('app=tofu'))).to.have.length(1);
+  });
+
   it('ignores the inventories of a template that was changed while they were loading', async () => {
     const pending = {};
     http.respond((c) => new Promise((resolve) => {

@@ -328,38 +328,7 @@ export default {
     },
 
     async loadTemplateData() {
-      const templateId = this.template.id;
-
-      const [buildTasks, inventory] = await Promise.all([
-        this.template.type === 'deploy'
-          ? (
-            await axios({
-              keys: 'get',
-              url: `/api/project/${this.template.project_id}/templates/${this.template.build_template_id}/tasks?status=success&limit=20`,
-              responseType: 'json',
-            })
-          ).data.filter((task) => task.status === 'success')
-          : [],
-
-        this.needInventory
-          ? (
-            await axios({
-              keys: 'get',
-              url: this.getInventoryUrl(),
-              responseType: 'json',
-            })
-          ).data
-          : [],
-      ]);
-
-      // The template was changed meanwhile: its own load fills the form.
-      if (this.template?.id !== templateId) {
-        return;
-      }
-
-      this.buildTasks = buildTasks;
-      this.inventory = inventory;
-
+      // Filled before the requests, as the form can be saved while they are pending.
       ['tags', 'limit', 'skip_tags'].forEach((param) => {
         if (!this.item.params[param]) {
           this.item.params[param] = (this.template.task_params || {})[param];
@@ -388,6 +357,39 @@ export default {
           this.editedEnvironment[surveyVar.name] = [cur];
         }
       });
+
+      const templateId = this.template.id;
+      const inventoryUrl = this.needInventory ? this.getInventoryUrl() : null;
+
+      const [buildTasks, inventory] = await Promise.all([
+        this.template.type === 'deploy'
+          ? (
+            await axios({
+              keys: 'get',
+              url: `/api/project/${this.template.project_id}/templates/${this.template.build_template_id}/tasks?status=success&limit=20`,
+              responseType: 'json',
+            })
+          ).data.filter((task) => task.status === 'success')
+          : [],
+
+        inventoryUrl
+          ? (
+            await axios({
+              keys: 'get',
+              url: inventoryUrl,
+              responseType: 'json',
+            })
+          ).data
+          : [],
+      ]);
+
+      // The template was changed meanwhile: its own load fills the form.
+      if (this.template?.id !== templateId) {
+        return;
+      }
+
+      this.buildTasks = buildTasks;
+      this.inventory = inventory;
     },
 
     getInventoryUrl() {
