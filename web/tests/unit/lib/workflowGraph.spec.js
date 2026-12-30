@@ -138,6 +138,10 @@ describe('lib/workflowGraph', () => {
       { status: 'starting', expected: 'running' },
       { status: 'waiting', expected: 'waiting' },
       { status: 'pending', expected: 'pending' },
+      { status: 'waiting', kind: 'inventory_sync', expected: 'running' },
+      { status: 'success', kind: 'inventory_sync', expected: 'success' },
+      { status: 'failed', kind: 'inventory_sync', expected: 'error' },
+      { status: 'stopped', kind: 'inventory_sync', expected: 'error' },
       { status: undefined, expected: null },
       { status: 'weird', expected: null },
     ];

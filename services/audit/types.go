@@ -36,6 +36,7 @@ const (
 	ReasonNone                     Reason = ""
 	ReasonInvalidCredentials       Reason = "invalid_credentials"
 	ReasonUserNotFound             Reason = "user_not_found"
+	ReasonAccountConflict          Reason = "account_conflict"
 	ReasonMethodDisabled           Reason = "method_disabled"
 	ReasonProviderError            Reason = "provider_error"
 	ReasonInvalidState             Reason = "invalid_state"
@@ -59,7 +60,7 @@ const (
 
 func knownReasons() []Reason {
 	return []Reason{
-		ReasonInvalidCredentials, ReasonUserNotFound, ReasonMethodDisabled, ReasonProviderError,
+		ReasonInvalidCredentials, ReasonUserNotFound, ReasonAccountConflict, ReasonMethodDisabled, ReasonProviderError,
 		ReasonInvalidState, ReasonInternalError, ReasonInvalidPasscode, ReasonInvalidRecoveryCode,
 		ReasonCodeExpired, ReasonTooManyAttempts, ReasonTokenUnknown, ReasonTokenExpired,
 		ReasonForbidden, ReasonCrossOrigin, ReasonInvalidCurrentPassword, ReasonLastOwner,
@@ -83,11 +84,13 @@ type AuthMethod string
 const (
 	AuthSession  AuthMethod = "session"
 	AuthAPIToken AuthMethod = "api_token"
+	AuthMCPToken AuthMethod = "mcp_token"
 )
 
 const (
 	TargetUser                  = "user"
 	TargetAPIToken              = "api_token"
+	TargetMCPToken              = "mcp_token"
 	TargetRoute                 = "route"
 	TargetRole                  = "role"
 	TargetGlobalRole            = "global_role"
@@ -100,13 +103,17 @@ const (
 	TargetInventory             = "inventory"
 	TargetInventoryHost         = "inventory_host"
 	TargetInventoryGroup        = "inventory_group"
+	TargetInventorySource       = "inventory_source"
 	TargetRepository            = "repository"
 	TargetTemplate              = "template"
 	TargetSchedule              = "schedule"
 	TargetIntegration           = "integration"
 	TargetIntegrationMatcher    = "integration_matcher"
 	TargetIntegrationExtractor  = "integration_extractor"
-	TargetIntegrationAlias      = "integration_alias"
+	TargetIntegrationAlias      = "integration_alias" // Deprecated: aliases belong to endpoints since 2.21.14.
+	TargetEndpoint              = "endpoint"
+	TargetEndpointAlias         = "endpoint_alias"
+	TargetIntegrationGroup      = "integration_group"
 	TargetHostConfig            = "host_config"
 	TargetWorkflow              = "workflow"
 	TargetEnvironment           = "environment"
@@ -122,6 +129,7 @@ const (
 	ComponentReconciler = "reconciler"
 	ComponentServer     = "server"
 	ComponentRetention  = "retention"
+	ComponentWorkflow   = "workflow"
 )
 
 // Equal to db.IdentityTypeLdap and db.IdentityTypeOidc.

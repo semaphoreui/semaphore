@@ -93,116 +93,102 @@
               </v-col>
             </v-row>
 
-            <v-card
+            <HighlightedCard
               v-if="editedVar.type === 'enum' || editedVar.type === 'select'"
-              style="background: var(--highlighted-card-bg-color); overflow: visible"
-              class="mb-4 pt-3"
+              class="mb-4"
+              tick-left="60px"
+              text-class="pt-2"
               data-testid="surveyVarDialog-values"
             >
-              <div
-                style="
-                  position: absolute;
-                  background: var(--highlighted-card-bg-color);
-                  width: 28px;
-                  height: 28px;
-                  transform: rotate(45deg);
-                  left: 60px;
-                  top: -14px;
-                  border-radius: 0;
-                "
-              ></div>
+              <v-data-table
+                :items="editedValues"
+                :items-per-page="-1"
+                class="elevation-1 FieldTable"
+                hide-default-header
+                hide-default-footer
+                :no-data-text="$t('noValues')"
+                data-testid="surveyVarDialog-valuesTable"
+                :data-state="editedValues.length === 0 ? 'empty' : 'ready'"
+              >
+                <template v-slot:item="props">
+                  <tr data-testid="surveyVarDialog-valueRow">
+                    <td class="pa-1">
+                      <v-text-field
+                        variant="solo-inverted"
+                        flat
+                        single-line
+                        density="comfortable"
+                        hide-details
+                        v-model="props.item.name"
+                        :label="$t('matchKey')"
+                        class="v-text-field--solo--no-min-height SurveyVars__valueField"
+                        data-testid="surveyVarDialog-valueName"
+                      ></v-text-field>
+                    </td>
+                    <td class="pa-1">
+                      <v-text-field
+                        variant="solo-inverted"
+                        flat
+                        single-line
+                        density="comfortable"
+                        hide-details
+                        v-model="props.item.value"
+                        :label="$t('matchValue')"
+                        class="v-text-field--solo--no-min-height SurveyVars__valueField"
+                        data-testid="surveyVarDialog-valueValue"
+                      ></v-text-field>
+                    </td>
+                    <td style="width: 38px">
+                      <v-icon
+                        size="small"
+                        class="pa-1 SurveyVars__valueDelete"
+                        @click="removeEditedVarValue(props.item)"
+                        data-testid="surveyVarDialog-valueDelete"
+                      >
+                        mdi-delete
+                      </v-icon>
+                    </td>
+                  </tr>
+                </template>
+              </v-data-table>
 
-              <v-card-text class="pt-2">
-                <v-data-table
-                  :items="editedValues"
-                  :items-per-page="-1"
-                  class="elevation-1 FieldTable"
-                  hide-default-header
-                  hide-default-footer
-                  :no-data-text="$t('noValues')"
-                  data-testid="surveyVarDialog-valuesTable"
-                  :data-state="editedValues.length === 0 ? 'empty' : 'ready'"
-                >
-                  <template v-slot:item="props">
-                    <tr data-testid="surveyVarDialog-valueRow">
-                      <td class="pa-1">
-                        <v-text-field
-                          variant="solo-inverted"
-                          flat
-                          single-line
-                          density="comfortable"
-                          hide-details
-                          v-model="props.item.name"
-                          :label="$t('matchKey')"
-                          class="v-text-field--solo--no-min-height SurveyVars__valueField"
-                          data-testid="surveyVarDialog-valueName"
-                        ></v-text-field>
-                      </td>
-                      <td class="pa-1">
-                        <v-text-field
-                          variant="solo-inverted"
-                          flat
-                          single-line
-                          density="comfortable"
-                          hide-details
-                          v-model="props.item.value"
-                          :label="$t('matchValue')"
-                          class="v-text-field--solo--no-min-height SurveyVars__valueField"
-                          data-testid="surveyVarDialog-valueValue"
-                        ></v-text-field>
-                      </td>
-                      <td style="width: 38px">
-                        <v-icon
-                          size="small"
-                          class="pa-1 SurveyVars__valueDelete"
-                          @click="removeEditedVarValue(props.item)"
-                          data-testid="surveyVarDialog-valueDelete"
-                        >
-                          mdi-delete
-                        </v-icon>
-                      </td>
-                    </tr>
-                  </template>
-                </v-data-table>
+              <div class="text-right mt-2 mb-2">
+                <v-btn
+                  color="primary"
+                  @click="addEditedVarValue()"
+                  data-testid="surveyVarDialog-addValue"
+                >Add Value</v-btn>
+              </div>
 
-                <div class="text-right mt-2 mb-2">
-                  <v-btn
-                    color="primary"
-                    @click="addEditedVarValue()"
-                    data-testid="surveyVarDialog-addValue"
-                  >Add Value</v-btn>
-                </div>
-
-                <v-select
-                  v-model="editedVar.default_value"
-                  :label="$t('default_value')"
-                  :items="editedValues"
-                  item-value="value"
-                  item-title="name"
-                  clearable
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                  :multiple="editedVar.type === 'select'"
-                  :chips="editedVar.type === 'select'"
-                  class="SurveyVars__chips"
-                  data-testid="surveyVarDialog-defaultValue"
-                >
-                  <template
-                    v-slot:chip="{ item, index }"
-                    v-if="editedVar.type === 'select'">
-                    <v-chip
-                      size="small"
-                      closable
-                      class="SurveyVars__smallChip"
-                      data-testid="surveyVarDialog-defaultChip"
-                      @click:close="removeDefaultItem(index)"
-                      >{{ selectedItemLabel(item) }}
-                    </v-chip>
-                  </template>
-                </v-select>
-              </v-card-text>
-            </v-card>
+              <v-select
+                v-model="editedVar.default_value"
+                :label="$t('default_value')"
+                :items="editedValues"
+                item-value="value"
+                item-title="name"
+                clearable
+                density="compact"
+                variant="outlined"
+                hide-details
+                :multiple="editedVar.type === 'select'"
+                :chips="editedVar.type === 'select'"
+                class="SurveyVars__chips"
+                data-testid="surveyVarDialog-defaultValue"
+              >
+                <template
+                  v-slot:chip="{ item, index }"
+                  v-if="editedVar.type === 'select'">
+                  <v-chip
+                    size="small"
+                    closable
+                    class="SurveyVars__smallChip"
+                    data-testid="surveyVarDialog-defaultChip"
+                    @click:close="removeDefaultItem(index)"
+                    >{{ selectedItemLabel(item) }}
+                  </v-chip>
+                </template>
+              </v-select>
+            </HighlightedCard>
 
             <v-text-field
               type="number"
@@ -407,12 +393,14 @@
 import { VueDraggable as draggable } from 'vue-draggable-plus';
 import HelpButton from '@/components/HelpButton.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
+import HighlightedCard from '@/components/HighlightedCard.vue';
 
 export default {
   components: {
     draggable,
     HelpButton,
     HelpDialog,
+    HighlightedCard,
   },
   props: {
     vars: Array,

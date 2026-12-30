@@ -204,7 +204,7 @@ func TestAPITokens_AreRecordedByFingerprint(t *testing.T) {
 
 	r, rec := userRequest(store, http.MethodPost, "/api/user/tokens", `{"name":"ci"}`, user, user)
 	w := httptest.NewRecorder()
-	createAPIToken(w, r)
+	newUserTokenController(false, nil).CreateToken(w, r)
 
 	var token db.APIToken
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &token))
@@ -213,7 +213,7 @@ func TestAPITokens_AreRecordedByFingerprint(t *testing.T) {
 	assert.NotContains(t, eventJSON(t, got), token.ID)
 
 	r, rec = userRequest(store, http.MethodDelete, "/api/user/tokens/x", "", user, user)
-	deleteAPIToken(httptest.NewRecorder(), mux.SetURLVars(r, map[string]string{"token_id": token.ID[:8]}))
+	newUserTokenController(false, nil).DeleteToken(httptest.NewRecorder(), mux.SetURLVars(r, map[string]string{"token_id": token.ID[:8]}))
 	assert.Equal(t, audit.TokenFingerprint(token.ID), onlyEvent(t, rec, audit.IAMAPITokenDelete).Event.Target.ID)
 }
 
@@ -233,12 +233,12 @@ func TestDeleteAPIToken_RecordsEveryTokenTheStoreDeleted(t *testing.T) {
 			store := setupSessionTest(t)
 			user := createUserOptionsTestUser(t, store, "alice")
 			for _, id := range []string{"abcdefgh1111", "abcdefgx2222", "zzzzzzzz3333"} {
-				_, err := store.CreateAPIToken(db.APIToken{ID: id, UserID: user.ID, Name: id})
+				_, err := store.CreateAPIToken(db.APITokenTypeAPI, db.APIToken{ID: id, UserID: user.ID, Name: id})
 				require.NoError(t, err)
 			}
 
 			r, rec := userRequest(store, http.MethodDelete, "/api/user/tokens/x", "", user, user)
-			deleteAPIToken(httptest.NewRecorder(), mux.SetURLVars(r, map[string]string{"token_id": tt.prefix}))
+			newUserTokenController(false, nil).DeleteToken(httptest.NewRecorder(), mux.SetURLVars(r, map[string]string{"token_id": tt.prefix}))
 
 			var recorded []string
 			for _, got := range rec.All() {
@@ -256,7 +256,7 @@ type scriptedTokenDelete struct {
 	deleteErr map[string]error
 }
 
-func (s scriptedTokenDelete) GetAPITokensByPrefix(int, string) ([]db.APIToken, error) {
+func (s scriptedTokenDelete) GetAPITokensByPrefix(int, string, db.APITokenType) ([]db.APIToken, error) {
 	return []db.APIToken{{ID: "abcdefgh1111", Name: "first"}, {ID: "abcdefgh2222", Name: "second"}}, nil
 }
 
@@ -271,7 +271,7 @@ func TestDeleteAPIToken_SkipsTokenDeletedByAnotherRequest(t *testing.T) {
 
 	r, rec := userRequest(fake, http.MethodDelete, "/api/user/tokens/x", "", user, user)
 	w := httptest.NewRecorder()
-	deleteAPIToken(w, mux.SetURLVars(r, map[string]string{"token_id": "abcdefgh"}))
+	newUserTokenController(false, nil).DeleteToken(w, mux.SetURLVars(r, map[string]string{"token_id": "abcdefgh"}))
 
 	assert.Equal(t, http.StatusNoContent, w.Code)
 	assert.Equal(t, "second", onlyEvent(t, rec, audit.IAMAPITokenDelete).Event.Target.Name)
@@ -284,7 +284,7 @@ func TestDeleteAPIToken_RecordsDeletedTokensBeforeAFailure(t *testing.T) {
 
 	r, rec := userRequest(fake, http.MethodDelete, "/api/user/tokens/x", "", user, user)
 	w := httptest.NewRecorder()
-	deleteAPIToken(w, mux.SetURLVars(r, map[string]string{"token_id": "abcdefgh"}))
+	newUserTokenController(false, nil).DeleteToken(w, mux.SetURLVars(r, map[string]string{"token_id": "abcdefgh"}))
 
 	assert.Equal(t, http.StatusBadRequest, w.Code, "WriteError answers a store failure with 400")
 	assert.Equal(t, "first", onlyEvent(t, rec, audit.IAMAPITokenDelete).Event.Target.Name)

@@ -23,21 +23,22 @@
       :rules="[v => !!v || $t('provider_required')]"
       required
       data-testid="roleMapping-provider"
-      :disabled="formSaving"
+      :disabled="formSaving || !isNew"
       variant="outlined"
       density="compact"
     ></v-select>
 
-    <v-text-field
+    <v-combobox
       v-model="item.group"
+      :items="groups"
       :label="$t('roleMappingGroup')"
       :rules="[v => !!v || $t('group_required')]"
       required
       data-testid="roleMapping-group"
-      :disabled="formSaving"
+      :disabled="formSaving || !isNew"
       variant="outlined"
       density="compact"
-    ></v-text-field>
+    ></v-combobox>
 
     <v-select
       v-model="item.project_id"
@@ -48,7 +49,7 @@
       :rules="[v => !!v || $t('project_required')]"
       required
       data-testid="roleMapping-projectId"
-      :disabled="formSaving"
+      :disabled="formSaving || !isNew"
       variant="outlined"
       density="compact"
     ></v-select>
@@ -127,6 +128,7 @@ export default {
     return {
       projects: null,
       roles: [],
+      groups: [],
     };
   },
 
@@ -137,6 +139,29 @@ export default {
   },
 
   watch: {
+    // The names the provider reported at sign-ins. Any other name can still be typed.
+    'item.provider': async function onProviderChange(provider) {
+      this.groups = [];
+      if (!provider || !this.isNew) {
+        return;
+      }
+      // The list is only a hint, so a failed request leaves the field as a plain input.
+      let groups = [];
+      try {
+        groups = (await axios({
+          method: 'get',
+          url: '/api/role_mappings/groups',
+          params: { provider },
+          responseType: 'json',
+        })).data;
+      } catch {
+        return;
+      }
+      if (provider === this.item?.provider) {
+        this.groups = groups || [];
+      }
+    },
+
     'item.project_id': async function onProjectChange(projectId) {
       if (projectId == null) {
         this.roles = [];

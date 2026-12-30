@@ -67,6 +67,17 @@ L'inventaire sur lequel la tâche s'exécute. Le champ contient au départ l'inv
 liste les inventaires du projet créés pour l'application du modèle. Si l'inventaire choisi a
 disparu au moment où la tâche démarre, la tâche s'exécute sur l'inventaire du modèle.
 
+## Uniquement sur les hôtes en échec {#newTask-retryFailed}
+
+Affiché lorsque vous relancez une tâche Ansible précédente et que cette tâche a échoué sur
+certains hôtes ou n'a pas pu les joindre. Le nombre entre parenthèses indique combien d'hôtes de
+ce type la tâche comptait.
+
+La tâche s'exécute uniquement sur ces hôtes au lieu de tous les hôtes du modèle, que le modèle
+autorise ou non le remplacement de la limite. **Limite** est masqué tant que la case est cochée. Un
+`--limit` dans les arguments CLI de la tâche est ignoré lui aussi. Les hôtes présents uniquement
+dans des plays que la tâche précédente n'a pas atteints n'en font pas partie.
+
 ## Limite {#taskParams-limit}
 
 Affiché pour un modèle Ansible qui permet de remplacer la limite.

@@ -14,6 +14,9 @@
   /tmp/semaphore-stand-bin ./cli` (the embed picks up `api/public`; a worktree without `go.work` /
   `pro_impl` builds community with `GOWORK=off`), then `migrate --config`, `user add --admin ...
   --config`, `server --config`.
+- Before starting a stand, check the port with `lsof -nP -iTCP:<port> -sTCP:LISTEN`: several stands
+  share `admin`/`admin123`, so a `ping` 200 and a successful login also come from somebody else's
+  stand while the new server has died with "address already in use" (2026-12-05, `:3104`).
 - A stand of the config-only kind needs five keys: `dialect: sqlite`, `sqlite.host` (file path),
   `port`, `tmp_path` and the three secrets (`cookie_hash`, `cookie_encryption`,
   `access_key_encryption`, base64 of 32 random bytes); add `"interface": "127.0.0.1"` — without it
@@ -71,6 +74,14 @@
   (built from this worktree), users `admin`/`admin123`, `manager`/`manager123` (holds the global
   role `user_manager`), `plain`/`plain1234`; roles were inserted with `sqlite3` because the community
   roles API is a stub. Screenshots in `shots-global-roles/`.
+- Integrations-redesign stand (2026-11-01): `config-ri.json` + `database-ri.sqlite`, port `:3103`,
+  binary `semaphore-ri` (this worktree, embedded UI), `admin`/`admin123`, project 1 "Upgrade QA".
+  The DB was created by release `2.20.16-beta9` and migrated by the branch, so it shows
+  the migrated layout: endpoints Default / own hmac / own none, four one-integration groups.
+  ⚠️ 2026-12-05: that migration was renamed `v2.20.19` → `v2.21.11` → `v2.21.12` → `v2.21.14`; a DB migrated
+  before a rename records the old version, so a newer binary re-runs it and fails — recreate the
+  stand DB.
+  `config-ri-mysql.json` / `config-ri-pg.json` point at throwaway containers on 33306 / 55432.
 - AI agent stand (2026-11-08): `127.0.0.1:3102` (loopback only), started and seeded by `AGENTS/tools/agent-stand/`, data in
   `AGENTS/tmp/agent-stand` (outside `/tmp`, so macOS does not purge it); agents run a fake CLI
   unless started with `--real`. The sub-path instance of the help-panel stand defaults to the same
@@ -90,6 +101,10 @@
   `develop` during a session: compare `git rev-parse HEAD` with the commit a stand was built from
   before trusting its screenshots. The marketing website is the separate checkout
   `~/src/semaphore/content/website`; release screenshots are staged in its gitignored `uploads/vX.Y/`.
+- What's-new stand (2026-12-01): `AGENTS/tools/whats-new-stand/`, `127.0.0.1:3105` (a new
+  installation on `:3106`), data in `AGENTS/tmp/whats-new-stand`, `admin`/`admin123` and
+  `user1`/`user1pass1`. It builds the work copy as any version (`-X …/util.Ver=2.21.0`) and
+  upgrades from a downloaded release, which is how to test anything that depends on the version.
 - The Hosts page and the task Summary tab need a Pro plan (`pro_impl/pkg/features`), and the plan
   comes only from a signed license key: a stand without a key shows the "only for PRO" alert, so
   these pages cannot be shot there.

@@ -38,3 +38,5 @@ Oprávnění všech globálních rolí uživatele se sčítají.
   a mapování skupin; vidět cluster a informace o serveru; vidět a odstraňovat úlohy všech
   projektů; vymazat mezipaměť serveru.
 - **Can read the audit log**: číst auditní log instance a exportovat ho.
+- **Can manage the subscription**: vidět předplatné instance a jeho klíč, aktivovat nový klíč,
+  znovu načíst předplatné a odebrat ho.

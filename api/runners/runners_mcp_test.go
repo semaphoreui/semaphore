@@ -30,7 +30,7 @@ func TestCollectMcpTokenKeys(t *testing.T) {
 
 	keyID := 41
 	tr := mcpTaskRunner([]db.McpServer{
-		{ID: 1, Name: "github", URL: "https://mcp.example.com/github", Enabled: true, HasToken: true, Token: runnerMcpToken, TokenKeyID: &keyID},
+		{ID: 1, Name: "github", URL: "https://mcp.example.com/github", Enabled: true, Token: runnerMcpToken, TokenKeyID: &keyID},
 		{ID: 2, Name: "docs", URL: "https://mcp.example.com/docs", Enabled: true},
 	})
 
@@ -41,7 +41,7 @@ func TestCollectMcpTokenKeys(t *testing.T) {
 	require.Contains(t, keys, keyID)
 	assert.Equal(t, runnerMcpToken, keys[keyID].String)
 	assert.Equal(t, db.AccessKeyString, keys[keyID].Type)
-	assert.Equal(t, db.AccessKeyMcp, keys[keyID].Owner)
+	assert.Equal(t, db.AccessKeyShared, keys[keyID].Owner)
 
 	inventory, err := json.Marshal(tr.Inventory)
 	require.NoError(t, err)
@@ -61,7 +61,7 @@ func TestCollectMcpTokenKeys_TokenMissing(t *testing.T) {
 
 	keyID := 41
 	tr := mcpTaskRunner([]db.McpServer{
-		{ID: 1, Name: "github", URL: "https://mcp.example.com/github", Enabled: true, HasToken: true, TokenKeyID: &keyID},
+		{ID: 1, Name: "github", URL: "https://mcp.example.com/github", Enabled: true, TokenKeyID: &keyID},
 	})
 
 	keys, err := c.collectMcpTokenKeys(tr, 1)
@@ -70,9 +70,9 @@ func TestCollectMcpTokenKeys_TokenMissing(t *testing.T) {
 }
 
 // Two tasks of one runner were queued before and after an edit of the same
-// MCP server: each keeps the URL and the token it was queued with, and both
-// tokens share one access key ID, because an edit keeps the key. The runner
-// must get, for each job, the token that belongs to that job's URL.
+// MCP server and of the value of its secret: each keeps the URL and the token
+// it was queued with, and both tokens share one access key ID. The runner must
+// get, for each job, the token that belongs to that job's URL.
 func TestPrepareRemoteJob_McpTokensOfTwoJobsStayApart(t *testing.T) {
 	store := sql.InitConfigCreateTestStore()
 	c := &RunnerController{encryptionService: server.NewAccessKeyEncryptionService(store, store, store, store)}
@@ -96,7 +96,7 @@ func TestPrepareRemoteJob_McpTokensOfTwoJobsStayApart(t *testing.T) {
 	for _, q := range queued {
 		tr := tasks.NewTaskRunner(db.Task{ID: q.taskID, ProjectID: 3}, &pool, "", nil)
 		tr.Inventory = db.Inventory{ID: 9, ProjectID: 3, Type: db.InventoryMcp, McpServers: []db.McpServer{
-			{ID: 1, Name: "github", URL: q.url, Enabled: true, HasToken: true, Token: q.token, TokenKeyID: &keyID},
+			{ID: 1, Name: "github", URL: q.url, Enabled: true, Token: q.token, TokenKeyID: &keyID},
 		}}
 		c.prepareRemoteJob(tr, &runner, &state)
 	}

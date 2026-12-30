@@ -120,7 +120,7 @@ func NewAgentLaunch(app db.TemplateApp, home string, mcpServers []db.McpServer) 
 			continue
 		}
 
-		if s.HasToken && s.Token == "" {
+		if s.TokenKeyID != nil && s.Token == "" {
 			return nil, fmt.Errorf("the token of mcp server %s was not delivered to the task", s.Name)
 		}
 

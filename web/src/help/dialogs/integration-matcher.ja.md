@@ -4,9 +4,9 @@ form: src/components/IntegrationMatcherForm.vue
 
 # Edit Matcher
 
-マッチャーは、受信したリクエストに対する条件です。マッチャーは、プロジェクトのエイリアスへのリクエストがどの統合を開始するかを決めるため、1 つの URL で複数の統合を扱えます。統合は、そのすべてのマッチャーが成立した場合にのみ実行されます。マッチャーは、統合で **プロジェクトエイリアスを使用** がオンの場合にのみ使われます。オンの場合、統合にはプロジェクトのエイリアスを通じてのみアクセスできます。
+マッチャーは、受信したリクエストに対する条件です。インテグレーションの認証を通過したリクエストは、実行のすべてのマッチャーが成立した場合にのみその実行を開始します。そのため、1 つのエンドポイント URL で複数の実行を扱えます。
 
-プロジェクトのエイリアスで見つかった統合にマッチャーがない場合、その統合は実行されません。少なくとも 1 つ追加してください。
+マッチャーのない実行は開始されません。インテグレーションが通したすべてのリクエストで開始するには、**Match on** を **Always** にしたマッチャーを追加してください。
 
 ## Name {#integrationMatcherForm-name}
 
@@ -18,6 +18,7 @@ form: src/components/IntegrationMatcherForm.vue
 
 - **Header**: リクエストヘッダーの値です。
 - **Body**: リクエストのボディです。
+- **Always**: あらゆるリクエストです。マッチャーは何も読み取りません。インテグレーションが通したすべてのリクエストで開始する実行に使います。
 
 ## Body Data Format {#integrationMatcherForm-bodyDataType}
 
@@ -30,6 +31,8 @@ form: src/components/IntegrationMatcherForm.vue
 
 ## Key {#integrationMatcherForm-key}
 
+**Match on** が **Always** の場合は表示されません。
+
 リクエストから読み取るものです。このフィールドは必須です。
 
 - **Header** の場合: ヘッダーの名前です。例: `X-GitHub-Event`。大文字と小文字は区別されません。
@@ -38,6 +41,8 @@ form: src/components/IntegrationMatcherForm.vue
 
 ## Comparison Method {#integrationMatcherForm-method}
 
+**Match on** が **Always** の場合は表示されません。
+
 リクエストから読み取った値を **Value** と比較する方法です。
 
 - **==**: 両者が等しい。
@@ -45,5 +50,7 @@ form: src/components/IntegrationMatcherForm.vue
 - **Contains**: リクエストから読み取った値が **Value** を含む。
 
 ## Value {#integrationMatcherForm-value}
+
+**Match on** が **Always** の場合は表示されません。
 
 比較するテキストです。例: `push` または `refs/heads/main`。比較は完全一致で、大文字と小文字が区別されます。JSON ボディの数値や真偽値は、テキストの形で比較されます: `42`、`true`。このフィールドは必須です。

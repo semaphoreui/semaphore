@@ -74,6 +74,7 @@ type HostListParams struct {
 	Status      string
 	NotSeenDays int
 	TemplateID  int
+	InventoryID int
 	Offset      int
 	Count       int
 }

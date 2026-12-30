@@ -1,51 +1,18 @@
 <template>
-  <div class="DashboardMenu" data-testid="dashboard-menu">
-    <v-tabs class="pl-4" data-testid="dashboard-tabs">
-      <v-tab
-        v-if="projectType === ''"
-        key="history"
-        :to="`/project/${projectId}/history`"
-        data-testid="dashboard-history"
-      >{{ $t('history') }}
-      </v-tab>
-
-      <v-tab
-        v-if="projectType === ''"
-        key="stats"
-        :to="`/project/${projectId}/stats`"
-        data-testid="dashboard-stats"
-      >{{ $t('project_stats') }}</v-tab>
-
-      <v-tab
-        v-if="canRead"
-        key="activity"
-        :to="`/project/${projectId}/activity`"
-        data-testid="dashboard-activity"
-      >{{ $t('activity') }}</v-tab>
-
-      <v-tab
-        v-if="canUpdateProject"
-        key="settings"
-        :to="`/project/${projectId}/settings`"
-        data-testid="dashboard-settings"
-      >{{ $t('settings') }}
-      </v-tab>
-    </v-tabs>
+  <div data-testid="dashboard-menu">
+    <PageTabs class="pl-4" :tabs="tabs" data-testid="dashboard-tabs" />
 
     <v-divider style="margin-top: -1px;" />
   </div>
 </template>
 <style lang="scss">
-// The slider of Vuetify 2 is drawn over the divider under the tabs
-// (`.v-tabs-slider-wrapper { z-index: 1 }`); the divider of Vuetify 4 is translucent and so
-// painted above a slider without a z-index, which turns the slider darker.
-.DashboardMenu .v-tab__slider {
-  z-index: 1;
-}
+
 </style>
 <script>
+import PageTabs from '@/components/PageTabs.vue';
 
 export default {
+  components: { PageTabs },
 
   props: {
     projectId: Number,
@@ -55,8 +22,22 @@ export default {
   },
 
   computed: {
-    isPro() {
-      return (process.env.VUE_APP_BUILD_TYPE || '').startsWith('pro_');
+    tabs() {
+      const path = `/project/${this.projectId}`;
+      return [
+        this.projectType === '' && {
+          to: `${path}/history`, title: this.$t('history'), testId: 'dashboard-history',
+        },
+        this.projectType === '' && {
+          to: `${path}/stats`, title: this.$t('project_stats'), testId: 'dashboard-stats',
+        },
+        this.canRead && {
+          to: `${path}/activity`, title: this.$t('activity'), testId: 'dashboard-activity',
+        },
+        this.canUpdateProject && {
+          to: `${path}/settings`, title: this.$t('settings'), testId: 'dashboard-settings',
+        },
+      ].filter(Boolean);
     },
   },
 

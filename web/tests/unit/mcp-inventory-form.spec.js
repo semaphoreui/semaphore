@@ -19,19 +19,35 @@ const inventory = {
   inventory: '',
   mcp_servers: [
     {
-      id: 5, inventory_id: 3, name: 'github', url: 'https://a.example.com/mcp', enabled: true, has_token: true,
+      id: 5, inventory_id: 3, name: 'github', url: 'https://a.example.com/mcp', enabled: true, token_key_id: 11,
     },
     {
-      id: 6, inventory_id: 3, name: 'docs', url: 'https://b.example.com/mcp', enabled: true, has_token: true,
+      id: 6, inventory_id: 3, name: 'docs', url: 'https://b.example.com/mcp', enabled: true, token_key_id: 11,
     },
     {
-      id: 7, inventory_id: 3, name: 'search', url: 'https://c.example.com/mcp', enabled: false, has_token: false,
+      id: 7, inventory_id: 3, name: 'search', url: 'https://c.example.com/mcp', enabled: false, token_key_id: null,
     },
   ],
 };
 
+const keys = [
+  { id: 10, name: 'Deploy key', type: 'ssh' },
+  { id: 11, name: 'GitHub token', type: 'string' },
+  { id: 12, name: 'Search token', type: 'string' },
+  { id: 13, name: 'Sudo', type: 'login_password' },
+  { id: 14, name: 'None', type: 'none' },
+];
+
 // A fresh copy per response, as axios parses one: the form edits the item it loaded.
-const loaded = () => JSON.parse(JSON.stringify(inventory));
+const copy = (value) => JSON.parse(JSON.stringify(value));
+
+// The API of a project with the keys above and one inventory; `saved` answers a POST or PUT.
+const api = (saved = '') => (c) => {
+  if (c.method !== 'get') {
+    return saved;
+  }
+  return copy(c.url.endsWith('/keys') ? keys : inventory);
+};
 
 function mountForm(itemId) {
   return mount(McpInventoryForm, {
@@ -42,6 +58,9 @@ function mountForm(itemId) {
 
 const rows = (wrapper) => wrapper.findAll('[data-testid="mcpInventoryForm-server"]');
 const field = (row, name) => row.find(`[data-testid="mcpInventoryForm-server${name}"] input`);
+// The token select of a row: its menu opens outside the row, so it is driven as a component.
+const tokenSelect = (wrapper, i) => wrapper.findAllComponents({ name: 'VAutocomplete' })
+  .filter((c) => c.attributes('data-testid') === 'mcpInventoryForm-serverToken')[i];
 
 describe('McpInventoryForm.vue', () => {
   let http;
@@ -54,35 +73,43 @@ describe('McpInventoryForm.vue', () => {
     http.restore();
   });
 
-  it('never shows a stored token, only that a server has one', async () => {
-    http.respond(() => loaded());
+  it('offers the secrets of type string and shows the chosen one by its name', async () => {
+    http.respond(api());
     const wrapper = mountForm(3);
     await flush();
 
+    expect(http.requests.map((r) => r.url)).to.include('/api/project/7/keys');
     expect(rows(wrapper)).to.have.length(3);
-    rows(wrapper).forEach((row) => {
-      const token = field(row, 'Token');
-      expect(token.element.value).to.equal('');
-      // Masked by the class (-webkit-text-security), as the other secret fields are.
-      expect(row.find('[data-testid="mcpInventoryForm-serverToken"]').classes())
-        .to.include('masked-secret-input');
-      expect(token.attributes('autocomplete')).to.equal('new-password');
+    [0, 1, 2].forEach((i) => {
+      expect(tokenSelect(wrapper, i).props('items').map((k) => k.name))
+        .to.deep.equal(['GitHub token', 'Search token']);
     });
-    expect(field(rows(wrapper)[0], 'Token').attributes('placeholder')).to.equal('mcpTokenSet');
+    expect(rows(wrapper)[0].text()).to.include('GitHub token');
+    expect(rows(wrapper)[2].text()).to.not.include('token');
     expect(field(rows(wrapper)[2], 'Token').attributes('placeholder')).to.equal('mcpToken');
-    // A server without a token has nothing to remove.
-    expect(rows(wrapper)[2].find('[data-testid="mcpInventoryForm-serverTokenRemove"]').exists()).to.equal(false);
   });
 
-  it('sends the servers with only the token changes the user made', async () => {
-    http.respond((c) => (c.method === 'get' ? loaded() : ''));
+  it('waits for the secrets before it shows the servers', async () => {
+    let answerKeys;
+    const pending = new Promise((resolve) => { answerKeys = resolve; });
+    http.respond((c) => (c.url.endsWith('/keys') ? pending : api()(c)));
+    const wrapper = mountForm(3);
+    await flush();
+    expect(wrapper.find('[data-testid="mcpInventoryForm-loading"]').exists()).to.equal(true);
+
+    answerKeys(copy(keys));
+    await flush();
+    expect(rows(wrapper)).to.have.length(3);
+  });
+
+  it('sends the whole list with the chosen, changed and cleared secrets', async () => {
+    http.respond(api());
     const wrapper = mountForm(3);
     await flush();
 
-    // docs: remove its token; search: give it one; github: drop the server.
-    await rows(wrapper)[1].find('[data-testid="mcpInventoryForm-serverTokenRemove"]').trigger('click');
-    expect(rows(wrapper)[1].find('[data-testid="mcpInventoryForm-serverToken"]').attributes('data-state')).to.equal('remove');
-    await field(rows(wrapper)[2], 'Token').setValue('tok-new');
+    // docs: clear its secret; search: choose one; github: drop the server.
+    await tokenSelect(wrapper, 1).find('.v-field__clearable .v-icon').trigger('click');
+    await tokenSelect(wrapper, 2).setValue(12);
     await rows(wrapper)[0].find('[data-testid="mcpInventoryForm-serverRemove"]').trigger('click');
 
     await wrapper.find('[data-testid="mcpInventoryForm-addServer"]').trigger('click');
@@ -97,37 +124,29 @@ describe('McpInventoryForm.vue', () => {
     expect(put.data.type).to.equal('mcp');
     expect(put.data.mcp_servers).to.deep.equal([
       {
-        id: 6, name: 'docs', url: 'https://b.example.com/mcp', enabled: true, token: { operation: 'delete' },
+        id: 6, name: 'docs', url: 'https://b.example.com/mcp', enabled: true, token_key_id: null,
       },
       {
-        id: 7,
-        name: 'search',
-        url: 'https://c.example.com/mcp',
-        enabled: false,
-        token: { operation: 'create', secret: 'tok-new' },
+        id: 7, name: 'search', url: 'https://c.example.com/mcp', enabled: false, token_key_id: 12,
       },
-      { name: 'jira', url: 'https://d.example.com/mcp', enabled: true },
+      {
+        name: 'jira', url: 'https://d.example.com/mcp', enabled: true, token_key_id: null,
+      },
     ]);
   });
 
-  it('keeps a token whose removal was undone', async () => {
-    http.respond((c) => (c.method === 'get' ? loaded() : ''));
+  it('keeps the secrets of the servers it did not change', async () => {
+    http.respond(api());
     const wrapper = mountForm(3);
     await flush();
-
-    const remove = rows(wrapper)[0].find('[data-testid="mcpInventoryForm-serverTokenRemove"]');
-    await remove.trigger('click');
-    await remove.trigger('click');
     await wrapper.vm.save();
 
     const put = http.requests.find((r) => r.method === 'put');
-    expect(put.data.mcp_servers[0]).to.deep.equal({
-      id: 5, name: 'github', url: 'https://a.example.com/mcp', enabled: true,
-    });
+    expect(put.data.mcp_servers.map((s) => s.token_key_id)).to.deep.equal([11, 11, null]);
   });
 
   it('creates an mcp inventory from a filled-in first server', async () => {
-    http.respond(() => ({ id: 9 }));
+    http.respond(api({ id: 9 }));
     const wrapper = mountForm('new');
     await flush();
 
@@ -135,7 +154,7 @@ describe('McpInventoryForm.vue', () => {
     await wrapper.find('[data-testid="mcpInventoryForm-name"] input').setValue('Agent MCP');
     await field(rows(wrapper)[0], 'Name').setValue('github');
     await field(rows(wrapper)[0], 'Url').setValue('https://a.example.com/mcp');
-    await field(rows(wrapper)[0], 'Token').setValue('tok-1');
+    await tokenSelect(wrapper, 0).setValue(11);
 
     await wrapper.vm.save();
 
@@ -143,7 +162,7 @@ describe('McpInventoryForm.vue', () => {
     expect(post.url).to.equal('/api/project/7/inventory');
     expect(post.data).to.include({ name: 'Agent MCP', type: 'mcp', project_id: 7 });
     expect(post.data.mcp_servers).to.deep.equal([{
-      name: 'github', url: 'https://a.example.com/mcp', enabled: true, token: { operation: 'create', secret: 'tok-1' },
+      name: 'github', url: 'https://a.example.com/mcp', enabled: true, token_key_id: 11,
     }]);
   });
 
@@ -153,7 +172,7 @@ describe('McpInventoryForm.vue', () => {
     ['a URL of another scheme', 'github', 'file:///etc/passwd'],
   ].forEach(([what, name, url]) => {
     it(`does not save ${what}`, async () => {
-      http.respond(() => ({ id: 9 }));
+      http.respond(api({ id: 9 }));
       const wrapper = mountForm('new');
       await flush();
 
@@ -167,7 +186,7 @@ describe('McpInventoryForm.vue', () => {
   });
 
   it('does not save two servers of one name', async () => {
-    http.respond((c) => (c.method === 'get' ? loaded() : ''));
+    http.respond(api());
     const wrapper = mountForm(3);
     await flush();
 

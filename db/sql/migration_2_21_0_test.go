@@ -22,23 +22,15 @@ func TestMigration_2_21_0_McpServersApplyAndRollback(t *testing.T) {
 	target := "2.21.0"
 	require.NoError(t, db.Migrate(store, &target))
 
-	inv, err := store.CreateInventory(db.Inventory{ProjectID: project.ID, Name: "mcp", Type: db.InventoryMcp})
-	require.NoError(t, err)
+	inv := insertInventoryRow(t, store, project.ID, "mcp", db.InventoryMcp)
+	// The store writes the schema of 2.21.17, so the rows go in as plain SQL.
 	secret := "enc"
-	_, err = store.SetMcpServers(project.ID, inv.ID, []db.McpServerChange{{
-		Server: db.McpServer{Name: "a", URL: "https://a", Enabled: true},
-		Token:  &db.McpTokenChange{Operation: db.McpTokenCreate, Key: db.AccessKey{Secret: &secret}},
-	}})
-	require.NoError(t, err)
+	serverID := seedOldMcpServer(t, store, project.ID, inv.ID, "a", &secret)
 
 	// enabled defaults to true for rows written without it.
-	_, err = store.Sql().Exec(store.PrepareQuery("insert into project__inventory_mcp (inventory_id, name, url) values (?, ?, ?)"),
-		inv.ID, "b", "https://b")
+	enabled, err := store.Sql().SelectInt(store.PrepareQuery("select count(*) from project__inventory_mcp where id = ? and enabled = true"), serverID)
 	require.NoError(t, err)
-	servers, err := store.GetMcpServers(project.ID, inv.ID)
-	require.NoError(t, err)
-	require.Len(t, servers, 2)
-	assert.True(t, servers[1].Enabled)
+	assert.Equal(t, int64(1), enabled)
 
 	// unique (inventory_id, name) is enforced by the database too.
 	_, err = store.Sql().Exec(store.PrepareQuery("insert into project__inventory_mcp (inventory_id, name, url) values (?, ?, ?)"),
@@ -46,8 +38,8 @@ func TestMigration_2_21_0_McpServersApplyAndRollback(t *testing.T) {
 	assert.Error(t, err)
 
 	// One token per server is enforced by the database too.
-	_, err = store.Sql().Exec(store.PrepareQuery("insert into access_key (name, type, project_id, owner, mcp_id) values (?, ?, ?, ?, ?)"),
-		"dup", db.AccessKeyString, project.ID, db.AccessKeyMcp, servers[0].ID)
+	_, err = store.Sql().Exec(store.PrepareQuery("insert into access_key (name, type, project_id, owner, mcp_id) values (?, ?, ?, 'mcp', ?)"),
+		"dup", db.AccessKeyString, project.ID, serverID)
 	assert.Error(t, err)
 
 	require.NoError(t, db.Rollback(store, before))
@@ -58,7 +50,7 @@ func TestMigration_2_21_0_McpServersApplyAndRollback(t *testing.T) {
 	assert.Error(t, err, "the column is dropped")
 	_, err = store.GetAccessKey(project.ID, shared.ID)
 	assert.NoError(t, err, "other keys survive the rollback")
-	n, err := store.Sql().SelectInt(store.PrepareQuery("select count(*) from access_key where owner = ?"), db.AccessKeyMcp)
+	n, err := store.Sql().SelectInt("select count(*) from access_key where owner = 'mcp'")
 	require.NoError(t, err)
 	assert.Equal(t, int64(0), n, "tokens are removed with their servers")
 

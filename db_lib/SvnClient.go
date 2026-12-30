@@ -87,7 +87,7 @@ func (c SvnClient) makeCmd(
 ) *exec.Cmd {
 	cmd := exec.Command("svn") //nolint:gosec
 
-	cmd.Env = getEnvironmentVars()
+	cmd.Env = BaseEnvironmentVars()
 
 	// svn+ssh:// runs the command in SVN_SSH, which gets the agent, the host
 	// key checking and the project's host configs git gets.

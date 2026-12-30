@@ -16,8 +16,15 @@ const LABELS = {
   'inventory-ansible': {
     'inventoryForm-inventoryCode': { key: 'inventory' },
   },
+  'inventory-source-netbox': {
+    'inventorySourceNetbox-filterAdd': { key: 'inventory_sources_netbox_filters' },
+    'inventorySourceNetbox-variableAdd': { key: 'inventory_sources_netbox_variables' },
+  },
   'project-settings': {
     'newProject-name': { key: 'projectName' },
+  },
+  'task-new': {
+    'newTask-retryFailed': { key: 'retryFailedHosts' },
   },
   template: {
     'templateForm-agentPrompt': { key: 'agentPrompt' },

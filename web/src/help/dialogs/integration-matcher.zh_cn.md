@@ -4,11 +4,9 @@ form: src/components/IntegrationMatcherForm.vue
 
 # Edit Matcher
 
-匹配器是针对传入请求的一个条件。匹配器决定发送到项目别名的请求启动哪个集成，因此一个 URL 可以服务于多个集成：
-只有当集成的每一个匹配器都成立时，该集成才会运行。只有当集成开启了**使用项目别名**时才会使用匹配器；开启后，
-该集成只能通过项目别名访问。
+匹配器是针对传入请求的一个条件。通过集成授权的请求，只有在运行的每一个匹配器都成立时才会启动该运行，因此一个端点 URL 可以服务于多个运行。
 
-通过项目别名找到、但没有任何匹配器的集成永远不会运行：请至少添加一个匹配器。
+没有匹配器的运行永远不会启动。要使其在其集成放行的每个请求上启动，请添加一个 **Match on** 为 **Always** 的匹配器。
 
 ## Name {#integrationMatcherForm-name}
 
@@ -20,6 +18,7 @@ form: src/components/IntegrationMatcherForm.vue
 
 - **Header**：请求标头的值。
 - **Body**：请求的正文。
+- **Always**：任何请求。匹配器不读取任何内容；用于在其集成放行的每个请求上启动的运行。
 
 ## Body Data Format {#integrationMatcherForm-bodyDataType}
 
@@ -32,6 +31,8 @@ form: src/components/IntegrationMatcherForm.vue
 
 ## Key {#integrationMatcherForm-key}
 
+当 **Match on** 为 **Always** 时不显示。
+
 要从请求中读取的内容。此字段为必填项。
 
 - 对于 **Header**：标头的名称，例如 `X-GitHub-Event`。不区分大小写。
@@ -41,6 +42,8 @@ form: src/components/IntegrationMatcherForm.vue
 
 ## Comparison Method {#integrationMatcherForm-method}
 
+当 **Match on** 为 **Always** 时不显示。
+
 从请求中读取的值与 **Value** 的比较方式：
 
 - **==**：两者相等。
@@ -48,6 +51,8 @@ form: src/components/IntegrationMatcherForm.vue
 - **Contains**：从请求中读取的值包含 **Value**。
 
 ## Value {#integrationMatcherForm-value}
+
+当 **Match on** 为 **Always** 时不显示。
 
 用于比较的文本，例如 `push` 或 `refs/heads/main`。比较是精确的，并且区分大小写。JSON 正文中的数字或布尔值以其文本形式进行比较：
 `42`、`true`。此字段为必填项。

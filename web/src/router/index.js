@@ -23,7 +23,9 @@ import Inventory from '../views/project/Inventory.vue';
 import InventoryView from '../views/project/InventoryView.vue';
 import InventoryHosts from '../views/project/InventoryHosts.vue';
 import InventoryGroups from '../views/project/InventoryGroups.vue';
+import InventorySources from '../views/project/InventorySources.vue';
 import InventoryVariables from '../views/project/InventoryVariables.vue';
+import InventoryState from '../views/project/InventoryState.vue';
 import Keys from '../views/project/Keys.vue';
 import Repositories from '../views/project/Repositories.vue';
 import HostConfig from '../views/project/HostConfig.vue';
@@ -32,12 +34,13 @@ import Users from '../views/Users.vue';
 import Auth from '../views/Auth.vue';
 import New from '../views/project/New.vue';
 import Integrations from '../views/project/Integrations.vue';
+import IntegrationCalls from '../views/project/IntegrationCalls.vue';
 import IntegrationExtractor from '../views/project/IntegrationExtractor.vue';
 import Apps from '../views/Apps.vue';
 import Runners from '../views/Runners.vue';
 import Cluster from '../views/Cluster.vue';
 import Stats from '../views/project/Stats.vue';
-import Tokens from '../views/Tokens.vue';
+import ApiAndMcp from '../views/ApiAndMcp.vue';
 import AcceptInvite from '../views/AcceptInvite.vue';
 import SecretStorage from '../views/project/SecretStorages.vue';
 import Workflows from '../views/project/Workflows.vue';
@@ -46,6 +49,7 @@ import WorkflowRuns from '../views/project/workflow/WorkflowRuns.vue';
 import WorkflowStats from '../views/project/workflow/WorkflowStats.vue';
 import WorkflowRun from '../views/project/WorkflowRun.vue';
 import WorkflowEditor from '../views/project/WorkflowEditor.vue';
+import trackPreviousPath from './previousPath';
 
 // Redirect to a path built from the route params, keeping the query and the hash
 // (`?t=<task>` must reach the history page).
@@ -216,15 +220,37 @@ const routes = [
     }, {
       path: 'variables',
       component: InventoryVariables,
+    }, {
+      path: 'sources',
+      component: InventorySources,
+    }, {
+      // The page of a Terraform or OpenTofu workspace; InventoryView sends a workspace here.
+      path: 'state',
+      component: InventoryState,
     }],
   },
   {
     path: '/project/:projectId/integrations',
     component: Integrations,
   },
+  // Before the :integrationId route, or "endpoints" would be read as an id.
+  {
+    path: '/project/:projectId/integrations/endpoints',
+    component: Integrations,
+    props: { tab: 'endpoints' },
+  },
+  {
+    // Must stay above :integrationId, which would match "history" first.
+    path: '/project/:projectId/integrations/history',
+    component: IntegrationCalls,
+  },
   {
     path: '/project/:projectId/integrations/:integrationId',
     component: IntegrationExtractor,
+  },
+  {
+    path: '/project/:projectId/endpoints',
+    redirect: redirectTo((p) => `/project/${p.projectId}/integrations/endpoints`),
   },
   {
     path: '/project/:projectId/repositories',
@@ -288,8 +314,16 @@ const routes = [
     component: Apps,
   },
   {
+    path: '/tokens/mcp/project',
+    component: ApiAndMcp,
+  },
+  {
+    path: '/tokens/mcp/admin',
+    component: ApiAndMcp,
+  },
+  {
     path: '/tokens',
-    component: Tokens,
+    component: ApiAndMcp,
   },
   {
     path: '/audit-log',
@@ -307,5 +341,7 @@ const router = createRouter({
   history: createWebHistory(),
   routes,
 });
+
+trackPreviousPath(router);
 
 export default router;

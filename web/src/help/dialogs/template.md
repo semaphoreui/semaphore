@@ -292,8 +292,8 @@ confirms or rejects it; a plan without changes ends the task with nothing to app
 
 ## Override backend settings {#templateForm-overrideBackend}
 
-Shown for Terraform, OpenTofu and Terragrunt templates when Semaphore can keep the Terraform
-state.
+Shown for Terraform and OpenTofu templates. The **PRO** badge means you can see the saved
+setting but need a Pro seat or an Enterprise license to change it.
 
 Keeps the state of the code in Semaphore. Before `init`, Semaphore writes a file that sets the
 `http` backend into the directory of the code, and deletes it after the task:
@@ -307,12 +307,34 @@ terraform {
 
 ## Backend filename {#templateForm-backendFilename}
 
-Shown with **Override backend settings**; enabled when that box is ticked. Optional.
+This optional field appears when you have access to the backend. Select **Override backend
+settings** to edit it.
 
 The name of the file Semaphore writes the backend into, for example `semaphore_backend.tf`. The
 default is `backend.tf`. The name must end with `.tf` and hold letters, digits, `_`, `-` and `.`
 only. Pick a name no file of your code has: Semaphore overwrites that file and deletes it after
 the task.
+
+## Skip Galaxy install {#templateForm-skipGalaxyInstall}
+
+Under **Ansible options**, select this to run the playbook with the roles and collections
+already installed. Use it if you manage dependencies separately.
+
+By default, Semaphore checks for `requirements.yml`, `roles/requirements.yml` and
+`collections/requirements.yml` next to the playbook and in the repository root. If a file has
+changed since the last task, Semaphore runs `ansible-galaxy` before starting the playbook.
+
+## Role install args {#templateForm-galaxyRoleArgs}
+
+Under **Ansible options**, enter one argument per chip for `ansible-galaxy role install`,
+such as `--ignore-certs` or `--server=https://galaxy.example.com`. Semaphore rejects unknown
+flags, `--token`, `--api-key`, `-p` and `--roles-path` when you save the template.
+
+## Collection install args {#templateForm-galaxyCollectionArgs}
+
+Under **Ansible options**, enter one argument per chip for `ansible-galaxy collection install`,
+such as `--pre` or `--upgrade`. Semaphore rejects unknown flags, `--token`, `--api-key`, `-p`
+and `--collections-path` when you save the template.
 
 ## Prompt {#templateForm-agentPrompt}
 
@@ -386,37 +408,7 @@ replaced by values.
 With the box ticked the prompt of the template may be left empty; a task without a prompt of its
 own is then refused. Without the box a task that brings its own prompt is refused.
 
-## Galaxy install options {#templateForm-galaxy}
-
-Shown for Ansible templates. Click it to show the options of the Galaxy install; the label counts
-the options that differ from the defaults.
-
-Before the playbook runs, Semaphore installs the roles and collections the repository asks for
-with `ansible-galaxy`. It looks for `requirements.yml`, `roles/requirements.yml` and
-`collections/requirements.yml` next to the playbook and in the root of the repository, and runs
-the install only when a file changed since the last task.
-
-## Skip Galaxy install {#templateForm-skipGalaxyInstall}
-
-Under **Galaxy install options**. Skips the Galaxy install: the playbook runs with the roles and
-collections installed before. Use it when the requirements are installed another way or the
-install is slow and not needed.
-
-## Role install args {#templateForm-galaxyRoleArgs}
-
-Under **Galaxy install options**. Arguments added to `ansible-galaxy role install`, one per chip,
-for example `--ignore-certs` or `--server=https://galaxy.example.com`. Semaphore accepts only the
-flags of the install that are safe to pass: an unknown flag, `--token`, `--api-key`, `-p` or
-`--roles-path` makes the template fail to save.
-
-## Collection install args {#templateForm-galaxyCollectionArgs}
-
-Under **Galaxy install options**. Arguments added to `ansible-galaxy collection install`, one per
-chip, for example `--pre` or `--upgrade`. The same rule applies as for **Role install args**:
-`--token`, `--api-key`, `-p` and `--collections-path` are not accepted.
-
 ## Skip Galaxy install {#templateForm-allowOverrideSkipGalaxyInstall}
 
-Under **Galaxy install options**, in **Prompts**. Lets the user choose when a task starts whether
-to skip the Galaxy install. The choice of the task wins over **Skip Galaxy install** of the
-template.
+Under **Ansible prompts**, select this to let users choose whether to skip Galaxy installation
+when starting a task. Their choice overrides **Skip Galaxy install** in **Ansible options**.

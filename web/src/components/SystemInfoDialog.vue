@@ -38,7 +38,18 @@
                   <td class="font-weight-medium" style="width: 200px">
                     {{ $t('version') }}
                   </td>
-                  <td data-testid="systemInfo-version">{{ info.system.version }}</td>
+                  <td>
+                    <span data-testid="systemInfo-version">{{ info.system.version }}</span>
+                    <v-btn
+                      v-if="whatsNew"
+                      class="ml-2"
+                      variant="text"
+                      size="small"
+                      color="primary"
+                      @click="openWhatsNew()"
+                      data-testid="systemInfo-whatsNew"
+                    >{{ $t('whatsNew') }}</v-btn>
+                  </td>
                 </tr>
                 <tr>
                   <td class="font-weight-medium">{{ $t('goVersion') }}</td>
@@ -350,10 +361,14 @@
 
 <script>
 import axios from 'axios';
+import EventBus from '@/event-bus';
 
 export default {
   props: {
     modelValue: Boolean,
+    // Whether the build has a "What's new" entry to show: the version then gets a button
+    // that opens it.
+    whatsNew: Boolean,
   },
 
   emits: ['update:modelValue'],
@@ -381,6 +396,12 @@ export default {
   },
 
   methods: {
+    // "What's new" replaces this dialog instead of opening over it.
+    openWhatsNew() {
+      this.dialog = false;
+      EventBus.$emit('i-whats-new');
+    },
+
     formatNotificationName(name) {
       return name.replace(/_/g, ' ');
     },

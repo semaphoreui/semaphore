@@ -85,86 +85,71 @@
           </v-btn>
         </div>
 
-        <!-- overflow: visible — a Vuetify 3 card clips its content; the corner above ⚙
-             sticks out of it -->
-        <v-card
+        <!-- The corner points at ⚙ -->
+        <HighlightedCard
           v-if="view.id === activeViewId"
-          style="background: var(--highlighted-card-bg-color); overflow: visible;"
-          class="mb-6 pt-3 mt-5"
+          class="mt-5"
+          tick-left="calc(100% - 73px)"
+          text-class=""
           data-testid="viewsForm-viewSettingsCard"
         >
+          <v-select
+            :items="viewTypes"
+            item-value="slug"
+            item-title="title"
+            v-model="view.type"
+            label="Type"
+            variant="outlined"
+            density="compact"
+            @update:model-value="saveView(view.id)"
+            data-testid="viewsForm-type"
+          />
 
-          <div style="
-            position: absolute;
-            background: var(--highlighted-card-bg-color);
-            width: 28px;
-            height: 28px;
-            transform: rotate(45deg);
-            right: 45px;
-            top: -14px;
-            border-radius: 0;
-          "></div>
+          <div
+            class="d-flex"
+            style="align-items: center; column-gap: 12px;"
+          >
 
-          <v-card-text>
             <v-select
-              :items="viewTypes"
-              item-value="slug"
+              :items="sortableColumns"
+              item-value="name"
               item-title="title"
-              v-model="view.type"
-              label="Type"
+              v-model="view.sort_column"
+              label="Sort by"
               variant="outlined"
               density="compact"
-              @update:model-value="saveView(view.id)"
-              data-testid="viewsForm-type"
-            />
-
-            <div
-              class="d-flex"
-              style="align-items: center; column-gap: 12px;"
-            >
-
-              <v-select
-                :items="sortableColumns"
-                item-value="name"
-                item-title="title"
-                v-model="view.sort_column"
-                label="Sort by"
-                variant="outlined"
-                density="compact"
-                hide-details
-                @update:model-value="saveView(view.id)"
-                data-testid="viewsForm-sortColumn"
-              />
-
-              <v-checkbox
-                hide-details
-                label="Reverse"
-                v-model="view.sort_reverse"
-                class="mt-0 pt-0"
-                @update:model-value="saveView(view.id)"
-                data-testid="viewsForm-sortReverse"
-              />
-
-            </div>
-
-            <v-checkbox
               hide-details
-              label="Hidden"
-              v-model="view.hidden"
               @update:model-value="saveView(view.id)"
-              data-testid="viewsForm-hidden"
+              data-testid="viewsForm-sortColumn"
             />
 
             <v-checkbox
               hide-details
-              label="Show task counts"
-              v-model="view.show_template_stats"
+              label="Reverse"
+              v-model="view.sort_reverse"
+              class="mt-0 pt-0"
               @update:model-value="saveView(view.id)"
-              data-testid="viewsForm-showTemplateStats"
+              data-testid="viewsForm-sortReverse"
             />
-          </v-card-text>
 
-        </v-card>
+          </div>
+
+          <v-checkbox
+            hide-details
+            label="Hidden"
+            v-model="view.hidden"
+            @update:model-value="saveView(view.id)"
+            data-testid="viewsForm-hidden"
+          />
+
+          <v-checkbox
+            hide-details
+            label="Show task counts"
+            v-model="view.show_template_stats"
+            @update:model-value="saveView(view.id)"
+            data-testid="viewsForm-showTemplateStats"
+          />
+        </HighlightedCard>
 
       </div>
 
@@ -196,6 +181,7 @@
 <script>
 import { VueDraggable as draggable } from 'vue-draggable-plus';
 import axios from 'axios';
+import HighlightedCard from '@/components/HighlightedCard.vue';
 // import ArgsPicker from '@/components/ArgsPicker.vue';
 
 export default {
@@ -206,6 +192,7 @@ export default {
   components: {
     // ArgsPicker,
     draggable,
+    HighlightedCard,
   },
 
   async created() {

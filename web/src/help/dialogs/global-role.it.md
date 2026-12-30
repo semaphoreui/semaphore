@@ -39,3 +39,5 @@ selezionato. I permessi di tutti i ruoli globali di un utente si sommano.
   esecutori globali e le mappature dei gruppi; vedere il cluster e le informazioni sul server;
   vedere e rimuovere i compiti di tutti i progetti; pulire la cache del server.
 - **Can read the audit log**: leggere il registro di audit dell'istanza ed esportarlo.
+- **Can manage the subscription**: vedere l'abbonamento dell'istanza e la sua chiave, attivare
+  una nuova chiave, ricaricare l'abbonamento e rimuoverlo.

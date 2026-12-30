@@ -129,38 +129,24 @@
             ></v-text-field>
           </td>
 
-          <!-- The stored token is never shown: the field takes a new one, "new-password" keeps
-               the browser from filling in the password of the login. -->
+          <!-- The token is a secret of the Key Store, chosen by its name. -->
           <td class="pa-1 McpInventoryForm__token">
-            <v-text-field
-              v-model="props.item.token"
+            <v-autocomplete
+              v-model="props.item.tokenKeyId"
+              :items="tokenKeys"
+              item-value="id"
+              item-title="name"
               variant="solo-inverted"
               flat
               density="comfortable"
               hide-details
-              class="McpInventoryForm__field masked-secret-input"
-              autocomplete="new-password"
-              :placeholder="tokenPlaceholder(props.item)"
+              clearable
+              class="McpInventoryForm__field"
+              :placeholder="$t('mcpToken')"
               :aria-label="$t('mcpToken')"
-              :readonly="props.item.removeToken"
               :disabled="formSaving"
-              :data-state="tokenState(props.item)"
               data-testid="mcpInventoryForm-serverToken"
-            >
-              <template v-if="props.item.hasToken" v-slot:append-inner>
-                <v-btn
-                  icon
-                  size="x-small"
-                  variant="text"
-                  :title="props.item.removeToken ? $t('mcpTokenKeep') : $t('mcpTokenRemove')"
-                  :aria-label="props.item.removeToken ? $t('mcpTokenKeep') : $t('mcpTokenRemove')"
-                  @click="toggleRemoveToken(props.item)"
-                  data-testid="mcpInventoryForm-serverTokenRemove"
-                >
-                  <v-icon>{{ props.item.removeToken ? 'mdi-undo' : 'mdi-close' }}</v-icon>
-                </v-btn>
-              </template>
-            </v-text-field>
+            ></v-autocomplete>
           </td>
 
           <td class="McpInventoryForm__actions">
@@ -342,8 +328,8 @@ import {
 } from '@/lib/mcp';
 
 // The form of an mcp inventory: its name and the list of remote MCP servers of the AI agents,
-// saved in one request with the inventory (`mcp_servers`). A token is only ever sent, never
-// received: the API tells only whether a server has one.
+// saved in one request with the inventory (`mcp_servers`). The token of a server is a secret of
+// type "string" from the Key Store, the form knows only its id and name.
 export default {
   mixins: [ItemFormBase],
 
@@ -360,16 +346,24 @@ export default {
         { key: 'enabled', sortable: false },
         { key: 'name' },
         { key: 'url' },
-        { key: 'token' },
+        { key: 'tokenKeyId' },
         { key: 'actions', sortable: false },
       ],
+      keys: null,
       runnerTags: null,
     };
   },
 
   computed: {
     isLoaded() {
-      return this.item != null && (!this.features?.project_runners || this.runnerTags != null);
+      return this.item != null
+        && this.keys != null
+        && (!this.features?.project_runners || this.runnerTags != null);
+    },
+
+    // The only type the server accepts for a token: a single value without a login.
+    tokenKeys() {
+      return (this.keys || []).filter((key) => key.type === 'string');
     },
 
     nameRules() {
@@ -390,9 +384,10 @@ export default {
   },
 
   async created() {
-    if (this.features?.project_runners) {
-      this.runnerTags = await this.loadProjectResources('runner_tags');
-    }
+    [this.keys, this.runnerTags] = await Promise.all([
+      this.loadProjectResources('keys'),
+      this.features?.project_runners ? this.loadProjectResources('runner_tags') : null,
+    ]);
   },
 
   methods: {
@@ -425,35 +420,6 @@ export default {
       const i = this.servers.indexOf(server);
       if (i > -1) {
         this.servers.splice(i, 1);
-      }
-    },
-
-    toggleRemoveToken(server) {
-      // eslint-disable-next-line no-param-reassign
-      server.removeToken = !server.removeToken;
-      // eslint-disable-next-line no-param-reassign
-      server.token = '';
-    },
-
-    tokenState(server) {
-      if (server.removeToken) {
-        return 'remove';
-      }
-      if (server.token) {
-        return 'new';
-      }
-      return server.hasToken ? 'set' : 'none';
-    },
-
-    tokenPlaceholder(server) {
-      switch (this.tokenState(server)) {
-        case 'remove':
-          return this.$t('mcpTokenWillBeRemoved');
-        case 'set':
-          return this.$t('mcpTokenSet');
-        default:
-          // The fields of the table have no label: an empty one is named by its placeholder.
-          return this.$t('mcpToken');
       }
     },
 

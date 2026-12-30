@@ -9,9 +9,15 @@ describe('Inventory.vue inventory kinds', () => {
   const kinds = (activeAppIds) => Inventory.computed.kinds.call({ appsMixin: { activeAppIds } });
 
   it('offers the MCP inventory once an agent app is active', () => {
-    expect(kinds(['ansible', 'terraform'])).to.deep.equal(['ansible']);
+    expect(kinds(['ansible', 'bash'])).to.deep.equal(['ansible']);
     expect(kinds(['ansible', 'claude'])).to.deep.equal(['ansible', 'mcp']);
     expect(kinds(['codex'])).to.deep.equal(['ansible', 'mcp']);
+  });
+
+  it('offers a workspace of the active apps that have them, before the MCP inventory', () => {
+    expect(kinds(['ansible', 'terraform'])).to.deep.equal(['ansible', 'terraform']);
+    expect(kinds(['claude', 'tofu', 'terraform', 'terragrunt']))
+      .to.deep.equal(['ansible', 'terraform', 'tofu', 'mcp']);
   });
 
   it('edits an mcp inventory as its own kind', () => {

@@ -43,9 +43,8 @@ func ObjectToJSON(obj any) *string {
 }
 
 type OwnershipFilter struct {
-	WithoutOwnerOnly bool
-	TemplateID       *int
-	EnvironmentID    *int
+	TemplateID    *int
+	EnvironmentID *int
 }
 
 type RetrieveQueryParams struct {
@@ -70,13 +69,20 @@ type ObjectReferrer struct {
 }
 
 type ObjectReferrers struct {
-	Templates    []ObjectReferrer `json:"templates"`
-	Inventories  []ObjectReferrer `json:"inventories"`
-	Repositories []ObjectReferrer `json:"repositories"`
-	Integrations []ObjectReferrer `json:"integrations"`
-	Schedules    []ObjectReferrer `json:"schedules"`
-	AccessKeys   []ObjectReferrer `json:"access_keys"`
-	HostConfigs  []ObjectReferrer `json:"host_configs"`
+	Templates         []ObjectReferrer `json:"templates"`
+	Inventories       []ObjectReferrer `json:"inventories"`
+	Repositories      []ObjectReferrer `json:"repositories"`
+	Integrations      []ObjectReferrer `json:"integrations"`
+	Endpoints         []ObjectReferrer `json:"endpoints"`
+	IntegrationGroups []ObjectReferrer `json:"integration_groups"`
+	Schedules         []ObjectReferrer `json:"schedules"`
+	AccessKeys        []ObjectReferrer `json:"access_keys"`
+	HostConfigs       []ObjectReferrer `json:"host_configs"`
+
+	InventorySources []ObjectReferrer `json:"inventory_sources"`
+
+	// Environments lists the variable groups which keep their secrets in a secret storage.
+	Environments []ObjectReferrer `json:"environments"`
 }
 
 type IntegrationReferrers struct {
@@ -85,6 +91,18 @@ type IntegrationReferrers struct {
 }
 
 type IntegrationExtractorChildReferrers struct {
+	Integrations []ObjectReferrer `json:"integrations"`
+}
+
+// EndpointReferrers are the groups that run from an endpoint; an endpoint
+// with any cannot be deleted.
+type EndpointReferrers struct {
+	IntegrationGroups []ObjectReferrer `json:"integration_groups"`
+}
+
+// IntegrationGroupReferrers are the integrations of a group; deleting the
+// group deletes them.
+type IntegrationGroupReferrers struct {
 	Integrations []ObjectReferrer `json:"integrations"`
 }
 
@@ -203,8 +221,8 @@ type MigrationManager interface {
 	// ApplyMigration runs executes a database migration
 	ApplyMigration(version Migration) error
 	// TryRollbackMigration attempts to roll back the database to an earlier version
-	// if a rollback exists
-	TryRollbackMigration(version Migration)
+	// if a rollback exists. The error says why the version is still applied.
+	TryRollbackMigration(version Migration) error
 }
 
 // OptionsManager handles system options
@@ -271,8 +289,21 @@ type TemplateManager interface {
 	GetTemplates(projectID int, filter TemplateFilter, params RetrieveQueryParams) ([]Template, error)
 	GetTemplatesWithPermissions(projectID int, userID int, filter TemplateFilter, params RetrieveQueryParams) ([]TemplateWithPerms, error)
 	GetTemplateRefs(projectID int, templateID int) (ObjectReferrers, error)
+	// CreateTemplate attaches a workspace template to the workspace it is
+	// created with as its default: its tasks run there, so the workspace is
+	// one of its workspaces.
 	CreateTemplate(template Template) (Template, error)
+	// UpdateTemplate attaches a workspace template to the workspace it is
+	// saved with as its default, in the transaction that writes the template.
 	UpdateTemplate(template Template) error
+	// SetTemplateInventory makes the inventory the default one of the
+	// template and writes nothing else of it. A workspace template takes only
+	// a workspace it is attached to, checked while the row of the template is
+	// locked: a detach can not take the workspace away between the check and
+	// the write. It returns ErrNotFound when the project has no such template
+	// or inventory, and a validation error when the workspace is not
+	// attached.
+	SetTemplateInventory(projectID, templateID, inventoryID int) error
 	GetTemplate(projectID int, templateID int) (Template, error)
 	GetTemplateByName(projectID int, name string) (Template, error)
 	DeleteTemplate(projectID int, templateID int) error
@@ -296,44 +327,60 @@ type TemplateManager interface {
 type InventoryManager interface {
 	GetInventory(projectID int, inventoryID int) (Inventory, error)
 	GetInventoryRefs(projectID int, inventoryID int) (ObjectReferrers, error)
+	// GetInventories with params.Ownership.TemplateID returns the inventories
+	// attached to the template
 	GetInventories(projectID int, params RetrieveQueryParams, types []InventoryType) ([]Inventory, error)
 	// UpdateInventory leaves the variables as they are
 	UpdateInventory(inventory Inventory) error
 	SetInventoryVariables(projectID, inventoryID int, variables string) error
 	CreateInventory(inventory Inventory) (Inventory, error)
 	DeleteInventory(projectID int, inventoryID int) error
+
+	// AttachTemplateInventory attaches an inventory to a template, next to
+	// the other templates attached to it; attaching twice changes nothing. It
+	// returns ErrNotFound when the project has no such template or inventory.
+	AttachTemplateInventory(projectID, templateID, inventoryID int) error
+	// DetachTemplateInventory returns ErrNotFound when the inventory is not
+	// attached to the template, and a validation error when it is the default
+	// workspace of a workspace template. The default is the stored one, read
+	// while the row of the template is locked: a request that makes the
+	// workspace the default can not come between the check and the detach.
+	DetachTemplateInventory(projectID, templateID, inventoryID int) error
+	IsTemplateInventoryAttached(projectID, templateID, inventoryID int) (bool, error)
+	// GetInventoriesWithAttachments reads every inventory of the project and
+	// the inventories attached to its templates as one state: an attach or a
+	// delete of an inventory can not come between the two.
+	GetInventoriesWithAttachments(projectID int) (InventoriesWithAttachments, error)
 }
 
-// McpServerManager handles the MCP servers of InventoryMcp inventories and
-// their tokens. Every method is scoped by the project of the inventory, so an
-// ID taken from a request never reaches a server of another project.
+// McpServerManager handles the MCP servers of InventoryMcp inventories. Every
+// method is scoped by the project of the inventory, so an ID taken from a
+// request never reaches a server or a secret of another project.
+//
+// The methods that write servers accept as McpServer.TokenKeyID only a shared
+// key of type "string" of the same project. The key itself is never changed:
+// it stays when its server is deleted, and can not be deleted while a server
+// refers to it.
 type McpServerManager interface {
-	// GetMcpServers returns the servers of an inventory, with HasToken filled.
+	// GetMcpServers returns the servers of an inventory.
 	GetMcpServers(projectID int, inventoryID int) ([]McpServer, error)
-	// GetMcpServerTokens returns the token keys of the servers of an inventory,
-	// each with McpID set. The secret is still encrypted. Never pair them
-	// with the result of GetMcpServers: an edit between the two reads would
-	// give a server's old URL the new token. Use GetMcpServersWithTokens.
-	GetMcpServerTokens(projectID int, inventoryID int) ([]AccessKey, error)
 	// GetMcpServersWithTokens returns the servers of an inventory, each with
 	// the key of its token, read by one statement and so from one snapshot of
-	// the database. The secret is still encrypted.
+	// the database: with a separate read of the keys, an edit in between would
+	// give a server's old URL the new token. The secret is still encrypted.
 	GetMcpServersWithTokens(projectID int, inventoryID int) ([]McpServerWithToken, error)
-	// SetMcpServers replaces the servers of an inventory and applies the token
-	// changes in one transaction: a listed server with an ID is updated, one
-	// without an ID is created, a server missing from the list is deleted
-	// together with its token. It returns the stored servers.
-	SetMcpServers(projectID int, inventoryID int, changes []McpServerChange) ([]McpServer, error)
+	// SetMcpServers replaces the servers of an inventory in one transaction: a
+	// listed server with an ID is updated, one without an ID is created, a
+	// server missing from the list is deleted. It returns the stored servers.
+	SetMcpServers(projectID int, inventoryID int, servers []McpServer) ([]McpServer, error)
 	// CreateMcpInventory creates an InventoryMcp inventory together with its
-	// servers and tokens in one transaction: either all of it is stored or
-	// nothing is.
-	CreateMcpInventory(inventory Inventory, changes []McpServerChange) (Inventory, []McpServer, error)
+	// servers in one transaction: either all of it is stored or nothing is.
+	CreateMcpInventory(inventory Inventory, servers []McpServer) (Inventory, []McpServer, error)
 	// UpdateMcpInventory updates an InventoryMcp inventory and replaces its
 	// servers in one transaction, like SetMcpServers. An inventory of another
 	// type is not found: the type can not be switched to mcp. It returns the
-	// stored servers and the number of tokens deleted together with the
-	// servers missing from the list, counted in the same transaction.
-	UpdateMcpInventory(inventory Inventory, changes []McpServerChange) (servers []McpServer, removedTokens int, err error)
+	// stored servers.
+	UpdateMcpInventory(inventory Inventory, servers []McpServer) ([]McpServer, error)
 }
 
 // InventoryHostListParams selects a page of the hosts of a managed inventory
@@ -344,19 +391,45 @@ type InventoryHostListParams struct {
 	GroupID   int // hosts of the group and of its descendants
 	Ungrouped bool
 	IDs       []int // only these hosts, nil means any
+	SourceID  int   // hosts owned by the source
+	Manual    bool  // hosts without a source
 }
 
 // InventoryHostManager handles hosts of managed inventories
 type InventoryHostManager interface {
 	GetInventoryHosts(projectID, inventoryID int, params InventoryHostListParams) (hosts []InventoryHost, total int, err error)
 	GetInventoryHost(projectID, inventoryID, hostID int) (InventoryHost, error)
-	GetEnabledInventoryHosts(projectID, inventoryID int) ([]InventoryHost, error)
+	// GetInventoryContent reads the inventory as one state, a sync can not come between its parts
+	GetInventoryContent(projectID, inventoryID int) (InventoryContent, error)
 	CreateInventoryHost(host InventoryHost, addGroups []int) (InventoryHost, error)
-	// UpdateInventoryHost leaves the enabled flag as it is and reports the groups whose link changed
+	// UpdateInventoryHost leaves the enabled flag as it is and reports the groups whose link changed, host.SourceID is the owner the caller saw
 	UpdateInventoryHost(host InventoryHost, addGroups, removeGroups []int) (added, removed []int, err error)
 	// SetInventoryHostEnabled reports whether the flag was different before
 	SetInventoryHostEnabled(projectID, inventoryID, hostID int, enabled bool) (changed bool, err error)
+	// DeleteInventoryHost deletes a manual host only
 	DeleteInventoryHost(projectID, inventoryID, hostID int) error
+}
+
+// InventorySourceManager handles the sources a managed inventory imports from
+type InventorySourceManager interface {
+	// GetInventorySources fills the host and group counts
+	GetInventorySources(projectID, inventoryID int) ([]InventorySource, error)
+	GetInventorySource(projectID, inventoryID, sourceID int) (InventorySource, error)
+	CreateInventorySource(source InventorySource) (InventorySource, error)
+	// UpdateInventorySource changes the name, the repository, the path and the schedule only
+	UpdateInventorySource(source InventorySource) error
+	DeleteInventorySource(projectID, inventoryID, sourceID int) error
+	// GetScheduledInventorySources returns the sources of all projects with the schedule on, without the counts
+	GetScheduledInventorySources() ([]InventorySource, error)
+	// StartInventorySourceSync returns the number of the new run, 0 when the source is syncing and started after staleBefore
+	StartInventorySourceSync(projectID, inventoryID, sourceID int, now, staleBefore time.Time) (int, error)
+	// StartScheduledInventorySourceSync also returns 0 when a sync of the source started or ended or its schedule was changed after it was read
+	StartScheduledInventorySourceSync(source InventorySource, now, staleBefore time.Time) (int, error)
+	// ApplyInventoryDocument reads the inventory, plans the sync, writes it and the success of the run in one transaction
+	// It returns ErrNotFound when run is not the current run of the source
+	ApplyInventoryDocument(projectID, inventoryID, sourceID, run int, doc InventoryDocument) (InventorySyncResult, error)
+	// FailInventorySourceSync records the error of the current run
+	FailInventorySourceSync(projectID, inventoryID, sourceID, run int, now time.Time, message string) error
 }
 
 // InventoryGroupManager handles groups of managed inventories, every change of links is applied whole or not at all, an unknown id to remove is ignored
@@ -364,11 +437,12 @@ type InventoryGroupManager interface {
 	GetInventoryGroups(projectID, inventoryID int) ([]InventoryGroup, error)
 	GetInventoryGroup(projectID, inventoryID, groupID int) (InventoryGroup, error)
 	CreateInventoryGroup(group InventoryGroup, addChildren []int) (InventoryGroup, error)
-	// UpdateInventoryGroup reports the child groups whose link changed
+	// UpdateInventoryGroup reports the child groups whose link changed, group.SourceID is the owner the caller saw
 	UpdateInventoryGroup(group InventoryGroup, addChildren, removeChildren []int) (added, removed []int, err error)
+	// DeleteInventoryGroup deletes a manual group only
 	DeleteInventoryGroup(projectID, inventoryID, groupID int) error
-	// ChangeInventoryHostGroups reports by group the hosts whose link changed
-	ChangeInventoryHostGroups(projectID, inventoryID int, hostIDs, add, remove []int) (added, removed map[int][]int, err error)
+	// ChangeInventoryHostGroups reports by group the hosts whose link changed, manual refuses the groups of a source
+	ChangeInventoryHostGroups(projectID, inventoryID int, hostIDs, add, remove []int, manual bool) (added, removed map[int][]int, err error)
 	GetInventoryGroupHosts(projectID, inventoryID int) ([]InventoryGroupHost, error)
 }
 
@@ -420,7 +494,6 @@ type GetAccessKeyOptions struct {
 	StorageID       *int
 	SourceStorageID *int
 	TaskID          *int
-	McpID           *int
 }
 
 // Validate ensures that querying keys of an owned type always includes the
@@ -441,8 +514,6 @@ func (o GetAccessKeyOptions) Validate() error {
 		value, name = o.StorageID, "storage_id"
 	case AccessKeyTaskSecret:
 		value, name = o.TaskID, "task_id"
-	case AccessKeyMcp:
-		value, name = o.McpID, "mcp_id"
 	default:
 		return nil
 	}
@@ -474,10 +545,45 @@ type AccessKeyManager interface {
 	DeleteExpiredTaskAccessKeys() error
 }
 
+// EndpointManager handles the project's webhook endpoints and their aliases.
+type EndpointManager interface {
+	CreateEndpoint(endpoint Endpoint) (Endpoint, error)
+	GetEndpoints(projectID int, params RetrieveQueryParams) ([]Endpoint, error)
+	GetEndpoint(projectID int, endpointID int) (Endpoint, error)
+	UpdateEndpoint(endpoint Endpoint) error
+	// DeleteEndpoint refuses with a validation error while an integration
+	// group still uses the endpoint.
+	DeleteEndpoint(projectID int, endpointID int) error
+	GetEndpointRefs(projectID int, endpointID int) (EndpointReferrers, error)
+
+	CreateEndpointAlias(alias EndpointAlias) (EndpointAlias, error)
+	GetEndpointAliases(projectID int, endpointID int) ([]EndpointAlias, error)
+	// GetProjectEndpointAliases reads the aliases of every endpoint of the
+	// project in one query, ordered by endpoint and then by id.
+	GetProjectEndpointAliases(projectID int) ([]EndpointAlias, error)
+	DeleteEndpointAlias(projectID int, endpointID int, aliasID int) error
+	// GetEndpointByAlias resolves a public alias to its endpoint; the webhook
+	// receiver starts here. It returns ErrNotFound for an unknown alias.
+	GetEndpointByAlias(alias string) (Endpoint, error)
+}
+
+// IntegrationGroupManager handles the groups integrations belong to.
+type IntegrationGroupManager interface {
+	CreateIntegrationGroup(group IntegrationGroup) (IntegrationGroup, error)
+	GetIntegrationGroups(projectID int, params RetrieveQueryParams) ([]IntegrationGroup, error)
+	GetIntegrationGroup(projectID int, groupID int) (IntegrationGroup, error)
+	GetIntegrationGroupsByEndpoint(projectID int, endpointID int) ([]IntegrationGroup, error)
+	UpdateIntegrationGroup(group IntegrationGroup) error
+	// DeleteIntegrationGroup deletes the group's integrations with it.
+	DeleteIntegrationGroup(projectID int, groupID int) error
+	GetIntegrationGroupRefs(projectID int, groupID int) (IntegrationGroupReferrers, error)
+}
+
 // IntegrationManager handles integration-related operations
 type IntegrationManager interface {
 	CreateIntegration(integration Integration) (newIntegration Integration, err error)
 	GetIntegrations(projectID int, params RetrieveQueryParams, includeTaskParams bool) ([]Integration, error)
+	GetIntegrationsByGroup(projectID int, groupID int, includeTaskParams bool) ([]Integration, error)
 	GetIntegration(projectID int, integrationID int) (integration Integration, err error)
 	UpdateIntegration(integration Integration) error
 	GetIntegrationRefs(projectID int, integrationID int) (IntegrationReferrers, error)
@@ -497,10 +603,9 @@ type IntegrationManager interface {
 	GetIntegrationMatcherRefs(projectID int, matcherID int, integrationID int) (IntegrationExtractorChildReferrers, error)
 	DeleteIntegrationMatcher(projectID int, matcherID int, integrationID int) error
 
-	CreateIntegrationAlias(alias IntegrationAlias) (IntegrationAlias, error)
-	GetIntegrationAliases(projectID int, integrationID *int) ([]IntegrationAlias, error)
-	GetIntegrationsByAlias(alias string) ([]Integration, IntegrationAliasLevel, error)
-	DeleteIntegrationAlias(projectID int, aliasID int) error
+	CreateIntegrationCall(call IntegrationCall) error
+	GetIntegrationCalls(projectID int, params RetrieveQueryParams, alias string, integrationID *int, includeBody bool) ([]IntegrationCall, error)
+	GetIntegrationCall(projectID int, callID int) (IntegrationCall, error)
 }
 
 // SessionManager handles session-related operations
@@ -513,13 +618,18 @@ type SessionManager interface {
 	VerifySession(userID int, sessionID int) error
 }
 
-// TokenManager handles token-related operations
+// TokenManager handles token-related operations. Methods that take a token
+// type see the tokens of that type only, or of every type when the type is
+// APITokenTypeAny. GetAPIToken and DeleteAPIToken take the exact token, of any type.
 type TokenManager interface {
-	GetAPITokens(userID int) ([]APIToken, error)
-	CreateAPIToken(token APIToken) (APIToken, error)
+	// GetAPITokens lists the user's tokens, newest first.
+	GetAPITokens(userID int, tokenType APITokenType) ([]APIToken, error)
+	// CreateAPIToken stores the token with the given type, whatever token.Type
+	// holds; a type that is not valid is refused.
+	CreateAPIToken(tokenType APITokenType, token APIToken) (APIToken, error)
 	GetAPIToken(tokenID string) (APIToken, error)
 	ExpireAPIToken(userID int, tokenID string) error
-	GetAPITokensByPrefix(userID int, tokenPrefix string) ([]APIToken, error)
+	GetAPITokensByPrefix(userID int, tokenPrefix string, tokenType APITokenType) ([]APIToken, error)
 	DeleteAPIToken(userID int, tokenID string) error
 }
 
@@ -553,15 +663,22 @@ type TaskManager interface {
 	GetTaskStageResult(projectID int, taskID int, stageID int) (TaskStageResult, error)
 	GetTaskStageOutputs(projectID int, taskID int, stageID int) ([]TaskOutput, error)
 	GetTaskStats(projectID int, templateID *int, unit TaskStatUnit, filter TaskFilter) ([]TaskStat, error)
+
+	GetAnsibleTaskHosts(projectID int, taskID int) ([]AnsibleTaskHost, error)
+	// GetAnsibleTaskFailedHosts gives the hosts of the task that failed or were unreachable, ordered by name.
+	GetAnsibleTaskFailedHosts(projectID int, taskID int) ([]AnsibleTaskHost, error)
+	// ReplaceAnsibleTaskHosts clears the task's rows and inserts the given ones, an empty slice only clears.
+	// hostIDs gives the id of a host by its lower-case name, a host without one gets none.
+	ReplaceAnsibleTaskHosts(projectID int, taskID int, hosts []AnsibleTaskHost, hostIDs map[string]int) error
 }
 
 type AnsibleTaskRepository interface {
 	CreateAnsibleTaskError(error AnsibleTaskError) error
-	GetAnsibleTaskHosts(projectID int, taskID int) ([]AnsibleTaskHost, error)
 	GetAnsibleTaskErrors(projectID int, taskID int) ([]AnsibleTaskError, error)
-	// ReplaceAnsibleTaskHosts clears the task's rows and inserts the given ones, an empty slice only clears.
-	// A nil inventoryID means the task has no inventory.
-	ReplaceAnsibleTaskHosts(projectID int, taskID int, inventoryID *int, hosts []AnsibleTaskHost) error
+	// RecordTaskHosts runs before the host results of a task are written and gives the id of a host by its lower-case name.
+	RecordTaskHosts(projectID int, taskID int, hosts []AnsibleTaskHost) (map[string]int, error)
+	// LinkInventoryHosts runs after the host results of a task are written.
+	LinkInventoryHosts(projectID int, taskID int, inventoryID int, hosts []AnsibleTaskHost, hostIDs map[string]int) error
 }
 
 // ScheduleManager handles schedule-related operations
@@ -637,6 +754,18 @@ type SecretStorageRepository interface {
 	UpdateSecretStorage(storage SecretStorage) error
 	GetSecretStorageRefs(projectID int, storageID int) (ObjectReferrers, error)
 	DeleteSecretStorage(projectID int, storageID int) error
+}
+
+// SecretStorageTx keeps credential lookups and deletions on the locked connection.
+type SecretStorageTx interface {
+	SecretStorageRepository
+	AccessKeyManager
+	HostConfigManager
+}
+
+type SecretStorageManager interface {
+	SecretStorageRepository
+	WithSecretStorageLock(projectID, storageID int, fn func(SecretStorageTx) error) error
 }
 
 type SecretSyncRepository interface {
@@ -726,10 +855,13 @@ type Store interface {
 	McpServerManager
 	InventoryHostManager
 	InventoryGroupManager
+	InventorySourceManager
 	RepositoryManager
 	HostConfigManager
 	EnvironmentManager
 	AccessKeyManager
+	EndpointManager
+	IntegrationGroupManager
 	IntegrationManager
 	SessionManager
 	TokenManager
@@ -739,7 +871,7 @@ type Store interface {
 	ViewManager
 	RunnerManager
 	EventManager
-	SecretStorageRepository
+	SecretStorageManager
 	SecretSyncRepository
 	RoleRepository
 	AuditEventManager
@@ -786,10 +918,28 @@ var IntegrationMatcherProps = ObjectProps{
 	DefaultSortingColumn: "name",
 }
 
-var IntegrationAliasProps = ObjectProps{
-	TableName:         "project__integration_alias",
-	Type:              reflect.TypeFor[IntegrationAlias](),
+var EndpointProps = ObjectProps{
+	TableName:             "project__endpoint",
+	Type:                  reflect.TypeFor[Endpoint](),
+	PrimaryColumnName:     "id",
+	ReferringColumnSuffix: "endpoint_id",
+	SortableColumns:       []string{"name"},
+	DefaultSortingColumn:  "name",
+}
+
+var EndpointAliasProps = ObjectProps{
+	TableName:         "project__endpoint_alias",
+	Type:              reflect.TypeFor[EndpointAlias](),
 	PrimaryColumnName: "id",
+}
+
+var IntegrationGroupProps = ObjectProps{
+	TableName:             "project__integration_group",
+	Type:                  reflect.TypeFor[IntegrationGroup](),
+	PrimaryColumnName:     "id",
+	ReferringColumnSuffix: "group_id",
+	SortableColumns:       []string{"name"},
+	DefaultSortingColumn:  "name",
 }
 
 var EnvironmentProps = ObjectProps{
@@ -808,7 +958,6 @@ var InventoryProps = ObjectProps{
 	ReferringColumnSuffix: "inventory_id",
 	SortableColumns:       []string{"name"},
 	DefaultSortingColumn:  "name",
-	Ownerships:            []*ObjectProps{&TemplateProps},
 }
 
 var RepositoryProps = ObjectProps{
@@ -934,6 +1083,14 @@ var HostConfigProps = ObjectProps{
 	DefaultSortingColumn: "name",
 }
 
+var InventorySourceProps = ObjectProps{
+	TableName:            "project__inventory_source",
+	Type:                 reflect.TypeFor[InventorySource](),
+	PrimaryColumnName:    "id",
+	SortableColumns:      []string{"name"},
+	DefaultSortingColumn: "name",
+}
+
 var GlobalRunnerProps = ObjectProps{
 	TableName:            "runner",
 	Type:                 reflect.TypeFor[Runner](),
@@ -1039,14 +1196,6 @@ func ValidateInventory(store Store, inventory *Inventory) (err error) {
 
 	if inventory.BecomeKeyID != nil {
 		_, err = store.GetAccessKey(inventory.ProjectID, *inventory.BecomeKeyID)
-	}
-
-	if err != nil {
-		return
-	}
-
-	if inventory.TemplateID != nil {
-		_, err = store.GetTemplate(inventory.ProjectID, *inventory.TemplateID)
 	}
 
 	if err != nil {

@@ -24,6 +24,7 @@ import (
 
 type SqlDbConnection struct {
 	sql     *gorp.DbMap
+	tx      *gorp.Transaction
 	dialect string
 }
 
@@ -207,6 +208,13 @@ func formatArgs(args []any) (formattedArgs []any) {
 	return
 }
 
+func (d *SqlDbConnection) executor() gorp.SqlExecutor {
+	if d.tx != nil {
+		return d.tx
+	}
+	return d.sql
+}
+
 func (d *SqlDbConnection) Insert(primaryKeyColumnName string, query string, args ...any) (int, error) {
 	var insertId int64
 
@@ -217,16 +225,16 @@ func (d *SqlDbConnection) Insert(primaryKeyColumnName string, query string, args
 		var err error
 		if primaryKeyColumnName != "" {
 			query += " returning " + primaryKeyColumnName
-			err = d.sql.QueryRow(d.PrepareQuery(query), formattedArgs...).Scan(&insertId)
+			err = d.executor().QueryRow(d.PrepareQuery(query), formattedArgs...).Scan(&insertId)
 		} else {
-			_, err = d.sql.Exec(d.PrepareQuery(query), formattedArgs...)
+			_, err = d.executor().Exec(d.PrepareQuery(query), formattedArgs...)
 		}
 
 		if err != nil {
 			return 0, err
 		}
 	default:
-		res, err := d.sql.Exec(d.PrepareQuery(query), formattedArgs...)
+		res, err := d.executor().Exec(d.PrepareQuery(query), formattedArgs...)
 		if err != nil {
 			return 0, err
 		}
@@ -284,7 +292,7 @@ func (d *SqlDbConnection) InsertTx(tx *gorp.Transaction, primaryKeyColumnName st
 
 func (d *SqlDbConnection) Exec(query string, args ...any) (sql.Result, error) {
 	q := d.PrepareQuery(query)
-	return d.sql.Exec(q, args...)
+	return d.executor().Exec(q, args...)
 }
 
 func (d *SqlDbConnection) ExecTx(tx *gorp.Transaction, query string, args ...any) (sql.Result, error) {
@@ -293,7 +301,7 @@ func (d *SqlDbConnection) ExecTx(tx *gorp.Transaction, query string, args ...any
 }
 
 func (d *SqlDbConnection) SelectOne(holder any, query string, args ...any) error {
-	err := d.sql.SelectOne(holder, d.PrepareQuery(query), args...)
+	err := d.executor().SelectOne(holder, d.PrepareQuery(query), args...)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		err = db.ErrNotFound
@@ -304,7 +312,7 @@ func (d *SqlDbConnection) SelectOne(holder any, query string, args ...any) error
 
 func (d *SqlDbConnection) SelectAll(i any, query string, args ...any) ([]any, error) {
 	q := d.PrepareQuery(query)
-	return d.sql.Select(i, q, args...)
+	return d.executor().Select(i, q, args...)
 }
 
 func (d *SqlDbConnection) DeleteObject(projectID int, props db.ObjectProps, objectID any) error {
@@ -500,6 +508,78 @@ func requireDeletedRow(res sql.Result, err error) error {
 	return nil
 }
 
+// updateProjectObject runs an UPDATE of one row of a project and returns
+// db.ErrNotFound when the project has no such row. The row count of the
+// UPDATE cannot tell: MySQL counts changed rows unless clientFoundRows is set,
+// so saving an object without changing it reports 0 for a row that exists.
+// When nothing was changed the row is looked up, in the same transaction, so
+// the answer is about the row the UPDATE saw.
+func (d *SqlDb) updateProjectObject(props db.ObjectProps, projectID int, objectID int, query string, args ...any) error {
+	tx, err := d.Sql().Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() //nolint:errcheck
+
+	res, err := d.execTx(tx, query, args...)
+	if err = validateMutationResult(res, err); err != nil {
+		return err
+	}
+
+	changed, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if changed == 0 {
+		count, err := tx.SelectInt(
+			d.PrepareQuery("select count(1) from "+props.TableName+" where project_id=? and `id`=?"),
+			projectID,
+			objectID)
+		if err != nil {
+			return err
+		}
+
+		if count == 0 {
+			return db.ErrNotFound
+		}
+	}
+
+	return tx.Commit()
+}
+
+// forUpdate is the clause that makes a SELECT in a transaction lock the rows
+// it reads until the transaction ends, so what was read still holds when the
+// transaction writes. SQLite has no such clause and needs none: its pool has
+// one connection, so an open transaction keeps every other statement waiting.
+func (d *SqlDb) forUpdate() string {
+	if d.GetDialect() == util.DbDriverSQLite {
+		return ""
+	}
+
+	return " for update"
+}
+
+// beginSnapshot starts a transaction whose reads all see the database at one
+// moment and wait for no write. MySQL gives one snapshot for a transaction by
+// default, SQLite has one connection. The caller rolls the transaction back
+// or commits it.
+func (d *SqlDb) beginSnapshot() (*gorp.Transaction, error) {
+	tx, err := d.Sql().Begin()
+	if err != nil {
+		return nil, err
+	}
+
+	if d.GetDialect() == util.DbDriverPostgres {
+		if _, err = tx.Exec("set transaction isolation level repeatable read"); err != nil {
+			handleRollbackError(tx.Rollback())
+			return nil, err
+		}
+	}
+
+	return tx, nil
+}
+
 func (d *SqlDb) PrepareQuery(query string) string {
 	return d.connection.PrepareQuery(query)
 }
@@ -518,13 +598,7 @@ func (d *SqlDb) execTx(tx *gorp.Transaction, query string, args ...any) (sql.Res
 }
 
 func (d *SqlDb) selectOne(holder any, query string, args ...any) error {
-	err := d.Sql().SelectOne(holder, d.PrepareQuery(query), args...)
-
-	if errors.Is(err, sql.ErrNoRows) {
-		err = db.ErrNotFound
-	}
-
-	return err
+	return d.connection.SelectOne(holder, query, args...)
 }
 
 func (d *SqlDb) selectAll(i any, query string, args ...any) ([]any, error) {
@@ -594,17 +668,11 @@ func (d *SqlDb) makeObjectsQuery(projectID int, props db.ObjectProps, params db.
 
 	if len(props.Ownerships) > 0 {
 		for _, ownership := range props.Ownerships {
-			if params.Ownership.WithoutOwnerOnly {
+			ownerID := params.Ownership.GetOwnerID(*ownership)
+			if ownerID != nil {
 				q = q.Where(squirrel.Eq{
-					"pe." + string(ownership.ReferringColumnSuffix): nil,
+					"pe." + string(ownership.ReferringColumnSuffix): *ownerID,
 				})
-			} else {
-				ownerID := params.Ownership.GetOwnerID(*ownership)
-				if ownerID != nil {
-					q = q.Where(squirrel.Eq{
-						"pe." + string(ownership.ReferringColumnSuffix): *ownerID,
-					})
-				}
 			}
 		}
 	}
@@ -677,7 +745,7 @@ func (d *SqlDb) getObjectRefs(projectID int, objectProps db.ObjectProps, objectI
 		return
 	}
 
-	refs.Integrations, err = d.getObjectRefsFrom(projectID, objectProps, objectID, db.IntegrationAliasProps)
+	refs.Integrations, err = d.getObjectRefsFrom(projectID, objectProps, objectID, db.IntegrationProps)
 	if err != nil {
 		return
 	}
@@ -687,11 +755,53 @@ func (d *SqlDb) getObjectRefs(projectID int, objectProps db.ObjectProps, objectI
 		return
 	}
 
+	// Endpoints and integration groups verify webhooks with a key through
+	// auth_secret_id, a column the key_id suffix convention does not cover.
+	refs.Endpoints = make([]db.ObjectReferrer, 0)
+	refs.IntegrationGroups = make([]db.ObjectReferrer, 0)
+	if objectProps.Type == db.AccessKeyProps.Type {
+		refs.Endpoints, err = d.getObjectRefsByColumn(projectID, db.EndpointProps, "auth_secret_id", objectID)
+		if err != nil {
+			return
+		}
+
+		refs.IntegrationGroups, err = d.getObjectRefsByColumn(projectID, db.IntegrationGroupProps, "auth_secret_id", objectID)
+		if err != nil {
+			return
+		}
+
+		// An mcp inventory has no keys of its own, so it is not in the list yet.
+		var mcpInventories []db.ObjectReferrer
+		mcpInventories, err = d.getMcpTokenKeyRefs(projectID, objectID)
+		if err != nil {
+			return
+		}
+		refs.Inventories = append(refs.Inventories, mcpInventories...)
+	}
+
 	// A host config refers to a key through ssh_key_id. Without this, deleting
 	// the key reports no reference and the mapping disappears with it.
 	refs.HostConfigs, err = d.getObjectRefsFrom(projectID, objectProps, objectID, db.HostConfigProps)
 	if err != nil {
 		return
+	}
+
+	refs.InventorySources = make([]db.ObjectReferrer, 0)
+
+	// Sources go with their inventory, so only a repository and an access key are held by them.
+	if objectProps.Type == db.RepositoryProps.Type || objectProps.Type == db.AccessKeyProps.Type {
+		refs.InventorySources, err = d.getObjectRefsFrom(projectID, objectProps, objectID, db.InventorySourceProps)
+		if err != nil {
+			return
+		}
+	}
+
+	refs.Environments = make([]db.ObjectReferrer, 0)
+
+	// A variable group bound to a secret storage holds its row through
+	// secret_storage_id, so the storage cannot be deleted while the group exists.
+	if objectProps.Type == db.SecretStorageProps.Type {
+		refs.Environments, err = d.getObjectRefsByColumn(projectID, db.EnvironmentProps, "secret_storage_id", objectID)
 	}
 
 	return
@@ -768,6 +878,36 @@ func (d *SqlDb) getObjectRefsFrom(
 		id := int(referringObjects.Elem().Index(i).FieldByName("ID").Int())
 		name := referringObjects.Elem().Index(i).FieldByName("Name").String()
 		referringObjs = append(referringObjs, db.ObjectReferrer{ID: id, Name: name})
+	}
+
+	return
+}
+
+// getObjectRefsByColumn lists the rows of a project-owned table whose given
+// column holds objectID, for references the ReferringColumnSuffix convention
+// cannot express.
+func (d *SqlDb) getObjectRefsByColumn(
+	projectID int,
+	referringObjectProps db.ObjectProps,
+	column string,
+	objectID int,
+) (referringObjs []db.ObjectReferrer, err error) {
+	referringObjs = make([]db.ObjectReferrer, 0)
+
+	var rows []struct {
+		ID   int    `db:"id"`
+		Name string `db:"name"`
+	}
+	_, err = d.selectAll(&rows,
+		"select id, name from "+referringObjectProps.TableName+" where project_id = ? and "+column+" = ?",
+		projectID,
+		objectID)
+	if err != nil {
+		return
+	}
+
+	for _, row := range rows {
+		referringObjs = append(referringObjs, db.ObjectReferrer{ID: row.ID, Name: row.Name})
 	}
 
 	return

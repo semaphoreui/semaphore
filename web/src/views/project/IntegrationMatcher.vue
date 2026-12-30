@@ -43,25 +43,32 @@
       @yes="deleteItem(itemId)"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="integrationMatcher-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title
-        class="flex-0-1"
-        data-testid="integrationMatcher-title"
-      >Matcher</v-toolbar-title>
-      <v-spacer></v-spacer>
-      <v-btn
-        v-if="can(USER_PERMISSIONS.manageProjectResources)"
-        color="primary"
-        variant="elevated"
-        @click="editItem('new')"
-        data-testid="integrationMatcher-new"
+    <div class="PagePanel">
+      <div class="PagePanel__main">
+        <h3>Matcher</h3>
+        <v-spacer></v-spacer>
+        <v-btn
+            v-if="can(USER_PERMISSIONS.manageProjectResources)"
+            color="primary"
+            variant="elevated"
+            @click="editItem('new')"
+            data-testid="integrationMatcher-new"
         >New Matcher</v-btn
-      >
-    </v-toolbar>
+        >
+      </div>
+    </div>
+
+    <v-divider />
+
+    <!-- A run without matchers never starts; one with only Always starts on every request. -->
+    <v-alert
+      v-if="items.length === 0"
+      type="warning"
+      variant="tonal"
+      density="compact"
+      data-testid="integrationMatcher-noneWarning"
+    >{{ $t('matchersNoneWarning') }}
+    </v-alert>
 
     <!-- A dash for the range of an empty table, as the footer of Vuetify 2 wrote it. -->
     <v-data-table
@@ -140,6 +147,7 @@ export default {
       }
       return this.$route.params.integrationId;
     },
+
   },
   methods: {
     allowActions() {

@@ -24,7 +24,13 @@ subrouter in `api/router.go`, cleanup in `deleteUser` (`api/users.go`), `App.vue
   carries a user ID — and accepts only allow-listed suffixes (`allowedUserOptionKeys`); anything
   else is 400. This makes cross-user or global-key writes impossible by construction.
 - **Values must be valid JSON** (`json.Valid`), a hard invariant so future settings can be
-  parsed uniformly.
+  parsed uniformly. A key with a fixed format is checked against it as well
+  (`validateUserOptionValue`): `whatsNew.seenVersion` accepts only a JSON string with a release,
+  `"2.21"`, so nothing else can be stored under it.
+- **Keys in use (2026-12-01):** `nav.unpinnedItems`, `lang`, `whatsNew.seenVersion` (the release
+  whose What's new dialog the user closed — `whats-new-dialog.md`). The key builder is
+  `db.UserOptionKey`, shared by the handler and by the store, which writes `whatsNew.seenVersion`
+  itself when a user is created.
 - **Edit mode for pin controls.** Pin/unpin buttons were always visible and caught accidental
   clicks. They now render only while `navEditMode` is on (toggle in the bottom strip of the
   drawer, `mdi-playlist-edit` → `mdi-check`). Edit mode is session-local and never persisted so
@@ -48,7 +54,8 @@ subrouter in `api/router.go`, cleanup in `deleteUser` (`api/users.go`), `App.vue
 
 ## Key files and references
 
-- `api/user_options.go`, `api/user_options_test.go`, `api/router.go` (`tokenAPI` `/options`)
+- `api/user_options.go`, `api/user_options_test.go`, `api/router.go` (`tokenAPI` `/options`),
+  `db/Option.go` (`UserOptionKey`)
 - `api/users.go` (`deleteUser` cleanup), `api/options.go` (admin handlers, untouched)
 - `db/sql/option.go`, `db/bolt/option.go`, `db/Store.go` (`OptionsManager`)
 - `web/src/App.vue` (`unpinnedNavKeys`, `navEditMode`, `loadUserOptions`, `togglePin`)

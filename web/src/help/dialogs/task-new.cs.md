@@ -63,6 +63,16 @@ Inventář, proti kterému úloha běží. Pole začíná inventářem šablony 
 určené pro aplikaci šablony. Když vybraný inventář v okamžiku spuštění úlohy už neexistuje, úloha
 běží proti inventáři šablony.
 
+## Pouze na hostitelích s chybou {#newTask-retryFailed}
+
+Zobrazí se, když znovu spouštíte dřívější úlohu Ansible a tato úloha na některých hostitelích
+selhala nebo se k nim nepřipojila. Číslo v závorce udává, kolik takových hostitelů úloha měla.
+
+Úloha poběží pouze na těchto hostitelích místo na všech hostitelích šablony, ať už šablona přepsání
+limitu povoluje, nebo ne. Dokud je políčko zaškrtnuté, pole **Limit** je skryté. Ignoruje se i
+`--limit` mezi argumenty CLI úlohy. Hostitelé, kteří jsou jen v částech playbooku, ke kterým se
+dřívější úloha nedostala, mezi ně nepatří.
+
 ## Limit {#taskParams-limit}
 
 Zobrazí se u šablony Ansible, která dovoluje přepsat limit.

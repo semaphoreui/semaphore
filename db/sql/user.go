@@ -3,6 +3,7 @@ package sql
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/Masterminds/squirrel"
@@ -10,8 +11,31 @@ import (
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/pkg/common_errors"
 	"github.com/semaphoreui/semaphore/pkg/tz"
+	"github.com/semaphoreui/semaphore/util"
+	log "github.com/sirupsen/logrus"
 	"golang.org/x/crypto/bcrypt"
 )
+
+// markReleaseSeen records the release of this build as already seen by a user created just
+// now, so that the "What's new" dialog does not open for an account that never worked with
+// the previous release. A development build has no release and records nothing.
+//
+// A failure is logged and not returned: the user exists already, and the worst outcome is
+// that the dialog opens for them once.
+func (d *SqlDb) markReleaseSeen(userID int) {
+	release, ok := util.MinorVersion()
+	if !ok {
+		return
+	}
+
+	err := d.SetOption(db.UserOptionKey(userID, db.UserOptionWhatsNewSeen), strconv.Quote(release))
+	if err != nil {
+		log.WithError(err).WithFields(log.Fields{
+			"context": "whats_new",
+			"user_id": userID,
+		}).Warn("Failed to mark the release as seen by the new user")
+	}
+}
 
 func (d *SqlDb) CreateUserWithoutPassword(user db.User) (newUser db.User, err error) {
 
@@ -28,6 +52,8 @@ func (d *SqlDb) CreateUserWithoutPassword(user db.User) (newUser db.User, err er
 	if err != nil {
 		return
 	}
+
+	d.markReleaseSeen(user.ID)
 
 	newUser = user
 	return
@@ -55,10 +81,14 @@ func (d *SqlDb) CreateUser(user db.UserWithPwd) (newUser db.User, err error) {
 		return
 	}
 
+	d.markReleaseSeen(user.ID)
+
 	newUser = user.User
 	return
 }
 
+// ImportUser restores a user from a backup. Unlike CreateUser it does not mark the release
+// as seen: an imported user worked with the instance before and should learn what is new.
 func (d *SqlDb) ImportUser(user db.UserWithPwd) (newUser db.User, err error) {
 	err = db.ValidateUser(user.User)
 	if err != nil {
@@ -476,11 +506,23 @@ func (d *SqlDb) GetUsers(params db.RetrieveQueryParams) (users []db.User, err er
 	return
 }
 
+// GetUserByLoginOrEmail finds the user by username, by email, or by either.
+// An empty argument is not searched for: it would match every account whose
+// column is blank, which an update can leave behind.
 func (d *SqlDb) GetUserByLoginOrEmail(login string, email string) (user db.User, err error) {
-	err = d.selectOne(
-		&user,
-		d.PrepareQuery("select * from `user` where email=? or username=?"),
-		email, login)
+	switch {
+	case login == "" && email == "":
+		err = db.ErrNotFound
+	case email == "":
+		err = d.selectOne(&user, d.PrepareQuery("select * from `user` where username=?"), login)
+	case login == "":
+		err = d.selectOne(&user, d.PrepareQuery("select * from `user` where email=?"), email)
+	default:
+		err = d.selectOne(
+			&user,
+			d.PrepareQuery("select * from `user` where email=? or username=?"),
+			email, login)
+	}
 
 	if err != nil {
 		return

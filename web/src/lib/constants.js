@@ -35,6 +35,7 @@ export const GLOBAL_PERMISSIONS = {
   manageRoles: 2,
   manageSystem: 4,
   readAudit: 8,
+  manageSubscription: 16,
 };
 
 export const USER_ROLES = [{
@@ -59,12 +60,14 @@ export const MATCHER_TYPE_TITLES = {
   '': 'Matcher',
   body: 'Body',
   header: 'Header',
+  always: 'Always',
 };
 
 export const MATCHER_TYPE_ICONS = {
   '': 'Matcher',
   body: 'mdi-page-layout-body',
   header: 'mdi-web',
+  always: 'mdi-asterisk',
 };
 
 export const EXTRACT_VALUE_TYPE_TITLES = {
@@ -169,6 +172,16 @@ export const APP_TITLE = {
 
 // The apps which run an AI agent CLI (db.TemplateApp.IsAgent).
 export const AGENT_APPS = ['claude', 'codex'];
+
+// The apps whose inventory is a workspace the Inventory page creates and edits. Terragrunt is not
+// among them: the server takes no `terragrunt-workspace` from the inventory API.
+export const WORKSPACE_APPS = ['terraform', 'tofu'];
+
+// The inventory types that are a workspace with a state in the HTTP backend of Semaphore; a
+// Terragrunt one is made with its template and is listed with the others.
+export const WORKSPACE_INVENTORY_TYPES = [
+  'terraform-workspace', 'tofu-workspace', 'terragrunt-workspace',
+];
 
 // The apps whose template form has a column of their own options next to the common and the
 // advanced ones; their template editor is the wide one. '' is an old Ansible template.
@@ -465,6 +478,11 @@ export const ROLE_PERMISSIONS = {
     permission: GLOBAL_PERMISSIONS.readAudit,
     label: 'canReadGlobalAudit',
     color: 'green',
+    textColor: 'white',
+  }, {
+    permission: GLOBAL_PERMISSIONS.manageSubscription,
+    label: 'canManageGlobalSubscription',
+    color: 'pink',
     textColor: 'white',
   }],
 };

@@ -42,6 +42,18 @@ func (d *SqlDb) validateRunTarget(projectID int, templateID *int, workflowID *in
 	return nil
 }
 
+// validateIntegrationGroup checks that the group the integration belongs to
+// is in the integration's own project.
+func (d *SqlDb) validateIntegrationGroup(integration db.Integration) error {
+	var group db.IntegrationGroup
+	err := d.getObject(integration.ProjectID, db.IntegrationGroupProps, integration.GroupID, &group)
+	if err == db.ErrNotFound {
+		return common_errors.NewValidationError("Integration group does not exist in the project")
+	}
+
+	return err
+}
+
 func (d *SqlDb) validateIntegrationTarget(integration db.Integration) error {
 	return d.validateRunTarget(integration.ProjectID, integration.TemplateID, integration.WorkflowID, "Integration")
 }
@@ -50,6 +62,10 @@ func (d *SqlDb) CreateIntegration(integration db.Integration) (newIntegration db
 	err = integration.Validate()
 
 	if err != nil {
+		return
+	}
+
+	if err = d.validateIntegrationGroup(integration); err != nil {
 		return
 	}
 
@@ -75,16 +91,13 @@ func (d *SqlDb) CreateIntegration(integration db.Integration) (newIntegration db
 	insertID, err := d.insert(
 		"id",
 		"insert into project__integration "+
-			"(project_id, name, template_id, workflow_id, auth_method, auth_secret_id, auth_header, searchable, task_params_id) values "+
-			"(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+			"(project_id, group_id, name, template_id, workflow_id, task_params_id) values "+
+			"(?, ?, ?, ?, ?, ?)",
 		integration.ProjectID,
+		integration.GroupID,
 		integration.Name,
 		integration.TemplateID,
 		integration.WorkflowID,
-		integration.AuthMethod,
-		integration.AuthSecretID,
-		integration.AuthHeader,
-		integration.Searchable,
 		integration.TaskParamsID)
 
 	if err != nil {
@@ -99,23 +112,49 @@ func (d *SqlDb) CreateIntegration(integration db.Integration) (newIntegration db
 
 func (d *SqlDb) GetIntegrations(projectID int, params db.RetrieveQueryParams, includeTaskParams bool) (integrations []db.Integration, err error) {
 	err = d.getObjects(projectID, db.IntegrationProps, params, nil, &integrations)
-
-	if includeTaskParams {
-		for i := range integrations {
-			if integrations[i].TaskParamsID == nil {
-				continue
-			}
-
-			var taskParams db.TaskParams
-			err = d.getObject(projectID, db.TaskParamsProps, *integrations[i].TaskParamsID, &taskParams)
-			if err != nil {
-				return nil, err
-			}
-			integrations[i].TaskParams = &taskParams
-		}
+	if err != nil {
+		return
 	}
 
-	return integrations, err
+	if includeTaskParams {
+		err = d.fillIntegrationTaskParams(projectID, integrations)
+	}
+
+	return
+}
+
+func (d *SqlDb) GetIntegrationsByGroup(projectID int, groupID int, includeTaskParams bool) (integrations []db.Integration, err error) {
+	err = d.getObjects(projectID, db.IntegrationProps, db.RetrieveQueryParams{},
+		func(q squirrel.SelectBuilder) squirrel.SelectBuilder {
+			return q.Where("group_id=?", groupID)
+		},
+		&integrations)
+	if err != nil {
+		return
+	}
+
+	if includeTaskParams {
+		err = d.fillIntegrationTaskParams(projectID, integrations)
+	}
+
+	return
+}
+
+func (d *SqlDb) fillIntegrationTaskParams(projectID int, integrations []db.Integration) error {
+	for i := range integrations {
+		if integrations[i].TaskParamsID == nil {
+			continue
+		}
+
+		var taskParams db.TaskParams
+		err := d.getObject(projectID, db.TaskParamsProps, *integrations[i].TaskParamsID, &taskParams)
+		if err != nil {
+			return err
+		}
+		integrations[i].TaskParams = &taskParams
+	}
+
+	return nil
 }
 
 func (d *SqlDb) GetIntegration(projectID int, integrationID int) (integration db.Integration, err error) {
@@ -201,6 +240,10 @@ func (d *SqlDb) UpdateIntegration(integration db.Integration) (err error) {
 		return
 	}
 
+	if err = d.validateIntegrationGroup(integration); err != nil {
+		return
+	}
+
 	if err = d.validateIntegrationTarget(integration); err != nil {
 		return
 	}
@@ -241,21 +284,15 @@ func (d *SqlDb) UpdateIntegration(integration db.Integration) (err error) {
 	_, err = d.exec(
 		"update project__integration set "+
 			"`name`=?, "+
+			"group_id=?, "+
 			"template_id=?, "+
 			"workflow_id=?, "+
-			"auth_method=?, "+
-			"auth_secret_id=?, "+
-			"auth_header=?, "+
-			"searchable=?, "+
 			"task_params_id=? "+
 			"where project_id=? AND `id`=?",
 		integration.Name,
+		integration.GroupID,
 		integration.TemplateID,
 		integration.WorkflowID,
-		integration.AuthMethod,
-		integration.AuthSecretID,
-		integration.AuthHeader,
-		integration.Searchable,
 		integration.TaskParamsID,
 		integration.ProjectID,
 		integration.ID)
@@ -395,7 +432,7 @@ func (d *SqlDb) UpdateIntegrationExtractValue(projectID int, integrationExtractV
 		return err
 	}
 
-	res, err := d.exec(
+	return d.updateIntegrationPart("project__integration_extract_value", projectID, integrationExtractValue.IntegrationID, integrationExtractValue.ID,
 		"update project__integration_extract_value set value_source=?, body_data_type=?, `key`=?, `variable`=?, `name`=?, `variable_type`=? "+
 			"where integration_id=? and `id`=? "+
 			"and integration_id in (select id from project__integration where project_id=?)",
@@ -408,21 +445,6 @@ func (d *SqlDb) UpdateIntegrationExtractValue(projectID int, integrationExtractV
 		integrationExtractValue.IntegrationID,
 		integrationExtractValue.ID,
 		projectID)
-
-	if err != nil {
-		return err
-	}
-
-	rows, err := res.RowsAffected()
-	if err != nil {
-		return err
-	}
-
-	if rows == 0 {
-		return db.ErrNotFound
-	}
-
-	return nil
 }
 
 func (d *SqlDb) CreateIntegrationMatcher(projectID int, matcher db.IntegrationMatcher) (newMatcher db.IntegrationMatcher, err error) {
@@ -431,6 +453,8 @@ func (d *SqlDb) CreateIntegrationMatcher(projectID int, matcher db.IntegrationMa
 	if err != nil {
 		return
 	}
+
+	matcher.Normalize()
 
 	if err = d.validateIntegrationOwnership(projectID, matcher.IntegrationID); err != nil {
 		return
@@ -535,7 +559,9 @@ func (d *SqlDb) UpdateIntegrationMatcher(projectID int, integrationMatcher db.In
 		return err
 	}
 
-	res, err := d.exec(
+	integrationMatcher.Normalize()
+
+	return d.updateIntegrationPart("project__integration_matcher", projectID, integrationMatcher.IntegrationID, integrationMatcher.ID,
 		"update project__integration_matcher set match_type=?, `method`=?, body_data_type=?, `key`=?, `value`=?, `name`=? "+
 			"where integration_id=? and `id`=? "+
 			"and integration_id in (select id from project__integration where project_id=?)",
@@ -548,19 +574,45 @@ func (d *SqlDb) UpdateIntegrationMatcher(projectID int, integrationMatcher db.In
 		integrationMatcher.IntegrationID,
 		integrationMatcher.ID,
 		projectID)
+}
 
+// updateIntegrationPart runs the UPDATE of a matcher or an extract value and
+// returns db.ErrNotFound when the integration of the project has no such row.
+// As in updateProjectObject, the row count cannot tell: MySQL counts changed
+// rows, so an unchanged save reports 0. When nothing changed, the row is
+// looked up in the same transaction. table is a constant of the caller.
+func (d *SqlDb) updateIntegrationPart(table string, projectID int, integrationID int, id int, query string, args ...any) error {
+	tx, err := d.Sql().Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() //nolint:errcheck
+
+	res, err := d.execTx(tx, query, args...)
+	if err = validateMutationResult(res, err); err != nil {
+		return err
+	}
+
+	changed, err := res.RowsAffected()
 	if err != nil {
 		return err
 	}
 
-	rows, err := res.RowsAffected()
-	if err != nil {
-		return err
+	if changed == 0 {
+		count, err := tx.SelectInt(
+			d.PrepareQuery("select count(1) from "+table+" where integration_id=? and `id`=? "+
+				"and integration_id in (select id from project__integration where project_id=?)"),
+			integrationID,
+			id,
+			projectID)
+		if err != nil {
+			return err
+		}
+
+		if count == 0 {
+			return db.ErrNotFound
+		}
 	}
 
-	if rows == 0 {
-		return db.ErrNotFound
-	}
-
-	return err
+	return tx.Commit()
 }

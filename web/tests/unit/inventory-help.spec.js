@@ -102,7 +102,11 @@ describe('help of the Ansible inventory dialog', () => {
   });
 
   it('is opened by the dialog of Ansible inventories only', () => {
-    expect(viewSource).to.include(':help-doc="isAnsibleInventory ? \'inventory-ansible\' : null"');
+    // A workspace has a document of its own, an MCP inventory has none.
+    expect(viewSource).to.match(
+      /:help-doc="isAnsibleInventory\s+\? 'inventory-ansible' : \(isWorkspace \? 'terraform-workspace' : null\)"/,
+    );
     expect(viewSource).to.match(/isAnsibleInventory\(\) \{\s+return this\.itemApp === 'ansible';/);
+    expect(viewSource).to.match(/isWorkspace\(\) \{\s+return WORKSPACE_APPS\.includes\(this\.itemApp\);/);
   });
 });

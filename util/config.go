@@ -315,7 +315,7 @@ type TLSConfig struct {
 type TotpConfig struct {
 	Enabled       bool   `json:"enabled" env:"SEMAPHORE_TOTP_ENABLED"`
 	AllowRecovery bool   `json:"allow_recovery" env:"SEMAPHORE_TOTP_ALLOW_RECOVERY"`
-	Issuer        string `json:"app_name" env:"SEMAPHORE_TOTP_ISSUER"`
+	Issuer        string `json:"app_name" env:"SEMAPHORE_TOTP_ISSUER" default:"Semaphore"`
 }
 
 type EventLogType struct {
@@ -489,6 +489,17 @@ func validateHAConfig(c *HAConfig) (warnings []string, err error) {
 func HAWarnings() []string {
 	warnings, _ := validateHAConfig(Config.HA)
 	return warnings
+}
+
+// MCPConfig holds the settings of the built-in MCP server (Pro).
+type MCPConfig struct {
+	// Enabled turns the MCP endpoint on. It is off by default.
+	Enabled bool `json:"enabled" env:"SEMAPHORE_MCP_ENABLED"`
+}
+
+// MCPEnabled reports whether the MCP endpoint is switched on in the config.
+func MCPEnabled() bool {
+	return Config != nil && Config.MCP != nil && Config.MCP.Enabled
 }
 
 // HAEnabled returns true when high-availability mode is configured.
@@ -843,6 +854,12 @@ type ConfigType struct {
 	Audit *AuditConfig `json:"audit,omitempty"`
 
 	Subscription *SubscriptionConfig `json:"subscription,omitempty"`
+
+	// MCP is a ceiling set by the file or the environment only: db:"-" keeps
+	// settings stored in the database from turning the endpoint on.
+	MCP *MCPConfig `json:"mcp,omitempty" db:"-"`
+
+	WhatsNew *WhatsNewConfig `json:"whats_new,omitempty"`
 
 	Dirs *ConfigDirs `json:"dirs,omitempty"`
 
@@ -2026,6 +2043,10 @@ func validateConfig() {
 	}
 
 	if err := Config.Subscription.Validate(); err != nil {
+		panic(err)
+	}
+
+	if err := Config.WhatsNew.Validate(); err != nil {
 		panic(err)
 	}
 

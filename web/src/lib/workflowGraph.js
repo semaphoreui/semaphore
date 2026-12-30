@@ -65,7 +65,7 @@ export function escapeHtml(value) {
 }
 
 /**
- * Collapses the raw status of a task / approval / delay into the handful of
+ * Collapses the raw status of a task / approval / delay / sync into the handful of
  * visual states the node card knows how to draw.
  */
 export function statusKind(status, nodeKind = 'task') {
@@ -73,6 +73,7 @@ export function statusKind(status, nodeKind = 'task') {
     if (status === 'approved') return 'success';
     if (status === 'rejected') return 'error';
   }
+  if (nodeKind === 'inventory_sync' && status === 'waiting') return 'running';
   switch (status) {
     case 'success':
       return 'success';

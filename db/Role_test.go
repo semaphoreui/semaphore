@@ -58,11 +58,11 @@ func TestValidateGlobalRole(t *testing.T) {
 		{"space in slug", GlobalRole{Slug: "with space", Name: "A"}, true, true},
 		{"slug too long", GlobalRole{Slug: strings.Repeat("a", 101), Name: "A"}, true, true},
 		{"built-in project role slugs are free here", GlobalRole{Slug: string(ProjectOwner), Name: "A"}, true, false},
-		{"unknown permission bit", GlobalRole{Slug: "a", Name: "A", Permissions: 16}, true, true},
+		{"unknown permission bit", GlobalRole{Slug: "a", Name: "A", Permissions: 32}, true, true},
 		{"negative permissions", GlobalRole{Slug: "a", Name: "A", Permissions: -1}, true, true},
 		{"old slug stays editable", GlobalRole{Slug: "my role", Name: "A"}, false, false},
 		{"update still needs a name", GlobalRole{Slug: "my role"}, false, true},
-		{"update checks the bits", GlobalRole{Slug: "a", Name: "A", Permissions: 16}, false, true},
+		{"update checks the bits", GlobalRole{Slug: "a", Name: "A", Permissions: 32}, false, true},
 	}
 
 	for _, tt := range tests {
@@ -133,7 +133,8 @@ func TestGlobalPermission_Can(t *testing.T) {
 	assert.False(t, mask.Can(CanManageGlobalRoles))
 	assert.False(t, mask.Can(CanManageGlobalUsers|CanManageGlobalRoles))
 	assert.True(t, AllGlobalPermissions.Can(CanManageGlobalSystem))
-	assert.Equal(t, GlobalPermission(15), AllGlobalPermissions, "the bit values are part of the API")
+	assert.Equal(t, GlobalPermission(16), CanManageGlobalSubscription, "the bit values are part of the API")
+	assert.Equal(t, GlobalPermission(31), AllGlobalPermissions, "the bit values are part of the API")
 }
 
 func TestGlobalPermissionCatalog_CoversEveryBit(t *testing.T) {

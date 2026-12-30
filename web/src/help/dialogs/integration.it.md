@@ -2,20 +2,25 @@
 form: src/components/IntegrationForm.vue, src/components/TaskParamsForm.vue
 ---
 
-# Modifica integrazione
+# Modifica esecuzione
 
-Un'integrazione avvia un modello di compito, o un workflow, quando un altro servizio chiama un URL
-webhook di Semaphore, ad esempio con un evento push di GitHub. L'URL è un alias, `/api/integrations/`
-e un codice casuale: gli alias del progetto sono nella pagina Integrazioni, gli alias di una singola
-integrazione nella sua pagina. Quella pagina contiene anche i corrispondenti e i valori che
-l'integrazione prende dalla richiesta.
+Un’esecuzione è ciò che un’integrazione avvia quando un altro servizio chiama un URL webhook di
+Semaphore, ad esempio per un evento push di GitHub: un task di un template di task oppure un
+workflow. L’URL e il controllo della richiesta appartengono all’endpoint dell’integrazione, non
+all’esecuzione. La pagina di un’esecuzione contiene i suoi matcher e i valori che ricava dalla
+richiesta.
 
-## Name {#integrationForm-name}
+## Nome {#integrationForm-name}
 
 Il nome con cui l'integrazione compare nella pagina Integrazioni. I compiti che l'integrazione avvia
 le vengono attribuiti nel registro di audit. Il campo è obbligatorio.
 
-## Runs {#integrationForm-targetToggle}
+## Integrazione {#integrationForm-groupId}
+
+L’integrazione a cui appartiene l’esecuzione. L’esecuzione parte con le richieste che raggiungono
+l’endpoint di quell’integrazione e ne superano l’autorizzazione. Il campo è obbligatorio.
+
+## Destinazione {#integrationForm-targetToggle}
 
 Visibile quando il server supporta i workflow.
 
@@ -25,16 +30,16 @@ sotto.
 
 ## Workflow to run {#integrationForm-workflowId}
 
-Visibile quando **Runs** è **Workflow**.
+Visibile quando **Destinazione** è **Workflow**.
 
 Il workflow che una richiesta avvia. Ogni valore che l'integrazione prende dalla richiesta viene
 passato al workflow come risposta alla sua variabile del sondaggio con lo stesso nome. Le
 integrazioni di workflow richiedono l'edizione Pro: senza di essa il campo è disattivato e il server
 rifiuta la modifica.
 
-## Task Template to run {#integrationForm-templateId}
+## Template di task da eseguire {#integrationForm-templateId}
 
-Visibile quando **Runs** è **Template**.
+Visibile quando **Destinazione** è **Template**.
 
 Il modello di compito di cui una richiesta avvia un compito. Il campo è obbligatorio. Una volta
 scelto un modello, i parametri dei suoi compiti compaiono sotto di esso.
@@ -99,39 +104,3 @@ Visibile quando il modello esegue Terraform, OpenTofu o Terragrunt.
   l'approvazione automatica. Senza di essa un compito attende finché qualcuno non lo conferma in
   Semaphore.
 - **Upgrade** e **Reconfigure**: `init` viene eseguito con `-upgrade` e `-reconfigure`.
-
-## Auth method {#integrationForm-authMethod}
-
-Come Semaphore verifica che una richiesta provenga dal servizio che ti aspetti. Una richiesta che
-non supera il controllo non avvia nulla, e il webhook le risponde come a qualsiasi altra richiesta.
-
-- **None**: nessun controllo. Chiunque conosca l'URL può avviare il compito.
-- **GitHub Webhooks**: l'intestazione `X-Hub-Signature-256` deve contenere la firma HMAC-SHA256 del
-  corpo creata con il segreto, così come la invia GitHub.
-- **Bitbucket Webhooks**: lo stesso controllo sull'intestazione `X-Hub-Signature`, così come la
-  invia Bitbucket.
-- **Token**: l'intestazione indicata in **Auth header** deve contenere il segreto stesso.
-- **HMAC** e **HMAC (SHA-512)**: l'intestazione indicata in **Auth header** deve contenere l'HMAC-SHA256
-  o l'HMAC-SHA512 del corpo creato con il segreto, in esadecimale minuscolo, senza un prefisso
-  come `sha256=`.
-- **BasicAuth**: la richiesta deve portare il nome utente e la password della chiave indicata in
-  **Segreto di autenticazione** nella sua intestazione `Authorization`.
-
-## Auth header {#integrationForm-authHeader}
-
-Visibile quando **Auth method** è **Token**, **HMAC** o **HMAC (SHA-512)**.
-
-Il nome dell'intestazione della richiesta che porta il token o la firma, ad esempio
-`X-Webhook-Token`. Maiuscole e minuscole nel nome non contano. Una richiesta senza quell'intestazione
-viene rifiutata.
-
-## Segreto di autenticazione {#integrationForm-authSecretId}
-
-Visibile quando **Auth method** non è **None**.
-
-La chiave del Negozio chiavi con cui viene verificata la richiesta. Per **BasicAuth** va bene solo
-una chiave di tipo **Accesso con password**. Per gli altri metodi va bene anche una chiave di tipo
-**Stringa**: il controllo usa il suo valore, o la password di una chiave **Accesso con password**.
-
-Il campo è necessario per ogni metodo tranne **None**: senza una chiave, o con un segreto vuoto, ogni
-richiesta viene rifiutata.

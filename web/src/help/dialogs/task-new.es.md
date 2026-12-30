@@ -70,6 +70,17 @@ y lista los inventarios del proyecto creados para la aplicación de la plantilla
 inventario elegido ya no existe en el momento en que se inicia la tarea, la tarea se ejecuta sobre
 el inventario de la plantilla.
 
+## Solo en los hosts con errores {#newTask-retryFailed}
+
+Se muestra cuando vuelve a ejecutar una tarea anterior de Ansible y esa tarea falló en algunos
+hosts o no pudo conectarse a ellos. El número entre paréntesis indica cuántos hosts de ese tipo
+tuvo la tarea.
+
+La tarea se ejecuta solo en esos hosts en lugar de en todos los hosts de la plantilla, permita o no
+la plantilla sobrescribir el límite. **Límite** se oculta mientras la casilla está marcada. También
+se ignora un `--limit` en los argumentos CLI de la tarea. Los hosts que solo están en plays a los
+que la tarea anterior no llegó no están entre ellos.
+
 ## Límite {#taskParams-limit}
 
 Se muestra para una plantilla de Ansible que permite sobrescribir el límite.

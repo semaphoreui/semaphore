@@ -144,6 +144,7 @@ export default {
     edges: { type: Array, default: () => [] },
     // Templates list to resolve template names / app icons for node cards.
     templates: { type: Array, default: () => [] },
+    inventories: { type: Array, default: () => [] },
     // editable=false renders a read-only run view (pan/zoom only).
     editable: { type: Boolean, default: false },
     // Run view: nodeId -> { status, start, end, resumeAt, taskId, message }.
@@ -184,6 +185,7 @@ export default {
       store: {
         nodes: {},
         templates: [],
+        inventories: [],
         runs: {},
         problems: {},
         apps: null,
@@ -211,6 +213,10 @@ export default {
     templates: {
       immediate: true,
       handler(list) { this.store.templates = list || []; },
+    },
+    inventories: {
+      immediate: true,
+      handler(list) { this.store.inventories = list || []; },
     },
     nodeRuns: {
       immediate: true,
@@ -510,7 +516,7 @@ export default {
           kind,
           convergence_mode: 'all',
           template_id: extra.template_id || null,
-          // Approval and delay nodes must not carry task params (backend validation).
+          // Only a task node may carry task params (backend validation).
           task_params: kind === 'task' ? {} : null,
           delay_seconds: kind === 'delay' ? 60 : undefined,
         };

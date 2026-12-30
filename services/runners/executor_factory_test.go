@@ -139,7 +139,7 @@ func TestHydrateJobAccessKeys_McpTokensAfterJSON(t *testing.T) {
 	keyID := 41
 	sent := JobData{
 		Inventory: db.Inventory{Type: db.InventoryMcp, McpServers: []db.McpServer{
-			{ID: 1, Name: "github", Enabled: true, HasToken: true, Token: "mcp-tok-8d2e41", TokenKeyID: &keyID},
+			{ID: 1, Name: "github", Enabled: true, Token: "mcp-tok-8d2e41", TokenKeyID: &keyID},
 			{ID: 2, Name: "docs", Enabled: true},
 		}},
 		AccessKeys: map[int]db.AccessKey{keyID: {ID: keyID, Type: db.AccessKeyString, String: "mcp-tok-8d2e41"}},
@@ -160,13 +160,14 @@ func TestHydrateJobAccessKeys_McpTokensAfterJSON(t *testing.T) {
 }
 
 // Two jobs of one response hold different tokens under the same key ID (the
-// server was edited between the two tasks). Each job gets its own token.
+// server and the secret were edited between the two tasks). Each job gets its
+// own token.
 func TestHydrateJobAccessKeys_McpTokensOfTwoJobsStayApart(t *testing.T) {
 	keyID := 41
 	newJob := func(url, token string) JobData {
 		return JobData{
 			Inventory: db.Inventory{Type: db.InventoryMcp, McpServers: []db.McpServer{
-				{ID: 1, Name: "github", URL: url, Enabled: true, HasToken: true, TokenKeyID: &keyID},
+				{ID: 1, Name: "github", URL: url, Enabled: true, TokenKeyID: &keyID},
 			}},
 			AccessKeys: map[int]db.AccessKey{keyID: {ID: keyID, Type: db.AccessKeyString, String: token}},
 		}
@@ -191,7 +192,7 @@ func TestHydrateJobAccessKeys_McpTokensOfTwoJobsStayApart(t *testing.T) {
 func TestHydrateJobAccessKeys_McpTokenNotTakenFromSharedKeys(t *testing.T) {
 	keyID := 41
 	jobData := JobData{Inventory: db.Inventory{Type: db.InventoryMcp, McpServers: []db.McpServer{
-		{ID: 1, Name: "github", URL: "https://old.example.com/mcp", Enabled: true, HasToken: true, TokenKeyID: &keyID},
+		{ID: 1, Name: "github", URL: "https://old.example.com/mcp", Enabled: true, TokenKeyID: &keyID},
 	}}}
 
 	hydrateJobAccessKeys(&jobData, map[int]db.AccessKey{keyID: {ID: keyID, Type: db.AccessKeyString, String: "mcp-tok-new-a94f"}})
@@ -204,7 +205,7 @@ func TestHydrateJobAccessKeys_McpTokenNotTakenFromSharedKeys(t *testing.T) {
 func TestHydrateJobAccessKeys_McpTokenNotSent(t *testing.T) {
 	keyID := 41
 	jobData := JobData{Inventory: db.Inventory{Type: db.InventoryMcp, McpServers: []db.McpServer{
-		{ID: 1, Name: "github", Enabled: true, HasToken: true, TokenKeyID: &keyID},
+		{ID: 1, Name: "github", Enabled: true, TokenKeyID: &keyID},
 	}}}
 
 	hydrateJobAccessKeys(&jobData, map[int]db.AccessKey{})

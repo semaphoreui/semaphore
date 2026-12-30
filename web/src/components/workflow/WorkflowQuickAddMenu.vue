@@ -145,6 +145,9 @@ export default {
           kind: 'delay', icon: 'mdi-timer-outline', color: '#ff9800', text: this.$t('workflowNodeKindDelay'),
         },
         {
+          kind: 'inventory_sync', icon: 'mdi-sync', color: '#26a69a', text: this.$t('workflowNodeKindInventorySync'),
+        },
+        {
           kind: 'note', icon: 'mdi-note-text-outline', color: null, text: this.$t('workflowNodeKindNote'),
         },
       ];
@@ -258,6 +261,10 @@ export default {
 
     &--delay {
       background: rgba(255, 152, 0, 0.16);
+    }
+
+    &--inventory_sync {
+      background: rgba(38, 166, 154, 0.16);
     }
 
     // An icon without a colour: `.theme--light.v-icon` / `.theme--dark.v-icon` of Vuetify 2.

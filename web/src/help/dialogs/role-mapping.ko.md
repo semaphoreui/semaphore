@@ -7,7 +7,10 @@ form: src/components/RoleMappingForm.vue
 매핑은 LDAP 또는 OpenID Connect 공급자를 통해 로그인하고 그곳의 그룹에 속한 모든 사용자에게 프로젝트의
 역할을 부여합니다. Semaphore는 공급자를 통해 로그인할 때마다 사용자의 그룹을 읽고, 그에 맞게 매핑된 역할을
 부여하거나 회수합니다. 따라서 그룹을 떠난 사용자는 다음 로그인 때 역할을 잃습니다. 매핑된 역할을 받은
-사용자는 프로젝트의 멤버가 됩니다. 매핑은 수정할 수 없습니다. 삭제하고 새로 추가하세요.
+사용자는 프로젝트의 멤버가 됩니다.
+
+새 매핑은 프로바이더를 통한 마지막 로그인에서 해당 그룹이 전달된 사용자에게 즉시 적용되며, 다시 로그인하지 않아도 역할이 부여됩니다. 매핑에서는 역할만 변경할 수 있으며
+변경 사항은 즉시 적용됩니다. 프로바이더, 그룹 또는 프로젝트를 변경하려면 매핑을 삭제하고 새로 추가하세요.
 
 ## Provider {#roleMapping-provider}
 
@@ -25,6 +28,8 @@ form: src/components/RoleMappingForm.vue
 - LDAP: 그룹 항목의 그룹 이름 속성 값으로, 기본값은 `cn`입니다. 예: `devops`. `cn=devops,ou=groups,dc=example,dc=com`과
   같은 전체 DN은 `cn`으로 줄어듭니다.
 - OpenID Connect: 공급자가 보내는 그대로의 그룹 클레임 값 중 하나입니다.
+
+이 필드는 사용자 로그인 시 프로바이더가 전달한 그룹을 제안합니다. 목록에 없는 이름도 입력할 수 있습니다.
 
 ## Project {#roleMapping-projectId}
 

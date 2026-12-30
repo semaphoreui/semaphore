@@ -91,7 +91,6 @@
     <v-checkbox
       v-model="item.monorepo"
       :label="$t('monorepo')"
-      :hint="$t('monorepoHelp')"
       persistent-hint
       :disabled="formSaving || type === 'local'"
       class="mt-0 mb-4"

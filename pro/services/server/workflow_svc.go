@@ -5,6 +5,7 @@ import (
 
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/pro_interfaces"
+	"github.com/semaphoreui/semaphore/services/audit"
 )
 
 // workflowService is the open-source no-op stub for the Pro workflow
@@ -14,7 +15,15 @@ import (
 // Workflows feature flag.
 type workflowService struct{}
 
-func NewWorkflowService(workflowRepo db.WorkflowManager, templateReceiver db.WorkflowTemplateValidationStore, enqueuer pro_interfaces.WorkflowTaskEnqueuer, locker pro_interfaces.WorkflowRunLocker) pro_interfaces.WorkflowService {
+func NewWorkflowService(
+	workflowRepo db.WorkflowManager,
+	templateReceiver db.WorkflowTemplateValidationStore,
+	enqueuer pro_interfaces.WorkflowTaskEnqueuer,
+	locker pro_interfaces.WorkflowRunLocker,
+	inventories pro_interfaces.WorkflowInventoryStore,
+	syncer pro_interfaces.WorkflowInventorySyncer,
+	recorder audit.Recorder,
+) pro_interfaces.WorkflowService {
 	return &workflowService{}
 }
 

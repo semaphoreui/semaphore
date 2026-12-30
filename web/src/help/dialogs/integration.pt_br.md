@@ -2,20 +2,24 @@
 form: src/components/IntegrationForm.vue, src/components/TaskParamsForm.vue
 ---
 
-# Editar Integração
+# Editar execução
 
-Uma integração inicia um modelo de tarefa, ou um workflow, quando outro serviço chama uma URL de
-webhook do Semaphore, como um evento de push do GitHub. A URL é um alias, `/api/integrations/` e
-um código aleatório: os aliases do projeto ficam na página Integrações, os aliases de uma
-integração na página dela. Essa página também contém os correspondentes e os valores que a
-integração extrai da requisição.
+Uma execução é o que uma integração inicia quando outro serviço chama uma URL de webhook do
+Semaphore, por exemplo em um evento push do GitHub: uma tarefa de um template de tarefa ou um
+workflow. A URL e a verificação da requisição pertencem ao endpoint da integração, não à execução. A
+página de uma execução contém seus matchers e os valores que ela extrai da requisição.
 
-## Name {#integrationForm-name}
+## Nome {#integrationForm-name}
 
 O nome com que a integração aparece na página Integrações. As tarefas que a integração inicia são
 atribuídas a ela no log de auditoria. O campo é obrigatório.
 
-## Runs {#integrationForm-targetToggle}
+## Integração {#integrationForm-groupId}
+
+A integração à qual a execução pertence. A execução é iniciada pelas requisições que chegam ao
+endpoint dessa integração e passam pela autorização dela. O campo é obrigatório.
+
+## Alvo {#integrationForm-targetToggle}
 
 Exibido quando o servidor oferece suporte a workflows.
 
@@ -25,15 +29,15 @@ abaixo.
 
 ## Workflow to run {#integrationForm-workflowId}
 
-Exibido quando **Runs** é **Workflow**.
+Exibido quando **Alvo** é **Workflow**.
 
 O workflow que uma requisição inicia. Cada valor que a integração extrai da requisição é passado
 ao workflow como a resposta à variável de pesquisa dele com o mesmo nome. As integrações com
 workflow exigem a edição Pro: sem ela, o campo fica desativado e o servidor recusa a alteração.
 
-## Task Template to run {#integrationForm-templateId}
+## Template de tarefa a executar {#integrationForm-templateId}
 
-Exibido quando **Runs** é **Template**.
+Exibido quando **Alvo** é **Template**.
 
 O modelo de tarefa do qual uma requisição inicia uma tarefa. O campo é obrigatório. Depois que um
 modelo é escolhido, os parâmetros das tarefas dele aparecem abaixo.
@@ -97,40 +101,3 @@ Exibido quando o modelo executa Terraform, OpenTofu ou Terragrunt.
 - **Auto Approve**: o plano é aplicado sem confirmação, quando o modelo permite a aprovação
   automática. Sem ele, uma tarefa aguarda até que alguém a confirme no Semaphore.
 - **Upgrade** e **Reconfigure**: o `init` é executado com `-upgrade` e `-reconfigure`.
-
-## Auth method {#integrationForm-authMethod}
-
-Como o Semaphore verifica que uma requisição vem do serviço que você espera. Uma requisição que
-falha na verificação não inicia nada, e o webhook a responde da mesma forma que qualquer outra
-requisição.
-
-- **None**: nenhuma verificação. Qualquer pessoa que conheça a URL pode iniciar a tarefa.
-- **GitHub Webhooks**: o cabeçalho `X-Hub-Signature-256` precisa conter a assinatura
-  HMAC-SHA256 do corpo feita com o segredo, como o GitHub a envia.
-- **Bitbucket Webhooks**: a mesma verificação no cabeçalho `X-Hub-Signature`, como o Bitbucket a
-  envia.
-- **Token**: o cabeçalho indicado em **Auth header** precisa conter o próprio segredo.
-- **HMAC** e **HMAC (SHA-512)**: o cabeçalho indicado em **Auth header** precisa conter o
-  HMAC-SHA256 ou o HMAC-SHA512 do corpo feito com o segredo, em hexadecimal minúsculo, sem um
-  prefixo como `sha256=`.
-- **BasicAuth**: a requisição precisa levar o login e a senha da chave de
-  **Segredo de autenticação** no seu cabeçalho `Authorization`.
-
-## Auth header {#integrationForm-authHeader}
-
-Exibido quando **Auth method** é **Token**, **HMAC** ou **HMAC (SHA-512)**.
-
-O nome do cabeçalho da requisição que leva o token ou a assinatura, por exemplo
-`X-Webhook-Token`. Maiúsculas e minúsculas no nome não importam. Uma requisição sem esse
-cabeçalho é recusada.
-
-## Segredo de autenticação {#integrationForm-authSecretId}
-
-Exibido quando **Auth method** não é **None**.
-
-A chave do Armazenamento de Chaves com a qual a requisição é verificada. Para **BasicAuth**, serve
-apenas uma chave do tipo **Login com senha**. Para os outros métodos, uma chave do tipo **Texto**
-também serve: a verificação usa o valor dela, ou a senha de uma chave **Login com senha**.
-
-O campo é necessário para todos os métodos, exceto **None**: sem uma chave, ou com um segredo
-vazio, toda requisição é recusada.

@@ -4,9 +4,25 @@ form: src/views/Tokens.vue
 
 # New Token
 
-An API token lets a script or another service call the Semaphore API as you, with the same
-rights as your account. Send it in the `Authorization` header of a request: `Bearer` and the
-token. The token is shown once, right after it is created: copy it then.
+A token lets a script, a service or an AI agent work in Semaphore as you, with the same rights as
+your account. There are two kinds, chosen in **Type**: an API token for scripts and services that
+call the Semaphore REST API, and an MCP token for an MCP client — an AI agent — that connects to
+the built-in MCP server at `/api/mcp/project` or `/api/mcp/admin`. Send the token in the
+`Authorization` header of a request: `Bearer` and the token.
+
+The full token is shown once, right after it is created: copy it then. Later the list of tokens
+shows only its first characters.
+
+## Type {#token-type}
+
+**API** — a token for scripts and services that call the Semaphore REST API. **MCP** — a token for
+an MCP client, an AI agent that connects to the built-in MCP server; the REST API accepts it as
+well. Both act with the rights of your account.
+
+An MCP client needs an MCP token: the MCP endpoints refuse an API token.
+
+**MCP** can be chosen when an administrator has switched the MCP server on and you have a PRO seat
+or an Enterprise license. Until then it cannot be chosen: the hint under the field says why.
 
 ## Token Name {#token-name}
 

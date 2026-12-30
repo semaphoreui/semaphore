@@ -5,18 +5,18 @@ form: src/components/TemplateSelectForm.vue
 # Choose workspace to attach
 
 Ordnet diesen Workspace einer Vorlage zu, sodass er unter den Workspaces der Vorlage mit seinem
-State und seinen Aliasen erscheint. Ein Workspace gehört jeweils zu einer Vorlage: Einmal
-zugeordnet, verlässt er die Seite Inventory und wird in der Vorlage verwaltet. Das Zuordnen macht
-ihn nicht zum Standard-Workspace der Vorlage: Öffnen Sie dafür die Vorlage und klicken Sie auf
-**Make default**.
+State und seinen Aliasen erscheint. Ein Workspace kann mehreren Vorlagen gleichzeitig zugeordnet
+werden und bleibt auf der Seite Inventory, gleich welchen Vorlagen er zugeordnet ist. Das Zuordnen
+macht ihn nicht zum Standard-Workspace der Vorlage: Öffnen Sie dafür die Vorlage und schalten Sie
+den Schalter **Default** des Workspace ein.
 
 ## Template {#inventoryAttach-templateId}
 
 Die Vorlage, der der Workspace zugeordnet wird. Das Feld ist ein Pflichtfeld. Die Liste zeigt die
 Vorlagen des Projekts, die für dieselbe App wie der Workspace gemacht sind, Terraform oder
-OpenTofu.
+OpenTofu. Der Server lehnt eine Vorlage ab, der der Workspace bereits zugeordnet ist.
 
-Der Workspace behält seinen Namen, seinen Schlüssel und seinen State. Um ihn später in eine andere
-Vorlage zu verschieben, klicken Sie in der Vorlage, der er zugeordnet ist, auf **Detach**: Er
-kehrt auf die Seite Inventory zurück. Der Standard-Workspace einer Vorlage kann nicht gelöst
-werden.
+Der Workspace behält seinen Namen, seinen Schlüssel und seinen State. Um ihn später aus einer
+Vorlage zu entfernen, klicken Sie in dieser Vorlage auf **Detach**: Der Workspace bleibt in den
+anderen Vorlagen und auf der Seite Inventory. Der Standard-Workspace einer Vorlage kann nicht
+gelöst werden.

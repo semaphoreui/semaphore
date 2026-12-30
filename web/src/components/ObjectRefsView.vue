@@ -69,8 +69,20 @@ export default {
         icon: 'git',
       }, {
         slug: 'integrations',
-        title: 'Integrations',
+        title: this.$t('integrationRuns'),
         icon: 'connection',
+      }, {
+        slug: 'integration_groups',
+        path: 'integrations',
+        pageless: true,
+        title: this.$t('integrationGroups'),
+        icon: 'folder-outline',
+      }, {
+        slug: 'endpoints',
+        path: 'integrations/endpoints',
+        pageless: true,
+        title: this.$t('endpoints'),
+        icon: 'webhook',
       }, {
         slug: 'access_keys',
         pageless: true,
@@ -87,6 +99,18 @@ export default {
         pageless: true,
         title: 'Host config',
         icon: 'server-network',
+      }, {
+        slug: 'inventory_sources',
+        path: 'inventory',
+        pageless: true,
+        title: 'Inventory sources',
+        icon: 'source-branch',
+      }, {
+        slug: 'environments',
+        path: 'environment',
+        pageless: true,
+        title: this.$t('environment'),
+        icon: 'code-braces',
       }].filter((s) => (this.objectRefs[s.slug] || []).length > 0);
     },
   },

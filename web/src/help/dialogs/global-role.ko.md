@@ -35,3 +35,5 @@ form: src/components/EditGlobalRoleForm.vue
 - **Can manage system settings**: 인스턴스 설정, 애플리케이션, 전역 러너, 그룹 매핑을 변경하고, 클러스터와
   서버 정보를 보고, 모든 프로젝트의 작업을 보고 제거하며, 서버의 캐시를 지웁니다.
 - **Can read the audit log**: 인스턴스의 감사 로그를 읽고 내보냅니다.
+- **Can manage the subscription**: 인스턴스의 구독과 그 키를 보고, 새 키를 활성화하고, 구독을 다시
+  불러오고 제거합니다.

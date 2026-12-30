@@ -20,6 +20,7 @@ const (
 	Inventory               = "Inventory"
 	InventoryHost           = "InventoryHost"
 	InventoryGroup          = "InventoryGroup"
+	InventorySource         = "InventorySource"
 	Repository              = "Repository"
 	HostConfig              = "HostConfig"
 	View                    = "View"
@@ -27,14 +28,18 @@ const (
 	RoleMapping             = "RoleMapping"
 	TaskParams              = "TaskParams"
 	Integration             = "Integration"
-	IntegrationAlias        = "IntegrationAlias"
+	Endpoint                = "Endpoint"
+	EndpointAlias           = "EndpointAlias"
+	IntegrationGroup        = "IntegrationGroup"
 	IntegrationExtractValue = "IntegrationExtractValue"
 	IntegrationMatcher      = "IntegrationMatcher"
+	IntegrationCall         = "IntegrationCall"
 	Schedule                = "Schedule"
 	Task                    = "Task"
 	TaskStage               = "TaskStage"
 	TaskStageResult         = "TaskStageResult"
 	TaskOutput              = "TaskOutput"
+	TaskAnsibleHost         = "TaskAnsibleHost"
 	ProjectUser             = "ProjectUser"
 	Option                  = "Option"
 	Event                   = "Event"
@@ -413,6 +418,8 @@ func getUniqueKeys(exporters map[string]TypeExporter) map[string]bool {
 
 func InitProjectExporters(mapper KeyMapper, skipTaskOutput bool, mergeExistingUsers bool) *ExporterChain {
 
+	contents := &inventoryContents{byInventory: map[int]db.InventoryContent{}}
+
 	exporters := map[string]TypeExporter{
 		User:                    &UserExporter{MergeExisting: mergeExistingUsers},
 		Project:                 &ProjectExporter{},
@@ -425,18 +432,23 @@ func InitProjectExporters(mapper KeyMapper, skipTaskOutput bool, mergeExistingUs
 		HostConfig:              &HostConfigExporter{},
 		SecretStorage:           &SecretStorageExporter{},
 		Inventory:               &InventoryExporter{},
-		InventoryHost:           &InventoryHostExporter{},
-		InventoryGroup:          &InventoryGroupExporter{},
+		InventoryHost:           &InventoryHostExporter{contents: contents},
+		InventoryGroup:          &InventoryGroupExporter{contents: contents},
+		InventorySource:         &InventorySourceExporter{contents: contents},
 		View:                    &ViewExporter{},
 		Role:                    &RoleExporter{},
 		RoleMapping:             &RoleMappingExporter{},
 		Schedule:                &ScheduleExporter{},
 		ProjectUser:             &ProjectUserExporter{},
+		Endpoint:                &EndpointExporter{},
+		EndpointAlias:           &EndpointAliasExporter{},
+		IntegrationGroup:        &IntegrationGroupExporter{},
 		Integration:             &IntegrationExporter{},
 		IntegrationExtractValue: &IntegrationExtractValueExporter{},
 		IntegrationMatcher:      &IntegrationMatcherExporter{},
-		IntegrationAlias:        &IntegrationAliasExporter{},
+		IntegrationCall:         &IntegrationCallExporter{},
 		Task:                    &TaskExporter{},
+		TaskAnsibleHost:         &TaskAnsibleHostExporter{},
 		//TaskStage:               &TaskStageExporter{},
 		Option: &OptionExporter{},
 		Event:  &EventExporter{},

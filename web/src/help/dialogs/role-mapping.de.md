@@ -8,8 +8,12 @@ Eine Zuordnung gibt jedem Benutzer, der sich über einen LDAP- oder OpenID-Conne
 anmeldet und dort einer Gruppe angehört, eine Rolle in einem Projekt. Semaphore liest die Gruppen
 des Benutzers bei jeder Anmeldung über den Provider und vergibt oder entzieht die zugeordneten
 Rollen entsprechend, sodass ein Benutzer, der die Gruppe verlässt, die Rolle bei seiner nächsten
-Anmeldung verliert. Eine zugeordnete Rolle macht den Benutzer zum Mitglied des Projekts. Eine
-Zuordnung kann nicht bearbeitet werden: Löschen Sie sie und fügen Sie eine neue hinzu.
+Anmeldung verliert. Eine zugeordnete Rolle macht den Benutzer zum Mitglied des Projekts.
+
+Eine neue Zuordnung gilt sofort für die Benutzer, bei deren letzter Anmeldung über den Anbieter
+die Gruppe gemeldet wurde: Sie erhalten die Rolle ohne erneute Anmeldung. An einer Zuordnung kann
+nur die Rolle geändert werden, und die Änderung gilt sofort. Um den Anbieter, die Gruppe oder das
+Projekt zu ändern, löschen Sie die Zuordnung und fügen Sie eine neue hinzu.
 
 ## Provider {#roleMapping-provider}
 
@@ -31,6 +35,9 @@ Der Name der Gruppe, wie der Provider ihn liefert. Das Feld ist ein Pflichtfeld.
   `devops`. Ein vollständiger DN wie `cn=devops,ou=groups,dc=example,dc=com` wird auf seinen
   `cn` reduziert.
 - OpenID Connect: einer der Werte des Gruppen-Claims, wie der Provider ihn sendet.
+
+Das Feld schlägt die Gruppen vor, die der Anbieter bei den Anmeldungen seiner Benutzer gemeldet
+hat. Ein Name, der nicht in der Liste steht, kann trotzdem eingegeben werden.
 
 ## Project {#roleMapping-projectId}
 

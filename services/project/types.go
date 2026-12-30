@@ -7,21 +7,23 @@ import (
 )
 
 type BackupDB struct {
-	meta            db.Project
-	templates       []db.Template
-	repositories    []db.Repository
-	hostConfigs     []db.HostConfig
-	keys            []db.AccessKey
-	views           []db.View
-	inventories     []db.Inventory
-	inventoryHosts  map[int][]db.InventoryHost
-	inventoryGroups map[int][]db.InventoryGroup
-	environments    []db.Environment
-	schedules       []db.Schedule
+	meta             db.Project
+	templates        []db.Template
+	repositories     []db.Repository
+	hostConfigs      []db.HostConfig
+	keys             []db.AccessKey
+	views            []db.View
+	inventories      []db.Inventory
+	inventoryHosts   map[int][]db.InventoryHost
+	inventoryGroups  map[int][]db.InventoryGroup
+	inventorySources map[int][]db.InventorySource
+	environments     []db.Environment
+	schedules        []db.Schedule
 
-	integrationProjAliases   []db.IntegrationAlias
+	endpoints                []db.Endpoint
+	endpointAliases          map[int][]db.EndpointAlias
+	integrationGroups        []db.IntegrationGroup
 	integrations             []db.Integration
-	integrationAliases       map[int][]db.IntegrationAlias
 	integrationMatchers      map[int][]db.IntegrationMatcher
 	integrationExtractValues map[int][]db.IntegrationExtractValue
 
@@ -29,9 +31,12 @@ type BackupDB struct {
 	roles          []db.Role
 	unassigned     []UnassignedRole
 	templateRoles  map[int][]db.TemplateRolePerm
-	workflowRoles  map[int][]db.WorkflowRolePerm
-	runners        []db.Runner
-	workflows      []db.WorkflowTemplate
+	// templateInventories are the ids of the inventories attached to each
+	// template, by the id of the template.
+	templateInventories map[int][]int
+	workflowRoles       map[int][]db.WorkflowRolePerm
+	runners             []db.Runner
+	workflows           []db.WorkflowTemplate
 	// version is the format version of the file being restored.
 	version int
 
@@ -44,10 +49,14 @@ type BackupDB struct {
 	workflowStore db.WorkflowManager
 }
 
-// BackupFormatVersion is 5: version 2 gave roles slugs, 3 added the workflow verbs and grants on workflows,
+// BackupFormatVersion is 8: version 2 gave roles slugs, 3 added the workflow verbs and grants on workflows,
 // 4 writes read_project, so a role or a grant without it is meant that way, 5 carries the hosts and groups
-// of a managed inventory, which an older server would drop without a word.
-const BackupFormatVersion = 5
+// of a managed inventory, which an older server would drop without a word, 6 carries the inventory sources
+// and which source owns each host and group, 7 keeps the webhook URLs and the auth in endpoints and
+// integration groups and no longer on each integration, so an older server would restore the integrations
+// with neither, 8 carries the inventories attached to each template, which an older server would
+// restore attached to no template.
+const BackupFormatVersion = 8
 
 // CleanupError says the project stayed behind after a failed restore.
 type CleanupError struct {
@@ -99,17 +108,22 @@ type RestoredProject struct {
 }
 
 type BackupFormat struct {
-	Version            int                   `backup:"version"`
-	Meta               BackupMeta            `backup:"meta"`
-	Templates          []BackupTemplate      `backup:"templates"`
-	Repositories       []BackupRepository    `backup:"repositories"`
-	HostConfigs        []BackupHostConfig    `backup:"host_configs"`
-	Keys               []BackupAccessKey     `backup:"keys"`
-	Views              []BackupView          `backup:"views"`
-	Inventories        []BackupInventory     `backup:"inventories"`
-	Environments       []BackupEnvironment   `backup:"environments"`
-	Integration        []BackupIntegration   `backup:"integrations"`
-	IntegrationAliases []string              `backup:"integration_aliases"`
+	Version           int                      `backup:"version"`
+	Meta              BackupMeta               `backup:"meta"`
+	Templates         []BackupTemplate         `backup:"templates"`
+	Repositories      []BackupRepository       `backup:"repositories"`
+	HostConfigs       []BackupHostConfig       `backup:"host_configs"`
+	Keys              []BackupAccessKey        `backup:"keys"`
+	Views             []BackupView             `backup:"views"`
+	Inventories       []BackupInventory        `backup:"inventories"`
+	Environments      []BackupEnvironment      `backup:"environments"`
+	Endpoints         []BackupEndpoint         `backup:"endpoints"`
+	IntegrationGroups []BackupIntegrationGroup `backup:"integration_groups"`
+	Integration       []BackupIntegration      `backup:"integrations"`
+	// IntegrationAliases are the project-level aliases of a file written
+	// before 2.21.14; upgradeLegacyIntegrations turns them into a Default
+	// endpoint.
+	IntegrationAliases []string              `backup:"integration_aliases,legacy"`
 	Schedules          []BackupSchedule      `backup:"schedules"`
 	SecretStorages     []BackupSecretStorage `backup:"secret_storages"`
 	Roles              []BackupRole          `backup:"roles"`
@@ -147,26 +161,43 @@ type BackupView struct {
 
 type BackupInventory struct {
 	db.Inventory
-	SSHKey    *string                `backup:"ssh_key"`
-	BecomeKey *string                `backup:"become_key"`
-	Hosts     []BackupInventoryHost  `backup:"hosts"`
-	Groups    []BackupInventoryGroup `backup:"groups"`
+	SSHKey    *string                 `backup:"ssh_key"`
+	BecomeKey *string                 `backup:"become_key"`
+	Sources   []BackupInventorySource `backup:"sources"`
+	Hosts     []BackupInventoryHost   `backup:"hosts"`
+	Groups    []BackupInventoryGroup  `backup:"groups"`
 }
 
+// BackupInventorySource leaves the sync state behind, the next sync fills it
+type BackupInventorySource struct {
+	Name       string                 `backup:"name"`
+	Type       db.InventorySourceType `backup:"type"`
+	Repository *string                `backup:"repository"`
+	Key        *string                `backup:"key"`
+	Params     db.MapStringAnyField   `backup:"params"`
+	Variables  string                 `backup:"variables"`
+
+	SyncEnabled  bool `backup:"sync_enabled"`
+	SyncInterval int  `backup:"sync_interval"`
+}
+
+// BackupInventoryHost names its source, nil for a manual host
 type BackupInventoryHost struct {
-	Name        string `backup:"name"`
-	Description string `backup:"description"`
-	Enabled     bool   `backup:"enabled"`
-	Variables   string `backup:"variables"`
+	Name        string  `backup:"name"`
+	Description string  `backup:"description"`
+	Enabled     bool    `backup:"enabled"`
+	Variables   string  `backup:"variables"`
+	Source      *string `backup:"source"`
 }
 
-// BackupInventoryGroup refers to hosts and child groups of its inventory by name
+// BackupInventoryGroup refers to hosts, child groups and the source of its inventory by name
 type BackupInventoryGroup struct {
 	Name        string   `backup:"name"`
 	Description string   `backup:"description"`
 	Variables   string   `backup:"variables"`
 	Hosts       []string `backup:"hosts"`
 	Children    []string `backup:"children"`
+	Source      *string  `backup:"source"`
 }
 
 type BackupRepository struct {
@@ -187,7 +218,12 @@ type BackupTemplateRole struct {
 type BackupTemplate struct {
 	db.Template
 
-	Inventory     *string               `backup:"inventory"`
+	Inventory *string `backup:"inventory"`
+	// Inventories are the names of the inventories attached to the template.
+	// The default workspace of a workspace template is among them and in
+	// Inventory as well.
+	Inventories []string `backup:"inventories"`
+
 	Repository    string                `backup:"repository"`
 	Environments  []string              `backup:"environments"`
 	BuildTemplate *string               `backup:"build_template"`
@@ -206,17 +242,40 @@ type BackupTemplateVault struct {
 	VaultKey *string `backup:"vault_key"`
 }
 
-// BackupIntegration wraps an integration with its target by name: exactly
-// one of Template and Workflow is set. Backups written before workflow
-// targets existed carry "template" only and restore unchanged.
+// BackupEndpoint wraps an endpoint with its aliases and its key by name.
+type BackupEndpoint struct {
+	db.Endpoint
+	Aliases        []string `backup:"aliases"`
+	AuthSecretName *string  `backup:"auth_secret"`
+}
+
+// BackupIntegrationGroup wraps a group with its endpoint and key by name.
+type BackupIntegrationGroup struct {
+	db.IntegrationGroup
+	Endpoint       string  `backup:"endpoint"`
+	AuthSecretName *string `backup:"auth_secret"`
+}
+
+// BackupIntegration wraps an integration with its group and its target by
+// name: exactly one of Template and Workflow is set. Backups written before
+// workflow targets existed carry "template" only and restore unchanged.
+//
+// The Legacy fields are what a file written before 2.21.14 said about the
+// integration's own aliases and auth; upgradeLegacyIntegrations turns them
+// into endpoints and groups. They are never written.
 type BackupIntegration struct {
 	db.Integration
-	Aliases       []string                     `backup:"aliases"`
+	Group         *string                      `backup:"group"`
 	Matchers      []db.IntegrationMatcher      `backup:"matchers"`
 	ExtractValues []db.IntegrationExtractValue `backup:"extract_values"`
 	Template      *string                      `backup:"template"`
 	Workflow      *string                      `backup:"workflow"`
-	AuthSecret    *string                      `backup:"auth_secret"`
+
+	LegacyAliases    []string                 `backup:"aliases,legacy"`
+	LegacyAuthSecret *string                  `backup:"auth_secret,legacy"`
+	LegacyAuthMethod db.IntegrationAuthMethod `backup:"auth_method,legacy"`
+	LegacyAuthHeader string                   `backup:"auth_header,legacy"`
+	LegacySearchable bool                     `backup:"searchable,legacy"`
 }
 
 type BackupSecretStorage struct {
@@ -252,6 +311,8 @@ type BackupWorkflowRole struct {
 type BackupWorkflowNode struct {
 	db.WorkflowNode
 	Template *string `backup:"template"`
+	// Inventory is the name of the inventory an inventory sync node syncs
+	Inventory *string `backup:"inventory"`
 }
 
 type BackupEntry interface {
@@ -297,5 +358,17 @@ func (e BackupRunner) GetName() string {
 }
 
 func (e BackupWorkflow) GetName() string {
+	return e.Name
+}
+
+func (e BackupEndpoint) GetName() string {
+	return e.Name
+}
+
+func (e BackupIntegrationGroup) GetName() string {
+	return e.Name
+}
+
+func (e BackupIntegration) GetName() string {
 	return e.Name
 }

@@ -40,3 +40,5 @@ marcado. Los permisos de todos los roles globales de un usuario se suman.
   ejecutores globales y las asignaciones de grupos; ver el clúster y la información sobre el
   servidor; ver y eliminar las tareas de todos los proyectos; limpiar la caché del servidor.
 - **Can read the audit log**: leer el registro de auditoría de la instancia y exportarlo.
+- **Can manage the subscription**: ver la suscripción de la instancia y su clave, activar una
+  clave nueva, recargar la suscripción y eliminarla.

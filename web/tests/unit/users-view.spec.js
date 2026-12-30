@@ -55,6 +55,7 @@ describe('Users.vue', () => {
     const ctx = () => {
       const c = {
         itemId: 'new',
+        canAssignGlobalRoles: true,
         loaded: 0,
         $t: (key) => key, // vue-i18n 11 (composition mode): the component translates with $t
         async loadItems() { this.loaded += 1; },
@@ -74,6 +75,23 @@ describe('Users.vue', () => {
       }
       expect(c.itemId).to.equal(12);
       expect(c.loaded).to.equal(1);
+      expect(shown).to.deep.equal([{ color: 'success', text: 'userCreated' }]);
+    });
+
+    // Without role assignment the dialog closes and reloads the list on its own.
+    it('lets the dialog close when roles cannot be assigned', async () => {
+      const c = ctx();
+      c.canAssignGlobalRoles = false;
+      const shown = [];
+      const onSnackbar = (e) => shown.push(e);
+      EventBus.$on('i-snackbar', onSnackbar);
+      try {
+        await Users.methods.onUserSaved.call(c, { action: 'new', item: { id: 12 } });
+      } finally {
+        EventBus.$off('i-snackbar', onSnackbar);
+      }
+      expect(c.itemId).to.equal('new');
+      expect(c.loaded).to.equal(0);
       expect(shown).to.deep.equal([{ color: 'success', text: 'userCreated' }]);
     });
 

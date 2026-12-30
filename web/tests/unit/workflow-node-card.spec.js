@@ -12,6 +12,7 @@ function makeStore(overrides = {}) {
       { id: 7, name: 'Deploy application', app: 'ansible' },
       { id: 8, name: XSS_NAME, app: 'terraform' },
     ],
+    inventories: [{ id: 5, name: 'Cloud', type: 'managed' }],
     runs: {},
     problems: {},
     apps: null,
@@ -63,6 +64,25 @@ describe('WorkflowNodeCard.vue', () => {
       expect(w.find('.WorkflowNodeCard__sub').text()).to.contain('1m 30s');
     });
 
+    it('renders an inventory sync node with the name of its inventory', () => {
+      const w = mountCard({ id: 6, kind: 'inventory_sync', inventory_id: 5 });
+      expect(w.find('.WorkflowNodeCard__title').text()).to.equal('Cloud');
+      expect(w.find('.WorkflowNodeCard__sub').text()).to.equal('workflowNodeKindInventorySync');
+      expect(w.find('.WorkflowNodeCard__tile--inventory_sync .mdi-sync').exists()).to.equal(true);
+    });
+
+    it('says that an inventory sync node has no inventory', () => {
+      const w = mountCard({ id: 6, kind: 'inventory_sync' });
+      expect(w.find('.WorkflowNodeCard__title').text()).to.equal('workflowNodeKindInventorySync');
+      expect(w.find('.WorkflowNodeCard__sub').text()).to.equal('workflowInventorySyncNoInventory');
+    });
+
+    it('does not say "no inventory" when the chosen inventory is not in the list', () => {
+      const w = mountCard({ id: 6, kind: 'inventory_sync', inventory_id: 99 });
+      expect(w.find('.WorkflowNodeCard__title').text()).to.equal('workflowNodeKindInventorySync');
+      expect(w.text()).to.not.contain('workflowInventorySyncNoInventory');
+    });
+
     it('renders a note as a sticky without ports or plus handle', () => {
       const w = mountCard({ id: 4, kind: 'note', note: 'Ask ops first' });
       expect(w.classes()).to.include('WorkflowNodeCard--note');
@@ -78,7 +98,63 @@ describe('WorkflowNodeCard.vue', () => {
     });
   });
 
+  describe('node name', () => {
+    it('shows the name of a task node instead of the template name', () => {
+      const w = mountCard({
+        id: 1, kind: 'task', template_id: 7, name: 'Deploy to production',
+      });
+      expect(w.find('.WorkflowNodeCard__title').text()).to.equal('Deploy to production');
+      expect(w.find('.WorkflowNodeCard__title').attributes('title')).to.equal('Deploy to production');
+      expect(w.find('.WorkflowNodeCard__sub').text()).to.equal('Ansible');
+      expect(w.attributes('aria-label')).to.equal('Deploy to production, Ansible');
+    });
+
+    [
+      { kind: 'approval', approval_timeout: 3600 },
+      { kind: 'delay', delay_seconds: 90 },
+      { kind: 'inventory_sync', inventory_id: 5 },
+    ].forEach((node) => {
+      it(`shows the name of a ${node.kind} node`, () => {
+        const w = mountCard({ id: 2, name: 'Night window', ...node });
+        expect(w.find('.WorkflowNodeCard__title').text()).to.equal('Night window');
+      });
+    });
+
+    ['', '   ', null, undefined].forEach((name) => {
+      it(`keeps the default title for the name ${JSON.stringify(name)}`, () => {
+        const w = mountCard({
+          id: 1, kind: 'task', template_id: 7, name,
+        });
+        expect(w.find('.WorkflowNodeCard__title').text()).to.equal('Deploy application');
+      });
+    });
+
+    it('does not style a named task without a template as a placeholder', () => {
+      const w = mountCard({
+        id: 1, kind: 'task', template_id: null, name: 'Build',
+      });
+      const title = w.find('.WorkflowNodeCard__title');
+      expect(title.text()).to.equal('Build');
+      expect(title.classes()).to.not.include('WorkflowNodeCard__title--placeholder');
+    });
+
+    it('shows the name in the run view', () => {
+      const w = mountCard({
+        id: 1, kind: 'task', template_id: 7, name: 'Deploy to production',
+      }, { runs: { 1: { status: 'success' } } }, false);
+      expect(w.find('.WorkflowNodeCard__title').text()).to.equal('Deploy to production');
+    });
+  });
+
   describe('escaping', () => {
+    it('renders a hostile node name as text', () => {
+      const w = mountCard({
+        id: 1, kind: 'task', template_id: 7, name: XSS_NAME,
+      });
+      expect(w.find('.WorkflowNodeCard__title').text()).to.equal(XSS_NAME);
+      expect(w.find('img').exists()).to.equal(false);
+    });
+
     it('renders a hostile template name as text', () => {
       const w = mountCard({ id: 1, kind: 'task', template_id: 8 });
       expect(w.find('.WorkflowNodeCard__title').text()).to.equal(XSS_NAME);
@@ -195,6 +271,31 @@ describe('WorkflowNodeCard.vue', () => {
       expect(w.find('.WorkflowNodeCard__sub').text()).to.contain('1m 15s');
       expect(w.find('.WorkflowNodeCard__status .mdi-timer-sand').exists()).to.equal(true);
       w.unmount();
+    });
+
+    it('shows a waiting sync as syncing', () => {
+      const w = mountCard({ id: 6, kind: 'inventory_sync', inventory_id: 5 }, {
+        runs: { 6: { status: 'waiting', start: new Date().toISOString(), end: null } },
+      }, false);
+      expect(w.classes()).to.include('WorkflowNodeCard--running');
+      expect(w.find('.WorkflowNodeCard__status .v-progress-circular').exists()).to.equal(true);
+      expect(w.find('.WorkflowNodeCard__sub').text()).to.contain('workflowInventorySyncSyncing');
+      expect(w.find('.WorkflowNodeCard__error').exists()).to.equal(false);
+      w.unmount();
+    });
+
+    it('shows every line of the error of a failed sync', () => {
+      const error = 'aws: credentials expired\nnetbox: connection refused';
+      const w = mountCard({ id: 6, kind: 'inventory_sync', inventory_id: 5 }, {
+        runs: {
+          6: {
+            status: 'failed', start: '2026-09-26T10:00:00Z', end: '2026-09-26T10:00:05Z', error,
+          },
+        },
+      }, false);
+      expect(w.find('.WorkflowNodeCard__status .mdi-close-circle').exists()).to.equal(true);
+      expect(w.find('.WorkflowNodeCard__sub').text()).to.equal('failed · 5s');
+      expect(w.find('.WorkflowNodeCard__error').element.textContent).to.equal(error);
     });
 
     it('offers Approve / Reject on a pending approval when allowed', async () => {

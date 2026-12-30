@@ -4,12 +4,12 @@ form: src/components/IntegrationMatcherForm.vue
 
 # Edit Matcher
 
-A matcher is a condition on the incoming request. Matchers decide which integration a request
-to the alias of the project starts, so one URL can serve several integrations: an integration
-runs only when every one of its matchers holds. They are used only when **Use project alias** is
-on for the integration; with it on, the integration is reached only through the project alias.
+A matcher is a condition on the incoming request. A request that passes the authorization of the
+integration starts a run only when every one of the run's matchers holds, so one endpoint URL can
+serve several runs.
 
-An integration found by the project alias with no matchers never runs: add at least one.
+A run without matchers never starts. To start it on every request its integration lets through, add
+a matcher with **Match on** set to **Always**.
 
 ## Name {#integrationMatcherForm-name}
 
@@ -22,6 +22,8 @@ The part of the request the matcher reads:
 
 - **Header**: the value of a request header.
 - **Body**: the body of the request.
+- **Always**: any request. The matcher reads nothing; use it for a run that starts on every request
+  its integration lets through.
 
 ## Body Data Format {#integrationMatcherForm-bodyDataType}
 
@@ -34,6 +36,8 @@ How the body is read:
 
 ## Key {#integrationMatcherForm-key}
 
+Not shown when **Match on** is **Always**.
+
 What to read from the request. The field is required.
 
 - For **Header**: the name of the header, for example `X-GitHub-Event`. The case does not
@@ -44,6 +48,8 @@ What to read from the request. The field is required.
 
 ## Comparison Method {#integrationMatcherForm-method}
 
+Not shown when **Match on** is **Always**.
+
 How the value read from the request is compared with **Value**:
 
 - **==**: the two are equal.
@@ -51,6 +57,8 @@ How the value read from the request is compared with **Value**:
 - **Contains**: the value read from the request contains **Value**.
 
 ## Value {#integrationMatcherForm-value}
+
+Not shown when **Match on** is **Always**.
 
 The text to compare with, for example `push` or `refs/heads/main`. The comparison is exact and
 case-sensitive. A number or a boolean of the JSON body is compared in its text form: `42`,

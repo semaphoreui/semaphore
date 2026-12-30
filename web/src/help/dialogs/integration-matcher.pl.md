@@ -4,14 +4,12 @@ form: src/components/IntegrationMatcherForm.vue
 
 # Edit Matcher
 
-Dopasowacz to warunek nałożony na przychodzące żądanie. Dopasowacze decydują, którą integrację
-uruchamia żądanie wysłane na alias projektu, dzięki czemu jeden adres URL może obsługiwać kilka
-integracji: integracja jest uruchamiana tylko wtedy, gdy spełnione są wszystkie jej dopasowacze.
-Są używane tylko wtedy, gdy dla integracji włączona jest opcja **Użyj aliasu projektu**; gdy jest
-włączona, integracja jest osiągalna wyłącznie przez alias projektu.
+Dopasowacz to warunek nałożony na przychodzące żądanie. Żądanie, które przejdzie autoryzację
+integracji, uruchamia uruchomienie tylko wtedy, gdy spełnione są wszystkie jego dopasowacze, dzięki
+czemu jeden adres URL endpointu może obsługiwać kilka uruchomień.
 
-Integracja znaleziona przez alias projektu, która nie ma dopasowaczy, nigdy się nie uruchamia:
-dodaj co najmniej jeden.
+Uruchomienie bez dopasowaczy nigdy nie startuje. Aby startowało przy każdym żądaniu, które przepuści
+jego integracja, dodaj dopasowacz z **Match on** ustawionym na **Always**.
 
 ## Name {#integrationMatcherForm-name}
 
@@ -24,6 +22,8 @@ Część żądania, którą odczytuje dopasowacz:
 
 - **Header**: wartość nagłówka żądania.
 - **Body**: treść żądania.
+- **Always**: każde żądanie. Dopasowacz niczego nie odczytuje; użyj go dla uruchomienia, które
+  startuje przy każdym żądaniu przepuszczonym przez jego integrację.
 
 ## Body Data Format {#integrationMatcherForm-bodyDataType}
 
@@ -36,6 +36,8 @@ Sposób odczytu treści:
 
 ## Key {#integrationMatcherForm-key}
 
+Niewyświetlane, gdy **Match on** to **Always**.
+
 Co odczytać z żądania. Pole jest wymagane.
 
 - Dla **Header**: nazwa nagłówka, na przykład `X-GitHub-Event`. Wielkość liter nie ma znaczenia.
@@ -46,6 +48,8 @@ Co odczytać z żądania. Pole jest wymagane.
 
 ## Comparison Method {#integrationMatcherForm-method}
 
+Niewyświetlane, gdy **Match on** to **Always**.
+
 Jak wartość odczytana z żądania jest porównywana z **Value**:
 
 - **==**: obie są równe.
@@ -53,6 +57,8 @@ Jak wartość odczytana z żądania jest porównywana z **Value**:
 - **Contains**: wartość odczytana z żądania zawiera **Value**.
 
 ## Value {#integrationMatcherForm-value}
+
+Niewyświetlane, gdy **Match on** to **Always**.
 
 Tekst, z którym następuje porównanie, na przykład `push` lub `refs/heads/main`. Porównanie jest
 dokładne i uwzględnia wielkość liter. Liczba lub wartość logiczna z treści JSON jest porównywana w

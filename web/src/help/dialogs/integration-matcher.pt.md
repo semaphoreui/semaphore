@@ -4,14 +4,12 @@ form: src/components/IntegrationMatcherForm.vue
 
 # Edit Matcher
 
-Um correspondente é uma condição sobre o pedido recebido. Os correspondentes decidem que
-integração um pedido ao alias do projeto inicia, para que um único URL possa servir várias
-integrações: uma integração só é executada quando todos os seus correspondentes se verificam. São
-utilizados apenas quando **Usar alias do projeto** está ativado na integração; com essa opção
-ativada, a integração só é alcançada através do alias do projeto.
+Um correspondente é uma condição sobre o pedido recebido. Um pedido que passa a autorização da
+integração só inicia uma execução quando todos os correspondentes da execução se verificam, para que
+um único URL de endpoint possa servir várias execuções.
 
-Uma integração encontrada pelo alias do projeto sem correspondentes nunca é executada: adicione
-pelo menos um.
+Uma execução sem correspondentes nunca se inicia. Para que se inicie em cada pedido que a sua
+integração deixa passar, adicione um correspondente com **Match on** definido como **Always**.
 
 ## Name {#integrationMatcherForm-name}
 
@@ -24,6 +22,8 @@ A parte do pedido que o correspondente lê:
 
 - **Header**: o valor de um cabeçalho do pedido.
 - **Body**: o corpo do pedido.
+- **Always**: qualquer pedido. O correspondente não lê nada; use-o para uma execução que se inicia
+  em cada pedido que a sua integração deixa passar.
 
 ## Body Data Format {#integrationMatcherForm-bodyDataType}
 
@@ -35,6 +35,8 @@ Como o corpo é lido:
 - **String**: todo o corpo é comparado como texto, e **Key** não é utilizado.
 
 ## Key {#integrationMatcherForm-key}
+
+Não é apresentado quando **Match on** é **Always**.
 
 O que ler do pedido. O campo é obrigatório.
 
@@ -48,6 +50,8 @@ O que ler do pedido. O campo é obrigatório.
 
 ## Comparison Method {#integrationMatcherForm-method}
 
+Não é apresentado quando **Match on** é **Always**.
+
 Como o valor lido do pedido é comparado com **Value**:
 
 - **==**: os dois são iguais.
@@ -56,6 +60,8 @@ Como o valor lido do pedido é comparado com **Value**:
 - **Contains**: o valor lido do pedido contém **Value**.
 
 ## Value {#integrationMatcherForm-value}
+
+Não é apresentado quando **Match on** é **Always**.
 
 O texto com que comparar, por exemplo `push` ou `refs/heads/main`. A comparação é exata e
 distingue maiúsculas de minúsculas. Um número ou um booleano do corpo JSON é comparado na sua

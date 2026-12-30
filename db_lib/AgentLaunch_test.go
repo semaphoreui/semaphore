@@ -25,8 +25,9 @@ func TestNewAgentLaunch_SkipsDisabledServersAndUsesTokenVars(t *testing.T) {
 }
 
 func TestNewAgentLaunch_TokenNotDelivered(t *testing.T) {
+	keyID := 41
 	_, err := NewAgentLaunch(db.AppClaude, "/home/agent", []db.McpServer{
-		{ID: 1, Name: "github", URL: "https://mcp.example.com/github", Enabled: true, HasToken: true},
+		{ID: 1, Name: "github", URL: "https://mcp.example.com/github", Enabled: true, TokenKeyID: &keyID},
 	})
 	assert.ErrorContains(t, err, "token of mcp server github was not delivered")
 }

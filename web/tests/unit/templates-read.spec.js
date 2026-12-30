@@ -172,12 +172,9 @@ describe('template pages without read_project', () => {
       template: { inventory_id: 1 },
       inventories: [],
       loadInventories: async () => { loaded = true; },
-      loadAliases: async () => { loaded = true; },
-      loadStates: async () => { loaded = true; },
     };
 
     await TemplateTerraformState.created.call(ctx);
-    await TemplateTerraformState.watch.inventoryId.call(ctx);
 
     expect(loaded).to.equal(false);
   });
