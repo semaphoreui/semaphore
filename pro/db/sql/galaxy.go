@@ -23,6 +23,10 @@ func (d *GalaxyStoreImpl) CreateGalaxyCollection(collection db.GalaxyCollection,
 	return db.GalaxyCollection{}, db.ErrNotFound
 }
 
+func (d *GalaxyStoreImpl) CacheGalaxyCollection(collection db.GalaxyCollection, archive io.Reader, maxBytes int64) (bool, error) {
+	return false, nil
+}
+
 func (d *GalaxyStoreImpl) ReadGalaxyCollection(collectionID int, w io.Writer) error {
 	return db.ErrNotFound
 }

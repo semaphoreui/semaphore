@@ -14,6 +14,7 @@ func NewGalaxyController(
 	store db.GalaxyStore,
 	subscription pro_interfaces.SubscriptionService,
 	upstreamURL string,
+	cacheMaxBytes int64,
 ) pro_interfaces.GalaxyController {
 	return &galaxyControllerImpl{}
 }

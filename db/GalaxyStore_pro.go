@@ -14,7 +14,12 @@ type GalaxyStore interface {
 	// CreateGalaxyCollection stores the version with its archive. A version that is already stored from the
 	// same source is a validation error.
 	CreateGalaxyCollection(collection GalaxyCollection, archive io.Reader) (GalaxyCollection, error)
-	// ReadGalaxyCollection writes the archive to w.
+	// CacheGalaxyCollection stores a copy of an upstream version. The least recently used copies are removed
+	// so that all copies together take at most maxBytes; uploaded collections neither count nor are removed.
+	// It stores nothing and returns false when the space cannot be freed without removing a copy in use.
+	CacheGalaxyCollection(collection GalaxyCollection, archive io.Reader, maxBytes int64) (bool, error)
+	// ReadGalaxyCollection writes the archive to w and protects it from removal by the cache meanwhile. It
+	// returns ErrNotFound only before anything is written.
 	ReadGalaxyCollection(collectionID int, w io.Writer) error
 	DeleteGalaxyCollection(collectionID int) (GalaxyCollection, error)
 

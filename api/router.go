@@ -130,7 +130,8 @@ func Route(
 	rolesController := proApi.NewRolesController(store)
 	globalRolesController := proApi.NewGlobalRolesController(globalRoleStore, store, subscriptionService)
 	roleMappingsController := proApi.NewRoleMappingsController(roleMappingStore, store)
-	galaxyController := proApi.NewGalaxyController(galaxyStore, subscriptionService, util.Config.Galaxy.UpstreamURL)
+	galaxyController := proApi.NewGalaxyController(galaxyStore, subscriptionService,
+		util.Config.Galaxy.UpstreamURL, util.Config.Galaxy.CacheMaxBytes)
 	auditController := proApi.NewAuditController(store, subscriptionService)
 	templateController := projects.NewTemplateController(store, store)
 	workflowPermController := projects.NewWorkflowPermController(store, subscriptionService)

@@ -160,7 +160,7 @@ func TestValidateConfig_HA(t *testing.T) {
 	Config.EmailTlsMinVersion = "1.2"
 	Config.HA = &HAConfig{Enabled: true, Redis: &HARedisConfig{Addr: "r:6379"}}
 	Config.Auth = &AuthConfig{}
-	Config.Galaxy = &GalaxyConfig{UpstreamURL: "https://galaxy.ansible.com"}
+	Config.Galaxy = &GalaxyConfig{UpstreamURL: "https://galaxy.ansible.com", CacheMaxBytes: 5 << 30}
 
 	validateConfig()
 	assert.Empty(t, HAWarnings())

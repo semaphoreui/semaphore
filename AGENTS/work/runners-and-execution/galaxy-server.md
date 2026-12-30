@@ -18,6 +18,10 @@ stubs, UI and the task side; the server is in `pro_impl/services/galaxy`, `pro_i
 - **An uploaded `namespace.name` hides the upstream and the cache** in all versions: otherwise somebody could
   publish a higher version of a private name (dependency confusion). The name is not sent upstream either.
 - **Archives live in the database** in 1 MB chunks: every HA node sees them, there is no shared storage.
+- **The cache is limited** (`galaxy.cache_max_bytes`, 5 GiB); uploads neither count nor are removed. A write
+  takes the row lock of `galaxy_cache_state`, so nodes evict and insert one after another. `last_accessed`
+  moves at most once an hour, and a copy used within two hours is never removed: that protects running
+  downloads without a lease. With no room the checked archive is sent and not kept.
 - **A task gets its own token**; only its SHA-256 is stored. It works for an hour at most and dies with the task.
 - **An archive is stored and checked before it is sent**, so a wrong checksum never reaches a client.
 - After a failed request the upstream is left alone for 30 s, per node.
@@ -37,7 +41,6 @@ stubs, UI and the task side; the server is in `pro_impl/services/galaxy`, `pro_i
 ## Open
 
 - Roles need the v1 API, and their archives are downloaded without a token.
-- Nothing removes old cached versions; an admin deletes them on the page.
 - A runner older than the server ignores `galaxy_token` and uses its usual servers.
 - `runner.connection.skip_tls_verify` is not passed on: collections need a certificate that can be checked.
 - A server with TLS and no `web_host` sends its own tasks to `https://127.0.0.1`, which its certificate

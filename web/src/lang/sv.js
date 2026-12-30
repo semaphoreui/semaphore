@@ -1431,6 +1431,7 @@ export default {
   galaxySourceUpload: 'Uppladdad',
   galaxySourceCache: 'Cachad',
   galaxySize: 'Storlek',
+  galaxyCacheUsed: 'Cache: {used} av {limit}',
   galaxyAdded: 'Tillagd',
   deleteGalaxyCollection: 'Ta bort samlingsversion',
   askDeleteGalaxyCollection: 'Uppgifter kan inte längre installera den här versionen från Semaphore. När ingen uppladdad version av samlingen finns kvar söker Semaphore efter den på den publika Galaxy-servern.',

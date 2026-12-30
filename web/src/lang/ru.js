@@ -606,6 +606,7 @@ export default {
   galaxySourceUpload: 'Загружена',
   galaxySourceCache: 'Из кеша',
   galaxySize: 'Размер',
+  galaxyCacheUsed: 'Кеш: {used} из {limit}',
   galaxyAdded: 'Добавлена',
   deleteGalaxyCollection: 'Удалить версию коллекции',
   askDeleteGalaxyCollection: 'Задачи больше не смогут установить эту версию из Semaphore. Когда не останется загруженных версий коллекции, Semaphore будет искать её на публичном сервере Galaxy.',

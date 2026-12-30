@@ -62,18 +62,29 @@
     <GalaxyServerDisabled v-else-if="!enabled" />
 
     <template v-else>
-      <v-text-field
-        v-model="search"
-        :label="$t('search')"
-        prepend-inner-icon="mdi-magnify"
-        variant="outlined"
-        density="compact"
-        hide-details
-        clearable
-        class="mx-4 mt-4"
-        style="max-width: 360px"
-        data-testid="galaxyServer-search"
-      />
+      <div class="d-flex flex-wrap align-center ga-4 mx-4 mt-4">
+        <v-text-field
+          v-model="search"
+          :label="$t('search')"
+          prepend-inner-icon="mdi-magnify"
+          variant="outlined"
+          density="compact"
+          hide-details
+          clearable
+          style="max-width: 360px"
+          data-testid="galaxyServer-search"
+        />
+        <v-spacer />
+        <div style="width: 240px" data-testid="galaxyServer-cache">
+          <div class="text-body-small mb-1">{{ $t('galaxyCacheUsed', cache) }}</div>
+          <v-progress-linear
+            :model-value="cache.percent"
+            :aria-label="$t('galaxyCacheUsed', cache)"
+            color="primary"
+            rounded
+          />
+        </div>
+      </div>
 
       <v-data-table
         :headers="headers"
@@ -145,6 +156,19 @@ export default {
       return this.available && this.enabled;
     },
 
+    // Uploaded collections do not count towards the limit.
+    cache() {
+      const used = this.items
+        .filter((c) => c.source === 'cache')
+        .reduce((sum, c) => sum + c.size, 0);
+      const limit = this.systemInfo.galaxy.cache_max_bytes;
+      return {
+        used: used === 0 ? '0 KB' : this.formatSize(used),
+        limit: this.formatSize(limit),
+        percent: (used / limit) * 100,
+      };
+    },
+
     rows() {
       return this.items.map((c) => ({ ...c, collection: `${c.namespace}.${c.name}` }));
     },
@@ -175,9 +199,12 @@ export default {
     },
 
     formatSize(bytes) {
-      return bytes < 1024 * 1024
-        ? `${Math.max(1, Math.round(bytes / 1024))} KB`
-        : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+      if (bytes < 1024 ** 2) {
+        return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      }
+      return bytes < 1024 ** 3
+        ? `${(bytes / 1024 ** 2).toFixed(1)} MB`
+        : `${(bytes / 1024 ** 3).toFixed(1)} GB`;
     },
 
     async loadItems() {

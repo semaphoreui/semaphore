@@ -41,7 +41,9 @@ describe('GalaxyServer.vue', () => {
   async function open(features = { galaxy_server: true }, enabled = true) {
     wrapper = mount(GalaxyServer, {
       props: {
-        isAdmin: true, systemInfo: { features, galaxy: { enabled } }, user: { admin: true },
+        isAdmin: true,
+        systemInfo: { features, galaxy: { enabled, cache_max_bytes: 5 * 1024 ** 3 } },
+        user: { admin: true },
       },
       global: {
         plugins: [i18n],
@@ -58,6 +60,8 @@ describe('GalaxyServer.vue', () => {
     expect(rows).to.have.length(2);
     expect(rows[0]).to.contain('acme.tools').and.contain('Uploaded').and.contain('2 KB');
     expect(rows[1]).to.contain('community.general').and.contain('Cached').and.contain('2.5 MB');
+    const cache = wrapper.find('[data-testid="galaxyServer-cache"]').text();
+    expect(cache).to.equal('Cache: 2.5 MB of 5.0 GB', 'uploads do not count');
   });
 
   it('shows the Pro page and asks the server nothing without the feature', async () => {

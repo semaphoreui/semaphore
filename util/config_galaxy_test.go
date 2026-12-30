@@ -33,7 +33,14 @@ func TestValidateConfig_GalaxyUpstreamURL(t *testing.T) {
 	}
 	for upstreamURL, valid := range tests {
 		t.Run(upstreamURL, func(t *testing.T) {
-			assert.Equal(t, valid, validate(&GalaxyConfig{UpstreamURL: upstreamURL}) == nil)
+			assert.Equal(t, valid, validate(&GalaxyConfig{UpstreamURL: upstreamURL, CacheMaxBytes: 1}) == nil)
 		})
+	}
+}
+
+func TestValidateConfig_GalaxyCacheMaxBytes(t *testing.T) {
+	for maxBytes, valid := range map[int64]bool{1: true, 5 << 30: true, 0: false, -1: false} {
+		err := validate(&GalaxyConfig{UpstreamURL: "https://hub.example.com", CacheMaxBytes: maxBytes})
+		assert.Equal(t, valid, err == nil, "%d", maxBytes)
 	}
 }

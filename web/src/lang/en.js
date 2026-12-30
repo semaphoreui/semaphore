@@ -1432,6 +1432,7 @@ export default {
   galaxySourceUpload: 'Uploaded',
   galaxySourceCache: 'Cached',
   galaxySize: 'Size',
+  galaxyCacheUsed: 'Cache: {used} of {limit}',
   galaxyAdded: 'Added',
   deleteGalaxyCollection: 'Delete collection version',
   askDeleteGalaxyCollection: 'Tasks can no longer install this version from Semaphore. When no uploaded version of the collection is left, Semaphore looks for it on the public Galaxy server.',

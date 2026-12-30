@@ -92,10 +92,16 @@ Each row leaves the list unchanged.
 | `GET /api/galaxy/v3/collections/demo/base/` without a token | `401`, `The token is not valid or its task has finished` |
 | the same with the administrator's API token | `401` |
 
-## 7. A server that is turned off serves nothing
+## 7. The cache stays within its limit
+
+1. Stop the server, set `"cache_max_bytes": 1` in the `galaxy` section and start it. Delete every **Cached** row. Require `demo.base`, version `1.0.0`, and run **Install base**. The task ends in `Success`; the log has `hello from demo.base 1.0.0`.
+2. Reload **Galaxy server**. There is no `demo.base` row with **Cached**, the uploaded rows are still there, and the page says `Cache: 0 KB of 1 KB`. The server log has `the collection was not cached: galaxy.cache_max_bytes leaves no room for it`.
+3. Remove `cache_max_bytes` and restart the server. Reload **Galaxy server**. It says `Cache: 0 KB of 5.0 GB`.
+
+## 8. A server that is turned off serves nothing
 
 1. Remove `"enabled": true` from the `galaxy` section and restart the server. Reload the browser and open **Galaxy server**. The page has the alert `The Galaxy server is turned off.` and three steps, no table and no **Upload collection**. The tabs **Environment variable**, **Config file** and **Docker** of the first step show the setting for each, and the copy button copies the one shown.
 2. Send `GET /api/galaxy_collections` as an administrator. The answer is `403` with `The Galaxy server is turned off`.
 3. Run **Install base**. The task ends in `Failed`; the log has `Cannot use the built-in Galaxy server: The Galaxy server is turned off` and no `Downloading`.
 4. Open the form of **Install base**. Under **Use the Semaphore Galaxy server** it says `The Galaxy server is turned off, so tasks of this template fail.` In the form of a new Ansible template the option is missing.
-5. Stop the server, start it with `SEMAPHORE_GALAXY_ENABLED=true` and reload the browser. **Galaxy server** lists the same collections as before case 7.
+5. Stop the server, start it with `SEMAPHORE_GALAXY_ENABLED=true` and reload the browser. **Galaxy server** lists the same collections as before case 8.

@@ -24,6 +24,8 @@ type GalaxyCollection struct {
 	Dependencies    string    `db:"dependencies" json:"-"`
 	RequiresAnsible *string   `db:"requires_ansible" json:"requires_ansible"`
 	Created         time.Time `db:"created" json:"created"`
+	// LastAccessed is when the archive was stored or read, to the hour.
+	LastAccessed *time.Time `db:"last_accessed" json:"-"`
 }
 
 func (c GalaxyCollection) FullName() string {

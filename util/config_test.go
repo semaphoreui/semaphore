@@ -533,7 +533,7 @@ func TestValidateConfig(t *testing.T) {
 	Config.AccessKeyEncryption = testCookieHash
 	Config.EmailTlsMinVersion = testEmailTlsMinVersion
 	Config.Auth = &AuthConfig{}
-	Config.Galaxy = &GalaxyConfig{UpstreamURL: "https://galaxy.ansible.com"}
+	Config.Galaxy = &GalaxyConfig{UpstreamURL: "https://galaxy.ansible.com", CacheMaxBytes: 5 << 30}
 	validateConfig()
 
 	Config.Port = "INVALID"

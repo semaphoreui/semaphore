@@ -300,6 +300,14 @@ $defs:
         description: >
           Galaxy server that collections are downloaded from when they are
           neither uploaded nor cached.
+      cache_max_bytes:
+        type: integer
+        minimum: 1
+        default: 5368709120
+        description: >
+          Limits the total size of the cached collections in the database. The
+          least recently used versions are removed first. Uploaded collections
+          do not count and are never removed.
 
   JWTConfig:
     type: object

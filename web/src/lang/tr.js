@@ -1379,6 +1379,7 @@ export default {
   galaxySourceUpload: 'Yüklendi',
   galaxySourceCache: 'Önbellekte',
   galaxySize: 'Boyut',
+  galaxyCacheUsed: 'Önbellek: {used} / {limit}',
   galaxyAdded: 'Eklendi',
   deleteGalaxyCollection: 'Koleksiyon sürümünü sil',
   askDeleteGalaxyCollection: "Görevler bu sürümü artık Semaphore'dan kuramaz. Koleksiyonun yüklenmiş sürümü kalmadığında Semaphore onu herkese açık Galaxy sunucusunda arar.",

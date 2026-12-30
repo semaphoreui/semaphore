@@ -553,6 +553,9 @@ type GalaxyConfig struct {
 	// UpstreamURL is the Galaxy server collections are downloaded from when they are neither uploaded
 	// nor cached.
 	UpstreamURL string `json:"upstream_url,omitempty" rule:"^https?://.+$" env:"SEMAPHORE_GALAXY_UPSTREAM_URL" default:"https://galaxy.ansible.com"`
+	// CacheMaxBytes limits the total size of the cached collections in the database. The least recently
+	// used versions are removed first. Uploaded collections do not count and are never removed.
+	CacheMaxBytes int64 `json:"cache_max_bytes,omitempty" rule:"^[1-9][0-9]*$" env:"SEMAPHORE_GALAXY_CACHE_MAX_BYTES" default:"5368709120"`
 }
 
 // JWTConfig issuance for task executions (used by playbooks to authenticate to
@@ -1698,9 +1701,9 @@ func validate(value any) error {
 
 		var strVal string
 
-		if fieldType.Type.Kind() == reflect.Int {
+		if fieldValue.CanInt() {
 			strVal = strconv.FormatInt(fieldValue.Int(), 10)
-		} else if fieldType.Type.Kind() == reflect.Uint {
+		} else if fieldValue.CanUint() {
 			strVal = strconv.FormatUint(fieldValue.Uint(), 10)
 		} else {
 			strVal = fieldValue.String()
