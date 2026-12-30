@@ -1,6 +1,7 @@
 package db_lib
 
 import (
+	"context"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"os/exec"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/pkg/git"
@@ -80,12 +82,20 @@ func svnGlobalArgs(r GitRepository) []string {
 }
 
 func (c SvnClient) makeCmd(
+	ctx context.Context,
 	r GitRepository,
 	targetDir GitRepositoryDirType,
 	installation ssh.AccessKeyInstallation,
 	args ...string,
 ) *exec.Cmd {
-	cmd := exec.Command("svn") //nolint:gosec
+	cmd := exec.CommandContext(ctx, "svn") //nolint:gosec
+	if !r.Deadline.IsZero() {
+		// svn+ssh:// runs the transfer in an ssh process, which outlives svn
+		// when only svn is killed.
+		cmd.SysProcAttr = appSysProcAttr()
+		cmd.Cancel = func() error { return killCommandTree(cmd) }
+		cmd.WaitDelay = 10 * time.Second
+	}
 
 	cmd.Env = BaseEnvironmentVars()
 
@@ -152,7 +162,10 @@ func (c SvnClient) run(r GitRepository, targetDir GitRepositoryDirType, args ...
 
 	defer keyInstallation.Destroy() //nolint: errcheck
 
-	cmd := c.makeCmd(r, targetDir, keyInstallation, args...)
+	ctx, cancel := r.deadlineContext()
+	defer cancel()
+
+	cmd := c.makeCmd(ctx, r, targetDir, keyInstallation, args...)
 
 	finishLog := r.Logger.LogCmd(cmd)
 	defer finishLog()
@@ -177,7 +190,10 @@ func (c SvnClient) output(r GitRepository, targetDir GitRepositoryDirType, args 
 
 	defer keyInstallation.Destroy() //nolint: errcheck
 
-	bytes, err := c.makeCmd(r, targetDir, keyInstallation, args...).Output()
+	ctx, cancel := r.deadlineContext()
+	defer cancel()
+
+	bytes, err := c.makeCmd(ctx, r, targetDir, keyInstallation, args...).Output()
 	if err != nil {
 		var exitErr *exec.ExitError
 		if errors.As(err, &exitErr) {

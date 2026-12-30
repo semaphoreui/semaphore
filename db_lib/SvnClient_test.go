@@ -1,9 +1,12 @@
 package db_lib
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -164,13 +167,13 @@ func TestSvnClient_Locale(t *testing.T) {
 	r := newTestSvnRepo(t, "svn://svn.example.com/repo", "trunk")
 
 	t.Run("utf-8 when no locale is set", func(t *testing.T) {
-		cmd := SvnClient{}.makeCmd(r, GitRepositoryTmpPath, ssh.AccessKeyInstallation{}, "info")
+		cmd := SvnClient{}.makeCmd(context.Background(), r, GitRepositoryTmpPath, ssh.AccessKeyInstallation{}, "info")
 		assert.Contains(t, cmd.Env, "LC_CTYPE=C.UTF-8")
 	})
 
 	t.Run("the administrator locale wins", func(t *testing.T) {
 		util.Config.EnvVars = map[string]string{"LANG": "de_CH.UTF-8"}
-		cmd := SvnClient{}.makeCmd(r, GitRepositoryTmpPath, ssh.AccessKeyInstallation{}, "info")
+		cmd := SvnClient{}.makeCmd(context.Background(), r, GitRepositoryTmpPath, ssh.AccessKeyInstallation{}, "info")
 		assert.NotContains(t, cmd.Env, "LC_CTYPE=C.UTF-8")
 		assert.Contains(t, cmd.Env, "LANG=de_CH.UTF-8")
 	})
@@ -462,7 +465,7 @@ func TestSvnClient_LoginPassword(t *testing.T) {
 
 	t.Run("password is not passed as an argument", func(t *testing.T) {
 		r := withKey("deploy", password)
-		cmd := SvnClient{}.makeCmd(r, GitRepositoryTmpPath, ssh.AccessKeyInstallation{}, "info")
+		cmd := SvnClient{}.makeCmd(context.Background(), r, GitRepositoryTmpPath, ssh.AccessKeyInstallation{}, "info")
 		assert.NotContains(t, cmd.Args, password)
 		assert.Contains(t, cmd.Args, "--password-from-stdin")
 		assert.Contains(t, cmd.Args, "--no-auth-cache")
@@ -489,7 +492,7 @@ func TestSvnClient_SshTunnel(t *testing.T) {
 	r := newTestSvnRepo(t, "svn+ssh://svn.example.com/repo/trunk", "HEAD")
 	installation := ssh.AccessKeyInstallation{SSHAgent: &ssh.Agent{SocketFile: "/tmp/agent.sock"}}
 
-	cmd := SvnClient{}.makeCmd(r, GitRepositoryTmpPath, installation, "info")
+	cmd := SvnClient{}.makeCmd(context.Background(), r, GitRepositoryTmpPath, installation, "info")
 
 	assert.Contains(t, cmd.Env, "SSH_AUTH_SOCK=/tmp/agent.sock")
 	assert.Contains(t, cmd.Env, "SVN_SSH=ssh -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/tmp/known_hosts")
@@ -553,6 +556,33 @@ func TestSvnClient_ErrorCarriesStderr(t *testing.T) {
 	_, err = client.GetLastRemoteCommitHash(r)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "svn: E")
+}
+
+// A sync of an inventory source sets a deadline; a server which never answers
+// must not hold the sync, and its lock, until svn gives up on its own.
+func TestSvnClient_CloneStopsAtDeadline(t *testing.T) {
+	requireSvn(t)
+	setupGitClientTest(t)
+	// svn sends its requests with a body, and the server notices a closed
+	// connection only once the body is read: the handler waits for the test.
+	release := make(chan struct{})
+	silent := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) {
+		<-release
+	}))
+
+	r := newTestSvnRepo(t, silent.URL+"/repo", "trunk")
+	r.Client = CreateSvnClient(nopKeyInstaller{})
+	r.TmpDirName = "stalled"
+	r.Deadline = time.Now().Add(time.Second)
+
+	started := time.Now()
+	err := r.Clone()
+	elapsed := time.Since(started)
+	close(release)
+	silent.Close()
+
+	require.Error(t, err)
+	assert.Less(t, elapsed, 20*time.Second)
 }
 
 func TestCreateDefaultGitClient_RoutesSubversion(t *testing.T) {
