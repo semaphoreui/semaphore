@@ -11,7 +11,7 @@ Server、AWS Secrets Manager 或 Azure Key Vault。使用存储创建的变量�
 
 ## 名称 {#secretStorage-name}
 
-存储在密钥存储的 **Storages** 标签页以及新建变量组的 **Secret storage** 选择器中显示的名称。此字段为必填项。
+存储在密钥存储的 **Storages** 标签页以及新建变量组的 **密钥存储** 选择器中显示的名称。此字段为必填项。
 
 ## Server URL {#secretStorage-vaultURL}
 
@@ -34,7 +34,7 @@ Server、AWS Secrets Manager 或 Azure Key Vault。使用存储创建的变量�
 
 ## 秘密值来源 {#secretSource-options}
 
-对于每种存储都会显示，位于 Semaphore 登录所用的秘密值上方：Vault 或 OpenBao 的 **Token**、Devolutions Server
+对于每种存储都会显示，位于 Semaphore 登录所用的秘密值上方：Vault 或 OpenBao 的 **令牌**、Devolutions Server
 的应用秘密、AWS 的秘密密钥、Azure 的客户端密码。
 
 Semaphore 从何处获取该秘密值：

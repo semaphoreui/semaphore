@@ -4,8 +4,8 @@ form: src/components/UserForm.vue, src/components/GlobalRoleAssignments.vue
 
 # 编辑用户
 
-用户是登录 Semaphore 的账户。**Settings** 标签页包含账户的个人资料及其标志；**保存**会写入它们。**Security**
-标签页包含密码、双因素认证和已关联的登录账户，**Roles** 标签页包含用户的全局角色：这两个标签页中的操作会立即生效，无需**保存**。
+用户是登录 Semaphore 的账户。**设置** 标签页包含账户的个人资料及其标志；**保存**会写入它们。**Security**
+标签页包含密码、双因素认证和已关联的登录账户，**角色** 标签页包含用户的全局角色：这两个标签页中的操作会立即生效，无需**保存**。
 用户在项目内可以执行的操作是在该项目的**团队**页面中设置的，而不是在这里。
 
 ## 名称 {#user-name}
@@ -32,7 +32,7 @@ form: src/components/UserForm.vue, src/components/GlobalRoleAssignments.vue
 在创建新用户时显示。
 
 用户登录时使用的密码。此字段为必填项，但**外部**用户除外，因为他们在 Semaphore 中没有密码。要更改已有用户的密码，请使用
-**Security** 标签页中的 **Change password**。
+**Security** 标签页中的 **更改密码**。
 
 ## 发送警报 {#user-alert}
 
@@ -102,16 +102,16 @@ form: src/components/UserForm.vue, src/components/GlobalRoleAssignments.vue
 将您的账户关联到上面的 LDAP 账户。如果凭据错误、该 LDAP 账户已关联到其他用户，或者您的账户已经关联到该提供方，关联会被拒绝。
 已关联的账户显示在 **Linked accounts** 下；关闭其标签即可取消关联。
 
-## Global role {#global-role-select}
+## 全局角色 {#global-role-select}
 
-在 Pro 版本中，当您可以管理全局角色时，在已有用户的 **Roles** 标签页中显示。
+在 Pro 版本中，当您可以管理全局角色时，在已有用户的 **角色** 标签页中显示。
 
 要授予用户的全局角色，从用户尚未持有的角色中选择。全局角色授予针对整个服务器的权限：管理用户、全局角色或服务器的设置，
 或者读取审计日志。全局角色本身是在用户页面的**全局角色**标签页中创建的。
 
-## Assign {#globalRoleAssign-assign}
+## 分配 {#globalRoleAssign-assign}
 
-与 **Global role** 一起显示。
+与 **全局角色** 一起显示。
 
-立即将所选角色授予用户。用户持有的角色列在下方，每个角色都带有一个用于收回它的按钮。**Effective global permissions**
+立即将所选角色授予用户。用户持有的角色列在下方，每个角色都带有一个用于收回它的按钮。**有效全局权限**
 显示用户最终可以执行的操作，以及每项权限的来源。

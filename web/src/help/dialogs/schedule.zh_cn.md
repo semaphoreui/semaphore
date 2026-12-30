@@ -17,18 +17,18 @@ form: src/components/ScheduleForm.vue, src/components/TaskParamsForm.vue, src/co
 计划启动的任务模板。此字段为必填项。任务的运行方式与从模板启动时相同，使用模板自身的库存、仓库、变量组和其他设置，
 并在模板允许任务更改的地方使用下面的参数。
 
-## Workflow to run {#scheduleForm-workflowId}
+## 要运行的工作流 {#scheduleForm-workflowId}
 
-当运行目标为 **Workflow** 时显示。选择计划要启动的工作流，此字段为必填项。
+当运行目标为 **工作流** 时显示。选择计划要启动的工作流，此字段为必填项。
 计划运行工作流需要 Semaphore Pro。没有此功能时，该字段不可用，
-点击 **Upgrade to PRO** 可打开订阅对话框。任务参数仅适用于模板目标。
+点击 **升级到 PRO** 可打开订阅对话框。任务参数仅适用于模板目标。
 
 ## 任务参数 {#scheduleForm-taskParams}
 
 在选择了模板时显示。
 
 计划启动的每个任务的参数。出现哪些字段取决于模板：其调查变量，以及它允许任务更改的选项，例如分支、库存、**限制**、
-**标签**、**跳过标签**或 **CLI args**，以及 Ansible 或 Terraform、OpenTofu 和 Terragrunt 的选项。
+**标签**、**跳过标签**或 **CLI 参数**，以及 Ansible 或 Terraform、OpenTofu 和 Terragrunt 的选项。
 
 每次计划触发时，服务器都会检查模板：一旦模板不再允许任务更改某个值，此处保存的该值就会被忽略。
 
