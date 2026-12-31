@@ -61,7 +61,7 @@ func TestCreateTask_CleanupKeepsTheTaskAnUnfinishedRetryRepeats(t *testing.T) {
 	now := time.Now()
 	source, err := store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now.Add(-3 * time.Hour)}, 0)
 	require.NoError(t, err)
-	other, err := store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now.Add(-2 * time.Hour)}, 0)
+	other, err := store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now.Add(-2 * time.Hour), Status: task_logger.TaskSuccessStatus}, 0)
 	require.NoError(t, err)
 	failed, err := store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now.Add(-90 * time.Minute), Status: task_logger.TaskFailStatus, Params: db.MapStringAnyField{"retry_failed_task_id": other.ID}}, 0)
 	require.NoError(t, err)
@@ -82,5 +82,30 @@ func TestCreateTask_CleanupKeepsTheTaskAnUnfinishedRetryRepeats(t *testing.T) {
 	_, err = store.GetTask(projectID, failed.ID)
 	assert.ErrorIs(t, err, db.ErrNotFound)
 	_, err = store.GetTask(projectID, other.ID)
+	assert.ErrorIs(t, err, db.ErrNotFound)
+}
+
+// The Terraform state lock of a task is deleted together with the task, so the
+// cleanup must not take a task that is still running.
+func TestCreateTask_CleanupKeepsUnfinishedTasks(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	projectID, repositoryID := newTemplateTestProject(t, store)
+	tpl, err := store.CreateTemplate(db.Template{ProjectID: projectID, RepositoryID: repositoryID, Name: "tpl", Playbook: "tpl.yml"})
+	require.NoError(t, err)
+
+	now := time.Now().UTC()
+	create := func(age time.Duration, status task_logger.TaskStatus, maxTasks int) db.Task {
+		task, err := store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Status: status, Created: now.Add(-age)}, maxTasks)
+		require.NoError(t, err)
+		return task
+	}
+	running := create(4*time.Hour, task_logger.TaskRunningStatus, 0)
+	finished := create(3*time.Hour, task_logger.TaskSuccessStatus, 0)
+	create(2*time.Hour, task_logger.TaskSuccessStatus, 0)
+	create(time.Hour, task_logger.TaskSuccessStatus, 2)
+
+	_, err = store.GetTask(projectID, running.ID)
+	assert.NoError(t, err)
+	_, err = store.GetTask(projectID, finished.ID)
 	assert.ErrorIs(t, err, db.ErrNotFound)
 }

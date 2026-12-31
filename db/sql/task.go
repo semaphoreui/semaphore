@@ -157,7 +157,8 @@ func (d *SqlDb) clearTasks(projectID int, templateID int, maxTasks int) {
 		return
 	}
 
-	// A retry of failed hosts reads the hosts of the task it repeats when it starts
+	// An unfinished task stays: its Terraform state lock is deleted together with it. A retry of
+	// failed hosts also reads the hosts of the task it repeats when it starts.
 	var unfinished []db.Task
 	if _, err = d.selectAll(&unfinished, "SELECT id, status, params FROM task WHERE template_id=? AND `end` IS NULL", templateID); err != nil {
 		return
@@ -165,9 +166,14 @@ func (d *SqlDb) clearTasks(projectID int, templateID int, maxTasks int) {
 	keep := []int{0}
 	for _, task := range unfinished {
 		// A task that failed before it was queued has a final status and no end time
+		if task.Status.IsFinished() {
+			continue
+		}
+		keep = append(keep, task.ID)
+
 		var params db.AnsibleTaskParams
-		if !task.Status.IsFinished() && task.ExtractParams(&params) == nil && params.RetryFailedTaskID != 0 {
-			keep = append(keep, task.ID, params.RetryFailedTaskID)
+		if task.ExtractParams(&params) == nil && params.RetryFailedTaskID != 0 {
+			keep = append(keep, params.RetryFailedTaskID)
 		}
 	}
 
