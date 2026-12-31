@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -586,6 +587,18 @@ func TestNewHTTPClientAppliesConnectionTimeout(t *testing.T) {
 	assert.Equal(t, 7*time.Second, transport.TLSHandshakeTimeout)
 	assert.Equal(t, 7*time.Second, transport.ResponseHeaderTimeout)
 	assert.NotNil(t, transport.DialContext)
+}
+
+// ProxyFromEnvironment reads the proxy variables once per process, so the
+// function is compared instead of setting them with t.Setenv.
+func TestNewHTTPClientUsesProxyFromEnvironment(t *testing.T) {
+	initConfig(t)
+
+	transport, ok := newHTTPClient().Transport.(*http.Transport)
+	require.True(t, ok)
+	assert.Equal(t,
+		reflect.ValueOf(http.ProxyFromEnvironment).Pointer(),
+		reflect.ValueOf(transport.Proxy).Pointer())
 }
 
 // A server that accepts the connection and then goes silent used to hang the
