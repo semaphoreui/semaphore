@@ -1,6 +1,7 @@
 package db_lib
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -45,17 +46,10 @@ type TerraformApp struct {
 	Template         db.Template
 	Repository       db.Repository
 	Inventory        db.Inventory
-	reader           terraformReader // reader
-	Name             string          // Name is the name of the terraform binary
-	PlanHasNoChanges bool            // PlanHasNoChanges is true if terraform plan has no changes
-	backendFilename  string          // backendFilename is the name of the backend file
-}
-
-type terraformReader struct {
-	EOF    bool
-	status task_logger.TaskStatus
-	logger task_logger.Logger
-	stopCh <-chan struct{} // stopCh is closed when the task is stopped
+	approval         terraformApproval // approval is the decision of the user on a prompt
+	Name             string            // Name is the name of the terraform binary
+	PlanHasNoChanges bool              // PlanHasNoChanges is true if terraform plan has no changes
+	backendFilename  string            // backendFilename is the name of the backend file
 }
 
 func isStopped(stopCh <-chan struct{}) bool {
@@ -64,45 +58,6 @@ func isStopped(stopCh <-chan struct{}) bool {
 		return true
 	default:
 		return false
-	}
-}
-
-func (r *terraformReader) Read(p []byte) (n int, err error) {
-	if r.EOF || isStopped(r.stopCh) {
-		return 0, io.EOF
-	}
-
-	if r.status != task_logger.TaskWaitingConfirmation {
-		time.Sleep(time.Second * 3)
-		return 0, nil
-	}
-
-	for {
-		time.Sleep(time.Second * 3)
-		if isStopped(r.stopCh) {
-			return 0, io.EOF
-		}
-		if r.status.IsFinished() ||
-			r.status == task_logger.TaskConfirmed ||
-			r.status == task_logger.TaskRejected {
-			break
-		}
-	}
-
-	r.EOF = true
-
-	switch r.status {
-	case task_logger.TaskConfirmed:
-		copy(p, "yes\n")
-		r.logger.SetStatus(task_logger.TaskRunningStatus)
-		return 4, nil
-	case task_logger.TaskRejected:
-		copy(p, "no\n")
-		r.logger.SetStatus(task_logger.TaskRunningStatus)
-		return 3, nil
-	default:
-		copy(p, "\n")
-		return 1, nil
 	}
 }
 
@@ -159,11 +114,7 @@ func (t *TerraformApp) GetFullPath() string {
 }
 
 func (t *TerraformApp) SetLogger(logger task_logger.Logger) task_logger.Logger {
-	logger.AddStatusListener(func(status task_logger.TaskStatus) {
-		t.reader.status = status
-	})
-
-	t.reader.logger = logger
+	logger.AddStatusListener(t.approval.setStatus)
 	t.Logger = logger
 	return logger
 }
@@ -206,19 +157,49 @@ func (t *TerraformApp) init(environmentVars []string, keyInstaller AccessKeyInst
 	finishLog := t.Logger.LogCmd(cmd)
 	defer finishLog()
 
+	// Closed when init needs no more input: it reported its result or exited.
+	ctx, finish := context.WithCancel(context.Background())
+	defer finish()
+
 	t.Logger.AddLogListener(func(new time.Time, msg string) {
 		s := strings.TrimSpace(msg)
 		if strings.Contains(s, "Do you want to copy ") {
 			t.Logger.SetStatus(task_logger.TaskWaitingConfirmation)
 		} else if strings.Contains(msg, "has been successfully initialized!") ||
 			strings.Contains(msg, "Error:") {
-			t.reader.EOF = true
+			finish()
 		}
 	})
 
-	t.reader.stopCh = stopCh
-	cmd.Stdin = &t.reader
+	// Unlike with cmd.Stdin, the command does not wait for the goroutine that writes the
+	// answer: init may exit without a prompt.
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		return err
+	}
+	go t.answerPrompt(stdin, stopCh, ctx.Done())
+
 	return runCommand(cmd, stopCh, t.Logger)
+}
+
+// answerPrompt passes the decision of the user to a prompt of init and closes stdin.
+func (t *TerraformApp) answerPrompt(stdin io.WriteCloser, stopCh <-chan struct{}, done <-chan struct{}) {
+	defer stdin.Close() //nolint:errcheck
+
+	confirmed, decided := t.approval.wait(stopCh, done)
+	if !decided {
+		return
+	}
+
+	t.Logger.SetStatus(task_logger.TaskRunningStatus)
+
+	answer := "no\n"
+	if confirmed {
+		answer = "yes\n"
+	}
+	if _, err := io.WriteString(stdin, answer); err != nil {
+		t.Logger.Log("Failed to pass the answer to terraform init: " + err.Error())
+	}
 }
 
 func (t *TerraformApp) isWorkspacesSupported(environmentVars []string) bool {
@@ -286,16 +267,7 @@ func (t *TerraformApp) Clear() {
 	}
 }
 
-type TerraformInstallRequirementsArgs struct {
-	LocalAppInstallingArgs
-	InitArgs []string // Stage-specific args for init
-}
-
 func (t *TerraformApp) InstallRequirements(args LocalAppInstallingArgs) (err error) {
-	return t.InstallRequirementsWithInitArgs(args, nil)
-}
-
-func (t *TerraformApp) InstallRequirementsWithInitArgs(args LocalAppInstallingArgs, initArgs []string) (err error) {
 
 	tpl := args.TplParams.(*db.TerraformTemplateParams)
 	p := args.Params.(*db.TerraformTaskParams)
@@ -313,7 +285,7 @@ func (t *TerraformApp) InstallRequirementsWithInitArgs(args LocalAppInstallingAr
 		}
 	}
 
-	if err = t.init(args.EnvironmentVars, args.Installer, p, initArgs, args.StopCh); err != nil {
+	if err = t.init(args.EnvironmentVars, args.Installer, p, args.InitArgs, args.StopCh); err != nil {
 		return
 	}
 
@@ -345,7 +317,7 @@ func (t *TerraformApp) Plan(args []string, environmentVars []string, inputs map[
 	finishLog := t.Logger.LogCmd(cmd)
 	defer finishLog()
 
-	t.reader.logger.AddLogListener(func(new time.Time, msg string) {
+	t.Logger.AddLogListener(func(new time.Time, msg string) {
 		if strings.Contains(msg, "No changes.") {
 			t.PlanHasNoChanges = true
 		}
@@ -441,23 +413,15 @@ func (t *TerraformApp) Run(args LocalAppRunningArgs) error {
 
 	t.Logger.SetStatus(task_logger.TaskWaitingConfirmation)
 
-	for {
-		time.Sleep(time.Second * 3)
-		if t.reader.status.IsFinished() ||
-			t.reader.status == task_logger.TaskConfirmed ||
-			t.reader.status == task_logger.TaskRejected ||
-			t.reader.status == task_logger.TaskStoppingStatus {
-			break
-		}
-	}
-
-	switch t.reader.status {
-	case task_logger.TaskRejected:
+	confirmed, decided := t.approval.wait(args.StopCh, nil)
+	switch {
+	case !decided:
+		return nil
+	case !confirmed:
 		t.Logger.SetStatus(task_logger.TaskFailStatus)
-	case task_logger.TaskConfirmed:
-		t.Logger.SetStatus(task_logger.TaskRunningStatus)
-		return t.Apply(applyArgs, args.EnvironmentVars, args.Inputs, args.StopCh)
+		return nil
 	}
 
-	return nil
+	t.Logger.SetStatus(task_logger.TaskRunningStatus)
+	return t.Apply(applyArgs, args.EnvironmentVars, args.Inputs, args.StopCh)
 }
