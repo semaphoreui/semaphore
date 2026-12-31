@@ -31,7 +31,7 @@
     "vue-chartjs": "5.3.4",
     "vue-codemirror6": "1.7.0",
     "vue-draggable-plus": "0.6.1",
-    "vue-i18n": "11.4.16",
+    "vue-i18n": "11.4.22",
     "vue-router": "4.6.4",
     "vuetify": "4.3.1"
   },
