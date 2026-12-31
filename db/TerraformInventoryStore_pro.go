@@ -14,11 +14,14 @@ type TerraformStore interface {
 	DeleteTerraformInventoryState(projectID int, inventoryId int, stateID int) error
 
 	// LockTerraformInventoryState takes the lock of the inventory's state. When it is
-	// already held, acquired is false and holder is the lock that is in the way. A lock
-	// left by a finished task is replaced.
+	// already held, acquired is false and holder is the lock that is in the way. A lock is
+	// never taken over: only UnlockTerraformInventoryState releases it.
 	LockTerraformInventoryState(lock TerraformInventoryLock) (holder TerraformInventoryLock, acquired bool, err error)
 	// GetTerraformInventoryLock returns ErrNotFound when the state is not locked.
 	GetTerraformInventoryLock(projectID, inventoryID int) (TerraformInventoryLock, error)
+	// GetTerraformInventoryLockByAliasHash returns ErrNotFound when no lock was taken with
+	// the alias.
+	GetTerraformInventoryLockByAliasHash(aliasHash string) (TerraformInventoryLock, error)
 	// UnlockTerraformInventoryState releases the lock with the given ID and does nothing
 	// when the state is locked with another one.
 	UnlockTerraformInventoryState(projectID, inventoryID int, lockID string) error

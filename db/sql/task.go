@@ -157,8 +157,7 @@ func (d *SqlDb) clearTasks(projectID int, templateID int, maxTasks int) {
 		return
 	}
 
-	// An unfinished task stays: its Terraform state lock is deleted together with it. A retry of
-	// failed hosts also reads the hosts of the task it repeats when it starts.
+	// An unfinished task stays, its process still runs. A retry of failed hosts also reads the hosts of the task it repeats when it starts.
 	var unfinished []db.Task
 	if _, err = d.selectAll(&unfinished, "SELECT id, status, params FROM task WHERE template_id=? AND `end` IS NULL", templateID); err != nil {
 		return

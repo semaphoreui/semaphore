@@ -1,6 +1,10 @@
 package db
 
-import "time"
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"time"
+)
 
 // TerraformInventoryLock is the lock of a Terraform state kept in the built-in HTTP
 // backend. An inventory (workspace) has one state, so it has at most one lock.
@@ -13,7 +17,18 @@ type TerraformInventoryLock struct {
 	// that finds the state locked.
 	Info string `db:"info"`
 	// TaskID is nil when the lock was taken outside Semaphore, through an alias, or when
-	// its task was deleted before it finished.
-	TaskID  *int      `db:"task_id"`
-	Created time.Time `db:"created"`
+	// its task was deleted. The lock outlives the task: a finished status does not prove
+	// that the Terraform process has exited.
+	TaskID *int `db:"task_id"`
+	// AliasHash is set for a lock of a task, see HashTerraformAlias. With it the process
+	// can save its state and unlock after the alias of the stopped task is gone.
+	AliasHash *string   `db:"alias_hash"`
+	Created   time.Time `db:"created"`
+}
+
+// HashTerraformAlias hashes the alias of a task. The alias alone gives access to the
+// state, so it is not stored as is. It is random, so the hash needs no salt.
+func HashTerraformAlias(alias string) string {
+	sum := sha256.Sum256([]byte(alias))
+	return hex.EncodeToString(sum[:])
 }
