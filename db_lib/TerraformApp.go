@@ -17,6 +17,29 @@ import (
 	"github.com/semaphoreui/semaphore/util"
 )
 
+// TerraformLockTimeoutArg makes init, plan and apply wait for a state lock held by
+// another run instead of failing at once. Two templates may share one state while the
+// task queue only serializes the tasks of a single template. It goes before the
+// user's arguments, so a template can still pass its own -lock-timeout or -lock.
+const TerraformLockTimeoutArg = "-lock-timeout=5m"
+
+// TerraformHTTPBackendEnv returns the variables that point Terraform's http backend
+// to the state of the task in Semaphore. The lock addresses are set only when
+// Semaphore writes the backend block itself: a repository with its own http backend
+// and no lock_address would otherwise lock its state in Semaphore.
+func TerraformHTTPBackendEnv(alias string, overrideBackend bool) []string {
+	if alias == "" {
+		return nil
+	}
+
+	address := util.GetPublicAliasURL("terraform", alias)
+	env := []string{"TF_HTTP_ADDRESS=" + address}
+	if overrideBackend {
+		env = append(env, "TF_HTTP_LOCK_ADDRESS="+address, "TF_HTTP_UNLOCK_ADDRESS="+address)
+	}
+	return env
+}
+
 type TerraformApp struct {
 	Logger           task_logger.Logger
 	Template         db.Template
@@ -148,7 +171,7 @@ func (t *TerraformApp) init(environmentVars []string, keyInstaller AccessKeyInst
 		}
 	}()
 
-	args := []string{"init", "-lock=false"}
+	args := []string{"init", TerraformLockTimeoutArg}
 
 	if params.Upgrade {
 		args = append(args, "-upgrade")
@@ -307,7 +330,7 @@ func (t *TerraformApp) InstallRequirementsWithInitArgs(args LocalAppInstallingAr
 }
 
 func (t *TerraformApp) Plan(args []string, environmentVars []string, inputs map[string]string, stopCh <-chan struct{}) error {
-	planArgs := []string{"plan", "-lock=false"}
+	planArgs := []string{"plan", TerraformLockTimeoutArg}
 	planArgs = append(planArgs, args...)
 	cmd := t.makeCmd(t.Name, planArgs, environmentVars)
 	cmd.WaitDelay = 250 * time.Millisecond
@@ -331,7 +354,7 @@ func (t *TerraformApp) Plan(args []string, environmentVars []string, inputs map[
 }
 
 func (t *TerraformApp) Apply(args []string, environmentVars []string, inputs map[string]string, stopCh <-chan struct{}) error {
-	applyArgs := []string{"apply", "-auto-approve", "-lock=false"}
+	applyArgs := []string{"apply", "-auto-approve", TerraformLockTimeoutArg}
 	applyArgs = append(applyArgs, args...)
 	cmd := t.makeCmd(t.Name, applyArgs, environmentVars)
 	cmd.WaitDelay = 250 * time.Millisecond

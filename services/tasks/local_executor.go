@@ -1099,7 +1099,9 @@ func (t *LocalExecutor) Prepare(username string, incomingVersion *string, alias 
 	}
 
 	if t.Template.App.IsTerraform() && alias != "" {
-		environmentVariables = append(environmentVariables, "TF_HTTP_ADDRESS="+util.GetPublicAliasURL("terraform", alias))
+		tfTplParams, ok := tplParams.(*db.TerraformTemplateParams)
+		environmentVariables = append(environmentVariables,
+			db_lib.TerraformHTTPBackendEnv(alias, ok && tfTplParams.OverrideBackend)...)
 	}
 
 	// For Terraform apps, get args first so we can pass init args to prepareRun

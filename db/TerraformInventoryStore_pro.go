@@ -12,5 +12,16 @@ type TerraformStore interface {
 	GetTerraformInventoryState(projectID int, inventoryId int, stateID int) (TerraformInventoryState, error)
 	GetTerraformInventoryStates(projectID, inventoryID int, params RetrieveQueryParams) ([]TerraformInventoryState, error)
 	DeleteTerraformInventoryState(projectID int, inventoryId int, stateID int) error
+
+	// LockTerraformInventoryState takes the lock of the inventory's state. When it is
+	// already held, acquired is false and holder is the lock that is in the way. A lock
+	// left by a finished task is replaced.
+	LockTerraformInventoryState(lock TerraformInventoryLock) (holder TerraformInventoryLock, acquired bool, err error)
+	// GetTerraformInventoryLock returns ErrNotFound when the state is not locked.
+	GetTerraformInventoryLock(projectID, inventoryID int) (TerraformInventoryLock, error)
+	// UnlockTerraformInventoryState releases the lock with the given ID and does nothing
+	// when the state is locked with another one.
+	UnlockTerraformInventoryState(projectID, inventoryID int, lockID string) error
+
 	GetTerraformStateCount() (int, error)
 }
