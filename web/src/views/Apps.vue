@@ -59,7 +59,7 @@
     <v-data-table
         :headers="headers"
         :items="items"
-        class="mt-4 FixedPageSizeTable AppsTable"
+        class="mt-4 FixedPageSizeTable MobileFlexTable MobileFlexTable--right CellIconsTable"
         :items-per-page-options="[20]"
         :items-per-page="20"
         :page-text="items.length === 0 ? '–' : undefined"
@@ -120,63 +120,6 @@
     </v-data-table>
   </div>
 </template>
-<style lang="scss">
-// The applications table as Vuetify 2 drew it.
-.AppsTable {
-  // The inset switch of Vuetify 2 (`.v-input--switch--inset`): the control 48 × 24 px and 8 px
-  // after it, the track (48 × 28) 4 px out to the left at .32, a white thumb when off. Vuetify 4
-  // makes the control 40 px high (a row 16 px higher) and starts the track at the control.
-  // The column of the switch keeps its width: a Vuetify 4 `v-input` may shrink to 0 px beside the
-  // 100 % wide ID column (the switch then covered the names on a tablet).
-  .v-switch--inset {
-    min-width: max-content;
-
-    .v-selection-control__wrapper {
-      height: 24px;
-      margin-inline: -4px 12px;
-    }
-
-    .v-switch__track {
-      opacity: .32;
-    }
-  }
-
-  .v-switch--inset.v-theme--light
-    .v-selection-control:not(.v-selection-control--dirty) .v-switch__thumb {
-    background-color: #fff;
-  }
-
-  // The icon in front of the name is an icon of the theme (`.theme--light.v-icon`: .54, white in
-  // the dark theme), not the text colour.
-  > .v-table__wrapper > table > tbody > tr > td > .v-icon,
-  > .v-table__wrapper > table > tbody > tr > td > .v-data-table__td-value > .v-icon {
-    &.v-theme--light {
-      color: rgba(0, 0, 0, .54);
-    }
-
-    &.v-theme--dark {
-      color: #fff;
-    }
-  }
-
-  // Mobile rows: a flex row of Vuetify 2 (`.v-data-table__mobile-row`: space-between, the header
-  // 16 px from the value, the value at the right end), not the two equal grid columns of
-  // Vuetify 4.
-  .v-data-table__tr--mobile > td {
-    display: flex;
-    justify-content: space-between;
-    column-gap: 0;
-
-    > .v-data-table__td-title {
-      padding-right: 16px;
-    }
-
-    > .v-data-table__td-value {
-      text-align: right;
-    }
-  }
-}
-</style>
 <script>
 import axios from 'axios';
 import EventBus from '@/event-bus';

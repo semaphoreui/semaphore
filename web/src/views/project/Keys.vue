@@ -102,7 +102,7 @@
       :headers="headers"
       :items="items"
       hide-default-footer
-      class="mt-4 KeysTable"
+      class="mt-4 CenteredTable SmallChipsTable KeysTable"
       :items-per-page="-1"
       data-testid="keystore-table"
       :data-state="items.length === 0 ? 'empty' : 'ready'"
@@ -152,18 +152,6 @@
 
 </template>
 <style lang="scss">
-// Not an inline style: the utility `mt-4` of Vuetify 4 has no `!important` and would lose to it.
-.KeysTable {
-  max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
-  margin: auto;
-}
-
-// The chips of the name column as high as in Vuetify 2 (`.v-size--small` 24 px,
-// `.v-size--x-small` 16 px); Vuetify 4 makes them 26 and 20 px.
-.KeysTable .v-chip.v-chip--size-small {
-  --v-chip-height: 24px;
-}
-
 .KeysTable .v-chip.v-chip--size-x-small {
   --v-chip-height: 16px;
 }

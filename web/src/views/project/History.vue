@@ -27,7 +27,7 @@
       :items-per-page="-1"
       :loading="loading"
       hide-default-footer
-      class="mt-4 HistoryTable"
+      class="mt-4 TallRowsTable HistoryTable"
       data-testid="history-table"
       :data-state="loading ? 'loading' : (items.length === 0 ? 'empty' : 'ready')"
     >
@@ -158,10 +158,6 @@
 </template>
 
 <style lang="scss">
-.HistoryTable td {
-  height: 60px !important;
-}
-
 // Vuetify 2 did not dim a loading table; Vuetify 4 fades its cells to the disabled opacity.
 .HistoryTable.v-data-table--loading > .v-table__wrapper > table > :is(thead, tbody) > tr > * {
   opacity: 1;

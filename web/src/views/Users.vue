@@ -91,7 +91,7 @@
       v-else
       :headers="headers"
       :items="items"
-      class="mt-4 FixedPageSizeTable UsersTable"
+      class="mt-4 FixedPageSizeTable MobileFlexTable CellIconsTable"
       :items-per-page-options="[20]"
       :items-per-page="20"
       data-testid="users-table"
@@ -141,38 +141,6 @@
     </v-data-table>
   </div>
 </template>
-<style lang="scss">
-// The tables of the Users screen (users and global roles, GlobalRolesList.vue) as Vuetify 2 drew
-// them.
-.UsersTable {
-  // Rows as cards on a phone (`.v-data-table__mobile-row`): the name and the value pushed to the
-  // two sides, the name 16 px from the value (Vuetify 4 splits the row in two equal columns, so
-  // the chips of a role start in the middle).
-  .v-data-table__tr--mobile > td {
-    display: flex;
-    justify-content: space-between;
-    column-gap: 0;
-
-    > .v-data-table__td-title {
-      padding-inline-end: 16px;
-    }
-  }
-
-  // An icon in a cell (the check boxes of Alert, Admin, External; in the value of a mobile row
-  // too) is an icon of the theme (`.theme--light.v-icon`: .54, white in the dark theme), not the
-  // text colour.
-  > .v-table__wrapper > table > tbody > tr > td > .v-icon,
-  > .v-table__wrapper > table > tbody > tr > td > .v-data-table__td-value > .v-icon {
-    &.v-theme--light {
-      color: rgba(0, 0, 0, .54);
-    }
-
-    &.v-theme--dark {
-      color: #fff;
-    }
-  }
-}
-</style>
 <script>
 import EventBus from '@/event-bus';
 import YesNoDialog from '@/components/YesNoDialog.vue';

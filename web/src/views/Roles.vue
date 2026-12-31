@@ -102,7 +102,7 @@
       :headers="headers"
       :items="items"
       item-value="slug"
-      class="mt-4 FixedPageSizeTable RolesTable"
+      class="mt-4 FixedPageSizeTable MobileFlexTable SmallChipsTable"
       :items-per-page-options="[20]"
       :items-per-page="20"
       :page-text="items.length === 0 ? '–' : undefined"
@@ -154,27 +154,6 @@
     </v-data-table>
   </div>
 </template>
-<style lang="scss">
-.RolesTable {
-  // The small scope chip of Vuetify 2 is 24 px high (`.v-size--small`); Vuetify 4 makes it 26 px.
-  .v-chip.v-chip--size-small {
-    --v-chip-height: 24px;
-  }
-
-  // Mobile rows: a flex row of Vuetify 2 (`.v-data-table__mobile-row`: space-between, the header
-  // 16 px from the value), not the two grid columns of Vuetify 4; wrapping permission chips start
-  // right after the header.
-  .v-data-table__tr--mobile > td {
-    display: flex;
-    justify-content: space-between;
-    column-gap: 0;
-
-    > .v-data-table__td-title {
-      padding-right: 16px;
-    }
-  }
-}
-</style>
 <script>
 import axios from 'axios';
 import EventBus from '@/event-bus';

@@ -67,7 +67,7 @@
       :items="servers"
       :items-per-page="-1"
       item-value="key"
-      class="elevation-1 FieldTable McpInventoryForm__table"
+      class="elevation-1 rounded FieldTable"
       hide-default-footer
       :headers="serverTableHeaders"
       hide-default-header
@@ -180,12 +180,6 @@
   padding-bottom: 10px;
   font-weight: 400;
   letter-spacing: .0071428571em;
-}
-
-// The grey sheet with the rounded corners of the Vuetify 2 one.
-.McpInventoryForm__table.v-table {
-  background: #8585850f;
-  border-radius: 4px;
 }
 
 // A row: the switch, the name, the URL (the widest), the token and the delete icon. A cell is

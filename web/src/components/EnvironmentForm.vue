@@ -164,10 +164,9 @@
             v-if="extraVars != null"
             :items="extraVars"
             :items-per-page="-1"
-            class="elevation-1 FieldTable EnvTable"
+            class="elevation-1 rounded FieldTable"
             hide-default-footer
             :no-data-text="$t('noValues')"
-            style="background: #8585850f"
             :headers="varTableHeaders"
             hide-default-header
             data-testid="varGroup-varTable"
@@ -253,10 +252,9 @@
           <v-data-table
             :items="env"
             :items-per-page="-1"
-            class="elevation-1 FieldTable EnvTable"
+            class="elevation-1 rounded FieldTable"
             hide-default-footer
             :no-data-text="$t('noValues')"
-            style="background: #8585850f"
             :headers="envTableHeaders"
             hide-default-header
             data-testid="varGroup-envTable"
@@ -454,10 +452,9 @@
           <v-data-table
             :items="secrets.filter((s) => !s.remove && s.type === 'var')"
             :items-per-page="-1"
-            class="elevation-1 FieldTable EnvTable"
+            class="elevation-1 rounded FieldTable"
             hide-default-footer
             :no-data-text="$t('noValues')"
-            style="background: #8585850f"
             :headers="secretTableHeaders"
             hide-default-header
             data-testid="varGroup-secretVarTable"
@@ -524,10 +521,9 @@
           <v-data-table
             :items="secrets.filter((s) => !s.remove && s.type === 'env')"
             :items-per-page="-1"
-            class="elevation-1 FieldTable EnvTable"
+            class="elevation-1 rounded FieldTable"
             hide-default-footer
             :no-data-text="$t('noValues')"
-            style="background: #8585850f"
             :headers="secretTableHeaders"
             hide-default-header
             data-testid="varGroup-secretEnvTable"
@@ -664,11 +660,6 @@
 // secondary colour of Vuetify 4.
 .EnvSyncInterval .v-field:not(.v-field--disabled) .v-text-field__suffix {
   color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
-}
-
-// The tables keep the rounded corners of the Vuetify 2 sheet.
-.EnvTable {
-  border-radius: 4px;
 }
 
 // The delete icon of a row in the icon colour of the theme (`.theme--light.v-icon`: .54); its

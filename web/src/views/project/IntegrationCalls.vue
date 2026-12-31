@@ -62,7 +62,7 @@
         :loading="loading"
         :no-data-text="$t('noIntegrationCalls')"
         hide-default-footer
-        class="IntegrationCallsTable"
+        class="TallRowsTable IntegrationCallsTable"
         @click:row="(e, { item }) => openCall(item)"
       >
         <template v-slot:item.created="{ item }">
@@ -160,10 +160,6 @@
 </template>
 
 <style lang="scss">
-.IntegrationCallsTable td {
-  height: 60px !important;
-}
-
 .IntegrationCallsTable tbody tr {
   cursor: pointer;
 }

@@ -122,7 +122,7 @@
       :headers="headers"
       :items="items"
       item-value="key"
-      class="mt-4 FixedPageSizeTable TokensTable"
+      class="mt-4 FixedPageSizeTable MobileFlexTable MobileFlexTable--right"
       :items-per-page-options="[20]"
       :items-per-page="20"
       :page-text="items.length === 0 ? '–' : undefined"
@@ -234,26 +234,6 @@
 .TokensNewDialog input[type="datetime-local"].v-field__input {
   display: block;
   line-height: 20px;
-}
-
-// The tokens table as Vuetify 2 drew it.
-.TokensTable {
-  // Mobile rows: a flex row of Vuetify 2 (`.v-data-table__mobile-row`: space-between, the header
-  // 16 px from the value, the value at the right end), not the two equal grid columns of
-  // Vuetify 4 (a long token then stood 6 px closer to its header).
-  .v-data-table__tr--mobile > td {
-    display: flex;
-    justify-content: space-between;
-    column-gap: 0;
-
-    > .v-data-table__td-title {
-      padding-right: 16px;
-    }
-
-    > .v-data-table__td-value {
-      text-align: right;
-    }
-  }
 }
 </style>
 <script>

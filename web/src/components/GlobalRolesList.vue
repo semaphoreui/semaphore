@@ -84,7 +84,7 @@
       :headers="headers"
       :items="items"
       item-value="id"
-      class="mt-4 FixedPageSizeTable UsersTable"
+      class="mt-4 FixedPageSizeTable MobileFlexTable CellIconsTable"
       :items-per-page-options="[20]"
       :items-per-page="20"
       :page-text="items.length === 0 ? '–' : undefined"

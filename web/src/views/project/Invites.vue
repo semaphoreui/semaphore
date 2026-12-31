@@ -53,7 +53,7 @@
       :headers="headers"
       :items="items"
       hide-default-footer
-      class="mt-4 InvitesTable"
+      class="mt-4 CenteredTable"
       :items-per-page="-1"
     >
       <template v-slot:item.name="{ item }">
@@ -82,13 +82,6 @@
   </div>
 
 </template>
-<style lang="scss">
-// Not an inline style: the utility `mt-4` of Vuetify 4 has no `!important` and would lose to it.
-.InvitesTable {
-  max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
-  margin: auto;
-}
-</style>
 <script>
 import ItemListPageBase from '@/components/ItemListPageBase';
 import axios from 'axios';

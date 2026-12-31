@@ -68,7 +68,7 @@
       :headers="headers"
       :items="items"
       hide-default-footer
-      class="mt-4 TeamTable"
+      class="mt-4 CenteredTable MobileFlexTable TeamTable"
       :items-per-page="-1"
     >
       <template v-slot:item.roles="{ item }">
@@ -141,29 +141,14 @@
   </HelpPage>
 </template>
 <style lang="scss">
-// Not an inline style: the utility `mt-4` of Vuetify 4 has no `!important` and would lose to it.
 .TeamTable {
-  max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
-  margin: auto;
-
   // The rows clip what runs past the table bottom, as `.v-data-table__wrapper` did
   // (`overflow-y: hidden`): the line of a two-chip field in the last row stays out of sight.
   > .v-table__wrapper {
     overflow-y: hidden;
   }
 
-  // Mobile rows: a flex row of Vuetify 2 (`.v-data-table__mobile-row`: space-between, the header
-  // 16 px from the value), not the two grid columns of Vuetify 4; the role field takes the rest
-  // of the row.
   .v-data-table__tr--mobile > td {
-    display: flex;
-    justify-content: space-between;
-    column-gap: 0;
-
-    > .v-data-table__td-title {
-      padding-right: 16px;
-    }
-
     // The role field fills the rest of the row: the hidden input of a Vuetify 2 autocomplete
     // was as wide as a text field, so the field always reached the row end.
     > .v-data-table__td-value:has(> .TeamTable__roles > .v-autocomplete) {

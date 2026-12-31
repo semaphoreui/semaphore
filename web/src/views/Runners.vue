@@ -548,7 +548,7 @@ semaphore runner start --config ./config.runner.json</pre
       v-if="!locked || items.length > 0"
       :headers="headers"
       :items="filteredItems"
-      class="mt-4 FixedPageSizeTable RunnersTable"
+      class="mt-4 FixedPageSizeTable MobileFlexTable MobileFlexTable--right"
       :style="locked ? 'opacity: 0.4' : ''"
       :items-per-page-options="[20]"
       :items-per-page="20"
@@ -761,50 +761,6 @@ semaphore runner start --config ./config.runner.json</pre
 
   &.v-chip--size-x-small {
     --v-chip-height: 16px;
-  }
-}
-
-// The runners table as Vuetify 2 drew it.
-.RunnersTable {
-  // The inset switch of Vuetify 2 (`.v-input--switch--inset`): the control 48 × 24 px and 8 px
-  // after it, the track (48 × 28) 4 px out to the left at .32, a white thumb when off. Vuetify 4
-  // makes the control 40 px high (a row 16 px higher) and starts the track at the control.
-  // The column of the switch keeps its width: a Vuetify 4 `v-input` may shrink to 0 px beside the
-  // 50 % wide name column (the switch then covered the names on a tablet).
-  .v-switch--inset {
-    min-width: max-content;
-
-    .v-selection-control__wrapper {
-      height: 24px;
-      margin-inline: -4px 12px;
-    }
-
-    .v-switch__track {
-      opacity: .32;
-    }
-  }
-
-  .v-switch--inset.v-theme--light
-    .v-selection-control:not(.v-selection-control--dirty) .v-switch__thumb {
-    background-color: #fff;
-  }
-
-  // Mobile rows: a flex row of Vuetify 2 (`.v-data-table__mobile-row`: space-between, the header
-  // 16 px from the value, the value at the right end), not the two equal grid columns of
-  // Vuetify 4. The cells do not wrap (App.vue), so the widest row sets the table width, as in
-  // Vuetify 2.
-  .v-data-table__tr--mobile > td {
-    display: flex;
-    justify-content: space-between;
-    column-gap: 0;
-
-    > .v-data-table__td-title {
-      padding-right: 16px;
-    }
-
-    > .v-data-table__td-value {
-      text-align: right;
-    }
   }
 }
 </style>

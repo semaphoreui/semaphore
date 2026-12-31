@@ -227,7 +227,7 @@
       :headers="headers"
       :items="items"
       hide-default-footer
-      class="mt-4 SecretStoragesTable"
+      class="mt-4 CenteredTable"
       :items-per-page="-1"
       data-testid="secretStorages-table"
       :data-state="items.length === 0 ? 'empty' : 'ready'"
@@ -291,12 +291,6 @@
 .SecretStoragesLogos__item {
   width: 96px;
   line-height: 1.2;
-}
-
-// Not an inline style: the utility `mt-4` of Vuetify 4 has no `!important` and would lose to it.
-.SecretStoragesTable {
-  max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
-  margin: auto;
 }
 
 // The storage logos of the menu in their own colours, as the SVG icons of Vuetify 2 were (the

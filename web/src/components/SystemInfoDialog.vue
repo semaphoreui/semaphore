@@ -32,7 +32,7 @@
           style="background: var(--highlighted-card-bg-color)"
         >
           <v-card-text class="px-0 py-2">
-            <v-table density="compact" style="background: transparent">
+            <v-table density="compact">
               <tbody>
                 <tr>
                   <td class="font-weight-medium" style="width: 200px">
@@ -112,7 +112,7 @@
           style="background: var(--highlighted-card-bg-color)"
         >
           <v-card-text class="px-0 py-2">
-            <v-table density="compact" style="background: transparent">
+            <v-table density="compact">
               <tbody>
                 <tr>
                   <td class="font-weight-medium" style="width: 200px">
@@ -132,7 +132,7 @@
           style="background: var(--highlighted-card-bg-color)"
         >
           <v-card-text class="px-0 py-2">
-            <v-table density="compact" style="background: transparent">
+            <v-table density="compact">
               <tbody>
                 <tr>
                   <td class="font-weight-medium" style="width: 200px">
@@ -196,7 +196,7 @@
           style="background: var(--highlighted-card-bg-color)"
         >
           <v-card-text class="px-0 py-2">
-            <v-table density="compact" style="background: transparent">
+            <v-table density="compact">
               <tbody>
                 <tr
                   v-for="(enabled, name) in info.notifications"
@@ -223,7 +223,7 @@
           style="background: var(--highlighted-card-bg-color)"
         >
           <v-card-text class="px-0 py-2">
-            <v-table density="compact" style="background: transparent">
+            <v-table density="compact">
               <tbody>
                 <tr>
                   <td class="font-weight-medium" style="width: 200px">
@@ -251,7 +251,7 @@
           style="background: var(--highlighted-card-bg-color)"
         >
           <v-card-text class="px-0 py-2">
-            <v-table density="compact" style="background: transparent">
+            <v-table density="compact">
               <tbody>
                 <tr>
                   <td class="font-weight-medium" style="width: 200px">
@@ -284,7 +284,7 @@
           style="background: var(--highlighted-card-bg-color)"
         >
           <v-card-text class="px-0 py-2">
-            <v-table density="compact" style="background: transparent">
+            <v-table density="compact">
               <tbody>
                 <tr>
                   <td class="font-weight-medium" style="width: 200px">
@@ -322,7 +322,7 @@
           style="background: var(--highlighted-card-bg-color)"
         >
           <v-card-text class="px-0 py-2">
-            <v-table density="compact" style="background: transparent">
+            <v-table density="compact">
               <tbody>
                 <tr>
                   <td class="font-weight-medium" style="width: 200px">

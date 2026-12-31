@@ -66,7 +66,7 @@
       :headers="headers"
       :items="items"
       hide-default-footer
-      class="mt-4 RepositoriesTable"
+      class="mt-4 CenteredTable CenteredTable--wide MobileFlexTable"
       :items-per-page="-1"
       data-testid="repositories-table"
       :data-state="items.length === 0 ? 'empty' : 'ready'"
@@ -106,26 +106,6 @@
   </div>
 
 </template>
-<style lang="scss">
-// Not an inline style: the utility `mt-4` of Vuetify 4 has no `!important` and would lose to it.
-.RepositoriesTable {
-  max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 100px);
-  margin: auto;
-}
-
-// Mobile rows: a flex row of Vuetify 2 (`.v-data-table__mobile-row`: space-between, the header
-// 16 px from the value), not the two grid columns of Vuetify 4; a long URL starts right after
-// the header and runs past the window, as it did.
-.RepositoriesTable .v-data-table__tr--mobile > td {
-  display: flex;
-  justify-content: space-between;
-  column-gap: 0;
-
-  > .v-data-table__td-title {
-    padding-right: 16px;
-  }
-}
-</style>
 <script>
 import ItemListPageBase from '@/components/ItemListPageBase';
 import RepositoryForm from '@/components/RepositoryForm.vue';

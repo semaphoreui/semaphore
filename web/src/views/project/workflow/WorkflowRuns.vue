@@ -4,7 +4,7 @@
     :data-state="runs == null ? 'loading' : (runs.length === 0 ? 'empty' : 'ready')"
   >
     <v-data-table
-      class="mt-4 workflow-runs-table"
+      class="mt-4 workflow-runs-table SmallChipsTable"
       hide-default-footer
       :headers="headers"
       :items="runs || []"
@@ -50,11 +50,6 @@
 </template>
 
 <style lang="scss">
-// Status chips: a small chip of Vuetify 2 is 24 px high (`$chip-sizes`), Vuetify 4 makes it 26 px.
-.workflow-runs-table .v-chip.v-chip--size-small {
-  --v-chip-height: 24px;
-}
-
 // The loading line in the disabled text colour, as the no-data line (both are
 // `.v-data-table__empty-wrapper` of Vuetify 2).
 .workflow-runs-table .v-data-table-rows-loading {

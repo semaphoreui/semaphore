@@ -145,7 +145,7 @@
       :headers="headers"
       :items="items"
       hide-default-footer
-      class="mt-4 InventoryTable"
+      class="mt-4 CenteredTable"
       :items-per-page="-1"
       data-testid="inventory-table"
       :data-state="items.length === 0 ? 'empty' : 'ready'"
@@ -220,12 +220,6 @@
 
 </template>
 <style lang="scss">
-// Not an inline style: the utility `mt-4` of Vuetify 4 has no `!important` and would lose to it.
-.InventoryTable {
-  max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
-  margin: auto;
-}
-
 // The app icon in front of the name: an icon without a colour is grey (.54) in the light theme and
 // white in the dark one (`.theme--light.v-icon`), not the text colour of the cell (as Templates).
 .InventoryTable__appIcon.v-theme--light {

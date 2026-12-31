@@ -180,7 +180,7 @@
 
     <v-data-table
       hide-default-footer
-      class="mt-4 templates-table"
+      class="mt-4 templates-table ExpandableTable MobileEndTable"
       show-expand
       :headers="tableHeaders"
       :items="items"
@@ -319,22 +319,6 @@
   </div>
 </template>
 <style lang="scss">
-@use 'sass:map';
-@use '@/scss/variables' as settings;
-
-// The expand column, first (Vuetify 3 adds it last unless the headers place it).
-.templates-table thead th:first-child,
-.templates-table .v-data-table__td--expanded-row {
-  padding-right: 0 !important;
-}
-
-// The expand toggle: the 24 px chevron icon of Vuetify 2 (`.v-data-table__expand-icon`), not a
-// small icon button of 28 px, so the column is 26 px wide.
-.templates-table .v-data-table__td--expanded-row > .v-btn {
-  width: 24px;
-  height: 24px;
-}
-
 // The app icon in front of the name: an icon without a colour is grey (.54) in the light theme and
 // white in the dark one (`.theme--light.v-icon`), not the text colour of the cell.
 .templates-table__app-icon.v-theme--light {
@@ -343,20 +327,6 @@
 
 .templates-table__app-icon.v-theme--dark {
   color: #fff;
-}
-
-// Mobile rows: the value sits at the right end of the row (`.v-data-table__mobile-row__cell`, a
-// shrink-to-fit flex item); Vuetify 4 stretches it over the second grid column, so a block value
-// (the "Not launched" line, the status chip) started at the middle of the row.
-.templates-table .v-data-table__tr--mobile > td > .v-data-table__td-value {
-  justify-self: end;
-}
-
-// Mobile rows: no expand cell (Vuetify 2 hid the first mobile row, the same cell).
-@media #{map.get(settings.$display-breakpoints, 'sm-and-down')} {
-  .templates-table .v-data-table__tr--mobile > .v-data-table__td--expanded-row {
-    display: none !important;
-  }
 }
 </style>
 <script>

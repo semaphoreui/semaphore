@@ -16,7 +16,7 @@
       :items-per-page="-1"
       :loading="loading"
       hide-default-footer
-      class="mt-0 TaskListTable"
+      class="mt-0 TallRowsTable"
       data-testid="taskList-table"
       :data-state="loading ? 'loading' : (tasks.length === 0 ? 'empty' : 'ready')"
     >
@@ -139,10 +139,6 @@
   </div>
 </template>
 <style lang="scss">
-.TaskListTable td {
-  height: 60px !important;
-}
-
 // The message and commit icons of a row are icons of the theme (`.theme--light.v-icon`: .54,
 // white in the dark one); Vuetify 4 draws them in the text colour.
 .TaskList__rowIcon.v-theme--light {

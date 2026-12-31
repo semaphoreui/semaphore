@@ -109,9 +109,6 @@
       >Chronological history of the workspace state changes.</div>
 
       <v-data-table
-        style="
-          background: transparent;
-        "
         v-if="hasBackend"
         :headers="headers"
         :items="states || []"
@@ -120,7 +117,7 @@
         show-expand
         v-model:expanded="expanded"
         expand-strategy="single"
-        class="mt-4 TaskListTable TaskListTable TerraformStateTable FixedPageSizeTable"
+        class="mt-4 TallRowsTable TerraformStateTable FixedPageSizeTable"
         data-testid="workspaceState-table"
         :data-state="states == null ? 'loading' : (states.length === 0 ? 'empty' : 'ready')"
       >

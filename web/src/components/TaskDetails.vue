@@ -312,7 +312,6 @@
 
 <style lang="scss">
 .TaskDetails__table {
-  background-color: transparent !important;
   .v-table__wrapper {
     padding-left: 0 !important;
     padding-right: 0 !important;

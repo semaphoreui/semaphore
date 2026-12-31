@@ -86,7 +86,7 @@
     <v-data-table
       :headers="headers"
       :items="items"
-      class="mt-4 FixedPageSizeTable RoleMappingsTable"
+      class="mt-4 FixedPageSizeTable SmallChipsTable"
       :items-per-page-options="[20]"
       :items-per-page="20"
       :page-text="items.length === 0 ? '–' : undefined"
@@ -133,16 +133,6 @@
     </v-data-table>
   </div>
 </template>
-<style lang="scss">
-// The mappings table as Vuetify 2 drew it.
-.RoleMappingsTable {
-  // The small "Provider not configured" chip of Vuetify 2 is 24 px high (`.v-size--small`);
-  // Vuetify 4 makes it 26 px.
-  .v-chip.v-chip--size-small {
-    --v-chip-height: 24px;
-  }
-}
-</style>
 <script>
 import axios from 'axios';
 import EventBus from '@/event-bus';

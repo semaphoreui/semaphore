@@ -22,7 +22,7 @@
     <v-data-table
       :headers="headers"
       :items="items"
-      class="mt-4 CenterToScreen FixedPageSizeTable ActivityTable"
+      class="mt-4 CenterToScreen FixedPageSizeTable CenteredTable CenteredTable--narrow"
       :items-per-page-options="[20]"
       :items-per-page="20"
       data-testid="activity-table"
@@ -34,13 +34,6 @@
     </v-data-table>
   </div>
 </template>
-<style lang="scss">
-// Not an inline style: the utility `mt-4` of Vuetify 4 has no `!important` and would lose to it.
-.ActivityTable {
-  max-width: calc(var(--breakpoint-lg) - var(--nav-drawer-width));
-  margin: auto;
-}
-</style>
 <script>
 import ItemListPageBase from '@/components/ItemListPageBase';
 import DashboardMenu from '@/components/DashboardMenu.vue';
