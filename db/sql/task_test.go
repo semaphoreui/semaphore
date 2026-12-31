@@ -109,3 +109,31 @@ func TestCreateTask_CleanupKeepsUnfinishedTasks(t *testing.T) {
 	_, err = store.GetTask(projectID, finished.ID)
 	assert.ErrorIs(t, err, db.ErrNotFound)
 }
+
+// Deleting a template does not stop its tasks: the lock of a running Terraform stays.
+func TestDeleteTemplate_KeepsTerraformLockOfUnfinishedTask(t *testing.T) {
+	for status, kept := range map[task_logger.TaskStatus]int64{
+		task_logger.TaskRunningStatus: 1,
+		task_logger.TaskFailStatus:    0,
+	} {
+		t.Run(string(status), func(t *testing.T) {
+			store := InitConfigCreateTestStore()
+			projectID, repositoryID := newTemplateTestProject(t, store)
+			inventory, err := store.CreateInventory(db.Inventory{ProjectID: projectID, Name: "ws"})
+			require.NoError(t, err)
+			tpl, err := store.CreateTemplate(db.Template{ProjectID: projectID, RepositoryID: repositoryID, Name: "tpl", Playbook: "tpl.yml"})
+			require.NoError(t, err)
+			task, err := store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: time.Now(), Status: status}, 0)
+			require.NoError(t, err)
+			_, err = store.exec("insert into project__terraform_inventory_lock (inventory_id, project_id, lock_id, info, task_id, created) values (?, ?, 'a', '{}', ?, ?)",
+				inventory.ID, projectID, task.ID, time.Now())
+			require.NoError(t, err)
+
+			require.NoError(t, store.DeleteTemplate(projectID, tpl.ID))
+
+			count, err := store.Sql().SelectInt("select count(*) from project__terraform_inventory_lock")
+			require.NoError(t, err)
+			assert.Equal(t, kept, count)
+		})
+	}
+}

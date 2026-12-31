@@ -55,10 +55,20 @@ type terraformReader struct {
 	EOF    bool
 	status task_logger.TaskStatus
 	logger task_logger.Logger
+	stopCh <-chan struct{} // stopCh is closed when the task is stopped
+}
+
+func isStopped(stopCh <-chan struct{}) bool {
+	select {
+	case <-stopCh:
+		return true
+	default:
+		return false
+	}
 }
 
 func (r *terraformReader) Read(p []byte) (n int, err error) {
-	if r.EOF {
+	if r.EOF || isStopped(r.stopCh) {
 		return 0, io.EOF
 	}
 
@@ -69,6 +79,9 @@ func (r *terraformReader) Read(p []byte) (n int, err error) {
 
 	for {
 		time.Sleep(time.Second * 3)
+		if isStopped(r.stopCh) {
+			return 0, io.EOF
+		}
 		if r.status.IsFinished() ||
 			r.status == task_logger.TaskConfirmed ||
 			r.status == task_logger.TaskRejected {
@@ -155,7 +168,7 @@ func (t *TerraformApp) SetLogger(logger task_logger.Logger) task_logger.Logger {
 	return logger
 }
 
-func (t *TerraformApp) init(environmentVars []string, keyInstaller AccessKeyInstaller, params *db.TerraformTaskParams, extraArgs []string) error {
+func (t *TerraformApp) init(environmentVars []string, keyInstaller AccessKeyInstaller, params *db.TerraformTaskParams, extraArgs []string, stopCh <-chan struct{}) error {
 
 	keyInstallation, err := keyInstaller.Install(t.Inventory.SSHKey, db.AccessKeyRoleGit, t.Logger)
 	if err != nil {
@@ -203,18 +216,9 @@ func (t *TerraformApp) init(environmentVars []string, keyInstaller AccessKeyInst
 		}
 	})
 
+	t.reader.stopCh = stopCh
 	cmd.Stdin = &t.reader
-	err = cmd.Start()
-	if err != nil {
-		return err
-	}
-
-	err = cmd.Wait()
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return runCommand(cmd, stopCh, t.Logger)
 }
 
 func (t *TerraformApp) isWorkspacesSupported(environmentVars []string) bool {
@@ -309,7 +313,11 @@ func (t *TerraformApp) InstallRequirementsWithInitArgs(args LocalAppInstallingAr
 		}
 	}
 
-	if err = t.init(args.EnvironmentVars, args.Installer, p, initArgs); err != nil {
+	if err = t.init(args.EnvironmentVars, args.Installer, p, initArgs, args.StopCh); err != nil {
+		return
+	}
+
+	if isStopped(args.StopCh) {
 		return
 	}
 

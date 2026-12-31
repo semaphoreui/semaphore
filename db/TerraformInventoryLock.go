@@ -12,7 +12,8 @@ type TerraformInventoryLock struct {
 	// Info is the lock info as Terraform sent it. It is returned as is to a process
 	// that finds the state locked.
 	Info string `db:"info"`
-	// TaskID is nil when the lock was taken outside Semaphore, through an alias.
+	// TaskID is nil when the lock was taken outside Semaphore, through an alias, or when
+	// its task was deleted before it finished.
 	TaskID  *int      `db:"task_id"`
 	Created time.Time `db:"created"`
 }

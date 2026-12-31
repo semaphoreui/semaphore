@@ -1127,6 +1127,7 @@ func (t *LocalExecutor) Prepare(username string, incomingVersion *string, alias 
 				TplParams:       tplParams,
 				Params:          params,
 				Installer:       t.KeyInstaller,
+				StopCh:          t.stopCh,
 			}, initArgs)
 			if err != nil {
 				return err
@@ -1137,6 +1138,7 @@ func (t *LocalExecutor) Prepare(username string, incomingVersion *string, alias 
 				TplParams:       tplParams,
 				Params:          params,
 				Installer:       t.KeyInstaller,
+				StopCh:          t.stopCh,
 			})
 			if err != nil {
 				return err
@@ -1148,6 +1150,7 @@ func (t *LocalExecutor) Prepare(username string, incomingVersion *string, alias 
 			TplParams:       tplParams,
 			Params:          params,
 			Installer:       t.KeyInstaller,
+			StopCh:          t.stopCh,
 		})
 		if err != nil {
 			return err

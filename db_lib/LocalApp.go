@@ -86,6 +86,8 @@ type LocalAppInstallingArgs struct {
 	TplParams       any
 	Params          any
 	Installer       AccessKeyInstaller
+	// StopCh is closed when the task is stopped.
+	StopCh <-chan struct{}
 }
 
 type LocalApp interface {
