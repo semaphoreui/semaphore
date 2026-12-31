@@ -59,7 +59,7 @@ func TestCreateTask_CleanupKeepsTheTaskAnUnfinishedRetryRepeats(t *testing.T) {
 	tpl, err := store.CreateTemplate(db.Template{ProjectID: projectID, RepositoryID: repositoryID, Name: "tpl", Playbook: "tpl.yml"})
 	require.NoError(t, err)
 	now := time.Now()
-	source, err := store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now.Add(-3 * time.Hour)}, 0)
+	source, err := store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now.Add(-3 * time.Hour), Status: task_logger.TaskFailStatus}, 0)
 	require.NoError(t, err)
 	other, err := store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: now.Add(-2 * time.Hour), Status: task_logger.TaskSuccessStatus}, 0)
 	require.NoError(t, err)
