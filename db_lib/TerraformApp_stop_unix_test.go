@@ -29,7 +29,7 @@ func TestTerraformApp_StopDuringInit(t *testing.T) {
 	dir := t.TempDir()
 	binary := filepath.Join(dir, "terraform")
 	calls := filepath.Join(dir, "calls")
-	require.NoError(t, os.WriteFile(binary, []byte("#!/bin/sh\necho $1 >> "+calls+"\nexec sleep 60\n"), 0700))
+	require.NoError(t, os.WriteFile(binary, []byte("#!/bin/sh\necho $1 >> '"+calls+"'\nexec sleep 60\n"), 0700))
 	util.Config = &util.ConfigType{Apps: map[string]util.App{"terraform": {AppPath: binary}}}
 
 	app := TerraformApp{Name: "terraform", Repository: db.Repository{GitURL: dir}}
