@@ -3,6 +3,8 @@ package db
 import (
 	"strings"
 	"time"
+
+	"github.com/semaphoreui/semaphore/pkg/common_errors"
 )
 
 type AnsibleTaskHost struct {
@@ -50,6 +52,33 @@ func (p AnsibleTemplateParams) RunFilter(task AnsibleTaskParams) AnsibleRunFilte
 		filter.SkipTags = task.SkipTags
 	}
 	return filter
+}
+
+// CheckDryRun refuses a dry run the template does not allow. Dropping --check instead would turn a
+// run that must change nothing into a real one.
+func (p AnsibleTemplateParams) CheckDryRun(task AnsibleTaskParams) error {
+	if p.HideDryRun && task.DryRun {
+		return common_errors.NewValidationError(
+			"the template does not allow Dry Run; the task is refused, because without it the playbook would change the hosts")
+	}
+	return nil
+}
+
+// CheckDryRun is AnsibleTemplateParams.CheckDryRun for a task of the template. It passes a task of
+// any app but Ansible.
+func (tpl *Template) CheckDryRun(task Task) error {
+	if tpl.App != AppAnsible {
+		return nil
+	}
+	var tplParams AnsibleTemplateParams
+	if err := tpl.FillParams(&tplParams); err != nil {
+		return err
+	}
+	var params AnsibleTaskParams
+	if err := task.ExtractParams(&params); err != nil {
+		return err
+	}
+	return tplParams.CheckDryRun(params)
 }
 
 // ansibleLimitArgMax is half of what one argument of a command holds on Linux.

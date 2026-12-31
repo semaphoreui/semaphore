@@ -1034,3 +1034,22 @@ func TestTaskRunnerRun_ARetryReachesTheExecutorWithTheFailedHosts(t *testing.T) 
 	assert.Equal(t, []string{"web-02", "web-03"}, executor.Task.Params["limit"])
 	assert.NotContains(t, taskRunner.Task.Params, "limit")
 }
+
+// A schedule or a workflow can ask for a dry run the template hides: the task fails before any
+// executor, local or remote, could run the playbook for real.
+func TestTaskRunnerRun_ADryRunTheTemplateHidesNeverReachesTheExecutor(t *testing.T) {
+	fixture := newTaskRunnerRunFixture(t)
+	fixture.template.App = db.AppAnsible
+	fixture.template.TaskParams = db.MapStringAnyField{"hide_dry_run": true}
+	fixture.task.Params = db.MapStringAnyField{"dry_run": true}
+	taskRunner := TaskRunner{Task: fixture.task, Template: fixture.template, pool: &fixture.pool, keyInstaller: fixture.keyInstaller}
+	started := false
+	taskRunner.job = &successfulKilledJob{onRun: func() { started = true }}
+
+	taskRunner.run()
+
+	assert.False(t, started)
+	stored, err := fixture.store.GetTask(fixture.task.ProjectID, fixture.task.ID)
+	require.NoError(t, err)
+	assert.Equal(t, task_logger.TaskFailStatus, stored.Status)
+}

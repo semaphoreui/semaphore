@@ -2024,6 +2024,7 @@ definitions:
         type: integer
       dry_run:
         type: boolean
+        description: Run the playbook with --check. Refused with 400 when the template has hide_dry_run in its task_params
       diff:
         type: boolean
       limit:

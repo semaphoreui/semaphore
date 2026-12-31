@@ -222,6 +222,15 @@ func (c *RunnerController) prepareRemoteJob(tsk *tasks.TaskRunner, runner *db.Ru
 		HostConfigs:         tsk.HostConfigs,
 	}
 
+	// The node that queued the task checked it too, but the template may have
+	// changed since, and an older runner drops a dry run the template hides.
+	if err = jobData.Template.CheckDryRun(jobData.Task); err != nil {
+		tsk.Log("Error: " + err.Error())
+		tsk.FailDispatch()
+		c.taskPool.FinalizeRemoteTask(tsk, runner)
+		return
+	}
+
 	if err = c.taskPool.ApplyRetry(&jobData.Task, &jobData.Template); err != nil {
 		tsk.Log("Cannot retry the failed hosts: " + err.Error())
 		tsk.FailDispatch()

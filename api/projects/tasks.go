@@ -94,6 +94,13 @@ func (c *TaskController) AddTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Only here: a schedule, an integration or a workflow has nobody to show the
+	// refusal to, so its task is created and fails with the reason in its log.
+	if err = tpl.CheckDryRun(taskObj); err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+
 	newTask, err := taskPool(r).AddTaskFrom(
 		r.Context(),
 		audit.TriggerAPI,

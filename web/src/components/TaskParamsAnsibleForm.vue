@@ -70,7 +70,9 @@
           rounded="0"
         ></v-slider>
       </v-col>
-      <v-col v-if="!templateParams.hide_dry_run">
+      <!-- A re-run or a stored schedule may ask for a dry run the template hides. The server
+           refuses it, so the box is shown for the user to see and to clear. -->
+      <v-col v-if="!templateParams.hide_dry_run || params.dry_run">
         <v-checkbox
           class="mt-0"
           :model-value="params.dry_run"

@@ -583,7 +583,11 @@ func (t *LocalExecutor) getPlaybookArgs(username string, incomingVersion *string
 		args = append(args, "--diff")
 	}
 
-	if !tplParams.HideDryRun && params.DryRun {
+	if err = tplParams.CheckDryRun(params); err != nil {
+		return
+	}
+
+	if params.DryRun {
 		args = append(args, "--check")
 	}
 

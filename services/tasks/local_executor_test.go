@@ -254,43 +254,39 @@ func TestGetTerraformArgs_MultiSelect(t *testing.T) {
 }
 
 // TestGetPlaybookArgs_HideDryRunAndDiff verifies that hide_dry_run / hide_diff
-// are enforced when building the ansible-playbook command line.
+// are enforced when building the ansible-playbook command line: a hidden diff is
+// dropped, a hidden dry run fails the task, which would change the hosts without it.
 func TestGetPlaybookArgs_HideDryRunAndDiff(t *testing.T) {
 	tests := []struct {
 		name           string
 		templateParams db.MapStringAnyField
-		expectDryRun   bool
+		refused        bool
 		expectDiff     bool
 	}{
 		{
 			name:           "not hidden",
 			templateParams: db.MapStringAnyField{},
-			expectDryRun:   true,
 			expectDiff:     true,
 		},
 		{
 			name:           "legacy template without the keys keeps both",
 			templateParams: nil,
-			expectDryRun:   true,
 			expectDiff:     true,
 		},
 		{
 			name:           "dry run hidden",
 			templateParams: db.MapStringAnyField{"hide_dry_run": true},
-			expectDryRun:   false,
-			expectDiff:     true,
+			refused:        true,
 		},
 		{
 			name:           "diff hidden",
 			templateParams: db.MapStringAnyField{"hide_diff": true},
-			expectDryRun:   true,
 			expectDiff:     false,
 		},
 		{
 			name:           "both hidden",
 			templateParams: db.MapStringAnyField{"hide_dry_run": true, "hide_diff": true},
-			expectDryRun:   false,
-			expectDiff:     false,
+			refused:        true,
 		},
 	}
 
@@ -312,13 +308,12 @@ func TestGetPlaybookArgs_HideDryRunAndDiff(t *testing.T) {
 			}
 
 			args, _, err := exec.getPlaybookArgs("admin", nil)
-			require.NoError(t, err)
-
-			if tt.expectDryRun {
-				assert.Contains(t, args, "--check")
-			} else {
-				assert.NotContains(t, args, "--check")
+			if tt.refused {
+				assert.ErrorContains(t, err, "does not allow Dry Run")
+				return
 			}
+			require.NoError(t, err)
+			assert.Contains(t, args, "--check")
 
 			if tt.expectDiff {
 				assert.Contains(t, args, "--diff")

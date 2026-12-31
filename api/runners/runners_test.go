@@ -684,3 +684,33 @@ func TestPrepareRemoteJob_ARetryGoesToTheRunnerWithTheFailedHosts(t *testing.T) 
 	assert.Equal(t, true, state.NewJobs[0].Template.TaskParams["allow_override_limit"])
 	assert.NotContains(t, tr.Task.Params, "limit")
 }
+
+// The template may hide the dry run after the task was queued, and an older runner would then run
+// the playbook for real.
+func TestPrepareRemoteJob_ADryRunTheTemplateHidesIsNotDispatched(t *testing.T) {
+	store := sql.InitConfigCreateTestStore()
+	pool := tasks.CreateTaskPool(store, tasks.NewMemoryTaskStateStore(), nil, nil, nil, nil, nopLogWriteService{}, nil, nil)
+	go pool.Run()
+	c := &RunnerController{taskPool: &pool, encryptionService: server.NewAccessKeyEncryptionService(store, store, store, store)}
+	project, err := store.CreateProject(db.Project{Name: "dry run"})
+	require.NoError(t, err)
+	key, err := store.CreateAccessKey(db.AccessKey{ProjectID: &project.ID, Type: db.AccessKeyNone})
+	require.NoError(t, err)
+	repo, err := store.CreateRepository(db.Repository{ProjectID: project.ID, SSHKeyID: key.ID, Name: "repo", GitURL: "git@example.com:test/test", GitBranch: "main"})
+	require.NoError(t, err)
+	inventory, err := store.CreateInventory(db.Inventory{ProjectID: project.ID})
+	require.NoError(t, err)
+	template, err := store.CreateTemplate(db.Template{Name: "play", Playbook: "site.yml", App: db.AppAnsible, ProjectID: project.ID,
+		RepositoryID: repo.ID, InventoryID: &inventory.ID, TaskParams: db.MapStringAnyField{"hide_dry_run": true}})
+	require.NoError(t, err)
+	task, err := store.CreateTask(db.Task{ProjectID: project.ID, TemplateID: template.ID, Params: db.MapStringAnyField{"dry_run": true}}, 0)
+	require.NoError(t, err)
+	tr := tasks.NewTaskRunner(task, &pool, "", nil)
+	tr.Template = template
+	state := runners.RunnerState{AccessKeys: make(map[int]db.AccessKey)}
+
+	c.prepareRemoteJob(tr, &db.Runner{ID: 1}, &state)
+
+	assert.Empty(t, state.NewJobs)
+	assert.Equal(t, task_logger.TaskFailStatus, tr.Task.Status)
+}

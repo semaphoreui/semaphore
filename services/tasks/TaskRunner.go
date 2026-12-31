@@ -240,6 +240,14 @@ func (t *TaskRunner) run() {
 
 	t.Log("Started task #" + strconv.Itoa(t.Task.ID) + " of template '" + t.Template.Name + "'\n")
 
+	// Before any executor gets the task: a remote runner of an older version drops
+	// the dry run and changes the hosts.
+	if dryRunErr := t.Template.CheckDryRun(t.Task); dryRunErr != nil {
+		t.Log("Error: " + dryRunErr.Error())
+		t.SetStatus(task_logger.TaskFailStatus)
+		return
+	}
+
 	var err error
 	var username string
 	var incomingVersion *string

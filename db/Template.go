@@ -273,8 +273,8 @@ type AnsibleTemplateParams struct {
 	// launching a task.
 	AllowOverrideSkipGalaxyInstall bool `json:"allow_override_skip_galaxy_install"`
 
-	// HideDryRun hides the "Dry Run" checkbox in the task dialog and rejects
-	// --check for tasks launched from this template.
+	// HideDryRun hides the "Dry Run" checkbox in the task dialog. A task that
+	// asks for a dry run anyway is refused, never run for real: see CheckDryRun.
 	HideDryRun bool `json:"hide_dry_run"`
 	// HideDiff hides the "Diff" checkbox in the task dialog and rejects --diff
 	// for tasks launched from this template.
