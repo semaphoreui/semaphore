@@ -473,7 +473,9 @@ func (t *LocalExecutor) getTerraformArgs(username string, incomingVersion *strin
 		}
 	}
 
-	if len(argsMap) == 0 {
+	// A stage without its own args runs with the default ones, so these must
+	// exist to carry the destroy flag and the variables below.
+	if _, ok := argsMap["default"]; !ok {
 		argsMap["default"] = []string{}
 	}
 

@@ -253,6 +253,28 @@ func TestGetTerraformArgs_MultiSelect(t *testing.T) {
 	assert.True(t, found, "expected -var multi_var=[\"1\",\"2\"] in %v", defaultArgs)
 }
 
+// TestGetTerraformArgs_StageWithoutOwnArgs verifies that the destroy flag and
+// the variables reach the stages the template sets no arguments for.
+func TestGetTerraformArgs_StageWithoutOwnArgs(t *testing.T) {
+	setupExecutorConfig(t)
+
+	arguments := `{"init":["-upgrade"],"apply":["-parallelism=1"]}`
+	exec := &LocalExecutor{
+		Template:    db.Template{Type: db.TemplateTask, App: db.AppTerraform, Arguments: &arguments},
+		Environment: db.Environment{JSON: `{"region":"eu"}`},
+		Task:        db.Task{Params: db.MapStringAnyField{"destroy": true}},
+	}
+
+	argsMap, err := exec.getTerraformArgs("admin", nil)
+	require.NoError(t, err)
+
+	assert.Equal(t, map[string][]string{
+		"init":    {"-upgrade"},
+		"apply":   {"-destroy", "-parallelism=1", "-var", "region=eu"},
+		"default": {"-destroy", "-var", "region=eu"},
+	}, argsMap)
+}
+
 // TestGetPlaybookArgs_HideDryRunAndDiff verifies that hide_dry_run / hide_diff
 // are enforced when building the ansible-playbook command line.
 func TestGetPlaybookArgs_HideDryRunAndDiff(t *testing.T) {

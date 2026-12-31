@@ -7,6 +7,8 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -26,6 +28,7 @@ type TerraformApp struct {
 	Name             string          // Name is the name of the terraform binary
 	PlanHasNoChanges bool            // PlanHasNoChanges is true if terraform plan has no changes
 	backendFilename  string          // backendFilename is the name of the backend file
+	planNotSavable   bool            // planNotSavable is true if the backend refused to save the plan to a file
 }
 
 type terraformReader struct {
@@ -318,6 +321,10 @@ func (t *TerraformApp) Plan(args []string, environmentVars []string, inputs map[
 		if strings.Contains(msg, "No changes.") {
 			t.PlanHasNoChanges = true
 		}
+		// The backend "remote" of HCP Terraform with remote operations.
+		if strings.Contains(msg, "Saving a generated plan is currently not supported") {
+			t.planNotSavable = true
+		}
 	})
 
 	cmd.Stdin = strings.NewReader("")
@@ -356,29 +363,133 @@ func (t *TerraformApp) Outputs(environmentVars []string) ([]byte, error) {
 	return cmd.Output()
 }
 
+// choosePlanFile returns the file the plan is saved to between the plan and
+// apply stages, or an empty string when the apply stage has to plan again.
+// The returned function removes the file: a plan holds the values of sensitive
+// variables and resources in plain text.
+func (t *TerraformApp) choosePlanFile(planArgs []string, applyArgs []string, environmentVars []string) (planFile string, cleanup func(), err error) {
+	cleanup = func() {}
+
+	appArgs := util.Config.Apps[t.Name].AppArgs
+	if runsManyTerragruntUnits(t.Name, slices.Concat(appArgs, planArgs, applyArgs), environmentVars) {
+		t.Logger.Log("Terragrunt runs several units, so the plan is not saved: apply will plan again, and its changes may differ from the plan shown.")
+		return
+	}
+
+	planFile = terraformPlanOut(planArgs)
+	if appliesOwnPlanFile(applyArgs, planFile) {
+		return "", cleanup, nil
+	}
+	if planFile != "" {
+		return
+	}
+
+	// The directory is readable by its owner only and is outside the repository,
+	// which can be shared by parallel tasks or belong to the user.
+	dir, err := os.MkdirTemp(util.Config.GetProjectTmpDir(t.Template.ProjectID), "terraform_plan_")
+	if err != nil {
+		return "", cleanup, fmt.Errorf("failed to create a directory for the plan: %w", err)
+	}
+
+	cleanup = func() {
+		if err := os.RemoveAll(dir); err != nil {
+			log.WithError(err).WithFields(log.Fields{
+				"context":     "terraform",
+				"template_id": t.Template.ID,
+			}).Error("failed to remove the saved plan")
+		}
+	}
+
+	// Terraform runs in the directory of the template, not in ours.
+	planFile, err = filepath.Abs(filepath.Join(dir, "tfplan"))
+	return
+}
+
+// planAndSave runs the plan stage and returns the file with the plan. The file
+// is empty if the plan could not be saved and apply has to plan again.
+func (t *TerraformApp) planAndSave(planArgs []string, planFile string, args LocalAppRunningArgs) (string, error) {
+	if planFile == "" || terraformPlanOut(planArgs) != "" {
+		return planFile, t.Plan(planArgs, args.EnvironmentVars, args.Inputs, args.StopCh)
+	}
+
+	err := t.Plan(slices.Concat(planArgs, []string{"-out=" + planFile}), args.EnvironmentVars, args.Inputs, args.StopCh)
+	if err == nil || !t.planNotSavable {
+		return planFile, err
+	}
+
+	t.Logger.Log("The backend cannot save a plan, running plan without saving it: apply will plan again, and its changes may differ from the plan shown.")
+	return "", t.Plan(planArgs, args.EnvironmentVars, args.Inputs, args.StopCh)
+}
+
+// applySavedPlan applies exactly the plan stored in planFile. Terraform refuses
+// the file if the state has changed since the plan was made.
+func (t *TerraformApp) applySavedPlan(planArgs []string, applyArgs []string, planFile string, args LocalAppRunningArgs) error {
+	environmentVars := args.EnvironmentVars
+	cliArgsEnv := variablesInCLIArgsEnv(environmentVars)
+
+	withVariables := false
+	if hasTerraformVariables(planArgs) || len(cliArgsEnv) > 0 {
+		withVariables = t.acceptsVariablesWithPlan(environmentVars)
+	}
+	if !withVariables {
+		environmentVars = slices.Concat(environmentVars, cliArgsEnv)
+	}
+
+	return t.Apply(savedPlanApplyArgs(planArgs, applyArgs, planFile, withVariables), environmentVars, args.Inputs, args.StopCh)
+}
+
+func (t *TerraformApp) acceptsVariablesWithPlan(environmentVars []string) bool {
+	if t.Name == string(db.AppTerragrunt) {
+		// Terragrunt removes the variables itself when it applies a plan file.
+		return false
+	}
+
+	// The version command would fail on the options of other commands.
+	cmd := t.makeCmd(t.Name, []string{"version"}, slices.Concat(environmentVars, []string{"TF_CLI_ARGS="}))
+	cmd.Stdin = strings.NewReader("")
+	output, err := cmd.Output()
+	return err == nil && acceptsVariablesWithPlan(string(output))
+}
+
 func (t *TerraformApp) Run(args LocalAppRunningArgs) error {
-	// Determine which args to use for plan and apply stages
-	var planArgs []string
-	var applyArgs []string
+	params := args.TaskParams.(*db.TerraformTaskParams)
+	tplParams := args.TemplateParams.(*db.TerraformTemplateParams)
 
 	// Use stage-specific args from map, with "default" fallback
-	if pArgs, ok := args.CliArgs["plan"]; ok {
-		planArgs = pArgs
-	} else if aArgs, ok := args.CliArgs["apply"]; ok {
-		applyArgs = aArgs
-	} else if defaultArgs, ok := args.CliArgs["default"]; ok {
-		planArgs = defaultArgs
+	stageArgs := func(stage string) []string {
+		if res, ok := args.CliArgs[stage]; ok {
+			return res
+		}
+		return args.CliArgs["default"]
+	}
+	planArgs := stageArgs("plan")
+	applyArgs := stageArgs("apply")
+
+	planFile := ""
+	if !params.Plan {
+		var cleanup func()
+		var err error
+		planFile, cleanup, err = t.choosePlanFile(planArgs, applyArgs, args.EnvironmentVars)
+		if err != nil {
+			return err
+		}
+		defer cleanup()
+
+		if planFile != "" {
+			planArgs = mergePlanningOptions(planArgs, applyArgs)
+		}
 	}
 
-	if aArgs, ok := args.CliArgs["apply"]; ok {
-		applyArgs = aArgs
-	} else if defaultArgs, ok := args.CliArgs["default"]; ok {
-		applyArgs = defaultArgs
-	}
-
-	err := t.Plan(planArgs, args.EnvironmentVars, args.Inputs, args.StopCh)
+	planFile, err := t.planAndSave(planArgs, planFile, args)
 	if err != nil {
 		return err
+	}
+
+	apply := func() error {
+		if planFile == "" {
+			return t.Apply(applyArgs, args.EnvironmentVars, args.Inputs, args.StopCh)
+		}
+		return t.applySavedPlan(planArgs, applyArgs, planFile, args)
 	}
 
 	// A plan may handle SIGTERM and exit successfully; do not interpret that as
@@ -389,9 +500,6 @@ func (t *TerraformApp) Run(args LocalAppRunningArgs) error {
 	default:
 	}
 
-	params := args.TaskParams.(*db.TerraformTaskParams)
-	tplParams := args.TemplateParams.(*db.TerraformTemplateParams)
-
 	// The status is left to the caller: it marks the task successful once Run
 	// has returned, after everything that must precede a terminal status (the
 	// outputs of a workflow task) is in place.
@@ -401,7 +509,7 @@ func (t *TerraformApp) Run(args LocalAppRunningArgs) error {
 
 	if tplParams.AutoApprove || tplParams.AllowAutoApprove && params.AutoApprove {
 		t.Logger.SetStatus(task_logger.TaskRunningStatus)
-		return t.Apply(applyArgs, args.EnvironmentVars, args.Inputs, args.StopCh)
+		return apply()
 	}
 
 	if params.AutoApprove {
@@ -425,7 +533,7 @@ func (t *TerraformApp) Run(args LocalAppRunningArgs) error {
 		t.Logger.SetStatus(task_logger.TaskFailStatus)
 	case task_logger.TaskConfirmed:
 		t.Logger.SetStatus(task_logger.TaskRunningStatus)
-		return t.Apply(applyArgs, args.EnvironmentVars, args.Inputs, args.StopCh)
+		return apply()
 	}
 
 	return nil
