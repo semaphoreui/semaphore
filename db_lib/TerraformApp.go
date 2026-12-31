@@ -408,17 +408,22 @@ func (t *TerraformApp) choosePlanFile(planArgs []string, applyArgs []string, env
 // planAndSave runs the plan stage and returns the file with the plan. The file
 // is empty if the plan could not be saved and apply has to plan again.
 func (t *TerraformApp) planAndSave(planArgs []string, planFile string, args LocalAppRunningArgs) (string, error) {
-	if planFile == "" || terraformPlanOut(planArgs) != "" {
-		return planFile, t.Plan(planArgs, args.EnvironmentVars, args.Inputs, args.StopCh)
+	environmentVars := args.EnvironmentVars
+	if planFile != "" {
+		environmentVars = slices.Concat(environmentVars, planningOptionsFromApplyEnv(environmentVars))
 	}
 
-	err := t.Plan(slices.Concat(planArgs, []string{"-out=" + planFile}), args.EnvironmentVars, args.Inputs, args.StopCh)
+	if planFile == "" || terraformPlanOut(planArgs) != "" {
+		return planFile, t.Plan(planArgs, environmentVars, args.Inputs, args.StopCh)
+	}
+
+	err := t.Plan(slices.Concat(planArgs, []string{"-out=" + planFile}), environmentVars, args.Inputs, args.StopCh)
 	if err == nil || !t.planNotSavable {
 		return planFile, err
 	}
 
 	t.Logger.Log("The backend cannot save a plan, running plan without saving it: apply will plan again, and its changes may differ from the plan shown.")
-	return "", t.Plan(planArgs, args.EnvironmentVars, args.Inputs, args.StopCh)
+	return "", t.Plan(planArgs, environmentVars, args.Inputs, args.StopCh)
 }
 
 // applySavedPlan applies exactly the plan stored in planFile. Terraform refuses

@@ -106,19 +106,35 @@ func appliesOwnPlanFile(applyArgs []string, planOut string) bool {
 // mergePlanningOptions adds the planning options which are set only for the
 // apply stage to the plan stage. The saved plan is applied as is, so an option
 // such as -target must already be in effect when the plan is made and shown.
-func mergePlanningOptions(planArgs []string, applyArgs []string) []string {
+// The options of the apply stage come last and in their own order, because the
+// last value of a variable wins.
+func mergePlanningOptions(planArgs []string, applyArgs []string) (res []string) {
 	planned := make(map[string]bool)
 	for _, arg := range parseTerraformArgs(planArgs) {
 		planned[arg.name+"="+arg.value] = true
 	}
 
-	res := append([]string{}, planArgs...)
+	missing := false
+	applied := make(map[string]bool)
+	var applyOptions []string
 	for _, arg := range parseTerraformArgs(applyArgs) {
-		if arg.isPlanningOption() && !planned[arg.name+"="+arg.value] {
+		if arg.isPlanningOption() {
+			key := arg.name + "=" + arg.value
+			missing = missing || !planned[key]
+			applied[key] = true
+			applyOptions = append(applyOptions, arg.tokens...)
+		}
+	}
+	if !missing {
+		return planArgs
+	}
+
+	for _, arg := range parseTerraformArgs(planArgs) {
+		if !applied[arg.name+"="+arg.value] {
 			res = append(res, arg.tokens...)
 		}
 	}
-	return res
+	return append(res, applyOptions...)
 }
 
 // savedPlanApplyArgs builds the arguments which apply planFile: the options of
@@ -202,15 +218,47 @@ func runsManyTerragruntUnits(app string, args []string, environmentVars []string
 	return false
 }
 
+// filterCLIArgs returns the options of a TF_CLI_ARGS value which keep accepts,
+// quoted the way they were.
+func filterCLIArgs(value string, keep func(arg terraformArg) bool) string {
+	raw := regexp.MustCompile(`("[^"]*"|'[^']*'|\\.|[^\s"'\\])+`).FindAllString(value, -1)
+
+	unquote := strings.NewReplacer(`"`, "", `'`, "")
+	tokens := make([]string, len(raw))
+	for i := range raw {
+		tokens[i] = unquote.Replace(raw[i])
+	}
+
+	var res []string
+	for _, arg := range parseTerraformArgs(tokens) {
+		if keep(arg) {
+			res = append(res, raw[:len(arg.tokens)]...)
+		}
+		raw = raw[len(arg.tokens):]
+	}
+	return strings.Join(res, " ")
+}
+
+// planningOptionsFromApplyEnv returns the TF_CLI_ARGS_plan variable extended
+// with the planning options of TF_CLI_ARGS_apply, for the same reason as
+// mergePlanningOptions. It returns nothing if there are no such options.
+func planningOptionsFromApplyEnv(environmentVars []string) []string {
+	options := filterCLIArgs(effectiveEnvironmentVar("TF_CLI_ARGS_apply", environmentVars), terraformArg.isPlanningOption)
+	if options == "" {
+		return nil
+	}
+	planOptions := effectiveEnvironmentVar("TF_CLI_ARGS_plan", environmentVars)
+	return []string{"TF_CLI_ARGS_plan=" + strings.TrimSpace(planOptions+" "+options)}
+}
+
 // variablesInCLIArgsEnv returns the TF_CLI_ARGS variables which carry -var or
 // -var-file to the apply command, with these options removed.
 func variablesInCLIArgsEnv(environmentVars []string) (res []string) {
-	option := regexp.MustCompile(`(^|\s)--?var(-file)?(=|\s+)("[^"]*"|'[^']*'|[^\s"'])+`)
-
 	for _, name := range []string{"TF_CLI_ARGS", "TF_CLI_ARGS_apply"} {
 		value := effectiveEnvironmentVar(name, environmentVars)
-		if cleaned := option.ReplaceAllString(value, ""); cleaned != value {
-			res = append(res, name+"="+strings.TrimSpace(cleaned))
+		if filterCLIArgs(value, terraformArg.isVariable) != "" {
+			rest := filterCLIArgs(value, func(arg terraformArg) bool { return !arg.isVariable() })
+			res = append(res, name+"="+rest)
 		}
 	}
 	return

@@ -218,6 +218,12 @@ func TestTerraformApp_RunStageArgs(t *testing.T) {
 			wantApply: []string{"-parallelism=1", "PLAN"},
 		},
 		{
+			name:      "variables of the task win over those of both stages",
+			args:      map[string][]string{"plan": {"-var", "a=plan", "-var", "a=survey"}, "apply": {"-var", "a=apply", "-var", "a=survey"}},
+			wantPlan:  []string{"-var", "a=plan", "-var", "a=apply", "-var", "a=survey", "-out=PLAN"},
+			wantApply: []string{"PLAN"},
+		},
+		{
 			name:      "file chosen by the template",
 			args:      map[string][]string{"plan": {"-destroy", "-out=tfplan"}, "apply": {"-destroy", "tfplan"}},
 			wantPlan:  []string{"-destroy", "-out=tfplan"},
@@ -310,6 +316,20 @@ func TestVariablesInCLIArgsEnv(t *testing.T) {
 		}))
 }
 
+func TestPlanningOptionsFromApplyEnv(t *testing.T) {
+	original := util.Config
+	t.Cleanup(func() { util.Config = original })
+	util.Config = &util.ConfigType{}
+
+	assert.Empty(t, planningOptionsFromApplyEnv([]string{"TF_CLI_ARGS_apply=-parallelism=1", "TF_CLI_ARGS_plan=-no-color"}))
+	assert.Equal(t,
+		[]string{`TF_CLI_ARGS_plan=-no-color '-target=module.a["x y"]' -destroy -var a="b c"`},
+		planningOptionsFromApplyEnv([]string{
+			"TF_CLI_ARGS_plan=-no-color",
+			`TF_CLI_ARGS_apply='-target=module.a["x y"]' -parallelism 1 -destroy -var a="b c"`,
+		}))
+}
+
 // TestTerraformApp_AppliesApprovedPlan runs the real binaries which are in PATH.
 // The resource it uses is built into them, so nothing is downloaded.
 func TestTerraformApp_AppliesApprovedPlan(t *testing.T) {
@@ -368,6 +388,17 @@ resource "terraform_data" "r" {
 			require.NoError(t, runner.Run(args))
 			assert.Equal(t, "task-planned", readInput(t, dir))
 			assertNoSavedPlans(t)
+		})
+
+		t.Run(string(app)+"/apply options from the environment", func(t *testing.T) {
+			runner, logger, dir, args := setup(t)
+			args.EnvironmentVars = []string{`TF_CLI_ARGS_apply="-target=terraform_data.r"`}
+			other := config + "resource \"terraform_data\" \"other\" {}\n"
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "main.tf"), []byte(other), 0600))
+
+			require.NoError(t, runner.Run(args))
+			assert.Len(t, logger.commands, 2)
+			assert.Equal(t, "task-planned", readInput(t, dir), "only the targeted resource must be applied")
 		})
 
 		t.Run(string(app)+"/state changes before confirmation", func(t *testing.T) {
