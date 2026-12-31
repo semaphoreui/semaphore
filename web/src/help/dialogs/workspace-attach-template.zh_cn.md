@@ -6,7 +6,7 @@ form: src/components/TemplateSelectForm.vue
 
 将此工作区附加到一个模板，使其连同状态和别名一起出现在该模板的工作区中。
 一个工作区可以同时附加到多个模板，并且无论附加到哪些模板，都仍留在库存页面。
-附加不会使它成为模板的默认工作区：为此请打开模板，并开启该工作区的 **Default** 开关。
+附加不会使它成为模板的默认工作区：为此请打开模板，并开启该工作区的 **默认** 开关。
 
 ## Template {#inventoryAttach-templateId}
 

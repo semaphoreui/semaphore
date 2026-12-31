@@ -27,7 +27,7 @@ Terraform 和 OpenTofu 是 `-var`，对于脚本是参数，或者是环境变�
 
 任务对话框要求的答案类型：
 
-- **String**：一行文本。这是默认值。
+- **字符串**：一行文本。这是默认值。
 - **Integer**：只能是数字；任务对话框会拒绝其他任何内容，包括负号。答案仍以文本形式传递给任务：请在剧本中转换它，例如使用
   `| int`。
 - **Secret**：任务对话框会遮盖的文本。答案不会随任务一起保存，因此重新运行时会再次询问，并且 Ansible 会在一个用 vault
@@ -39,7 +39,7 @@ Terraform 和 OpenTofu 是 `-var`，对于脚本是参数，或者是环境变�
 
 更改类型会清除默认值，而没有列表的类型会清除这些值。
 
-## Pass variable as {#surveyVarDialog-target}
+## 变量传递为 {#surveyVarDialog-target}
 
 答案传递给任务的方式：
 
@@ -65,7 +65,7 @@ Terraform 和 OpenTofu 是 `-var`，对于脚本是参数，或者是环境变�
 
 在值列表中添加一个空行。**Enum** 或 **Select** 至少需要一个值。行中的垃圾桶图标会删除该行。
 
-## Default value {#surveyVarDialog-defaultValue}
+## 默认值 {#surveyVarDialog-defaultValue}
 
 除 **Secret** 之外的所有类型都会显示。
 

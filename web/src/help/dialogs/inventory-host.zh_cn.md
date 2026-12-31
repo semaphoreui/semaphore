@@ -16,7 +16,7 @@ Ansible 用来识别主机的名称；如果变量中没有设置 `ansible_host`
 
 可选。给人看的备注，显示在主机列表中。Ansible 不会收到它。
 
-## Groups {#inventoryHostForm-groups}
+## 组 {#inventoryHostForm-groups}
 
 可选。此主机所在的组。一台主机可以属于多个组。组在 Groups 标签页中创建。
 

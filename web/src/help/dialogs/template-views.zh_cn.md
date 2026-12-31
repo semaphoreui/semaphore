@@ -29,7 +29,7 @@ form: src/components/EditViewsForm.vue
 
 ## Sort by {#viewsForm-sortColumn}
 
-标签页中模板的排序列；**Name** 是唯一的选项。未设置排序列的标签页同样按名称排序，因此此字段需要与 **Reverse**
+标签页中模板的排序列；**名称** 是唯一的选项。未设置排序列的标签页同样按名称排序，因此此字段需要与 **Reverse**
 一起使用才有意义。
 
 ## Reverse {#viewsForm-sortReverse}

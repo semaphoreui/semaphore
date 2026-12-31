@@ -6,7 +6,7 @@ form: src/components/InventorySelectForm.vue
 
 将项目中已存在的工作区附加到此模板，使其连同状态和别名一起出现在模板的工作区中。
 一个工作区可以同时附加到多个模板：它仍保留在已附加的其他模板和库存页面中。
-附加不会使该工作区成为默认工作区：在您开启它的 **Default** 开关之前，
+附加不会使该工作区成为默认工作区：在您开启它的 **默认** 开关之前，
 任务会继续在默认工作区中运行。
 
 ## Workspace {#workspaceSelect-inventoryId}
