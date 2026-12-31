@@ -3,6 +3,7 @@ package db_lib
 import (
 	"path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -73,6 +74,12 @@ func (a terraformArg) isVariable() bool {
 	return a.name == "var" || a.name == "var-file"
 }
 
+func (a terraformArg) isCollectionVariable() bool {
+	_, value, _ := strings.Cut(a.value, "=")
+	value = strings.TrimSpace(value)
+	return a.name == "var" && (strings.HasPrefix(value, "[") || strings.HasPrefix(value, "{"))
+}
+
 // isPlanOnlyOption tells whether only the plan command knows the option.
 func (a terraformArg) isPlanOnlyOption() bool {
 	switch a.name {
@@ -87,6 +94,18 @@ func terraformPlanOut(planArgs []string) (out string) {
 	for _, arg := range parseTerraformArgs(planArgs) {
 		if arg.name == "out" {
 			out = arg.value
+		}
+	}
+	return
+}
+
+// withoutPlanOut removes the plan file chosen by the template. Parallel tasks
+// share the directory of the template, so another task could replace that file
+// while this one waits for a confirmation.
+func withoutPlanOut(planArgs []string) (res []string) {
+	for _, arg := range parseTerraformArgs(planArgs) {
+		if arg.name != "out" {
+			res = append(res, arg.tokens...)
 		}
 	}
 	return
@@ -109,47 +128,49 @@ func appliesOwnPlanFile(applyArgs []string, planOut string) bool {
 // The options of the apply stage come last and in their own order, because the
 // last value of a variable wins.
 func mergePlanningOptions(planArgs []string, applyArgs []string) (res []string) {
-	planned := make(map[string]bool)
-	for _, arg := range parseTerraformArgs(planArgs) {
-		planned[arg.name+"="+arg.value] = true
-	}
-
-	missing := false
 	applied := make(map[string]bool)
 	var applyOptions []string
 	for _, arg := range parseTerraformArgs(applyArgs) {
 		if arg.isPlanningOption() {
-			key := arg.name + "=" + arg.value
-			missing = missing || !planned[key]
-			applied[key] = true
+			applied[arg.name+"="+arg.value] = true
 			applyOptions = append(applyOptions, arg.tokens...)
 		}
 	}
-	if !missing {
-		return planArgs
-	}
 
+	var planOptions []string
 	for _, arg := range parseTerraformArgs(planArgs) {
+		if arg.isPlanningOption() {
+			planOptions = append(planOptions, arg.tokens...)
+		}
 		if !applied[arg.name+"="+arg.value] {
 			res = append(res, arg.tokens...)
 		}
+	}
+
+	if slices.Equal(planOptions, applyOptions) {
+		return planArgs
 	}
 	return append(res, applyOptions...)
 }
 
 // savedPlanApplyArgs builds the arguments which apply planFile: the options of
 // the apply stage without those that belong to planning, and the file itself.
-// The variables the plan was made with are repeated only with withVariables.
-func savedPlanApplyArgs(planArgs []string, applyArgs []string, planFile string, withVariables bool) (res []string) {
+// The variables the plan was made with are repeated as far as the Terraform
+// which printed versionOutput accepts them.
+func savedPlanApplyArgs(planArgs []string, applyArgs []string, planFile string, versionOutput string) (res []string) {
 	for _, arg := range parseTerraformArgs(applyArgs) {
 		if arg.name != "" && !arg.isPlanningOption() && !arg.isPlanOnlyOption() {
 			res = append(res, arg.tokens...)
 		}
 	}
 
-	if withVariables {
+	if acceptsVariablesWithPlan(versionOutput) {
+		// Terraform 1.10.0 takes a list or an object given with -var for a value
+		// other than the same one in the plan.
+		skipCollections := strings.Contains(versionOutput, "Terraform v1.10.0\n")
+
 		for _, arg := range parseTerraformArgs(planArgs) {
-			if arg.isVariable() {
+			if arg.isVariable() && (!skipCollections || !arg.isCollectionVariable()) {
 				res = append(res, arg.tokens...)
 			}
 		}

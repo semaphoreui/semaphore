@@ -206,6 +206,13 @@ func TestTerraformApp_RunStageArgs(t *testing.T) {
 			wantApply: []string{"-var", "a=1", "-var-file=x.tfvars", "PLAN"},
 		},
 		{
+			name:      "Terraform 1.10.0 gets no lists",
+			version:   "Terraform v1.10.0",
+			args:      map[string][]string{"default": {"-var", "a=1", "-var", `l=["x"]`, "-var=o={}"}},
+			wantPlan:  []string{"-var", "a=1", "-var", `l=["x"]`, "-var=o={}", "-out=PLAN"},
+			wantApply: []string{"-var", "a=1", "PLAN"},
+		},
+		{
 			name:      "planning options of apply take part in the plan",
 			args:      map[string][]string{"plan": {"-refresh=false"}, "apply": {"-refresh=false", "-target", "null.a", "-no-color"}},
 			wantPlan:  []string{"-refresh=false", "-target", "null.a", "-out=PLAN"},
@@ -224,10 +231,16 @@ func TestTerraformApp_RunStageArgs(t *testing.T) {
 			wantApply: []string{"PLAN"},
 		},
 		{
+			name:      "apply value wins over a repeated variable of the plan stage",
+			args:      map[string][]string{"plan": {"-var", "a=prod", "-var", "a=dev"}, "apply": {"-var", "a=prod"}},
+			wantPlan:  []string{"-var", "a=dev", "-var", "a=prod", "-out=PLAN"},
+			wantApply: []string{"PLAN"},
+		},
+		{
 			name:      "file chosen by the template",
 			args:      map[string][]string{"plan": {"-destroy", "-out=tfplan"}, "apply": {"-destroy", "tfplan"}},
-			wantPlan:  []string{"-destroy", "-out=tfplan"},
-			wantApply: []string{"tfplan"},
+			wantPlan:  []string{"-destroy", "-out=PLAN"},
+			wantApply: []string{"PLAN"},
 		},
 		{
 			name:      "apply of a file which is not from the plan stage",
@@ -260,11 +273,22 @@ func TestTerraformApp_RunStageArgs(t *testing.T) {
 	}
 }
 
+func TestTerraformApp_VersionProbeStopsWithTask(t *testing.T) {
+	runner, _, _ := setupTerraformRun(t, db.AppTerraform, writeFakeTerraform(t, "exec sleep 60\n"))
+	stopCh := make(chan struct{})
+	time.AfterFunc(200*time.Millisecond, func() { close(stopCh) })
+
+	started := time.Now()
+	assert.Empty(t, runner.version(nil, stopCh))
+	assert.Less(t, time.Since(started), 10*time.Second)
+}
+
 func TestAcceptsVariablesWithPlan(t *testing.T) {
 	for output, expected := range map[string]bool{
 		"Terraform v1.5.7\non linux_amd64": false,
 		"Terraform v1.9.8":                 false,
 		"Terraform v1.10.0":                true,
+		"Terraform v1.11.3":                true,
 		"Terraform v2.0.0":                 true,
 		"OpenTofu v1.10.6":                 false,
 		"OpenTofu v1.11.0":                 true,
@@ -335,6 +359,7 @@ func TestPlanningOptionsFromApplyEnv(t *testing.T) {
 func TestTerraformApp_AppliesApprovedPlan(t *testing.T) {
 	const config = `
 variable "a" {}
+variable "l" { type = list(string) }
 resource "terraform_data" "r" {
   input = "${var.a}-planned"
 }
@@ -354,7 +379,7 @@ resource "terraform_data" "r" {
 			output, err := runner.makeCmd(string(app), []string{"init"}, nil).CombinedOutput()
 			require.NoError(t, err, string(output))
 			return runner, logger, dir, LocalAppRunningArgs{
-				CliArgs:         map[string][]string{"default": {"-var", "a=task"}},
+				CliArgs:         map[string][]string{"default": {"-var", "a=task", "-var", `l=["x"]`}},
 				EnvironmentVars: []string{"TF_CLI_ARGS=-var a=env"},
 				TaskParams:      &db.TerraformTaskParams{},
 				TemplateParams:  &db.TerraformTemplateParams{},
@@ -404,7 +429,7 @@ resource "terraform_data" "r" {
 		t.Run(string(app)+"/state changes before confirmation", func(t *testing.T) {
 			runner, logger, dir, args := setup(t)
 			logger.onConfirmation = func() {
-				output, err := runner.makeCmd(string(app), []string{"apply", "-auto-approve", "-var", "a=other"}, nil).CombinedOutput()
+				output, err := runner.makeCmd(string(app), []string{"apply", "-auto-approve", "-var", "a=other", "-var", `l=["x"]`}, nil).CombinedOutput()
 				require.NoError(t, err, string(output))
 			}
 

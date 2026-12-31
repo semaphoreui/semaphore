@@ -51,7 +51,7 @@ Repeat case 1 with each value of the template's `arguments`. The result is the s
 
 | `arguments` |
 | --- |
-| `{"plan":["-out=tfplan"],"apply":["tfplan"]}` (the file `<repo>/tfplan` is used, `<plans>` matches nothing) |
+| `{"plan":["-out=tfplan"],"apply":["tfplan"]}` (`<repo>/tfplan` is not created) |
 | `{"apply":["-parallelism=1"]}` |
 
 ## 5. Auto approve applies without a confirmation

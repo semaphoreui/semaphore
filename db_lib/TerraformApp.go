@@ -1,6 +1,7 @@
 package db_lib
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -376,11 +377,7 @@ func (t *TerraformApp) choosePlanFile(planArgs []string, applyArgs []string, env
 		return
 	}
 
-	planFile = terraformPlanOut(planArgs)
-	if appliesOwnPlanFile(applyArgs, planFile) {
-		return "", cleanup, nil
-	}
-	if planFile != "" {
+	if appliesOwnPlanFile(applyArgs, terraformPlanOut(planArgs)) {
 		return
 	}
 
@@ -413,8 +410,8 @@ func (t *TerraformApp) planAndSave(planArgs []string, planFile string, args Loca
 		environmentVars = slices.Concat(environmentVars, planningOptionsFromApplyEnv(environmentVars))
 	}
 
-	if planFile == "" || terraformPlanOut(planArgs) != "" {
-		return planFile, t.Plan(planArgs, environmentVars, args.Inputs, args.StopCh)
+	if planFile == "" {
+		return "", t.Plan(planArgs, environmentVars, args.Inputs, args.StopCh)
 	}
 
 	err := t.Plan(slices.Concat(planArgs, []string{"-out=" + planFile}), environmentVars, args.Inputs, args.StopCh)
@@ -432,28 +429,34 @@ func (t *TerraformApp) applySavedPlan(planArgs []string, applyArgs []string, pla
 	environmentVars := args.EnvironmentVars
 	cliArgsEnv := variablesInCLIArgsEnv(environmentVars)
 
-	withVariables := false
+	version := ""
 	if hasTerraformVariables(planArgs) || len(cliArgsEnv) > 0 {
-		withVariables = t.acceptsVariablesWithPlan(environmentVars)
+		version = t.version(environmentVars, args.StopCh)
 	}
-	if !withVariables {
+	if !acceptsVariablesWithPlan(version) {
 		environmentVars = slices.Concat(environmentVars, cliArgsEnv)
 	}
 
-	return t.Apply(savedPlanApplyArgs(planArgs, applyArgs, planFile, withVariables), environmentVars, args.Inputs, args.StopCh)
+	return t.Apply(savedPlanApplyArgs(planArgs, applyArgs, planFile, version), environmentVars, args.Inputs, args.StopCh)
 }
 
-func (t *TerraformApp) acceptsVariablesWithPlan(environmentVars []string) bool {
+// version returns the output of the version command, or an empty string if it
+// is unknown.
+func (t *TerraformApp) version(environmentVars []string, stopCh <-chan struct{}) string {
 	if t.Name == string(db.AppTerragrunt) {
 		// Terragrunt removes the variables itself when it applies a plan file.
-		return false
+		return ""
 	}
 
 	// The version command would fail on the options of other commands.
 	cmd := t.makeCmd(t.Name, []string{"version"}, slices.Concat(environmentVars, []string{"TF_CLI_ARGS="}))
 	cmd.Stdin = strings.NewReader("")
-	output, err := cmd.Output()
-	return err == nil && acceptsVariablesWithPlan(string(output))
+	var output bytes.Buffer
+	cmd.Stdout = &output
+	if err := runCommand(cmd, stopCh, t.Logger); err != nil {
+		return ""
+	}
+	return output.String()
 }
 
 func (t *TerraformApp) Run(args LocalAppRunningArgs) error {
@@ -481,7 +484,7 @@ func (t *TerraformApp) Run(args LocalAppRunningArgs) error {
 		defer cleanup()
 
 		if planFile != "" {
-			planArgs = mergePlanningOptions(planArgs, applyArgs)
+			planArgs = mergePlanningOptions(withoutPlanOut(planArgs), applyArgs)
 		}
 	}
 
