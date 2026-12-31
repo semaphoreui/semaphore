@@ -193,6 +193,7 @@
 <style lang="scss">
 // Not an inline style: the utility `mt-4` of Vuetify 4 has no `!important` and would lose to it.
 .ScheduleTable {
+  background: transparent;
   max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
   margin: auto;
 
