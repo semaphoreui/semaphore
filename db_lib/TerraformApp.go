@@ -485,6 +485,7 @@ func (t *TerraformApp) Run(args LocalAppRunningArgs) error {
 
 		if planFile != "" {
 			planArgs = mergePlanningOptions(withoutPlanOut(planArgs), applyArgs)
+			applyArgs = withoutPositionalArgs(applyArgs)
 		}
 	}
 

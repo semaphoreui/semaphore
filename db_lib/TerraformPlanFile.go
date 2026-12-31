@@ -115,6 +115,18 @@ func withoutPlanOut(planArgs []string) (res []string) {
 	return
 }
 
+// withoutPositionalArgs removes the name of the plan file from the arguments of
+// the apply stage. No such file is made if apply has to plan again, and an old
+// one could still be in the directory.
+func withoutPositionalArgs(args []string) (res []string) {
+	for _, arg := range parseTerraformArgs(args) {
+		if arg.name != "" {
+			res = append(res, arg.tokens...)
+		}
+	}
+	return
+}
+
 // appliesOwnPlanFile tells whether the arguments of the apply stage name a plan
 // file other than the one the plan stage saves to planOut.
 func appliesOwnPlanFile(applyArgs []string, planOut string) bool {

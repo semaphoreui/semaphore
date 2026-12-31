@@ -166,6 +166,23 @@ func TestTerraformApp_RunPlansAgainWhenPlanCannotBeSaved(t *testing.T) {
 		assert.Contains(t, logger.messages[0], "apply will plan again")
 	})
 
+	t.Run("remote backend and a file chosen by the template", func(t *testing.T) {
+		runner, logger, _ := setupTerraformRun(t, db.AppTerraform, writeFakeTerraform(t, `case "$*" in
+*-out=*) echo "Error: Saving a generated plan is currently not supported"; exit 1;; esac
+`))
+		require.NoError(t, runner.Run(LocalAppRunningArgs{
+			CliArgs:        map[string][]string{"plan": {"-var", "a=1", "-out=tfplan"}, "apply": {"-var", "a=1", "tfplan"}},
+			TaskParams:     &db.TerraformTaskParams{},
+			TemplateParams: autoApprove,
+		}))
+
+		require.Len(t, logger.commands, 3)
+		assert.Equal(t, []string{"plan", "-lock=false", "-var", "a=1"}, logger.commands[1])
+		assert.Equal(t, []string{"apply", "-auto-approve", "-lock=false", "-var", "a=1"}, logger.commands[2])
+		require.Len(t, logger.messages, 1)
+		assert.Contains(t, logger.messages[0], "apply will plan again")
+	})
+
 	t.Run("several Terragrunt units", func(t *testing.T) {
 		runner, logger, _ := setupTerraformRun(t, db.AppTerragrunt, writeFakeTerraform(t, ""))
 		require.NoError(t, runner.Run(LocalAppRunningArgs{
