@@ -237,6 +237,18 @@ func TestTerraformApp_RunStageArgs(t *testing.T) {
 			wantApply: []string{"PLAN"},
 		},
 		{
+			name:      "state of the apply stage is planned and applied",
+			args:      map[string][]string{"plan": {}, "apply": {"-state=prod.tfstate"}},
+			wantPlan:  []string{"-state=prod.tfstate", "-out=PLAN"},
+			wantApply: []string{"-state=prod.tfstate", "PLAN"},
+		},
+		{
+			name:      "option separator",
+			args:      map[string][]string{"default": {"-no-color", "--"}},
+			wantPlan:  []string{"-no-color", "-out=PLAN"},
+			wantApply: []string{"-no-color", "PLAN"},
+		},
+		{
 			name:      "file chosen by the template",
 			args:      map[string][]string{"plan": {"-destroy", "-out=tfplan"}, "apply": {"-destroy", "tfplan"}},
 			wantPlan:  []string{"-destroy", "-out=PLAN"},
@@ -424,6 +436,17 @@ resource "terraform_data" "r" {
 			require.NoError(t, runner.Run(args))
 			assert.Len(t, logger.commands, 2)
 			assert.Equal(t, "task-planned", readInput(t, dir), "only the targeted resource must be applied")
+		})
+
+		t.Run(string(app)+"/state file of the apply stage", func(t *testing.T) {
+			runner, logger, dir, args := setup(t)
+			defaultArgs := args.CliArgs["default"]
+			args.CliArgs["apply"] = append([]string{"-state=other.tfstate"}, defaultArgs...)
+
+			require.NoError(t, runner.Run(args))
+			assert.Len(t, logger.commands, 2)
+			assert.FileExists(t, filepath.Join(dir, "other.tfstate"))
+			assert.NoFileExists(t, filepath.Join(dir, "terraform.tfstate"))
 		})
 
 		t.Run(string(app)+"/state changes before confirmation", func(t *testing.T) {

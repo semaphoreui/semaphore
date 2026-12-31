@@ -25,6 +25,11 @@ func parseTerraformArgs(args []string) (res []terraformArg) {
 	for i := 0; i < len(args); i++ {
 		token := args[i]
 
+		// The separator is dropped, because more options are added at the end.
+		if token == "--" {
+			continue
+		}
+
 		if len(token) < 2 || token[0] != '-' {
 			res = append(res, terraformArg{value: token, tokens: []string{token}})
 			continue
@@ -59,12 +64,11 @@ func terraformOptionTakesNext(name string, next string) bool {
 	}
 }
 
-// isPlanningOption tells whether the option changes what is planned. A saved
-// plan already contains the effect of these options.
+// isPlanningOption tells whether the option changes what is planned.
 func (a terraformArg) isPlanningOption() bool {
 	switch a.name {
 	case "var", "var-file", "target", "target-file", "exclude", "exclude-file", "replace", "invoke",
-		"destroy", "refresh", "refresh-only", "allow-deferral":
+		"destroy", "refresh", "refresh-only", "allow-deferral", "state":
 		return true
 	}
 	return false
@@ -164,15 +168,18 @@ func savedPlanApplyArgs(planArgs []string, applyArgs []string, planFile string, 
 		}
 	}
 
-	if acceptsVariablesWithPlan(versionOutput) {
-		// Terraform 1.10.0 takes a list or an object given with -var for a value
-		// other than the same one in the plan.
-		skipCollections := strings.Contains(versionOutput, "Terraform v1.10.0\n")
+	withVariables := acceptsVariablesWithPlan(versionOutput)
+	// Terraform 1.10.0 takes a list or an object given with -var for a value
+	// other than the same one in the plan.
+	skipCollections := strings.Contains(versionOutput, "Terraform v1.10.0\n")
 
-		for _, arg := range parseTerraformArgs(planArgs) {
-			if arg.isVariable() && (!skipCollections || !arg.isCollectionVariable()) {
-				res = append(res, arg.tokens...)
-			}
+	for _, arg := range parseTerraformArgs(planArgs) {
+		switch {
+		case arg.name == "state":
+			// A plan does not store which state file it was made for.
+			res = append(res, arg.tokens...)
+		case arg.isVariable() && withVariables && (!skipCollections || !arg.isCollectionVariable()):
+			res = append(res, arg.tokens...)
 		}
 	}
 
