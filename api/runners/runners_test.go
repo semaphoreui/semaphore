@@ -691,6 +691,7 @@ func TestPrepareRemoteJob_ADryRunTheTemplateHidesIsNotDispatched(t *testing.T) {
 	store := sql.InitConfigCreateTestStore()
 	pool := tasks.CreateTaskPool(store, tasks.NewMemoryTaskStateStore(), nil, nil, nil, nil, nopLogWriteService{}, nil, nil)
 	go pool.Run()
+	t.Cleanup(pool.Stop)
 	c := &RunnerController{taskPool: &pool, encryptionService: server.NewAccessKeyEncryptionService(store, store, store, store)}
 	project, err := store.CreateProject(db.Project{Name: "dry run"})
 	require.NoError(t, err)
