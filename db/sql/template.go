@@ -557,7 +557,7 @@ func (d *SqlDb) GetTemplate(projectID int, templateID int) (template db.Template
 // keepTerraformLocks detaches the Terraform state locks from the unfinished tasks of a
 // template that is about to be deleted. Deleting a template deletes its tasks but does not
 // stop them, so a lock stays until the Terraform that holds it releases it.
-func (d *SqlDb) keepTerraformLocks(projectID int, templateID int) error {
+func (d *SqlDb) keepTerraformLocks(tx *gorp.Transaction, projectID int, templateID int) error {
 	tasks, args, err := sq.Select("id").
 		From("task").
 		Where(sq.Eq{"project_id": projectID, "template_id": templateID, "status": task_logger.UnfinishedTaskStatuses()}).
@@ -566,15 +566,27 @@ func (d *SqlDb) keepTerraformLocks(projectID int, templateID int) error {
 		return err
 	}
 
-	_, err = d.exec("update project__terraform_inventory_lock set task_id=null where task_id in ("+tasks+")", args...)
+	_, err = d.execTx(tx, "update project__terraform_inventory_lock set task_id=null where task_id in ("+tasks+")", args...)
 	return err
 }
 
 func (d *SqlDb) DeleteTemplate(projectID int, templateID int) error {
-	if err := d.keepTerraformLocks(projectID, templateID); err != nil {
+	tx, err := d.Sql().Begin()
+	if err != nil {
 		return err
 	}
-	return requireDeletedRow(d.exec("delete from project__template where project_id=? and id=?", projectID, templateID))
+	defer tx.Rollback() //nolint:errcheck
+
+	if err = d.keepTerraformLocks(tx, projectID, templateID); err != nil {
+		return err
+	}
+
+	err = requireDeletedRow(d.execTx(tx, "delete from project__template where project_id=? and id=?", projectID, templateID))
+	if err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }
 
 func (d *SqlDb) GetTemplateRefs(projectID int, templateID int) (db.ObjectReferrers, error) {

@@ -137,3 +137,28 @@ func TestDeleteTemplate_KeepsTerraformLockOfUnfinishedTask(t *testing.T) {
 		})
 	}
 }
+
+// A template another one builds from can not be deleted, so its locks stay with their tasks.
+func TestDeleteTemplate_RejectedDeleteKeepsLockTask(t *testing.T) {
+	store := InitConfigCreateTestStore()
+	projectID, repositoryID := newTemplateTestProject(t, store)
+	inventory, err := store.CreateInventory(db.Inventory{ProjectID: projectID, Name: "ws"})
+	require.NoError(t, err)
+	tpl, err := store.CreateTemplate(db.Template{ProjectID: projectID, RepositoryID: repositoryID, Name: "build", Playbook: "tpl.yml"})
+	require.NoError(t, err)
+	deploy, err := store.CreateTemplate(db.Template{ProjectID: projectID, RepositoryID: repositoryID, Name: "deploy", Playbook: "tpl.yml"})
+	require.NoError(t, err)
+	_, err = store.exec("update project__template set build_template_id=? where id=?", tpl.ID, deploy.ID)
+	require.NoError(t, err)
+	task, err := store.CreateTask(db.Task{ProjectID: projectID, TemplateID: tpl.ID, Created: time.Now(), Status: task_logger.TaskRunningStatus}, 0)
+	require.NoError(t, err)
+	_, err = store.exec("insert into project__terraform_inventory_lock (inventory_id, project_id, lock_id, info, task_id, created) values (?, ?, 'a', '{}', ?, ?)",
+		inventory.ID, projectID, task.ID, time.Now())
+	require.NoError(t, err)
+
+	require.Error(t, store.DeleteTemplate(projectID, tpl.ID))
+
+	count, err := store.Sql().SelectInt("select count(*) from project__terraform_inventory_lock where task_id=?", task.ID)
+	require.NoError(t, err)
+	assert.EqualValues(t, 1, count)
+}
