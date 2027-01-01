@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import { mount, shallowMount } from '@vue/test-utils';
 import TaskParamsForm from '@/components/TaskParamsForm.vue';
+import mockAxios from './helpers/axiosMock';
 
 describe('TaskParamsForm.vue', () => {
   it('emits update:modelValue when app params (debug/diff/etc) change', async () => {
@@ -126,5 +127,171 @@ describe('TaskParamsForm.vue agent prompt', () => {
     const wrapper = await mountForm(ansible, { prompt: 'x' });
 
     expect(wrapper.vm.item.params.prompt).to.equal('x');
+  });
+});
+
+// A schedule and an integration keep one form while the user picks another template in it.
+describe('TaskParamsForm.vue template change', () => {
+  const alpha = {
+    id: 1,
+    project_id: 7,
+    app: 'ansible',
+    inventory_id: 1,
+    survey_vars: [{ name: 'alpha_only', title: 'Alpha only', type: '' }],
+    task_params: { limit: ['alpha-hosts'] },
+  };
+  const beta = {
+    id: 2,
+    project_id: 7,
+    app: 'ansible',
+    inventory_id: 2,
+    survey_vars: [
+      {
+        name: 'target_env', title: 'Target Env', type: '', default_value: 'staging',
+      },
+      {
+        name: 'regions', title: 'Regions', type: 'select', values: [],
+      },
+    ],
+    task_params: { allow_override_inventory: true, limit: ['beta-hosts'] },
+  };
+  const gamma = {
+    id: 3,
+    project_id: 7,
+    app: 'tofu',
+    inventory_id: 9,
+    survey_vars: [],
+    task_params: { allow_override_inventory: true },
+  };
+  const inventories = [{ id: 1, name: 'Production' }, { id: 2, name: 'Staging' }];
+  const workspaces = [{ id: 9, name: 'default' }];
+
+  let http;
+
+  beforeEach(() => {
+    http = mockAxios();
+  });
+
+  afterEach(() => {
+    http.restore();
+  });
+
+  const settle = () => new Promise((resolve) => { setTimeout(resolve, 10); });
+
+  async function mountForm(template, modelValue) {
+    const wrapper = shallowMount(TaskParamsForm, {
+      props: { modelValue, template },
+      global: { mocks: { $t: (k) => k } },
+    });
+    await settle();
+    return wrapper;
+  }
+
+  function lastEmitted(wrapper) {
+    const events = wrapper.emitted()['update:modelValue'];
+    return events[events.length - 1][0];
+  }
+
+  it('loads the inventories and the survey defaults of the new template', async () => {
+    http.respond(() => inventories);
+    const wrapper = await mountForm(alpha, {});
+    expect(http.requests).to.have.length(0);
+
+    await wrapper.setProps({ template: beta });
+    await settle();
+
+    expect(http.requests.map((r) => r.url)).to.deep.equal(['/api/project/7/inventory?app=ansible']);
+    expect(wrapper.vm.inventory).to.deep.equal(inventories);
+    expect(wrapper.vm.inventory_id).to.equal(2);
+    expect(wrapper.vm.editedEnvironment).to.deep.equal({ target_env: 'staging', regions: [] });
+    // The owner saves what it was told.
+    expect(JSON.parse(lastEmitted(wrapper).environment)).to.deep.equal({ target_env: 'staging', regions: [] });
+  });
+
+  it('forgets the values given for the previous template and keeps the message', async () => {
+    http.respond(() => inventories);
+    const wrapper = await mountForm(beta, {
+      message: 'nightly',
+      inventory_id: 1,
+      environment: '{"target_env":"production"}',
+      secret: '{"token":"s3cret"}',
+      params: { debug: true },
+    });
+
+    await wrapper.setProps({ template: alpha });
+    await settle();
+
+    const saved = lastEmitted(wrapper);
+    expect(saved.message).to.equal('nightly');
+    expect(saved.inventory_id).to.equal(null);
+    expect(JSON.parse(saved.environment)).to.deep.equal({});
+    expect(JSON.parse(saved.secret)).to.deep.equal({});
+    expect(saved.params.debug).to.equal(true);
+    expect(saved.params.limit).to.deep.equal(['alpha-hosts']);
+  });
+
+  it('has the values of the new template before its inventories are loaded', async () => {
+    http.respond(() => new Promise(() => {}));
+    const wrapper = await mountForm(alpha, {});
+
+    await wrapper.setProps({ template: beta });
+    await settle();
+
+    const saved = lastEmitted(wrapper);
+    expect(wrapper.vm.inventory).to.equal(null);
+    expect(JSON.parse(saved.environment)).to.deep.equal({ target_env: 'staging', regions: [] });
+    expect(saved.params.limit).to.deep.equal(['beta-hosts']);
+  });
+
+  it('loads the inventories of the template it was started for', async () => {
+    const deploy = {
+      ...beta, id: 4, type: 'deploy', build_template_id: 5,
+    };
+    let finishBuildTasks;
+    http.respond((c) => (c.url.includes('/tasks?')
+      ? new Promise((resolve) => { finishBuildTasks = resolve; })
+      : inventories));
+    const wrapper = await mountForm(alpha, {});
+
+    await wrapper.setProps({ template: deploy });
+    await settle();
+    await wrapper.setProps({ template: gamma });
+    await settle();
+    finishBuildTasks([]);
+    await settle();
+
+    const loaded = http.requests.map((r) => r.url).filter((url) => url.includes('/inventory?'));
+    expect(loaded.filter((url) => url.includes('app=tofu'))).to.have.length(1);
+  });
+
+  it('ignores the inventories of a template that was changed while they were loading', async () => {
+    const pending = {};
+    http.respond((c) => new Promise((resolve) => {
+      pending[c.url] = resolve;
+    }));
+    const wrapper = await mountForm(alpha, {});
+
+    await wrapper.setProps({ template: beta });
+    await settle();
+    await wrapper.setProps({ template: gamma });
+    await settle();
+
+    pending['/api/project/7/inventory?app=tofu&template_id=3'](workspaces);
+    await settle();
+    pending['/api/project/7/inventory?app=ansible'](inventories);
+    await settle();
+
+    expect(wrapper.vm.inventory).to.deep.equal(workspaces);
+  });
+
+  it('keeps the values when the same template is loaded again', async () => {
+    http.respond(() => inventories);
+    const wrapper = await mountForm(beta, { inventory_id: 1, environment: '{"target_env":"production"}' });
+
+    await wrapper.setProps({ template: { ...beta } });
+    await settle();
+
+    expect(wrapper.vm.inventory_id).to.equal(1);
+    expect(wrapper.vm.editedEnvironment.target_env).to.equal('production');
   });
 });

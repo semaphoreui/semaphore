@@ -220,6 +220,8 @@ export default {
     'template.id': function onTemplateChange(id, oldId) {
       if (oldId != null && id !== oldId) {
         this.dropAgentPrompt();
+        this.dropTemplateValues();
+        this.loadTemplateData();
       }
     },
 
@@ -288,6 +290,18 @@ export default {
       }
     },
 
+    // Removes what belongs to the previous template: the inventory, the survey answers and the
+    // params copied from it. The server passes every answer on, even one the survey does not ask.
+    dropTemplateValues() {
+      this.inventory = null;
+      this.item.inventory_id = null;
+      this.item.params = {
+        ...this.item.params, tags: undefined, limit: undefined, skip_tags: undefined,
+      };
+      this.editedEnvironment = {};
+      this.editedSecretEnvironment = {};
+    },
+
     refreshItem() {
       this.assignItem(this.modelValue);
 
@@ -310,29 +324,11 @@ export default {
 
     async afterLoadData() {
       this.refreshItem();
+      await this.loadTemplateData();
+    },
 
-      [this.buildTasks, this.inventory] = await Promise.all([
-        this.template.type === 'deploy'
-          ? (
-            await axios({
-              keys: 'get',
-              url: `/api/project/${this.template.project_id}/templates/${this.template.build_template_id}/tasks?status=success&limit=20`,
-              responseType: 'json',
-            })
-          ).data.filter((task) => task.status === 'success')
-          : [],
-
-        this.needInventory
-          ? (
-            await axios({
-              keys: 'get',
-              url: this.getInventoryUrl(),
-              responseType: 'json',
-            })
-          ).data
-          : [],
-      ]);
-
+    async loadTemplateData() {
+      // Filled before the requests, as the form can be saved while they are pending.
       ['tags', 'limit', 'skip_tags'].forEach((param) => {
         if (!this.item.params[param]) {
           this.item.params[param] = (this.template.task_params || {})[param];
@@ -361,6 +357,39 @@ export default {
           this.editedEnvironment[surveyVar.name] = [cur];
         }
       });
+
+      const templateId = this.template.id;
+      const inventoryUrl = this.needInventory ? this.getInventoryUrl() : null;
+
+      const [buildTasks, inventory] = await Promise.all([
+        this.template.type === 'deploy'
+          ? (
+            await axios({
+              keys: 'get',
+              url: `/api/project/${this.template.project_id}/templates/${this.template.build_template_id}/tasks?status=success&limit=20`,
+              responseType: 'json',
+            })
+          ).data.filter((task) => task.status === 'success')
+          : [],
+
+        inventoryUrl
+          ? (
+            await axios({
+              keys: 'get',
+              url: inventoryUrl,
+              responseType: 'json',
+            })
+          ).data
+          : [],
+      ]);
+
+      // The template was changed meanwhile: its own load fills the form.
+      if (this.template?.id !== templateId) {
+        return;
+      }
+
+      this.buildTasks = buildTasks;
+      this.inventory = inventory;
     },
 
     getInventoryUrl() {
