@@ -229,7 +229,7 @@
 
 <script>
 import Tokens from '@/views/Tokens.vue';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import PageMixin from '@/components/PageMixin';
 import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import { GLOBAL_PERMISSIONS } from '@/lib/constants';

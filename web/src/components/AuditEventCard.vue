@@ -70,7 +70,7 @@
 <script>
 import dayjs from 'dayjs';
 import i18n from '@/plugins/i18';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import utc from 'dayjs/plugin/utc';
 import {
   eventKind, eventTitle, reasonLabel, targetTypeLabel, actorLabel, metadataRows,

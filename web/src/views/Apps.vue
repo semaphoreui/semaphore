@@ -104,9 +104,9 @@
 </template>
 <script>
 import axios from 'axios';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import ItemListPageBase from '@/components/ItemListPageBase';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import PermissionsCheck from '@/components/PermissionsCheck';
 import { hasGlobalPermission } from '@/lib/role-permissions';
 import PageHeader from '@/design-system/components/PageHeader.vue';

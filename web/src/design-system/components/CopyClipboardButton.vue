@@ -23,7 +23,7 @@
 
 <script>
 import EventBus from '@/event-bus';
-import IconButton from '@/design-system/components/IconButton.vue';
+import IconButton from './IconButton.vue';
 
 export default {
   components: { IconButton },

@@ -353,8 +353,8 @@ import ProjectMixin from '@/components/ProjectMixin';
 import PageMixin from '@/components/PageMixin';
 import StatusChip from '@/design-system/components/StatusChip.vue';
 import TaskLink from '@/components/TaskLink.vue';
-import EditDialog from '@/components/EditDialog.vue';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import InventoryHostForm from '@/components/InventoryHostForm.vue';
 import IconButton from '@/design-system/components/IconButton.vue';
 

@@ -316,7 +316,7 @@ import WorkflowGraph from '@/components/WorkflowGraph.vue';
 import WorkflowNodeProperties from '@/components/workflow/WorkflowNodeProperties.vue';
 import SurveyVars from '@/components/SurveyVars.vue';
 import WorkflowEdgeProperties from '@/components/workflow/WorkflowEdgeProperties.vue';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import ProjectMixin from '@/components/ProjectMixin';
 import PermissionsCheck from '@/components/PermissionsCheck';
 import { USER_PERMISSIONS } from '@/lib/constants';

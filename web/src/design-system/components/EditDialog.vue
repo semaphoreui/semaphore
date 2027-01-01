@@ -154,6 +154,8 @@ Can use used in tandem with ItemFormBase.js. See KeyForm.vue for example.
   .item-dialog__title-actions {
     position: absolute;
     right: 12px;
+    // Covers the end of a long title.
+    background: rgb(var(--v-theme-surface));
   }
 
   // The edges a resizable dialog is dragged by. They lie outside the card but for 2 px, so that
@@ -186,18 +188,6 @@ Can use used in tandem with ItemFormBase.js. See KeyForm.vue for example.
       padding-bottom: 20px !important;
     }
   }
-
-  .v-theme--dark {
-    .item-dialog__title-actions {
-        background: #1E1E1E;
-    }
-  }
-
-  .v-theme--light {
-    .item-dialog__title-actions {
-      background: white;
-    }
-  }
 </style>
 <script>
 
@@ -205,8 +195,8 @@ import EventBus from '@/event-bus';
 import HelpButton from '@/components/HelpButton.vue';
 import HelpDocsHost, { DIALOG_MIN_WIDTH } from '@/components/HelpDocsHost';
 import HelpPanel from '@/components/HelpPanel.vue';
-import YesNoDialog from '@/components/YesNoDialog.vue';
-import IconButton from '@/design-system/components/IconButton.vue';
+import YesNoDialog from './YesNoDialog.vue';
+import IconButton from './IconButton.vue';
 
 // The narrowest a dialog can be dragged to: the default width of a dialog.
 const MIN_WIDTH = DIALOG_MIN_WIDTH;

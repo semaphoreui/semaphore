@@ -342,7 +342,7 @@
 import axios from 'axios';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import SecretStorageForm from '@/components/SecretStorageForm.vue';
-import PageTabs from '@/components/PageTabs.vue';
+import PageTabs from '@/design-system/components/PageTabs.vue';
 import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
