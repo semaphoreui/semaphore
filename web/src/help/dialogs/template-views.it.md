@@ -18,7 +18,7 @@ confermato.
 
 L'ingranaggio apre le impostazioni della vista sotto il suo titolo.
 
-## Delete {#viewsForm-viewDelete}
+## Elimina {#viewsForm-viewDelete}
 
 L'icona del cestino elimina subito la vista, senza chiedere conferma. I modelli della vista non
 vengono eliminati: restano nel progetto e non sono più in alcuna vista.

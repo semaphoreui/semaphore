@@ -5,12 +5,7 @@
     data-testid="audit-page"
     :data-state="loading ? 'loading' : failed ? 'error' : events.length ? 'ready' : 'empty'"
   >
-    <v-toolbar flat class="flex-grow-0">
-      <v-btn icon variant="text" class="mr-4" data-testid="audit-back" @click="returnToProjects">
-        <v-icon>mdi-arrow-left</v-icon>
-      </v-btn>
-      <v-toolbar-title data-testid="audit-title">{{ $t('audit_log') }}</v-toolbar-title>
-      <v-spacer />
+    <PageHeader class="flex-grow-0" test-id="audit" back :title="$t('audit_log')">
       <v-menu location="bottom">
         <template v-slot:activator="{ props }">
           <v-btn
@@ -37,7 +32,7 @@
           </v-list-item>
         </v-list>
       </v-menu>
-    </v-toolbar>
+    </PageHeader>
 
     <v-divider />
 
@@ -309,6 +304,7 @@ import ProNotice from '@/design-system/components/ProNotice.vue';
 import {
   eventTitle, reasonLabel, targetTypeLabel, actorLabel, actorIcon, filterParams,
 } from '@/lib/auditEvent';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 export default {
   mixins: [PageMixin],
@@ -317,7 +313,9 @@ export default {
     user: Object,
   },
 
-  components: { AuditFilters, AuditEventCard, ProNotice },
+  components: {
+    AuditFilters, AuditEventCard, ProNotice, PageHeader,
+  },
 
   data() {
     return {
@@ -368,10 +366,6 @@ export default {
   },
 
   methods: {
-    returnToProjects() {
-      EventBus.$emit('i-open-last-project');
-    },
-
     // Periods come from datetime-local inputs in the browser's time zone.
     requestParams(page) {
       const params = filterParams(this.filters);

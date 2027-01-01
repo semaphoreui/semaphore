@@ -59,31 +59,25 @@
     </v-data-table>
 
     <div class="d-flex align-center justify-end mt-2 mr-2 mb-4" data-testid="hostTasks-pagination">
-      <v-btn
+      <IconButton
+        icon="mdi-chevron-left"
+        :label="$t('host_prev_page')"
         :disabled="loading || pageIndex === 0"
-        icon
-        variant="text"
-        :aria-label="$t('host_prev_page')"
         data-testid="hostTasks-prevPage"
         @click="goPrev()"
-      >
-        <v-icon>mdi-chevron-left</v-icon>
-      </v-btn>
+      />
 
       <span class="mx-2 text-medium-emphasis" data-testid="hostTasks-range">
         {{ rangeStart }} - {{ rangeEnd }}
       </span>
 
-      <v-btn
+      <IconButton
+        icon="mdi-chevron-right"
+        :label="$t('host_next_page')"
         :disabled="loading || !hasNext"
-        icon
-        variant="text"
-        :aria-label="$t('host_next_page')"
         data-testid="hostTasks-nextPage"
         @click="goNext()"
-      >
-        <v-icon>mdi-chevron-right</v-icon>
-      </v-btn>
+      />
     </div>
   </div>
 </template>
@@ -94,12 +88,13 @@ import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
 import TaskLink from '@/components/TaskLink.vue';
 import StatusChip from '@/design-system/components/StatusChip.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 const COUNT = 20;
 const COUNTERS = ['ok', 'changed', 'failed', 'skipped', 'rescued', 'ignored'];
 
 export default {
-  components: { TaskLink, StatusChip },
+  components: { TaskLink, StatusChip, IconButton },
 
   props: {
     projectId: Number,

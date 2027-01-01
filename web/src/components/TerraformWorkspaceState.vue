@@ -56,22 +56,18 @@
           :success-message="$t('aliasUrlCopied')"
           test-id="workspaceState-aliasCopy"
         />
-        <v-btn
-          icon
-          variant="text"
+        <IconButton
+          icon="mdi-pencil"
+          :label="$t('edit')"
           @click="editAlias(alias.id)"
           data-testid="workspaceState-aliasEdit"
-        >
-          <v-icon>mdi-pencil</v-icon>
-        </v-btn>
-        <v-btn
-          icon
-          variant="text"
+        />
+        <IconButton
+          icon="mdi-delete"
+          :label="$t('delete')"
           @click="deleteAlias(alias.id)"
           data-testid="workspaceState-aliasDelete"
-        >
-          <v-icon>mdi-delete</v-icon>
-        </v-btn>
+        />
       </div>
 
       <v-btn
@@ -210,13 +206,14 @@
 </style>
 <script>
 import axios from 'axios';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import TerraformAliasForm from '@/components/TerraformAliasForm.vue';
 import StatusChip from '@/design-system/components/StatusChip.vue';
 import TaskLink from '@/components/TaskLink.vue';
 import TerraformStateView from '@/components/TerraformStateView.vue';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import ProNotice from '@/design-system/components/ProNotice.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 /**
  * The state of a Terraform or OpenTofu workspace in the HTTP backend of Semaphore: the aliases
@@ -232,6 +229,7 @@ export default {
     StatusChip,
     TerraformAliasForm,
     EditDialog,
+    IconButton,
   },
 
   props: {

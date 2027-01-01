@@ -5,15 +5,12 @@
     data-testid="runners-page"
     :data-state="items.length === 0 ? 'empty' : 'ready'"
   >
-    <v-toolbar flat v-if="projectId" data-testid="runners-projectToolbar">
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="runners-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title data-testid="runners-title">
-        {{ $t('dashboard2') }}
-      </v-toolbar-title>
-    </v-toolbar>
+    <PageHeader
+      v-if="projectId"
+      data-testid="runners-projectToolbar"
+      test-id="runners"
+      :title="$t('dashboard2')"
+    />
 
     <EditDialog
       v-model="editDialog"
@@ -425,29 +422,20 @@ semaphore runner start --config ./config.runner.json</pre
       @yes="regenerateRegistrationToken(resetRegistrationRunner)"
     />
 
-    <v-toolbar flat v-if="!projectId" data-testid="runners-toolbar">
-      <v-btn
-        icon
-        variant="text"
-        class="mr-4"
-        @click="returnToProjects()"
-        data-testid="runners-back"
-      >
-        <v-icon>mdi-arrow-left</v-icon>
-      </v-btn>
-
-      <v-toolbar-title
-        class="flex-0-1"
-        data-testid="runners-title"
-      >{{ $t('runners') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader
+      v-if="!projectId"
+      data-testid="runners-toolbar"
+      test-id="runners"
+      back
+      :title="$t('runners')"
+    >
       <v-btn
         color="primary"
         variant="elevated"
         @click="editItem('new')"
         data-testid="runners-new"
       >{{ $t('newRunner') }}</v-btn>
-    </v-toolbar>
+    </PageHeader>
 
     <v-btn
       v-else-if="!locked"
@@ -669,17 +657,16 @@ semaphore runner start --config ./config.runner.json</pre
             location="bottom"
           >
             <template v-slot:activator="{ props }">
-              <v-btn
+              <IconButton
+                v-bind="props"
+                icon="mdi-sync"
+                :label="$t('regenerateRegistrationToken')"
+                no-title
                 :disabled="item.project_id == null && !canManageSystem"
                 class="mr-1"
-                icon
-                variant="text"
                 @click="askRegenerateRegistrationToken(item)"
                 data-testid="runners-rowRegenerateToken"
-                v-bind="props"
-              >
-                <v-icon>mdi-sync</v-icon>
-              </v-btn>
+              />
             </template>
             <div style="font-weight: bold">
               {{ $t('regenerateRegistrationToken') }}
@@ -689,29 +676,25 @@ semaphore runner start --config ./config.runner.json</pre
             </div>
           </v-tooltip>
 
-          <v-btn
+          <IconButton
             v-if="item.project_id != null || projectId == null"
-            icon
-            variant="text"
+            icon="mdi-delete"
+            :label="$t('delete')"
             class="mr-1"
             @click="askDeleteItem(item.id)"
             data-testid="runners-rowDelete"
             :disabled="item.project_id == null && !canManageSystem"
-          >
-            <v-icon>mdi-delete</v-icon>
-          </v-btn>
+          />
 
-          <v-btn
+          <IconButton
             v-if="item.project_id != null || projectId == null"
-            icon
-            variant="text"
+            icon="mdi-pencil"
+            :label="$t('edit')"
             class="mr-1"
             @click="editItem(item.id)"
             data-testid="runners-rowEdit"
             :disabled="item.project_id == null && !canManageSystem"
-          >
-            <v-icon>mdi-pencil</v-icon>
-          </v-btn>
+          />
 
           <v-tooltip
             v-if="item.project_id != null || projectId == null"
@@ -719,17 +702,16 @@ semaphore runner start --config ./config.runner.json</pre
             :max-width="150"
           >
             <template v-slot:activator="{ props }">
-              <v-btn
+              <IconButton
                 v-bind="props"
-                icon
-                variant="text"
+                icon="mdi-broom"
+                :label="$t('clear_cache')"
+                no-title
                 class="mr-1"
                 @click="clearCache(item)"
                 data-testid="runners-rowClearCache"
                 :disabled="item.project_id == null && !canManageSystem"
-              >
-                <v-icon>mdi-broom</v-icon>
-              </v-btn>
+              />
             </template>
             <div style="font-weight: bold">
               {{ $t('clear_cache') }}
@@ -766,17 +748,19 @@ semaphore runner start --config ./config.runner.json</pre
 </style>
 <script>
 import EventBus from '@/event-bus';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import ItemListPageBase from '@/components/ItemListPageBase';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import RunnerForm from '@/components/RunnerForm.vue';
 import axios from 'axios';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import PageMixin from '@/components/PageMixin';
 import Callout from '@/design-system/components/Callout.vue';
 import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import { GLOBAL_PERMISSIONS } from '@/lib/constants';
 import { hasGlobalPermission } from '@/lib/role-permissions';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
   mixins: [ItemListPageBase, PageMixin],
@@ -788,6 +772,8 @@ export default {
     RunnerForm,
     YesNoDialog,
     EditDialog,
+    PageHeader,
+    IconButton,
   },
 
   props: {
@@ -1112,10 +1098,6 @@ ${advancedOptions}-d semaphoreui/runner:${this.version}`;
           align: 'end',
         },
       ];
-    },
-
-    async returnToProjects() {
-      EventBus.$emit('i-open-last-project');
     },
 
     getItemsUrl() {

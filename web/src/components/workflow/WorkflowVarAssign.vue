@@ -1,17 +1,15 @@
 <template>
   <v-menu location="bottom end" eager>
     <template v-slot:activator="{ props }">
-      <v-btn
-        icon
-        variant="text"
+      <IconButton
+        v-bind="props"
+        :label="$t('workflowNodeSurveyInputsAssign')"
         size="small"
-        :title="$t('workflowNodeSurveyInputsAssign')"
         class="WorkflowVarAssign__btn"
         :data-testid="`${testId}-open`"
-        v-bind="props"
       >
         <v-icon size="small">mdi-link-variant-plus</v-icon>
-      </v-btn>
+      </IconButton>
     </template>
     <v-list density="compact" class="WorkflowVarAssign__list" :data-testid="`${testId}-list`">
       <v-list-subheader
@@ -39,10 +37,14 @@
 </template>
 
 <script>
+import IconButton from '@/design-system/components/IconButton.vue';
+
 // The "assign a workflow variable" button next to a survey field of a workflow
 // task node: a menu of the workflow's variables; picking one emits `select`
 // with its name. The parent decides what the binding means.
 export default {
+  components: { IconButton },
+
   props: {
     // Non-secret survey variables of the workflow: { name, title, type }.
     vars: { type: Array, default: () => [] },

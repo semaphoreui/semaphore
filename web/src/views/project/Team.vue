@@ -24,13 +24,7 @@
       @yes="deleteItem(itemId)"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="team-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title class="flex-0-1" data-testid="team-title">{{ $t('team2') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader test-id="team" :title="$t('team2')">
       <v-btn
         v-if="systemInfo.teams.members_can_leave"
         color="error"
@@ -56,7 +50,7 @@
         data-testid="team-docs"
         @click="docs.toggle()"
       />
-    </v-toolbar>
+    </PageHeader>
 
     <TeamMenu v-if="isPro" :project-id="projectId" :system-info="systemInfo" />
 
@@ -224,10 +218,11 @@ import HelpButton from '@/components/HelpButton.vue';
 import HelpPage from '@/components/HelpPage.vue';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 export default {
   components: {
-    TeamMenu, EditTeamMemberDialog, HelpButton, HelpPage,
+    TeamMenu, EditTeamMemberDialog, HelpButton, HelpPage, PageHeader,
   },
   mixins: [ItemListPageBase],
 

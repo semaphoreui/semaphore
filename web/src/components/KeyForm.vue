@@ -348,7 +348,7 @@
 </style>
 <script>
 import ItemFormBase from '@/components/ItemFormBase';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import ProNotice from '@/design-system/components/ProNotice.vue';
 
 export default {
