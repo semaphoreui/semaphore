@@ -33,7 +33,7 @@ Object.keys(airbnbRules).forEach((rule) => {
 
 export default [
   {
-    ignores: ['public/**', 'node_modules/**'],
+    ignores: ['public/**', 'node_modules/**', 'storybook-static/**'],
   },
 
   // Sets ecmaVersion 2018: the language options below come after it.
@@ -143,7 +143,7 @@ export default [
 
   {
     // Build tooling: dependencies of the build only.
-    files: ['vite.config.mjs', 'eslint.config.mjs', 'vite/**/*.mjs'],
+    files: ['vite.config.mjs', 'eslint.config.mjs', 'vite/**/*.mjs', '.storybook/*.js'],
     rules: {
       'import/no-extraneous-dependencies': ['error', { devDependencies: true }],
     },

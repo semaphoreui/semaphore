@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import { mount } from '@vue/test-utils';
 import StatusChip from '@/design-system/components/StatusChip.vue';
 import themeColors from '@/design-system/tokens/colors';
-import { statusKinds, statusLook } from '@/design-system/status';
+import { statusKinds, statusLook, statusesOf } from '@/design-system/status';
 
 const cases = {
   // Every status of pkg/task_logger/task_logger.go.
@@ -44,6 +44,9 @@ const chip = (props, options = {}) => mount(StatusChip, { props, ...options });
 describe('StatusChip', () => {
   it('covers every kind', () => {
     expect(Object.keys(cases)).to.have.members(statusKinds);
+    statusKinds.forEach((kind) => {
+      expect(Object.keys(cases[kind])).to.have.members(statusesOf(kind));
+    });
   });
 
   Object.entries(cases).forEach(([kind, statuses]) => {

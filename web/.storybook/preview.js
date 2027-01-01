@@ -1,0 +1,45 @@
+// The same order as in src/main.js: Vuetify first, the application styles last.
+// eslint-disable-next-line import/extensions
+import 'vuetify/styles';
+import { setup } from '@storybook/vue3-vite';
+import vuetify from '@/plugins/vuetify';
+import '@mdi/font/css/materialdesignicons.css';
+import '@/assets/scss/main.scss';
+import i18n from '@/plugins/i18';
+import { filters } from '@/plugins/filters';
+import ThemedStory from './ThemedStory.vue';
+
+setup((app) => {
+  app.use(vuetify);
+  app.use(i18n);
+  Object.assign(app.config.globalProperties, { $filters: filters });
+});
+
+export default {
+  parameters: { layout: 'fullscreen' },
+  initialGlobals: { theme: 'both' },
+  globalTypes: {
+    theme: {
+      description: 'Theme of the component',
+      toolbar: {
+        title: 'Theme',
+        icon: 'contrast',
+        dynamicTitle: true,
+        items: [
+          { value: 'both', title: 'Both themes' },
+          { value: 'light', title: 'Light theme' },
+          { value: 'dark', title: 'Dark theme' },
+        ],
+      },
+    },
+  },
+  decorators: [
+    (story, { globals }) => ({
+      components: { ThemedStory, story },
+      setup: () => ({
+        themes: globals.theme === 'both' ? ['light', 'dark'] : [globals.theme],
+      }),
+      template: '<ThemedStory :themes="themes"><story /></ThemedStory>',
+    }),
+  ],
+};
