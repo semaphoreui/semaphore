@@ -66,7 +66,7 @@
         data-testid="hostTasks-prevPage"
         @click="goPrev()"
       >
-        <v-icon>mdi-chevron-left</v-icon>
+        <v-icon class="NavigationIcon">mdi-chevron-left</v-icon>
       </v-btn>
 
       <span class="mx-2 text-medium-emphasis" data-testid="hostTasks-range">
@@ -81,7 +81,7 @@
         data-testid="hostTasks-nextPage"
         @click="goNext()"
       >
-        <v-icon>mdi-chevron-right</v-icon>
+        <v-icon class="NavigationIcon">mdi-chevron-right</v-icon>
       </v-btn>
     </div>
   </div>

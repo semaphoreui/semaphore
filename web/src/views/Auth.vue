@@ -30,6 +30,7 @@
             density="compact"
             variant="tonal"
             color="info"
+            dir="ltr"
             style="font-family: monospace"
             data-testid="authHelpDialog-userListCmd"
           >
@@ -42,6 +43,7 @@
             density="compact"
             variant="tonal"
             color="info"
+            dir="ltr"
             style="font-family: monospace"
             data-testid="authHelpDialog-changePasswordCmd"
           >
@@ -58,6 +60,7 @@
             density="compact"
             variant="tonal"
             color="info"
+            dir="ltr"
             style="font-family: monospace"
             data-testid="authHelpDialog-addAdminCmd"
           >
@@ -103,7 +106,7 @@
               class="text-center pt-4 pb-6"
               data-testid="auth-title-verification"
             >
-              Two-step verification
+              {{ $t('authVerificationTitle') }}
             </h2>
 
             <h2
@@ -111,14 +114,14 @@
               class="text-center pt-4 pb-6"
               data-testid="auth-title-recovery"
             >
-              Account recovery
+              {{ $t('authRecoveryTitle') }}
             </h2>
 
             <h2
               v-else
               class="text-center pt-4 pb-6"
               data-testid="auth-title-login"
-            >Enter to your account</h2>
+            >{{ $t('authLoginTitle') }}</h2>
 
             <v-alert
               :model-value="signInError != null"
@@ -134,8 +137,7 @@
                 class="text-center mb-4"
                 data-testid="auth-verificationHint-totp"
               >
-                Open the two-step verification app on your mobile device to get your verification
-                code.
+                {{ $t('authTotpHint') }}
               </div>
 
               <v-otp-input
@@ -150,9 +152,9 @@
               <div class="text-center">
                 <a
                   @click="signOut()"
-                  class="mr-6 text-primary cursor-pointer"
+                  class="me-6 text-primary cursor-pointer"
                   data-testid="auth-returnToLogin"
-                >{{ $t('Return to login') }}</a>
+                >{{ $t('authReturnToLogin') }}</a>
                 <a
                   v-if="
                     verificationMethod === 'totp' &&
@@ -163,22 +165,23 @@
                   class="text-primary cursor-pointer"
                   data-testid="auth-useRecoveryCode"
                 >
-                  {{ $t('Use recovery code') }}
+                  {{ $t('authUseRecoveryCode') }}
                 </a>
               </div>
             </div>
 
             <div v-else-if="screen === 'recovery'" data-testid="auth-recovery">
               <div class="text-center mb-2">
-                Use your recovery code to regain access to your account.
+                {{ $t('authRecoveryHint') }}
               </div>
 
               <v-text-field
                 class="mt-6"
                 variant="outlined"
                 v-model="recoveryCode"
+                dir="ltr"
                 @keyup.enter="signIn"
-                :label="$t('Recovery code')"
+                :label="$t('authRecoveryCode')"
                 :rules="[(v) => !!v || $t('recoveryCode_required')]"
                 required
                 data-testid="auth-recoveryCode"
@@ -190,7 +193,7 @@
                   color="primary"
                   @click="recovery()"
                   data-testid="auth-recoverySend"
-                > Send </v-btn>
+                >{{ $t('authSend') }}</v-btn>
               </div>
 
               <div class="text-center pt-6">
@@ -198,7 +201,7 @@
                   @click="screen = 'verification'"
                   class="text-primary cursor-pointer"
                   data-testid="auth-returnToVerification"
-                >{{ $t('Return to verification') }}</a>
+                >{{ $t('authReturnToVerification') }}</a>
               </div>
             </div>
 
@@ -275,7 +278,7 @@
                   oidcProviders.length > 0
                 "
               >
-                or
+                {{ $t('authOr') }}
               </div>
 
               <v-btn
@@ -472,7 +475,7 @@ export default {
         });
         EventBus.$emit('i-snackbar', {
           color: 'success',
-          text: 'Verification email sent successfully.',
+          text: this.$t('authVerificationEmailSent'),
         });
       } catch (e) {
         EventBus.$emit('i-snackbar', {

@@ -3,16 +3,19 @@
 /** Methods whose secret is read from a request header named by `auth_header`. */
 export const HEADER_AUTH_METHODS = ['token', 'hmac', 'hmac-sha512'];
 
-/** Select items; the empty id is "None" and takes its title from `t`, a translate function. */
+/**
+ * Select items, with titles from `t`, a translate function. HMAC keeps its name in every
+ * language.
+ */
 export function authMethods(t) {
   return [
     { id: '', title: t('none') },
-    { id: 'github', title: 'GitHub Webhooks' },
-    { id: 'bitbucket', title: 'Bitbucket Webhooks' },
-    { id: 'token', title: 'Token' },
+    { id: 'github', title: t('integrationGitHubWebhooks') },
+    { id: 'bitbucket', title: t('integrationBitbucketWebhooks') },
+    { id: 'token', title: t('mcpToken') },
     { id: 'hmac', title: 'HMAC' },
     { id: 'hmac-sha512', title: 'HMAC (SHA-512)' },
-    { id: 'basic', title: 'BasicAuth' },
+    { id: 'basic', title: t('integrationBasicAuth') },
   ];
 }
 

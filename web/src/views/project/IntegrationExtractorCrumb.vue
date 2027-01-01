@@ -15,7 +15,7 @@
           {{ $t('integrations') }}
         </router-link>
         <template v-if="group != null">
-          <v-icon>mdi-chevron-right</v-icon>
+          <v-icon class="NavigationIcon">mdi-chevron-right</v-icon>
           <router-link
             class="breadcrumbs__item breadcrumbs__item--link"
             :to="`/project/${projectId}/integrations/`"
@@ -23,7 +23,7 @@
             {{ group.name }}
           </router-link>
         </template>
-        <v-icon>mdi-chevron-right</v-icon>
+        <v-icon class="NavigationIcon">mdi-chevron-right</v-icon>
         <span
           class="breadcrumbs__item"
           data-testid="integration-title"

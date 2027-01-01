@@ -14,8 +14,9 @@ apenas escolhe a chave que o protege. Os aliases são um recurso do Semaphore PR
 A chave que protege o alias. A lista oferece apenas chaves do tipo **Login com senha** do
 Armazenamento de Chaves do projeto; crie uma lá primeiro quando a lista estiver vazia.
 
-Um cliente do alias envia o login e a senha desta chave. Depois de salvar, copie o endereço da
-lista de aliases e coloque-o no backend `http` da sua configuração, com o login e a senha da chave:
+Depois de salvar, copie o endereço da lista de aliases para o backend `http`, conforme o exemplo
+abaixo. No ambiente do processo do Terraform ou do OpenTofu, atribua o nome de usuário desta
+chave a `TF_HTTP_USERNAME` e a senha a `TF_HTTP_PASSWORD`.
 
 ```hcl
 terraform {
@@ -23,8 +24,6 @@ terraform {
     address        = "ALIAS_URL"
     lock_address   = "ALIAS_URL"
     unlock_address = "ALIAS_URL"
-    username       = "LOGIN"
-    password       = "PASSWORD"
   }
 }
 ```

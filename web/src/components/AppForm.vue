@@ -39,6 +39,7 @@
 
     <v-text-field
         v-model="item.path"
+        dir="ltr"
         :label="$t('Path')"
         :disabled="formSaving"
         data-testid="appForm-path"

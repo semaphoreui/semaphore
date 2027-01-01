@@ -218,7 +218,7 @@
               <span
                 v-bind="props"
                 :tabindex="isMonorepo ? 0 : null"
-                style="position: absolute; right: 45px; top: 8px"
+                style="position: absolute; inset-inline-end: 45px; top: 8px"
               >
                 <v-chip
                   v-if="gitBranch"
@@ -434,7 +434,7 @@
               class="text-white TemplateForm__smallChip"
               size="small"
               label
-              style="position: absolute; top: -10px; right: 15px"
+              style="position: absolute; top: -10px; inset-inline-end: 15px"
               @click="upgradeToPro('docker_executor')"
               data-testid="templateForm-executorImageUpgrade"
             >
@@ -576,7 +576,7 @@
             <RichEditor
               v-model="argsJson"
               type="json_array"
-              style="position: absolute; right: -23px; top: -18px; margin: 10px"
+              style="position: absolute; inset-inline-end: -23px; top: -18px; margin: 10px"
               test-id="templateForm-argsJson"
             />
           </div>

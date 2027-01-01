@@ -29,7 +29,7 @@
       data-testid="templatePerms-licenseAlert"
     >
       <span
-        class="mr-1"
+        class="me-1"
         v-html="$t('roles_only_enterprise')"
         data-testid="templatePerms-licenseText"
       ></span>
@@ -50,14 +50,14 @@
       </span>
     </v-alert>
 
-    <v-btn
-      :disabled="!features.custom_roles_management"
-      color="primary"
-      @click="editItem('new')"
-      style="position: absolute; right: 16px"
-      data-testid="templatePerms-new"
-      >{{ $t('Add Role') }}
-    </v-btn>
+    <div class="d-flex justify-end px-4 mt-4">
+      <v-btn
+        :disabled="!features.custom_roles_management"
+        color="primary"
+        @click="editItem('new')"
+        data-testid="templatePerms-new"
+      >{{ $t('addRole') }}</v-btn>
+    </div>
 
     <v-data-table
       :headers="headers"
@@ -82,7 +82,7 @@
             v-if="getRole(item.role_slug)"
             size="x-small"
             label
-            class="ml-2 template-perms__scope"
+            class="ms-2 template-perms__scope"
             data-testid="templatePerms-rowScope"
           >
             {{ $t(roleScope(getRole(item.role_slug))) }}

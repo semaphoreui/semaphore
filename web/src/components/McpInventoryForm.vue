@@ -115,6 +115,7 @@
           <td class="pa-1 McpInventoryForm__url">
             <v-text-field
               v-model.trim="props.item.url"
+              dir="ltr"
               variant="solo-inverted"
               flat
               density="comfortable"

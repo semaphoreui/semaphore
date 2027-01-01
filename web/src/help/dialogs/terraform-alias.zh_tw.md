@@ -11,7 +11,8 @@ Semaphore 會在您建立別名時產生此位址；在此對話方塊中，您�
 
 保護此別名的金鑰。清單中只提供專案金鑰儲存中類型為**使用密碼登入**的金鑰；若清單是空的，請先在該處建立一把金鑰。
 
-別名的用戶端會傳送此金鑰的登入名稱和密碼。儲存之後，請從別名清單中複製位址，並將它連同金鑰的登入名稱和密碼，填入您設定中的 `http` 後端：
+儲存後，從別名清單複製位址，依照下方範例填入 `http` 後端設定。在執行 Terraform 或 OpenTofu 的環境中，將
+`TF_HTTP_USERNAME` 設為此金鑰的登入名稱，並將 `TF_HTTP_PASSWORD` 設為對應的密碼。
 
 ```hcl
 terraform {
@@ -19,8 +20,6 @@ terraform {
     address        = "ALIAS_URL"
     lock_address   = "ALIAS_URL"
     unlock_address = "ALIAS_URL"
-    username       = "LOGIN"
-    password       = "PASSWORD"
   }
 }
 ```

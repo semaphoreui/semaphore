@@ -12,8 +12,8 @@ form: src/components/TerraformAliasForm.vue
 
 保护别名的密钥。列表中只提供项目密钥存储中类型为**使用密码登录**的密钥；如果列表为空，请先在那里创建一个。
 
-别名的客户端会发送此密钥的登录名和密码。保存之后，从别名列表中复制地址，并将其连同密钥的登录名和密码一起填入配置的
-`http` 后端：
+保存后，从别名列表中复制地址，按下例填入 `http` 后端配置。在 Terraform 或 OpenTofu 的进程环境中，将
+`TF_HTTP_USERNAME` 设为此密钥的登录名，将 `TF_HTTP_PASSWORD` 设为对应的密码。
 
 ```hcl
 terraform {
@@ -21,8 +21,6 @@ terraform {
     address        = "ALIAS_URL"
     lock_address   = "ALIAS_URL"
     unlock_address = "ALIAS_URL"
-    username       = "LOGIN"
-    password       = "PASSWORD"
   }
 }
 ```

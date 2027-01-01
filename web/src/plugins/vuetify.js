@@ -1,5 +1,6 @@
 import { defineComponent, h } from 'vue';
 import { createVuetify } from 'vuetify';
+import { fa } from 'vuetify/locale';
 import { aliases, mdi } from 'vuetify/iconsets/mdi';
 import themeColors from '@/design-system/tokens/colors';
 import OpenTofuIcon from '@/components/OpenTofuIcon.vue';
@@ -46,6 +47,7 @@ const semaphoreAliases = Object.fromEntries(
 );
 
 export default createVuetify({
+  locale: { messages: { fa } },
   icons: {
     defaultSet: 'mdi',
     aliases: {

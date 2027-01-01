@@ -15,7 +15,7 @@
               top: -14px;
               border-radius: 0;
             "
-        :style="{left: tickLeft}"
+        :style="{insetInlineStart: tickLeft}"
     ></div>
     <v-card-text :class="textClass">
       <slot></slot>
@@ -26,7 +26,9 @@
 export default {
   props: {
     // Left edge of the 28 px corner; a corner `N` px from the right edge is
-    // `calc(100% - (N + 28)px)`.
+    // `calc(100% - (N + 28)px)`. In a right-to-left interface the card is mirrored: the
+    // offset counts from the right edge, so the corner still points at the field it belongs
+    // to, which is mirrored too.
     tickLeft: {
       type: String,
       default: 'calc(50% - 14px)',

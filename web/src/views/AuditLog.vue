@@ -7,7 +7,7 @@
   >
     <v-toolbar flat class="flex-grow-0">
       <v-btn icon variant="text" class="mr-4" data-testid="audit-back" @click="returnToProjects">
-        <v-icon>mdi-arrow-left</v-icon>
+        <v-icon class="NavigationIcon">mdi-arrow-left</v-icon>
       </v-btn>
       <v-toolbar-title data-testid="audit-title">{{ $t('audit_log') }}</v-toolbar-title>
       <v-spacer />
@@ -75,7 +75,7 @@
         data-testid="audit-newer-top"
         @click="load({ after: newer }, 'newer')"
       >
-        <v-icon start>mdi-chevron-left</v-icon>
+        <v-icon start class="NavigationIcon">mdi-chevron-left</v-icon>
         {{ $t('audit_newer') }}
       </v-btn>
       <v-btn
@@ -85,7 +85,7 @@
         @click="load({ before: older }, 'older')"
       >
         {{ $t('audit_older') }}
-        <v-icon end>mdi-chevron-right</v-icon>
+        <v-icon end class="NavigationIcon">mdi-chevron-right</v-icon>
       </v-btn>
     </div>
 
@@ -269,7 +269,7 @@
         data-testid="audit-newer"
         @click="load({ after: newer }, 'newer')"
       >
-        <v-icon start>mdi-chevron-left</v-icon>
+        <v-icon start class="NavigationIcon">mdi-chevron-left</v-icon>
         {{ $t('audit_newer') }}
       </v-btn>
       <v-btn
@@ -279,13 +279,13 @@
         @click="load({ before: older }, 'older')"
       >
         {{ $t('audit_older') }}
-        <v-icon end>mdi-chevron-right</v-icon>
+        <v-icon end class="NavigationIcon">mdi-chevron-right</v-icon>
       </v-btn>
     </div>
 
     <v-navigation-drawer
       :model-value="selected !== null"
-      location="right"
+      location="end"
       temporary
       width="480"
       class="AuditLog__drawer"

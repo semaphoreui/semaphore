@@ -16,9 +16,9 @@ Der Schlüssel, der den Alias schützt. Die Liste bietet nur Schlüssel vom Typ
 **Login mit Passwort** aus dem Schlüsselspeicher des Projekts an; erstellen Sie dort zuerst einen,
 wenn die Liste leer ist.
 
-Ein Client des Alias sendet den Login und das Passwort dieses Schlüssels. Kopieren Sie nach dem
-Speichern die Adresse aus der Liste der Aliase und tragen Sie sie mit dem Login und dem Passwort
-des Schlüssels in das `http`-Backend Ihrer Konfiguration ein:
+Kopieren Sie nach dem Speichern die Adresse aus der Aliasliste wie unten gezeigt in das
+`http`-Backend. Setzen Sie in der Prozessumgebung von Terraform oder OpenTofu `TF_HTTP_USERNAME`
+auf den Anmeldenamen dieses Schlüssels und `TF_HTTP_PASSWORD` auf dessen Passwort.
 
 ```hcl
 terraform {
@@ -26,8 +26,6 @@ terraform {
     address        = "ALIAS_URL"
     lock_address   = "ALIAS_URL"
     unlock_address = "ALIAS_URL"
-    username       = "LOGIN"
-    password       = "PASSWORD"
   }
 }
 ```
