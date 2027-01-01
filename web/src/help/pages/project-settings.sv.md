@@ -22,6 +22,14 @@ gränsen väntar i kön tills någon av de pågående uppgifterna avslutas.
 Lämna fältet tomt eller ange `0` för ingen egen gräns. Gränsen för hela servern, som ställs in av
 administratören, gäller i båda fallen.
 
+## Default execution environment {#newProject-defaultExecutionEnvironment}
+
+Miljön för uppgifterna från mallar där valet **Default** är kvar. Med **Not set** körs sådana
+uppgifter utan miljö.
+
+Fältet visar projektets miljöer, som hanteras på sidan **Execution Environments**. Det visas bara
+när serverns abonnemang omfattar dem.
+
 ## Chatt-ID för Telegram {#newProject-tg}
 
 Valfritt. Telegram-chatten som tar emot aviseringar för det här projektet. Om fältet är tomt

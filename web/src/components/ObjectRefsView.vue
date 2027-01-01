@@ -119,7 +119,7 @@ export default {
       }, {
         // The project, when the execution environment is its default.
         slug: 'projects',
-        path: 'execution_environments',
+        path: 'settings',
         pageless: true,
         title: this.$t('executionEnvironment_defaultProject'),
         icon: 'folder-outline',

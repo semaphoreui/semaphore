@@ -22,6 +22,14 @@ in the queue until one of the running tasks ends.
 Leave the field empty or set it to `0` for no limit of its own. The limit of the whole server,
 set by its administrator, applies in either case.
 
+## Default execution environment {#newProject-defaultExecutionEnvironment}
+
+The environment for the tasks of the templates that leave their own choice at **Default**. With
+**Not set**, such tasks run without an environment.
+
+The field lists the environments of this project, which are managed on the **Execution
+Environments** page. It is shown only when the plan of the server includes them.
+
 ## Telegram Chat ID {#newProject-tg}
 
 Optional. The Telegram chat that receives the alerts of this project. When the field is empty,

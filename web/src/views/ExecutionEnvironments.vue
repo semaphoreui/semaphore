@@ -86,15 +86,6 @@
 
     <!-- Without the feature the environments stay listed: a template may still use one. -->
     <div v-if="items.length > 0" class="CenteredTable CenteredTable--wide">
-      <ExecutionEnvironmentDefault
-        v-if="!locked"
-        class="mt-6 mx-4"
-        :project-id="projectId"
-        :environments="items"
-        :can-edit="canSetDefault"
-        @save="loadItems()"
-      />
-
       <v-data-table
         :headers="headers"
         :items="items"
@@ -175,24 +166,20 @@
 }
 </style>
 <script>
-import axios from 'axios';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import PageMixin from '@/components/PageMixin';
 import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
-import ExecutionEnvironmentDefault from '@/components/ExecutionEnvironmentDefault.vue';
 import ExecutionEnvironmentForm from '@/components/ExecutionEnvironmentForm.vue';
-import { USER_PERMISSIONS } from '@/lib/constants';
 import { pullPolicyKey } from '@/lib/executionEnvironments';
 
 export default {
-  components: { ExecutionEnvironmentDefault, ExecutionEnvironmentForm, ProFeatureEmpty },
+  components: { ExecutionEnvironmentForm, ProFeatureEmpty },
 
   mixins: [ItemListPageBase, PageMixin],
 
   data() {
     return {
       keys: [],
-      loads: 0,
     };
   },
 
@@ -204,10 +191,6 @@ export default {
     canManage() {
       return this.allowActions();
     },
-
-    canSetDefault() {
-      return this.can(USER_PERMISSIONS.updateProject, null);
-    },
   },
 
   methods: {
@@ -215,16 +198,6 @@ export default {
 
     async beforeLoadItems() {
       this.keys = await this.loadProjectResources('keys');
-    },
-
-    // Only the last request counts: an earlier one may be answered after a change of the default.
-    async loadItems() {
-      this.loads += 1;
-      const load = this.loads;
-      const { data } = await axios({ method: 'get', url: this.getItemsUrl(), responseType: 'json' });
-      if (load === this.loads) {
-        this.items = data;
-      }
     },
 
     keyName(id) {

@@ -2,9 +2,9 @@ import './setup';
 import { expect } from 'chai';
 import { flushPromises, mount } from '@vue/test-utils';
 import ExecutionEnvironments from '@/views/ExecutionEnvironments.vue';
-import ExecutionEnvironmentDefault from '@/components/ExecutionEnvironmentDefault.vue';
 import ExecutionEnvironmentForm from '@/components/ExecutionEnvironmentForm.vue';
 import EditTemplateDialog from '@/components/EditTemplateDialog.vue';
+import ProjectForm from '@/components/ProjectForm.vue';
 import TemplateForm from '@/components/TemplateForm.vue';
 import mockAxios from './helpers/axiosMock';
 
@@ -85,7 +85,6 @@ describe('Execution environments', () => {
       await page({ isAdmin: false, user: {}, userPermissions: 128 });
       expect(wrapper.find(id('executionEnvironments-new')).exists()).to.equal(false);
       expect(wrapper.find(id('executionEnvironments-rowActions')).exists()).to.equal(false);
-      expect(wrapper.getComponent(ExecutionEnvironmentDefault).props('canEdit')).to.equal(false);
     });
 
     it('keeps the environments listed in a plan without the feature', async () => {
@@ -102,51 +101,44 @@ describe('Execution environments', () => {
       expect(wrapper.vm.itemRefsDialog).to.equal(true);
       expect(wrapper.vm.deleteItemDialog).to.not.equal(true);
     });
-
-    it('does not go back to a default read before the last change', async () => {
-      const list = (current) => [1, 2, 3]
-        .map((n) => ({ ...AWX, id: n, project_default: n === current }));
-      environments = list(1);
-      await page();
-
-      const answers = [];
-      http.respond(({ url, method }) => {
-        if (method === 'get' && url.endsWith('/execution_environments')) {
-          return new Promise((resolve) => { answers.push(resolve); });
-        }
-        return method === 'get' ? { id: 7 } : null;
-      });
-      const setting = wrapper.getComponent(ExecutionEnvironmentDefault).vm;
-      await setting.save(3);
-      await setting.save(2);
-      answers[0](list(3));
-      await flushPromises();
-      expect(setting.currentId).to.equal(2);
-      answers[1](list(2));
-      await flushPromises();
-      expect(wrapper.vm.items).to.deep.equal(list(2));
-    });
   });
 
-  describe('the default', () => {
-    it('is saved with the other settings of the project left as they are', async () => {
-      await mountWith(ExecutionEnvironmentDefault, { projectId: 7, environments, canEdit: true });
-      await wrapper.vm.save(2);
+  describe('the default in the settings of the project', () => {
+    const select = id('newProject-defaultExecutionEnvironment');
+    let buildType;
+
+    beforeEach(() => {
+      buildType = process.env.VUE_APP_BUILD_TYPE;
+      process.env.VUE_APP_BUILD_TYPE = 'pro_selfhosted';
+    });
+
+    afterEach(() => {
+      process.env.VUE_APP_BUILD_TYPE = buildType;
+    });
+
+    it('is saved with the other settings', async () => {
+      await mountWith(ProjectForm, { itemId: 7, features: LICENSED });
+      expect(wrapper.vm.executionEnvironmentItems.map((item) => item.value))
+        .to.deep.equal([null, 1, 2]);
+      wrapper.getComponent(select).vm.$emit('update:modelValue', 2);
+      await wrapper.vm.save();
       expect(writes()).to.have.length(1);
       expect(writes()[0]).to.include({ method: 'put', url: '/api/project/7' });
-      expect(writes()[0].data).to.deep.equal({
+      expect(writes()[0].data).to.deep.include({
         id: 7, name: 'Demo', alert: true, default_execution_environment_id: 2,
       });
     });
 
-    it('can be taken back before the list is read again', async () => {
-      await mountWith(ExecutionEnvironmentDefault, { projectId: 7, environments, canEdit: true });
-      await wrapper.vm.save(2);
-      await wrapper.vm.save(1);
-      await wrapper.vm.save(null);
-      expect(writes().map((r) => r.data.default_execution_environment_id))
-        .to.deep.equal([2, 1, null]);
-    });
+    [
+      ['to a new project', { itemId: 'new', features: LICENSED }],
+      ['on a server without environments', { itemId: 7, features: {} }],
+      ['in a plan without them', { itemId: 7, features: { execution_environments: false } }],
+    ].forEach(([name, props]) => it(`is not offered ${name}`, async () => {
+      await mountWith(ProjectForm, props);
+      expect(wrapper.find(id('newProject-name')).exists()).to.equal(true);
+      expect(wrapper.find(select).exists()).to.equal(false);
+      expect(http.requests.some((r) => r.url.includes('execution_environments'))).to.equal(false);
+    }));
   });
 
   describe('the form', () => {

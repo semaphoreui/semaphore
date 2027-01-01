@@ -2,7 +2,8 @@
 
 Status 2027-01-01: the interface is written, the server part is not. ⚠️ The routes, the field
 names and the edition below are proposals the owner has not approved yet. Decided by the owner on 2027-01-01:
-an environment belongs to a project; there are no global ones and no system default.
+an environment belongs to a project; there are no global ones and no system default;
+the default of a project is chosen in the project settings.
 
 ## How it is switched on
 
@@ -43,7 +44,8 @@ An environment: `id`, `project_id`, `name`, `description`, `image`, `pull_policy
 
 Fields of other objects:
 
-- project: `default_execution_environment_id`, saved with `PUT /api/project/{id}`;
+- project: `default_execution_environment_id`, saved with `PUT /api/project/{id}` by the form of
+  the project settings (`ProjectForm.vue`);
 - template: `execution_environment_id`, and `execution_environment_disabled` to refuse the default;
 - task, copied when it is created: `execution_environment_id`, `execution_environment_name`,
   `execution_environment_image`, `execution_environment_pull_policy`;

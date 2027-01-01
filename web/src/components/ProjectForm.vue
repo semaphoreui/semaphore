@@ -37,6 +37,18 @@
       data-testid="newProject-maxParallelTasks"
     ></v-text-field>
 
+    <v-select
+      v-if="hasDefaultExecutionEnvironment"
+      v-model="item.default_execution_environment_id"
+      :label="$t('executionEnvironment_defaultProject')"
+      :items="executionEnvironmentItems"
+      :hint="$t('executionEnvironment_defaultProjectHint')"
+      persistent-hint
+      class="mb-4"
+      :disabled="formSaving"
+      data-testid="newProject-defaultExecutionEnvironment"
+    ></v-select>
+
     <v-text-field
       v-model="item.alert_chat"
       :label="$t('telegramChatIdOptional')"
@@ -72,13 +84,43 @@ export default {
       default: 'projectName',
     },
     hideDemoSwitch: Boolean,
+    features: Object,
   },
+
+  data() {
+    return {
+      executionEnvironments: [],
+    };
+  },
+
+  computed: {
+    // A new project has no environments to choose from yet.
+    hasDefaultExecutionEnvironment() {
+      return !this.isNew && this.isPro && !!this.features?.execution_environments;
+    },
+
+    executionEnvironmentItems() {
+      return [
+        { value: null, title: this.$t('executionEnvironment_noDefault') },
+        ...this.executionEnvironments.map((env) => ({ value: env.id, title: env.name })),
+      ];
+    },
+  },
+
   methods: {
     getItemsUrl() {
       return '/api/projects';
     },
     getSingleItemUrl() {
       return `/api/project/${this.itemId}`;
+    },
+    async afterLoadData() {
+      if (this.hasDefaultExecutionEnvironment) {
+        this.item.default_execution_environment_id ??= null;
+        this.executionEnvironments = await this.loadEndpoint(
+          `${this.getSingleItemUrl()}/execution_environments`,
+        );
+      }
     },
     beforeSave() {
       if (this.item.max_parallel_tasks === '') {
