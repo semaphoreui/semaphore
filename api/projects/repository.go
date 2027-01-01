@@ -230,7 +230,7 @@ func isRemoteGitURL(repo db.Repository) bool {
 	case db.RepositoryHTTP, db.RepositoryGit:
 		return true
 	case db.RepositorySSH:
-		if strings.Contains(repo.GitURL, "://") {
+		if strings.HasPrefix(strings.ToLower(repo.GitURL), "ssh://") {
 			return true
 		}
 		// As git does, take "host:path" for an address only when the colon comes

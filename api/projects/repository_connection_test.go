@@ -72,6 +72,7 @@ func TestIsRemoteGitURL(t *testing.T) {
 		".":                      false,
 		"./ops":                  false,
 		"../ops:1":               false,
+		"./ops://x":              false,
 		"ops":                    false,
 		":ops":                   false,
 		"/srv/ops":               false,
