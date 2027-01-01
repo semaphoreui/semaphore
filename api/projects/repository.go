@@ -243,7 +243,7 @@ func isRemoteGitURL(repo db.Repository) bool {
 		host, path, found := strings.Cut(repo.GitURL, ":")
 		// A single letter is a drive for git on Windows, "C:ops" too, and the web UI
 		// takes it for one everywhere.
-		if !found || len(host) < 2 || strings.ContainsAny(host, `/\`) {
+		if !found || host == "" || (len(host) == 1 && host != "[") || strings.ContainsAny(host, `/\`) {
 			return false
 		}
 		return !strings.HasPrefix(path, ":") || strings.Contains(host, "[")

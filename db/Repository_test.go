@@ -167,6 +167,17 @@ func TestRepository_GetGitURL(t *testing.T) {
 			ExpectedGitUrl:   "https://TOKEN@github.com/user/project.git",
 		},
 		{
+			name:             "uppercase scheme without access key",
+			Repository:       Repository{GitURL: "HTTPS://Example.com/Ops.git"},
+			EmbedCredentials: true,
+			ExpectedGitUrl:   "https://Example.com/Ops.git",
+		},
+		{
+			name:           "only a scheme is changed to lower case",
+			Repository:     Repository{GitURL: "Git@Host:a://b"},
+			ExpectedGitUrl: "Git@Host:a://b",
+		},
+		{
 			name: "HTTPS without access key keeps userinfo typed into the URL",
 			Repository: Repository{
 				GitURL: "https://user:secret@devops.domain.com:8443/tfs/project/_git/repo",

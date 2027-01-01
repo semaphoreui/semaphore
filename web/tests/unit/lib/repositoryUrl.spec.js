@@ -73,7 +73,7 @@ describe('isRemoteRepositoryUrl', () => {
   // The same addresses as in TestIsRemoteGitURL of the API
   [
     'https://h/ops.git', 'HTTP://h/ops.git', 'git://h/ops.git', 'ssh://git@h:22/ops.git',
-    'git@h:org/ops.git', 'host:ops.git', 'git@[::1]:ops.git',
+    'git@h:org/ops.git', 'host:ops.git', 'git@[::1]:ops.git', '[::1]:ops.git',
   ].forEach((url) => it(`accepts ${url}`, () => {
     expect(isRemoteRepositoryUrl(url)).to.equal(true);
   }));

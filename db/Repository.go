@@ -129,7 +129,7 @@ func (r Repository) GetLocalPath() string {
 // GetGitURL returns the URL git is invoked with. With embedCredentials set,
 // the repository's login/password access key is embedded in the userinfo,
 // percent encoded, so credentials containing "@", ":", "#" or "%" survive
-// intact. Otherwise the URL is returned exactly as configured. It may still
+// intact. Otherwise only the scheme is changed, to lower case. The URL may still
 // carry userinfo typed into the URL itself, which go-git uses as basic auth,
 // so it is not safe to log in either mode. Use GetRedactedGitURL for that.
 //
@@ -146,6 +146,12 @@ func (r Repository) GetGitURL(embedCredentials bool) string {
 
 	if !hasURLScheme(rawURL) {
 		return rawURL
+	}
+
+	// git looks for a program named after the scheme and has none for "HTTPS".
+	// Anything but a name there belongs to an address such as "host:path://x".
+	if scheme, rest, _ := strings.Cut(rawURL, "://"); !strings.ContainsAny(scheme, ":/@") {
+		rawURL = strings.ToLower(scheme) + "://" + rest
 	}
 
 	parsed, err := url.Parse(rawURL)

@@ -76,6 +76,7 @@ func TestIsRemoteGitURL(t *testing.T) {
 		"C:ops":                  false,
 		`C:..\other\ops`:         false,
 		"git@[::1]:ops.git":      true,
+		"[::1]:ops.git":          true,
 		".":                      false,
 		"./ops":                  false,
 		"../ops:1":               false,
