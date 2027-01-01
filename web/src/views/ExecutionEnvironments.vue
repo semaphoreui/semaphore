@@ -195,6 +195,7 @@
 }
 </style>
 <script>
+import axios from 'axios';
 import EventBus from '@/event-bus';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import PageMixin from '@/components/PageMixin';
@@ -217,6 +218,7 @@ export default {
   data() {
     return {
       keys: [],
+      loads: 0,
     };
   },
 
@@ -251,6 +253,16 @@ export default {
     async beforeLoadItems() {
       if (!this.isGlobal) {
         this.keys = await this.loadProjectResources('keys');
+      }
+    },
+
+    // Only the last request counts: an earlier one may be answered after a change of the default.
+    async loadItems() {
+      this.loads += 1;
+      const load = this.loads;
+      const { data } = await axios({ method: 'get', url: this.getItemsUrl(), responseType: 'json' });
+      if (load === this.loads) {
+        this.items = data;
       }
     },
 

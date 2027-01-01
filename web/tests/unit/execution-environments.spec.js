@@ -121,6 +121,32 @@ describe('Execution environments', () => {
       expect(wrapper.vm.deleteItemDialog).to.not.equal(true);
     });
 
+    it('does not go back to a default read before the last change', async () => {
+      const list = (current) => [1, 2, 3]
+        .map((n) => ({ ...GLOBAL, id: n, system_default: n === current }));
+      environments = list(1);
+      await page({ projectId: null });
+
+      const answers = [];
+      http.respond(({ url, method }) => {
+        if (method === 'get' && url.endsWith('/execution_environments')) {
+          return new Promise((resolve) => { answers.push(resolve); });
+        }
+        return method === 'get' ? { ...GLOBAL } : null;
+      });
+      const setting = wrapper.getComponent(ExecutionEnvironmentDefault).vm;
+      await setting.save(3);
+      await setting.save(2);
+      answers[0](list(3));
+      await flushPromises();
+      expect(setting.currentId).to.equal(2);
+      answers[1](list(2));
+      await flushPromises();
+      expect(wrapper.vm.items).to.deep.equal(list(2));
+      await setting.save(null);
+      expect(writes().pop().url).to.equal('/api/execution_environments/2');
+    });
+
     it('starts anew when the address moves between a project and the system', async () => {
       const { default: router } = await import('@/router');
       await router.push('/project/7/execution_environments');
