@@ -110,9 +110,12 @@
             > YAML </v-btn>
           </v-btn-toggle>
 
-          <v-btn icon variant="text" @click="addExtraVar()" data-testid="varGroup-addVar">
-            <v-icon> mdi-plus </v-icon>
-          </v-btn>
+          <IconButton
+            icon="mdi-plus"
+            :label="$t('add')"
+            @click="addExtraVar()"
+            data-testid="varGroup-addVar"
+          />
         </div>
 
         <div v-if="extraVarsEditMode === 'json'" style="position: relative">
@@ -245,9 +248,12 @@
 
             <v-spacer />
 
-            <v-btn icon variant="text" @click="addEnvVar()" data-testid="varGroup-addEnv">
-              <v-icon> mdi-plus </v-icon>
-            </v-btn>
+            <IconButton
+              icon="mdi-plus"
+              :label="$t('add')"
+              @click="addEnvVar()"
+              data-testid="varGroup-addEnv"
+            />
           </div>
           <v-data-table
             :items="env"
@@ -430,14 +436,12 @@
             </v-tooltip>
 
             <v-spacer />
-            <v-btn
-              icon
-              variant="text"
+            <IconButton
+              icon="mdi-plus"
+              :label="$t('add')"
               @click="addSecret('var')"
               data-testid="varGroup-addSecretVar"
-            >
-              <v-icon> mdi-plus </v-icon>
-            </v-btn>
+            />
           </div>
 
           <v-alert
@@ -508,14 +512,12 @@
 
             <v-spacer />
 
-            <v-btn
-              icon
-              variant="text"
+            <IconButton
+              icon="mdi-plus"
+              :label="$t('add')"
               @click="addSecret('env')"
               data-testid="varGroup-addSecretEnv"
-            >
-              <v-icon> mdi-plus </v-icon>
-            </v-btn>
+            />
           </div>
 
           <v-data-table
@@ -724,6 +726,7 @@ import RichEditor from '@/components/RichEditor.vue';
 import SecretStorageSyncOptionsForm from '@/components/SecretStorageSyncOptionsForm.vue';
 import HelpButton from '@/components/HelpButton.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 // The editor as CodeMirror 5 drew it in Vuetify 2 (`codemirror.css`): black text on white in the
 // line height of the card text (22 px, not 1.4), lines padded 4 px, a 30 px gutter of #f7f7f7 with
@@ -763,6 +766,7 @@ export default {
     SecretStorageSyncOptionsForm,
     HelpButton,
     HelpDialog,
+    IconButton,
   },
 
   computed: {

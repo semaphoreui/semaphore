@@ -43,16 +43,7 @@
     />
 
     <!-- Shown on the Endpoints tab of the Integrations page, the toolbar is that page's. -->
-    <v-toolbar flat v-if="!embedded">
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="endpoints-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title
-        class="flex-0-1"
-        data-testid="endpoints-title"
-      >{{ $t('endpoints') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader v-if="!embedded" test-id="endpoints" :title="$t('endpoints')">
       <v-btn
         color="primary"
         variant="elevated"
@@ -61,7 +52,7 @@
         data-testid="endpoints-new"
         >{{ $t('NewEndpoint') }}
       </v-btn>
-    </v-toolbar>
+    </PageHeader>
 
     <v-divider v-if="!embedded" />
 
@@ -102,25 +93,23 @@
               <v-icon size="small" start>mdi-plus</v-icon>
               {{ $t('AddAlias') }}
             </v-btn>
-            <v-btn
-              icon
+            <IconButton
+              :label="$t('edit')"
               size="small"
-              variant="text"
               class="mr-1"
               @click="editItem(item.id)"
               data-testid="endpoints-edit"
             >
               <v-icon size="small">mdi-pencil</v-icon>
-            </v-btn>
-            <v-btn
-              icon
+            </IconButton>
+            <IconButton
+              :label="$t('delete')"
               size="small"
-              variant="text"
               @click="askDeleteItem(item.id)"
               data-testid="endpoints-delete"
             >
               <v-icon size="small">mdi-delete</v-icon>
-            </v-btn>
+            </IconButton>
           </template>
         </v-card-title>
 
@@ -172,16 +161,15 @@
                 test-id="endpoints-aliasCopy"
               />
 
-              <v-btn
+              <IconButton
                 v-if="can(USER_PERMISSIONS.manageProjectResources)"
-                icon
+                :label="$t('delete')"
                 size="small"
-                variant="text"
                 @click="deleteAlias(item.id, alias.id)"
                 data-testid="endpoints-aliasDelete"
               >
                 <v-icon size="small">mdi-delete</v-icon>
-              </v-btn>
+              </IconButton>
             </div>
           </template>
         </v-card-text>
@@ -205,10 +193,14 @@ import ItemListPageBase from '@/components/ItemListPageBase';
 import EndpointForm from '@/components/EndpointForm.vue';
 import EndpointAliasesBase from '@/views/project/EndpointAliasesBase';
 import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
   mixins: [ItemListPageBase, EndpointAliasesBase],
-  components: { EndpointForm, CopyClipboardButton },
+  components: {
+    EndpointForm, CopyClipboardButton, PageHeader, IconButton,
+  },
 
   props: {
     /** Rendered inside the Integrations page: no toolbar of its own. */

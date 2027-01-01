@@ -79,10 +79,6 @@ export default {
       throw new Error('Not implemented');
     },
 
-    showDrawer() {
-      EventBus.$emit('i-show-drawer');
-    },
-
     async onItemSave() {
       await this.loadItems();
     },

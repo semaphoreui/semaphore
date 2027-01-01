@@ -46,15 +46,7 @@
       @yes="deleteItem(itemId)"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="varGroup-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title class="flex-0-1" data-testid="varGroup-title">
-        {{ $t('environment') }}
-      </v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader test-id="varGroup" :title="$t('environment')">
       <v-btn
         variant="elevated"
         color="primary"
@@ -63,7 +55,7 @@
         data-testid="varGroup-new"
         >{{ $t('newEnvironment') }}
       </v-btn>
-    </v-toolbar>
+    </PageHeader>
 
     <v-divider />
 
@@ -110,9 +102,10 @@ import PageMixin from '@/components/PageMixin';
 import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 export default {
-  components: { EnvironmentForm },
+  components: { EnvironmentForm, PageHeader },
   mixins: [ItemListPageBase, PageMixin],
   data() {
     return {

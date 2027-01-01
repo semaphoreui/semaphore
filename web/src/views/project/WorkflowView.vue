@@ -22,12 +22,8 @@
       @run="startRun($event)"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="workflow-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title class="breadcrumbs flex-0-1" data-testid="workflow-title">
+    <PageHeader test-id="workflow" title-class="breadcrumbs">
+      <template v-slot:title>
         <router-link
           class="breadcrumbs__item breadcrumbs__item--link"
           :to="`/project/${projectId}/workflows/`"
@@ -37,10 +33,7 @@
         </router-link>
         <v-icon>mdi-chevron-right</v-icon>
         <span class="breadcrumbs__item" data-testid="workflow-name">{{ item.name }}</span>
-      </v-toolbar-title>
-
-      <v-spacer></v-spacer>
-
+      </template>
       <v-btn
         v-if="canRun"
         color="primary"
@@ -52,27 +45,23 @@
         {{ $t('run') }}
       </v-btn>
 
-      <v-btn
-        icon
-        variant="text"
+      <IconButton
+        v-if="canUpdate"
+        icon="mdi-delete"
+        :label="$t('delete')"
         color="error"
         @click="deleteDialog = true"
-        v-if="canUpdate"
         data-testid="workflow-delete"
-      >
-        <v-icon>mdi-delete</v-icon>
-      </v-btn>
+      />
 
-      <v-btn
-        icon
-        variant="text"
-        :to="`/project/${projectId}/workflows/${itemId}/edit`"
+      <IconButton
         v-if="canUpdate"
+        icon="mdi-pencil"
+        :label="$t('edit')"
+        :to="`/project/${projectId}/workflows/${itemId}/edit`"
         data-testid="workflow-edit"
-      >
-        <v-icon>mdi-pencil</v-icon>
-      </v-btn>
-    </v-toolbar>
+      />
+    </PageHeader>
 
     <v-tabs data-testid="workflow-tabs">
       <v-tab
@@ -117,11 +106,15 @@ import WorkflowRunDialog from '@/components/WorkflowRunDialog.vue';
 import PermissionsCheck from '@/components/PermissionsCheck';
 import ProjectMixin from '@/components/ProjectMixin';
 import { USER_PERMISSIONS } from '@/lib/constants';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
   components: {
     YesNoDialog,
     WorkflowRunDialog,
+    PageHeader,
+    IconButton,
   },
 
   mixins: [PermissionsCheck, ProjectMixin],
@@ -166,10 +159,6 @@ export default {
   },
 
   methods: {
-    showDrawer() {
-      EventBus.$emit('i-show-drawer');
-    },
-
     // A workflow with a survey asks for its answers first; one without
     // starts at once, with no request body, as before.
     runWorkflow() {

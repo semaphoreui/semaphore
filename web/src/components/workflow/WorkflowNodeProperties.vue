@@ -18,16 +18,14 @@
           data-testid="workflowNodeProps-nodeId"
         >{{ $t('workflowNodeId') }} #{{ node.id }}</div>
       </div>
-      <v-btn
-        icon
-        variant="text"
+      <IconButton
+        :label="$t('close')"
         size="small"
-        :title="$t('close')"
         @click="$emit('close')"
         data-testid="workflowNodeProps-close"
       >
         <v-icon size="small">mdi-close</v-icon>
-      </v-btn>
+      </IconButton>
     </div>
 
     <v-divider />
@@ -213,12 +211,13 @@
 import TaskParamsForm from '@/components/TaskParamsForm.vue';
 import { APP_ICONS } from '@/lib/constants';
 import Callout from '@/design-system/components/Callout.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 // Right-hand panel of the editor. `modelValue` is the editor's working copy of the
 // node; the fields edit it in place and every change emits `update:modelValue` so the
 // canvas can repaint the card.
 export default {
-  components: {Callout, TaskParamsForm },
+  components: { Callout, TaskParamsForm, IconButton },
 
   props: {
     modelValue: { type: Object, required: true },

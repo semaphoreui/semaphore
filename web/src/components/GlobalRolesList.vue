@@ -90,25 +90,21 @@
       </template>
       <template v-slot:item.actions="{ item }">
         <div style="white-space: nowrap" data-testid="globalRoles-rowActions">
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-delete"
+            :label="$t('delete')"
             class="mr-1"
             @click="askDeleteItem(item.id)"
             data-testid="globalRoles-rowDelete"
-          >
-            <v-icon>mdi-delete</v-icon>
-          </v-btn>
+          />
 
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-pencil"
+            :label="$t('edit')"
             class="mr-1"
             @click="editItem(item.id)"
             data-testid="globalRoles-rowEdit"
-          >
-            <v-icon>mdi-pencil</v-icon>
-          </v-btn>
+          />
         </div>
       </template>
     </v-data-table>
@@ -126,6 +122,7 @@ import TemplatePermissionsChips from '@/components/TemplatePermissionsChips.vue'
 import { GLOBAL_PERMISSIONS } from '@/lib/constants';
 import { hasGlobalPermission } from '@/lib/role-permissions';
 import ProNotice from '@/design-system/components/ProNotice.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 /**
  * The global roles of the instance: roles that grant instance-wide permissions to the users
@@ -145,6 +142,7 @@ export default {
     GlobalRoleForm,
     EditDialog,
     TemplatePermissionsChips,
+    IconButton,
   },
 
   data() {

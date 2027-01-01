@@ -74,16 +74,7 @@
       @yes="deleteGroup(groupId)"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="integrations-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title
-        class="flex-0-1"
-        data-testid="integrations-title"
-      >{{ $t('integrations') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader test-id="integrations" :title="$t('integrations')">
       <v-btn
         v-if="tab === 'integrations' && can(USER_PERMISSIONS.manageProjectResources)"
         color="primary"
@@ -100,7 +91,7 @@
         data-testid="endpoints-new"
         >{{ $t('NewEndpoint') }}
       </v-btn>
-    </v-toolbar>
+    </PageHeader>
 
     <IntegrationsMenu :project-id="projectId" />
 
@@ -160,25 +151,23 @@
               <v-icon size="small" start>mdi-plus</v-icon>
               {{ $t('NewIntegration') }}
             </v-btn>
-            <v-btn
-              icon
+            <IconButton
+              :label="$t('edit')"
               size="small"
-              variant="text"
               class="mr-1"
               @click="editGroup(group.id)"
               data-testid="integrations-groupEdit"
             >
               <v-icon size="small">mdi-pencil</v-icon>
-            </v-btn>
-            <v-btn
-              icon
+            </IconButton>
+            <IconButton
+              :label="$t('delete')"
               size="small"
-              variant="text"
               @click="askDeleteGroup(group.id)"
               data-testid="integrations-groupDelete"
             >
               <v-icon size="small">mdi-delete</v-icon>
-            </v-btn>
+            </IconButton>
           </template>
         </v-card-title>
 
@@ -332,11 +321,13 @@ import IntegrationForm from '@/components/IntegrationForm.vue';
 import IntegrationGroupForm from '@/components/IntegrationGroupForm.vue';
 import IntegrationsMenu from '@/components/IntegrationsMenu.vue';
 import Endpoints from '@/views/project/Endpoints.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
   mixins: [ItemListPageBase],
   components: {
-    IntegrationForm, IntegrationGroupForm, IntegrationsMenu, Endpoints,
+    IntegrationForm, IntegrationGroupForm, IntegrationsMenu, Endpoints, PageHeader, IconButton,
   },
   props: {
     /** Server feature flags; `workflows` enables the workflow target of an integration. */

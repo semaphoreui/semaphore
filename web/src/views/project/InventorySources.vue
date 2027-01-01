@@ -130,14 +130,13 @@
 
           <v-menu v-if="canManage" location="bottom end">
             <template v-slot:activator="{ props }">
-              <v-btn
+              <IconButton
                 v-bind="props"
                 icon="mdi-dots-vertical"
-                variant="text"
+                :label="$t('inventory_sources_menu', { name: source.name })"
                 density="comfortable"
-                :aria-label="$t('inventory_sources_menu', { name: source.name })"
                 :data-testid="`inventorySources-menu-${source.id}`"
-              ></v-btn>
+              />
             </template>
             <v-list>
               <v-list-item
@@ -253,6 +252,7 @@ import PageMixin from '@/components/PageMixin';
 import EditDialog from '@/components/EditDialog.vue';
 import YesNoDialog from '@/components/YesNoDialog.vue';
 import InventorySourceForm from '@/components/InventorySourceForm.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 const POLL_MS = 2000;
 
@@ -263,7 +263,7 @@ export default {
   mixins: [PermissionsCheck, ProjectMixin, PageMixin],
 
   components: {
-    EditDialog, InventorySourceForm, StatusChip, YesNoDialog,
+    EditDialog, InventorySourceForm, StatusChip, YesNoDialog, IconButton,
   },
 
   props: {

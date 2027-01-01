@@ -1,13 +1,6 @@
 <template>
   <div data-testid="noProjects-page">
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="noProjects-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title data-testid="noProjects-title">{{ $t('noProjectsTitle') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
-    </v-toolbar>
+    <PageHeader test-id="noProjects" :title="$t('noProjectsTitle')" />
 
     <v-divider/>
 
@@ -36,16 +29,13 @@
   </div>
 </template>
 <script>
-import EventBus from '@/event-bus';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 export default {
+  components: { PageHeader },
+
   props: {
     user: Object,
-  },
-  methods: {
-    showDrawer() {
-      EventBus.$emit('i-show-drawer');
-    },
   },
 };
 </script>

@@ -50,15 +50,13 @@
         </div>
       </div>
 
-      <v-btn
-        icon
-        variant="text"
+      <IconButton
+        icon="mdi-delete"
+        :label="$t('removePath')"
         class="ml-1 mt-1"
         @click="removePath(i)"
         data-testid="secretStorageSync-removePath"
-      >
-        <v-icon>mdi-delete</v-icon>
-      </v-btn>
+      />
     </div>
 
     <v-btn
@@ -75,7 +73,11 @@
 </template>
 
 <script>
+import IconButton from '@/design-system/components/IconButton.vue';
+
 export default {
+  components: { IconButton },
+
   props: {
     modelValue: {
       type: Array,

@@ -21,20 +21,8 @@
     ></v-progress-linear>
   </div>
   <div v-else data-testid="host-page" data-state="ready">
-    <v-toolbar flat>
-      <v-btn
-        v-if="!projectId"
-        icon
-        variant="text"
-        class="mr-4"
-        :aria-label="$t('host_back_to_projects')"
-        data-testid="host-backToProjects"
-        @click="returnToProjects()"
-      >
-        <v-icon>mdi-arrow-left</v-icon>
-      </v-btn>
-      <v-app-bar-nav-icon v-else @click="showDrawer()" data-testid="host-drawerToggle"/>
-      <v-toolbar-title class="breadcrumbs flex-0-1" data-testid="host-title">
+    <PageHeader test-id="host" :back="!projectId" title-class="breadcrumbs">
+      <template v-slot:title>
         <router-link
           class="breadcrumbs__item breadcrumbs__item--link"
           :to="listPath"
@@ -42,12 +30,14 @@
         >{{ $t('hosts') }}</router-link>
         <v-icon>mdi-chevron-right</v-icon>
         <span class="breadcrumbs__item" data-testid="host-name">{{ host.display_name }}</span>
-      </v-toolbar-title>
-      <StatusChip kind="host" :status="host.last_status" class="ml-2" data-testid="host-status"/>
-      <span class="ml-2 text-medium-emphasis" data-testid="host-lastSeen">
-        {{ $filters.formatDate(host.last_seen) }}
-      </span>
-    </v-toolbar>
+      </template>
+      <template v-slot:after-title>
+        <StatusChip kind="host" :status="host.last_status" class="ml-2" data-testid="host-status"/>
+        <span class="ml-2 text-medium-emphasis" data-testid="host-lastSeen">
+          {{ $filters.formatDate(host.last_seen) }}
+        </span>
+      </template>
+    </PageHeader>
 
     <v-list density="compact" class="HostView__fields" data-testid="host-fields">
       <v-list-item data-testid="host-firstSeen">
@@ -112,11 +102,12 @@ import { getErrorMessage } from '@/lib/error';
 import ProjectMixin from '@/components/ProjectMixin';
 import StatusChip from '@/design-system/components/StatusChip.vue';
 import TaskLink from '@/components/TaskLink.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 export default {
   mixins: [ProjectMixin],
 
-  components: { StatusChip, TaskLink },
+  components: { StatusChip, TaskLink, PageHeader },
 
   data() {
     return {
@@ -150,14 +141,6 @@ export default {
   },
 
   methods: {
-    showDrawer() {
-      EventBus.$emit('i-show-drawer');
-    },
-
-    returnToProjects() {
-      EventBus.$emit('i-open-last-project');
-    },
-
     async load() {
       this.loadSeq += 1;
       const seq = this.loadSeq;

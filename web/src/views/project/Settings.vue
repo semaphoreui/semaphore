@@ -8,13 +8,7 @@
       test-id="settingsDeleteProjectDialog"
     />
 
-    <v-toolbar flat >
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="settings-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title data-testid="settings-title">{{ $t('dashboard') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader test-id="settings" :title="$t('dashboard')">
       <HelpButton
         v-if="docs.available"
         page
@@ -23,7 +17,7 @@
         data-testid="settings-docs"
         @click="docs.toggle()"
       />
-    </v-toolbar>
+    </PageHeader>
 
     <DashboardMenu
       :project-id="projectId"
@@ -218,10 +212,11 @@ import delay from '@/lib/delay';
 import DashboardMenu from '@/components/DashboardMenu.vue';
 import HelpButton from '@/components/HelpButton.vue';
 import HelpPage from '@/components/HelpPage.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 export default {
   components: {
-    DashboardMenu, HelpButton, HelpPage, YesNoDialog, ProjectForm,
+    DashboardMenu, HelpButton, HelpPage, YesNoDialog, ProjectForm, PageHeader,
   },
   props: {
     projectId: Number,
@@ -266,10 +261,6 @@ export default {
       } finally {
         this.testNotificationProgress = false;
       }
-    },
-
-    showDrawer() {
-      EventBus.$emit('i-show-drawer');
     },
 
     onError(e) {

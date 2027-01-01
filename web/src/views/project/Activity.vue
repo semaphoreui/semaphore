@@ -4,13 +4,7 @@
     data-testid="activity-page"
     :data-state="items.length === 0 ? 'empty' : 'ready'"
   >
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="activity-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title data-testid="activity-title">{{ $t('dashboard') }}</v-toolbar-title>
-    </v-toolbar>
+    <PageHeader test-id="activity" :title="$t('dashboard')" />
 
     <DashboardMenu
       :project-id="projectId"
@@ -37,9 +31,10 @@
 <script>
 import ItemListPageBase from '@/components/ItemListPageBase';
 import DashboardMenu from '@/components/DashboardMenu.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 export default {
-  components: { DashboardMenu },
+  components: { DashboardMenu, PageHeader },
 
   mixins: [ItemListPageBase],
 

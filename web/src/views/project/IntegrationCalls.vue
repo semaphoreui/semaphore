@@ -1,9 +1,6 @@
 <template>
   <div v-if="items != null">
-    <v-toolbar flat>
-      <v-app-bar-nav-icon @click="showDrawer()"></v-app-bar-nav-icon>
-      <v-toolbar-title>{{ $t('integrations') }}</v-toolbar-title>
-    </v-toolbar>
+    <PageHeader test-id="integrationCalls" :title="$t('integrations')" />
 
     <IntegrationsMenu :project-id="projectId" />
 
@@ -129,15 +126,21 @@
           style="max-width: 72px"
         ></v-select>
 
-        <v-btn :disabled="loading || pageIndex === 0" icon variant="text" @click="goPrev()">
-          <v-icon>mdi-chevron-left</v-icon>
-        </v-btn>
+        <IconButton
+          icon="mdi-chevron-left"
+          :label="$t('previousPage')"
+          :disabled="loading || pageIndex === 0"
+          @click="goPrev()"
+        />
 
         <span class="mx-2 text-medium-emphasis">{{ rangeStart }} - {{ rangeEnd }}</span>
 
-        <v-btn :disabled="loading || !hasNext" icon variant="text" @click="goNext()">
-          <v-icon>mdi-chevron-right</v-icon>
-        </v-btn>
+        <IconButton
+          icon="mdi-chevron-right"
+          :label="$t('nextPage')"
+          :disabled="loading || !hasNext"
+          @click="goNext()"
+        />
       </div>
 
       <v-navigation-drawer
@@ -172,6 +175,8 @@ import TaskLink from '@/components/TaskLink.vue';
 import IntegrationCallCard from '@/components/IntegrationCallCard.vue';
 import IntegrationsMenu from '@/components/IntegrationsMenu.vue';
 import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 const OUTCOME_COLORS = {
   ok: 'success',
@@ -184,7 +189,7 @@ export default {
   mixins: [ItemListPageBase],
 
   components: {
-    TaskLink, IntegrationCallCard, IntegrationsMenu, ProFeatureEmpty,
+    TaskLink, IntegrationCallCard, IntegrationsMenu, ProFeatureEmpty, PageHeader, IconButton,
   },
 
   props: {
