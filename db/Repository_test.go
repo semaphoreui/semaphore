@@ -298,7 +298,9 @@ func TestRepository_GetRedactedGitURL(t *testing.T) {
 		{"plain http", "http://user:secret@git.local/repo.git", "http://git.local/repo.git"},
 		{"ssh scheme", "ssh://git@github.com/user/project.git", "ssh://github.com/user/project.git"},
 		{"token in query", "https://git.local/repo.git?access_token=secret", "https://git.local/repo.git"},
-		{"token in fragment", "https://u:p?s@git.local/repo.git#secret", "https://git.local/repo.git"},
+		{"token in fragment", "https://u:p@git.local/repo.git#secret", "https://git.local/repo.git"},
+		{"at sign in query", "https://git.local/repo.git?access_token=TOKEN@secret", "https://***"},
+		{"at sign in fragment", "https://git.local/repo.git#TOKEN@secret", "https://***"},
 		{"scp-style ssh is unchanged", "git@github.com:user/project.git", "git@github.com:user/project.git"},
 		{"local path is unchanged", "/tmp/local/repo", "/tmp/local/repo"},
 
@@ -307,8 +309,8 @@ func TestRepository_GetRedactedGitURL(t *testing.T) {
 		{"invalid percent escape", "https://user:secret%zz@example.com/repo.git", "https://example.com/repo.git"},
 		{"slash in token", "https://tok/en@github.com/user/project.git", "https://github.com/user/project.git"},
 		{"slash in password", "https://user:p/ss@github.com/user/project.git", "https://github.com/user/project.git"},
-		{"hash in token", "https://tok#en@github.com/user/project.git", "https://github.com/user/project.git"},
-		{"question mark in password", "https://user:p?ss@github.com/user/project.git", "https://github.com/user/project.git"},
+		{"hash in token", "https://tok#en@github.com/user/project.git", "https://***"},
+		{"question mark in password", "https://user:p?ss@github.com/user/project.git", "https://***"},
 		{"at sign in password", "https://user:p@ss@github.com/user/project.git", "https://github.com/user/project.git"},
 		{"space in password", "https://user:pa ss@github.com/user/project.git", "https://github.com/user/project.git"},
 	}

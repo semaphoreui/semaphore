@@ -208,7 +208,7 @@
 import axios from 'axios';
 import ItemFormBase from '@/components/ItemFormBase';
 import { getErrorMessage } from '@/lib/error';
-import { getRepositoryUrlType } from '@/lib/repositoryUrl';
+import { getRepositoryUrlType, isRemoteRepositoryUrl } from '@/lib/repositoryUrl';
 
 const TEST_STATUSES = [
   'ok',
@@ -277,7 +277,7 @@ export default {
       return !['local', 'file'].includes(this.type);
     },
     remoteReady() {
-      return this.type != null && !!this.item.ssh_key_id;
+      return isRemoteRepositoryUrl(this.item.git_url) && !!this.item.ssh_key_id;
     },
     testReady() {
       return this.remoteReady && !!this.item.git_branch;
@@ -314,6 +314,12 @@ export default {
     'item.git_url': 'forgetRemote',
     'item.git_branch': 'forgetTest',
     'item.ssh_key_id': 'forgetRemote',
+    // The dialog keeps the form when it closes
+    needReset(val) {
+      if (!val) {
+        this.forgetRemote();
+      }
+    },
   },
 
   beforeUnmount() {

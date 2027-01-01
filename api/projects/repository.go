@@ -161,8 +161,8 @@ type repositoryTestResult struct {
 
 // TestRepositoryConnection connects to a git repository with the settings of the
 // request, which need not be saved, and answers whether the branch or the tag is
-// there and which branches and tags there are. A test that failed also answers 200. The text of git goes only to the
-// server log, as it can hold credentials.
+// there and which branches and tags there are. A test that failed also answers 200.
+// The text of git goes only to the server log, as it can hold credentials.
 func (c *RepositoryController) TestRepositoryConnection(w http.ResponseWriter, r *http.Request) {
 	project := helpers.GetFromContext(r, "project").(db.Project)
 
@@ -241,7 +241,9 @@ func isRemoteGitURL(repo db.Repository) bool {
 		// before any slash. "./ops" and "ops" are directories. A double colon after
 		// a word, as in "ext::command", names a program.
 		host, path, found := strings.Cut(repo.GitURL, ":")
-		if !found || host == "" || strings.ContainsAny(host, `/\`) {
+		// A single letter is a drive for git on Windows, "C:ops" too, and the web UI
+		// takes it for one everywhere.
+		if !found || len(host) < 2 || strings.ContainsAny(host, `/\`) {
 			return false
 		}
 		return !strings.HasPrefix(path, ":") || strings.Contains(host, "[")
@@ -275,7 +277,8 @@ func (c *RepositoryController) testConnection(r *http.Request, repo db.Repositor
 
 	hostConfigs, err := c.hostConfigs(r, repo)
 	if err != nil {
-		return "", db_lib.RemoteRefs{}, err
+		logger.WithError(err).Warn("can not install the host mappings of the project")
+		return db_lib.RemoteFailed, db_lib.RemoteRefs{}, nil
 	}
 	defer hostConfigs.Destroy()
 
@@ -292,6 +295,10 @@ func (c *RepositoryController) testConnection(r *http.Request, repo db.Repositor
 	switch {
 	case errors.As(err, &userErr):
 		return "", refs, err
+	case r.Context().Err() != nil:
+		// The form was changed or closed. It is not a failure, but the key may have
+		// been sent already, so it is still recorded.
+		return db_lib.RemoteCanceled, db_lib.RemoteRefs{}, nil
 	case err != nil:
 		status := db_lib.ClassifyRemoteError(err)
 		logger.WithField("status", status).Warn(

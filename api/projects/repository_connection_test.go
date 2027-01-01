@@ -1,6 +1,7 @@
 package projects
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -42,6 +43,10 @@ func newGitRefsServer(t *testing.T) *httptest.Server {
 }
 
 func (f membershipFixture) postRepositoryTest(user db.User, projectID int, body string) (*httptest.ResponseRecorder, *audittest.Recorder) {
+	return f.postRepositoryTestContext(context.Background(), user, projectID, body)
+}
+
+func (f membershipFixture) postRepositoryTestContext(ctx context.Context, user db.User, projectID int, body string) (*httptest.ResponseRecorder, *audittest.Recorder) {
 	encryption := server.NewAccessKeyEncryptionService(f.store, f.store, f.store, f.store)
 	controller := NewRepositoryController(ssh.KeyInstaller{}, encryption)
 	router := mux.NewRouter()
@@ -50,7 +55,7 @@ func (f membershipFixture) postRepositoryTest(user db.User, projectID int, body 
 	api.Path("/repositories/test").HandlerFunc(controller.TestRepositoryConnection).Methods(http.MethodPost)
 
 	rec := &audittest.Recorder{}
-	r := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/project/%d/repositories/test", projectID), strings.NewReader(body))
+	r := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/project/%d/repositories/test", projectID), strings.NewReader(body)).WithContext(ctx)
 	r = helpers.SetContextValue(r, "store", f.store)
 	r = helpers.SetContextValue(r, "user", &user)
 	r = helpers.SetContextValue(r, "log_writer", nopLogWriter{})
@@ -67,7 +72,9 @@ func TestIsRemoteGitURL(t *testing.T) {
 		"git://h/ops.git":        true,
 		"ssh://git@h:22/ops.git": true,
 		"git@h:org/ops.git":      true,
-		"h:ops.git":              true,
+		"host:ops.git":           true,
+		"C:ops":                  false,
+		`C:..\other\ops`:         false,
 		"git@[::1]:ops.git":      true,
 		".":                      false,
 		"./ops":                  false,
@@ -166,6 +173,55 @@ func TestTestRepositoryConnection(t *testing.T) {
 	repos, err := f.store.GetRepositories(f.project.ID, db.RetrieveQueryParams{})
 	require.NoError(t, err)
 	assert.Empty(t, repos, "a test must save nothing")
+}
+
+// Both tests end without an answer of the remote and have to be in the audit log.
+func TestTestRepositoryConnection_RecordedWithoutAnswer(t *testing.T) {
+	config := util.Config
+	t.Cleanup(func() { util.Config = config })
+	f := newMembershipFixture(t)
+	util.Config.TmpPath = t.TempDir()
+	encryption := server.NewAccessKeyEncryptionService(f.store, f.store, f.store, f.store)
+	keys := server.NewAccessKeyService(f.store, encryption, f.store, f.store)
+	key, err := keys.Create(db.AccessKey{Name: "none", Type: db.AccessKeyNone, ProjectID: &f.project.ID})
+	require.NoError(t, err)
+
+	t.Run("canceled", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			cancel()
+			<-r.Context().Done()
+		}))
+		defer srv.Close()
+		body := fmt.Sprintf(`{"git_url":"%s/ops.git","git_branch":"main","ssh_key_id":%d}`, srv.URL, key.ID)
+
+		_, rec := f.postRepositoryTestContext(ctx, f.member, f.project.ID, body)
+
+		event := only(t, rec, audit.ResourceRepositoryTest).Event
+		assert.Equal(t, audit.RepositoryTestMetadata{GitURL: srv.URL + "/ops.git", Status: "canceled"}, event.Metadata)
+	})
+
+	t.Run("malformed key of a host mapping", func(t *testing.T) {
+		broken, err := f.store.CreateAccessKey(db.AccessKey{Name: "broken", Type: db.AccessKeySSH, ProjectID: &f.project.ID})
+		require.NoError(t, err)
+		broken.SshKey = db.SshKey{Login: "git", PrivateKey: "not a key"}
+		require.NoError(t, encryption.SerializeSecret(&broken))
+		broken.OverrideSecret = true
+		require.NoError(t, f.store.UpdateAccessKey(broken))
+		_, err = f.store.CreateHostConfig(db.HostConfig{
+			ProjectID: f.project.ID, Type: db.HostConfigHost, Name: "git.local", SSHKeyID: broken.ID,
+		})
+		require.NoError(t, err)
+		body := fmt.Sprintf(`{"git_url":"http://127.0.0.1:1/ops.git","git_branch":"main","ssh_key_id":%d}`, key.ID)
+
+		w, rec := f.postRepositoryTest(f.member, f.project.ID, body)
+
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		assert.JSONEq(t, `{"status":"failed","branches":[],"tags":[]}`, w.Body.String())
+		event := only(t, rec, audit.ResourceRepositoryTest).Event
+		assert.Equal(t, "failed", event.Metadata.(audit.RepositoryTestMetadata).Status)
+	})
 }
 
 func TestGetRepositoryBranches(t *testing.T) {

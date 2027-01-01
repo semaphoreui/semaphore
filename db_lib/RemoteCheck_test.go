@@ -445,6 +445,29 @@ func TestRedactRemoteError_URLCredentials(t *testing.T) {
 	assert.Equal(t, "unable to access 'https://git.example.com/ops.git/': odd", text)
 }
 
+func TestRedactRemoteError_AmbiguousTokens(t *testing.T) {
+	tests := []struct {
+		name string
+		url  string
+		text string
+	}{
+		{"at sign in query", "", "fatal: unable to access 'https://h/ops.git?token=secret1@secret2/': odd"},
+		{"at sign in fragment", "", "fatal: 'https://h/ops.git#secret1@secret2' odd"},
+		{"apostrophe in query", "", "fatal: 'https://h/ops.git?token=secret1'secret2' odd"},
+		{"space in query, other path encoding", "https://h/o{p}s.git?token=secret1 secret2",
+			"fatal: 'https://bot:pw@h/o%7Bp%7Ds.git?token=secret1 secret2' odd"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			text := RedactRemoteError(errors.New(tt.text), db.Repository{GitURL: tt.url})
+
+			assert.NotContains(t, text, "secret")
+			assert.NotContains(t, text, "pw")
+			assert.Contains(t, text, "fatal: ")
+		})
+	}
+}
+
 func TestRedactRemoteError_URLQuery(t *testing.T) {
 	for _, raw := range []string{
 		"https://h/ops.git?access_token=typed-secret",

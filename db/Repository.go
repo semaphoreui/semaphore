@@ -190,27 +190,36 @@ func (r Repository) GetGitURL(embedCredentials bool) string {
 	return rawURL
 }
 
-// GetRedactedGitURL returns the repository URL with any userinfo, query and
-// fragment removed, for writing to task logs. Unlike GetGitURL(false) it never returns credentials,
-// including ones typed into the URL itself.
+// GetRedactedGitURL returns the repository URL for writing to logs, see
+// RedactURL. Unlike GetGitURL(false) it never returns credentials, including
+// ones typed into the URL itself.
 func (r Repository) GetRedactedGitURL() string {
 	if r.GetType() == RepositoryLocal {
 		return util.NormalizeLocalFilesystemPath(r.GitURL)
 	}
-	return redactURLQuery(redactURLUserinfo(r.GitURL))
+	return RedactURL(r.GitURL)
 }
 
-// redactURLQuery drops the query and the fragment of a URL, which can hold an
-// access token. It runs after redactURLUserinfo, as a password can hold "?" or "#".
-func redactURLQuery(rawURL string) string {
-	schemeEnd := strings.Index(rawURL, "://")
-	if schemeEnd < 0 {
+// RedactURL removes the userinfo, the query and the fragment of a URL, each of
+// which can hold a token.
+//
+// With an "@" after a "?" or a "#" there is no telling a password with such a
+// character from a query with an "@", and either reading can leave a part of the
+// secret, so only the scheme remains.
+func RedactURL(rawURL string) string {
+	scheme, rest, found := strings.Cut(rawURL, "://")
+	if !found {
 		return rawURL
 	}
-	if i := strings.IndexAny(rawURL[schemeEnd:], "?#"); i >= 0 {
-		return rawURL[:schemeEnd+i]
+
+	tail := strings.IndexAny(rest, "?#")
+	if tail < 0 {
+		return redactURLUserinfo(rawURL)
 	}
-	return rawURL
+	if strings.Contains(rest[tail:], "@") {
+		return scheme + "://***"
+	}
+	return redactURLUserinfo(scheme + "://" + rest[:tail])
 }
 
 // redactURLUserinfo drops everything between "://" and the last "@" of a URL.

@@ -30,13 +30,34 @@ export function getRepositoryUrlType(url) {
     return 'ssh';
   }
 
-  if (!['git', 'file', 'ssh', 'http', 'https'].includes(m[1])) {
+  // Schemes are case-insensitive, for the API too
+  const scheme = m[1].toLowerCase();
+
+  if (!['git', 'file', 'ssh', 'http', 'https'].includes(scheme)) {
     return null;
   }
 
-  return m[1];
+  return scheme;
 }
 
 export function isLocalRepositoryPath(url) {
   return getRepositoryUrlType(url) === 'local';
+}
+
+/**
+ * Tells whether the Semaphore server can ask the repository for its branches: false for a path,
+ * also a relative one ("../ops"), which has the type ssh. The API refuses the same addresses.
+ *
+ * @param {string|null|undefined} url
+ * @returns {boolean}
+ */
+export function isRemoteRepositoryUrl(url) {
+  const type = getRepositoryUrlType(url);
+  if (type !== 'ssh') {
+    return ['git', 'http', 'https'].includes(type);
+  }
+  // host:path, with the colon before any slash; "ext::command" names a program
+  return /^ssh:\/\//i.test(url)
+    || /^[^:/\\]{2,}:(?!:)/.test(url)
+    || /^[^:/\\]*\[[^/\\]*:/.test(url);
 }

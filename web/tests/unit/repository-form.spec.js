@@ -135,6 +135,32 @@ describe('RepositoryForm.vue connection test', () => {
     });
   });
 
+  it('offers nothing for a relative path', async () => {
+    const wrapper = await mountForm();
+    wrapper.vm.item.git_url = '../ops';
+    await flush();
+    await wrapper.vm.loadRefs();
+
+    expect(button(wrapper).attributes('disabled')).to.not.equal(undefined);
+    expect(tests()).to.have.length(0);
+  });
+
+  it('stops both requests when the dialog closes', async () => {
+    answer = () => new Promise(() => {});
+    const wrapper = await mountForm();
+    await wrapper.setProps({ needReset: true });
+    await flush();
+    await button(wrapper).trigger('click');
+    wrapper.vm.loadRefs();
+    await flush();
+    const aborts = [wrapper.vm.testAbort, wrapper.vm.refsAbort];
+    await wrapper.setProps({ needReset: false });
+
+    expect(aborts.map((a) => a.signal.aborted)).to.deep.equal([true, true]);
+    expect(wrapper.vm.testing).to.equal(false);
+    expect(wrapper.vm.refsLoading).to.equal(false);
+  });
+
   describe('list of branches and tags', () => {
     const field = (w) => w.findComponent('[data-testid="repository-gitBranch"]');
     const open = async (w) => {

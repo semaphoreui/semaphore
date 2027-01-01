@@ -26,6 +26,8 @@ const (
 	RemoteUnreachable    RemoteStatus = "unreachable"
 	RemoteTimeout        RemoteStatus = "timeout"
 	RemoteFailed         RemoteStatus = "failed"
+	// RemoteCanceled is only for the audit log: nobody is left to get the answer.
+	RemoteCanceled RemoteStatus = "canceled"
 )
 
 // RemoteRefs holds the short names of the branches and tags of a remote, sorted.
@@ -122,12 +124,9 @@ var quotedRepositoryNotFound = regexp.MustCompile(`repository '[^']*' not found`
 // decide the status.
 var quotedOrURL = regexp.MustCompile(`'[^']*'|\w+://\S+`)
 
-// urlUserinfo takes everything up to the last "@" of a word, as credentials typed
-// into a URL by hand can hold any character.
-var urlUserinfo = regexp.MustCompile(`://\S*@`)
-
-// urlQuery matches the query and the fragment of a URL, which can hold a token.
-var urlQuery = regexp.MustCompile(`(://[^\s'"?#]*)[?#][^\s'"]*`)
+// urlInText matches a URL up to the next space. What follows the URL can go with
+// it, as a quote or a bracket can also belong to a token.
+var urlInText = regexp.MustCompile(`\w+://\S*`)
 
 // errorText returns the message of err with what the command wrote to stderr.
 func errorText(err error) string {
@@ -179,8 +178,11 @@ func RedactRemoteError(err error, repo db.Repository) string {
 	if repo.GitURL != "" {
 		text = strings.ReplaceAll(text, repo.GitURL, repo.GetRedactedGitURL())
 	}
-	text = urlUserinfo.ReplaceAllString(text, "://")
-	text = urlQuery.ReplaceAllString(text, "$1")
+	// A query with a space in it does not end where a URL in a text does.
+	for _, tail := range urlTails(repo.GitURL) {
+		text = strings.ReplaceAll(text, tail, "")
+	}
+	text = urlInText.ReplaceAllStringFunc(text, db.RedactURL)
 
 	password := repo.SSHKey.LoginPassword.Password
 	if password == "" {
@@ -197,4 +199,21 @@ func RedactRemoteError(err error, repo db.Repository) string {
 	}
 
 	return text
+}
+
+// urlTails returns the query and fragment of a URL, as typed and as encoded when
+// the credentials are put into it.
+func urlTails(rawURL string) []string {
+	spellings := []string{rawURL}
+	if parsed, err := url.Parse(rawURL); err == nil {
+		spellings = append(spellings, parsed.String())
+	}
+
+	var tails []string
+	for _, spelling := range spellings {
+		if i := strings.IndexAny(spelling, "?#"); i >= 0 {
+			tails = append(tails, spelling[i:])
+		}
+	}
+	return tails
 }
