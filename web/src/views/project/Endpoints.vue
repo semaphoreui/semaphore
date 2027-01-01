@@ -192,7 +192,7 @@ import { authMethodTitle } from '@/lib/integrationAuth';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import EndpointForm from '@/components/EndpointForm.vue';
 import EndpointAliasesBase from '@/views/project/EndpointAliasesBase';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import PageHeader from '@/design-system/components/PageHeader.vue';
 import IconButton from '@/design-system/components/IconButton.vue';
 

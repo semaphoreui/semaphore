@@ -287,7 +287,7 @@ import ProjectMixin from '@/components/ProjectMixin';
 import PageMixin from '@/components/PageMixin';
 import StatusChip from '@/design-system/components/StatusChip.vue';
 import TaskLink from '@/components/TaskLink.vue';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import { GLOBAL_PERMISSIONS } from '@/lib/constants';
 import { hasGlobalPermission } from '@/lib/role-permissions';

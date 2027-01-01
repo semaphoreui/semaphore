@@ -235,7 +235,7 @@
 <script>
 import ItemListPageBase from '@/components/ItemListPageBase';
 import axios from 'axios';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import HelpButton from '@/components/HelpButton.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
 import { getErrorMessage } from '@/lib/error';

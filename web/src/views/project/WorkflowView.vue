@@ -101,7 +101,7 @@ import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
 import { workflowRunLocation } from '@/lib/workflowRunQuery';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import WorkflowRunDialog from '@/components/WorkflowRunDialog.vue';
 import PermissionsCheck from '@/components/PermissionsCheck';
 import ProjectMixin from '@/components/ProjectMixin';

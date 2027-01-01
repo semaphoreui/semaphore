@@ -2,7 +2,7 @@ import './setup';
 import { expect } from 'chai';
 import { shallowMount } from '@vue/test-utils';
 import i18n from '@/plugins/i18';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 
 function mountDialog(props = {}) {
   return shallowMount(YesNoDialog, {

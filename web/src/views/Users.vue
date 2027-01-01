@@ -134,9 +134,9 @@
 </template>
 <script>
 import EventBus from '@/event-bus';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import ItemListPageBase from '@/components/ItemListPageBase';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import UserForm from '@/components/UserForm.vue';
 import GlobalRolesList from '@/components/GlobalRolesList.vue';
 import { GLOBAL_PERMISSIONS } from '@/lib/constants';

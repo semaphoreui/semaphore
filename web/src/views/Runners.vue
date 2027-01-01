@@ -748,12 +748,12 @@ semaphore runner start --config ./config.runner.json</pre
 </style>
 <script>
 import EventBus from '@/event-bus';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import ItemListPageBase from '@/components/ItemListPageBase';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import RunnerForm from '@/components/RunnerForm.vue';
 import axios from 'axios';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import PageMixin from '@/components/PageMixin';
 import Callout from '@/design-system/components/Callout.vue';
 import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';

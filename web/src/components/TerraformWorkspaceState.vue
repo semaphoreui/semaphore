@@ -206,12 +206,12 @@
 </style>
 <script>
 import axios from 'axios';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import TerraformAliasForm from '@/components/TerraformAliasForm.vue';
 import StatusChip from '@/design-system/components/StatusChip.vue';
 import TaskLink from '@/components/TaskLink.vue';
 import TerraformStateView from '@/components/TerraformStateView.vue';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import ProNotice from '@/design-system/components/ProNotice.vue';
 import IconButton from '@/design-system/components/IconButton.vue';
 

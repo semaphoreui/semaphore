@@ -392,9 +392,9 @@
 <script>
 import ItemFormBase from '@/components/ItemFormBase';
 import axios from 'axios';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import ChangePasswordForm from '@/components/ChangePasswordForm.vue';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import GlobalRoleAssignments from '@/components/GlobalRoleAssignments.vue';
 import Callout from '@/design-system/components/Callout.vue';
 
