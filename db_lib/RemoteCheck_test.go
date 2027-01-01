@@ -330,6 +330,64 @@ func TestGoGitClient_ListRemoteRefs_SSH(t *testing.T) {
 	}
 }
 
+// newGitDaemon serves the repositories of a directory over git://.
+func newGitDaemon(t *testing.T, root string) string {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = l.Close() })
+	go func() {
+		for {
+			conn, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer conn.Close() //nolint:errcheck
+				cmd := exec.Command("git", "daemon", "--inetd", "--export-all", "--informative-errors", "--base-path="+root)
+				stdin, _ := cmd.StdinPipe()
+				go func() { _, _ = io.Copy(stdin, conn); _ = stdin.Close() }()
+				cmd.Stdout = conn
+				_ = cmd.Run()
+			}()
+		}
+	}()
+	return "git://" + l.Addr().String()
+}
+
+func TestListRemoteRefs_GitProtocol(t *testing.T) {
+	setupGitClientTest(t)
+	root := t.TempDir()
+	require.NoError(t, os.Mkdir(filepath.Join(root, "ops"), 0755))
+	gitInit(t, filepath.Join(root, "ops"))
+	out, err := exec.Command("git", "init", "-q", "--bare", filepath.Join(root, "empty")).CombinedOutput()
+	require.NoError(t, err, string(out))
+	server := newGitDaemon(t, root)
+
+	tests := []struct {
+		path     string
+		found    bool
+		expected RemoteStatus
+	}{
+		{"/ops", true, RemoteOK},
+		{"/empty", false, RemoteOK},
+		{"/none", false, RemoteAuthFailed},
+	}
+	for _, tt := range tests {
+		t.Run(tt.path, func(t *testing.T) {
+			eachGitClient(t, nopKeyInstaller{}, func(t *testing.T, client GitClient) {
+				repo := newTestGitRepo(t, server+tt.path, "main")
+				repo.Deadline = time.Now().Add(10 * time.Second)
+
+				refs, err := client.ListRemoteRefs(repo)
+
+				assert.Equal(t, tt.expected, ClassifyRemoteError(err), "%v", err)
+				assert.Equal(t, tt.found, refs.Has("main"))
+			})
+		})
+	}
+}
+
 func TestQuoteSSHPath(t *testing.T) {
 	assert.Equal(t, `'/a'\''; id '\!'b'`, quoteSSHPath("/a'; id !b"))
 }

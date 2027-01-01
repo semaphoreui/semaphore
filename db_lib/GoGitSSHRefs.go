@@ -69,6 +69,9 @@ func readSSHRefs(ctx context.Context, url string, auth transport.AuthMethod) ([]
 
 	addr := sshAddress(endpoint)
 
+	// Only the keys of an ssh agent get here without a callback. getAuthMethod
+	// accepts any host key for a key from the key store, when cloning as well, and
+	// the test has to give the result that a task would get.
 	if clientConfig.HostKeyCallback == nil {
 		knownHosts, err := gitssh.NewKnownHostsDb()
 		if err != nil {

@@ -88,6 +88,8 @@ func remoteErrorPatterns() []remoteErrorPattern {
 			"returned error: 401",
 			"returned error: 403",
 			"repository not found",
+			// git daemon
+			"no such repository",
 			"does not appear to be a git repository",
 			"could not be found",
 		}},

@@ -151,9 +151,14 @@ describe('RepositoryForm.vue connection test', () => {
       const wrapper = await mountForm();
       expect(tests()).to.have.length(0);
 
-      wrapper.findComponent({ name: 'VCombobox' }).vm.$emit('update:menu', true);
+      const combobox = wrapper.findComponent({ name: 'VCombobox' });
+      combobox.vm.$emit('update:menu', true);
       await flush();
-      await open(wrapper);
+      expect(tests()).to.have.length(1);
+
+      combobox.vm.$emit('update:menu', false);
+      combobox.vm.$emit('update:menu', true);
+      await flush();
 
       expect(tests()).to.have.length(1);
       expect(tests()[0].data).to.deep.equal({ git_url: saved.git_url, git_branch: '', ssh_key_id: 5 });

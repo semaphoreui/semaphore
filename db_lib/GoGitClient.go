@@ -324,12 +324,15 @@ func (c GoGitClient) ListRemoteRefs(r GitRepository) (RemoteRefs, error) {
 
 	url := r.Repository.GetGitURL(false)
 
-	if r.Repository.GetType() == db.RepositorySSH {
-		names, listErr := listSSHRefs(ctx, url, auth)
-		if listErr != nil {
-			return RemoteRefs{}, listErr
-		}
-		return newRemoteRefs(names), nil
+	var names []string
+
+	switch r.Repository.GetType() {
+	case db.RepositorySSH:
+		names, err = listSSHRefs(ctx, url, auth)
+		return newRemoteRefs(names), err
+	case db.RepositoryGit:
+		names, err = listGitProtoRefs(ctx, url, auth)
+		return newRemoteRefs(names), err
 	}
 
 	remote := git.NewRemote(memory.NewStorage(), &config.RemoteConfig{
@@ -348,7 +351,6 @@ func (c GoGitClient) ListRemoteRefs(r GitRepository) (RemoteRefs, error) {
 		return RemoteRefs{}, err
 	}
 
-	names := make([]string, 0, len(refs))
 	for _, ref := range refs {
 		names = append(names, ref.Name().String())
 	}
