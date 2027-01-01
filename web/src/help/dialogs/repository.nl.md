@@ -34,25 +34,6 @@ getypt, en een klik op een chip schrijft het adres om naar dat soort.
 Het wijzigen van het adres verwijdert de kopieën die de Semaphore-server van het oude adres heeft
 gekloond.
 
-## Tak {#repository-gitBranch}
-
-De branch die Semaphore kloont en bijhoudt, bijvoorbeeld `main`. Het veld is verplicht, behalve
-voor een absoluut pad, waarvoor het is vergrendeld.
-
-Een taaksjabloon kan een eigen branch noemen, die voor deze gaat, en een sjabloon kan zijn taken
-een branch laten kiezen wanneer ze worden gestart. Een tag werkt ook, maar een tag kan niet worden
-gepulld, dus kloont Semaphore de repository vóór elke taak opnieuw.
-
-## Single checkout for all templates {#repository-monorepo}
-
-Standaard uit: elk taaksjabloon krijgt een eigen kopie van de repository. Vink het vakje aan om de
-repository één keer te klonen en die kopie te delen tussen alle sjablonen die haar gebruiken, voor
-een repository die te groot is om per sjabloon een kopie te bewaren.
-
-De gedeelde kopie blijft op de branch van deze repository: sjablonen die haar gebruiken, kunnen
-geen eigen branch hebben, en hun taken kunnen geen andere branch of commit kiezen. Vergrendeld voor
-een absoluut pad.
-
 ## Toegangssleutel {#repository-sshKeyId}
 
 De sleutel uit de Sleutel Opslag waarmee Git op de repository inlogt. Het veld is verplicht. Het
@@ -69,6 +50,29 @@ biedt sleutels van drie typen aan; welke u kiest, hangt af van de URL:
 
 Een sleutel die niet bij de URL past, geeft Git geen referenties, en het klonen van een
 privérepository mislukt dan.
+
+## Tak {#repository-gitBranch}
+
+De branch die Semaphore kloont en bijhoudt, bijvoorbeeld `main`. Het veld is verplicht, behalve
+voor een absoluut pad, waarvoor het is vergrendeld.
+
+Een taaksjabloon kan een eigen branch noemen, die voor deze gaat, en een sjabloon kan zijn taken
+een branch laten kiezen wanneer ze worden gestart. Een tag werkt ook, maar een tag kan niet worden
+gepulld, dus kloont Semaphore de repository vóór elke taak opnieuw.
+
+Wanneer u het veld opent, maakt de Semaphore-server verbinding met de repository en biedt de
+branches en tags aan. U kunt de naam ook typen, bijvoorbeeld wanneer alleen een runner de
+repository kan bereiken.
+
+## Single checkout for all templates {#repository-monorepo}
+
+Standaard uit: elk taaksjabloon krijgt een eigen kopie van de repository. Vink het vakje aan om de
+repository één keer te klonen en die kopie te delen tussen alle sjablonen die haar gebruiken, voor
+een repository die te groot is om per sjabloon een kopie te bewaren.
+
+De gedeelde kopie blijft op de branch van deze repository: sjablonen die haar gebruiken, kunnen
+geen eigen branch hebben, en hun taken kunnen geen andere branch of commit kiezen. Vergrendeld voor
+een absoluut pad.
 
 ## Verbinding testen {#repository-testConnection}
 

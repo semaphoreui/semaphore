@@ -156,6 +156,10 @@ export default {
   absPath: 'abs. sökväg',
   branch: 'Gren / tagg',
   accessKey: 'Åtkomstnyckel',
+  branches: 'Grenar',
+  branchListHint:
+    'Ange URL och åtkomstnyckel för att välja från en lista. Du kan också skriva namnet.',
+  branchListLoading: 'Läser in grenar och taggar…',
   repositoryTest: 'Testa anslutning',
   repositoryTest_ok: 'Ansluten. Grenen eller taggen finns.',
   repositoryTest_branch_not_found: 'Ansluten, men grenen eller taggen finns inte.',

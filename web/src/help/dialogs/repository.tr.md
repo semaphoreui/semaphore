@@ -34,24 +34,6 @@ Kodun bulunduğu yer. Alan zorunludur. Altındaki çipler yazdığınız adresin
 
 Adresi değiştirmek, Semaphore sunucusunun eski adresten klonladığı kopyaları kaldırır.
 
-## Dal / Etiket {#repository-gitBranch}
-
-Semaphore'un klonladığı ve güncel tuttuğu dal, örneğin `main`. Alan, mutlak yol dışında zorunludur;
-mutlak yolda kilitlidir.
-
-Bir görev şablonu kendi dalını belirtebilir ve bu dal buradakine göre önceliklidir; ayrıca bir
-şablon, görevlerinin başlatılırken bir dal seçmesine izin verebilir. Etiket de kullanılabilir,
-ancak bir etiket pull edilemez; bu yüzden Semaphore her görevden önce depoyu yeniden klonlar.
-
-## Tüm şablonlar için tek çalışma kopyası {#repository-monorepo}
-
-Varsayılan olarak kapalıdır: her görev şablonu deponun kendi kopyasını alır. Her şablon için ayrı
-bir kopya tutulamayacak kadar büyük bir depoda, depoyu bir kez klonlayıp bu kopyayı onu kullanan
-tüm şablonlar arasında paylaşmak için kutuyu işaretleyin.
-
-Paylaşılan kopya bu deponun dalında kalır: onu kullanan şablonların kendilerine ait bir dalı olamaz
-ve görevleri başka bir dal veya commit seçemez. Mutlak yol için kilitlidir.
-
 ## Erişim anahtarı {#repository-sshKeyId}
 
 Git'in depoda oturum açmak için kullandığı, Anahtar deposundaki anahtar. Alan zorunludur. Üç türde
@@ -68,6 +50,27 @@ anahtar sunar; hangisini seçeceğiniz URL'ye bağlıdır:
 
 URL'ye uymayan bir anahtar Git'e hiçbir kimlik bilgisi vermez ve bu durumda özel bir depo
 klonlanamaz.
+
+## Dal / Etiket {#repository-gitBranch}
+
+Semaphore'un klonladığı ve güncel tuttuğu dal, örneğin `main`. Alan, mutlak yol dışında zorunludur;
+mutlak yolda kilitlidir.
+
+Bir görev şablonu kendi dalını belirtebilir ve bu dal buradakine göre önceliklidir; ayrıca bir
+şablon, görevlerinin başlatılırken bir dal seçmesine izin verebilir. Etiket de kullanılabilir,
+ancak bir etiket pull edilemez; bu yüzden Semaphore her görevden önce depoyu yeniden klonlar.
+
+Alanı açtığınızda Semaphore sunucusu depoya bağlanır ve dallarını ve etiketlerini önerir. Adı elle
+de yazabilirsiniz, örneğin depoya yalnızca bir runner erişebiliyorsa.
+
+## Tüm şablonlar için tek çalışma kopyası {#repository-monorepo}
+
+Varsayılan olarak kapalıdır: her görev şablonu deponun kendi kopyasını alır. Her şablon için ayrı
+bir kopya tutulamayacak kadar büyük bir depoda, depoyu bir kez klonlayıp bu kopyayı onu kullanan
+tüm şablonlar arasında paylaşmak için kutuyu işaretleyin.
+
+Paylaşılan kopya bu deponun dalında kalır: onu kullanan şablonların kendilerine ait bir dalı olamaz
+ve görevleri başka bir dal veya commit seçemez. Mutlak yol için kilitlidir.
 
 ## Bağlantıyı test et {#repository-testConnection}
 

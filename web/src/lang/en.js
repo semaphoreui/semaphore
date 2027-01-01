@@ -156,6 +156,10 @@ export default {
   absPath: 'abs. path',
   branch: 'Branch / Tag',
   accessKey: 'Access Key',
+  branches: 'Branches',
+  branchListHint:
+    'Fill in the URL and the access key to choose from a list. You can also type the name.',
+  branchListLoading: 'Loading branches and tags…',
   repositoryTest: 'Test connection',
   repositoryTest_ok: 'Connected. The branch or tag exists.',
   repositoryTest_branch_not_found: 'Connected, but there is no such branch or tag.',

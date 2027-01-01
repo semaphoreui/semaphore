@@ -38,7 +38,7 @@ func eachGitClient(t *testing.T, installer AccessKeyInstaller, run func(t *testi
 	t.Run("go_git", func(t *testing.T) { run(t, CreateGoGitClient(installer)) })
 }
 
-func TestCheckRemoteRef_FindsBranchOrTag(t *testing.T) {
+func TestListRemoteRefs_BranchesAndTags(t *testing.T) {
 	setupGitClientTest(t)
 	upstream := t.TempDir()
 	gitInit(t, upstream)
@@ -55,44 +55,37 @@ func TestCheckRemoteRef_FindsBranchOrTag(t *testing.T) {
 		require.NoError(t, err, string(out))
 	}
 
-	tests := []struct {
-		ref   string
-		found bool
-	}{
-		{"main", true},
-		{"feature/main", true},
-		{"v1.0", true},
-		{"v2.0", true},
-		{"missing", false},
-		{"nested", false},
-		{"feature", false},
-	}
-
 	eachGitClient(t, nopKeyInstaller{}, func(t *testing.T, client GitClient) {
-		for _, tt := range tests {
-			t.Run(tt.ref, func(t *testing.T) {
-				found, err := client.CheckRemoteRef(newTestGitRepo(t, upstream, tt.ref))
-				require.NoError(t, err)
-				assert.Equal(t, tt.found, found)
-			})
-		}
+		refs, err := client.ListRemoteRefs(newTestGitRepo(t, upstream, "main"))
+		require.NoError(t, err)
+		assert.Equal(t, []string{"feature/main", "main", "refs/heads/nested"}, refs.Branches)
+		assert.Equal(t, []string{"v1.0", "v2.0"}, refs.Tags)
 	})
 }
 
-func TestCheckRemoteRef_EmptyRepository(t *testing.T) {
+func TestRemoteRefs_Has(t *testing.T) {
+	refs := newRemoteRefs([]string{"HEAD", "refs/heads/feature/main", "refs/tags/v1.0", "refs/pull/1/head", ""})
+	assert.True(t, refs.Has("feature/main"))
+	assert.True(t, refs.Has("v1.0"))
+	for _, name := range []string{"main", "feature", "HEAD", "1/head", ""} {
+		assert.False(t, refs.Has(name), name)
+	}
+}
+
+func TestListRemoteRefs_EmptyRepository(t *testing.T) {
 	setupGitClientTest(t)
 	upstream := t.TempDir()
 	out, err := exec.Command("git", "init", "-q", "--bare", upstream).CombinedOutput()
 	require.NoError(t, err, string(out))
 
 	eachGitClient(t, nopKeyInstaller{}, func(t *testing.T, client GitClient) {
-		found, err := client.CheckRemoteRef(newTestGitRepo(t, upstream, "main"))
+		refs, err := client.ListRemoteRefs(newTestGitRepo(t, upstream, "main"))
 		require.NoError(t, err)
-		assert.False(t, found)
+		assert.Equal(t, RemoteRefs{Branches: []string{}, Tags: []string{}}, refs)
 	})
 }
 
-func TestCheckRemoteRef_HTTPFailures(t *testing.T) {
+func TestListRemoteRefs_HTTPFailures(t *testing.T) {
 	setupGitClientTest(t)
 	const password = "p@ss/w0rd%"
 
@@ -121,7 +114,7 @@ func TestCheckRemoteRef_HTTPFailures(t *testing.T) {
 					LoginPassword: db.LoginPassword{Login: "bot", Password: password},
 				}
 
-				_, err := client.CheckRemoteRef(repo)
+				_, err := client.ListRemoteRefs(repo)
 
 				require.Error(t, err)
 				assert.Equal(t, tt.expected, ClassifyRemoteError(err), errorText(err))
@@ -133,7 +126,7 @@ func TestCheckRemoteRef_HTTPFailures(t *testing.T) {
 	})
 }
 
-func TestCheckRemoteRef_Unreachable(t *testing.T) {
+func TestListRemoteRefs_Unreachable(t *testing.T) {
 	setupGitClientTest(t)
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
@@ -141,7 +134,7 @@ func TestCheckRemoteRef_Unreachable(t *testing.T) {
 	require.NoError(t, l.Close())
 
 	eachGitClient(t, nopKeyInstaller{}, func(t *testing.T, client GitClient) {
-		_, err := client.CheckRemoteRef(newTestGitRepo(t, "http://"+address+"/ops.git", "main"))
+		_, err := client.ListRemoteRefs(newTestGitRepo(t, "http://"+address+"/ops.git", "main"))
 		require.Error(t, err)
 		assert.Equal(t, RemoteUnreachable, ClassifyRemoteError(err), errorText(err))
 	})
@@ -149,7 +142,7 @@ func TestCheckRemoteRef_Unreachable(t *testing.T) {
 
 // The server accepts the connection and never answers. It must see the connection
 // closed: an answer in time is not enough when the connection outlives it.
-func TestCheckRemoteRef_DeadlineClosesConnection(t *testing.T) {
+func TestListRemoteRefs_DeadlineClosesConnection(t *testing.T) {
 	setupGitClientTest(t)
 	key := newSSHTestKey(t)
 
@@ -182,7 +175,7 @@ func TestCheckRemoteRef_DeadlineClosesConnection(t *testing.T) {
 				start := time.Now()
 				repo.Deadline = start.Add(500 * time.Millisecond)
 
-				_, err = client.CheckRemoteRef(repo)
+				_, err = client.ListRemoteRefs(repo)
 
 				require.Error(t, err)
 				assert.Equal(t, RemoteTimeout, ClassifyRemoteError(err), errorText(err))
@@ -273,7 +266,7 @@ func newSSHGitServer(t *testing.T, root string, allowed db.AccessKey) string {
 	return "ssh://git@" + l.Addr().String()
 }
 
-func TestGoGitClient_CheckRemoteRef_SSH(t *testing.T) {
+func TestGoGitClient_ListRemoteRefs_SSH(t *testing.T) {
 	setupGitClientTest(t)
 	root := t.TempDir()
 	require.NoError(t, os.Mkdir(filepath.Join(root, "ops"), 0755))
@@ -308,10 +301,10 @@ func TestGoGitClient_CheckRemoteRef_SSH(t *testing.T) {
 			repo.Repository.SSHKey = tt.key
 			repo.Deadline = time.Now().Add(10 * time.Second)
 
-			found, err := CreateGoGitClient(nopKeyInstaller{}).CheckRemoteRef(repo)
+			refs, err := CreateGoGitClient(nopKeyInstaller{}).ListRemoteRefs(repo)
 
 			assert.Equal(t, tt.expected, ClassifyRemoteError(err), "%v", err)
-			assert.Equal(t, tt.found, found)
+			assert.Equal(t, tt.found, refs.Has(tt.ref))
 		})
 	}
 }
@@ -320,13 +313,13 @@ func TestQuoteSSHPath(t *testing.T) {
 	assert.Equal(t, `'/a'\''; id '\!'b'`, quoteSSHPath("/a'; id !b"))
 }
 
-func TestCheckRemoteRef_UnusableKey(t *testing.T) {
+func TestListRemoteRefs_UnusableKey(t *testing.T) {
 	setupGitClientTest(t)
 	eachGitClient(t, failingKeyInstaller{}, func(t *testing.T, client GitClient) {
 		repo := newTestGitRepo(t, "git@127.0.0.1:ops.git", "main")
 		repo.Repository.SSHKey.Type = db.AccessKeySSH
 
-		_, err := client.CheckRemoteRef(repo)
+		_, err := client.ListRemoteRefs(repo)
 
 		assert.Equal(t, RemoteInvalidKey, ClassifyRemoteError(err))
 	})

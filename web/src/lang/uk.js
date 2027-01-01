@@ -119,6 +119,10 @@ export default {
   absPath: 'абс. шлях',
   branch: 'Гілка',
   accessKey: 'Ключ доступу',
+  branches: 'Гілки',
+  branchListHint:
+    'Укажіть URL і ключ доступу, щоб вибрати зі списку. Назву також можна ввести вручну.',
+  branchListLoading: 'Завантаження гілок і тегів…',
   repositoryTest: 'Перевірити з’єднання',
   repositoryTest_ok: 'З’єднання встановлено. Гілка або тег існує.',
   repositoryTest_branch_not_found: 'З’єднання встановлено, але такої гілки чи тегу немає.',

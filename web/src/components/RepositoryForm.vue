@@ -66,26 +66,6 @@
       </v-chip>
     </div>
 
-    <v-text-field
-      v-model.trim="item.git_branch"
-      :label="$t('branch')"
-      :rules="[v => (!!v || type === 'local') || $t('branch_required')]"
-      required
-      :disabled="formSaving || type === 'local'"
-      variant="outlined"
-      density="compact"
-      data-testid="repository-gitBranch"
-    ></v-text-field>
-
-    <v-checkbox
-      v-model="item.monorepo"
-      :label="$t('monorepo')"
-      persistent-hint
-      :disabled="formSaving || type === 'local'"
-      class="mt-0 mb-4"
-      data-testid="repository-monorepo"
-    ></v-checkbox>
-
     <v-autocomplete
         v-model="item.ssh_key_id"
         :label="$t('accessKey')"
@@ -125,6 +105,34 @@
         </v-tooltip>
       </template>
     </v-autocomplete>
+
+    <!-- A combobox: the list comes from the Semaphore server, which may have no access to a
+         repository that the runner reaches, so any name can be typed -->
+    <v-combobox
+      v-model.trim="item.git_branch"
+      :label="$t('branch')"
+      :rules="[v => (!!v || type === 'local') || $t('branch_required')]"
+      required
+      :disabled="formSaving || type === 'local'"
+      :items="refItems"
+      :loading="refsLoading"
+      :hide-no-data="!canTest"
+      :no-data-text="refsText"
+      :return-object="false"
+      variant="outlined"
+      density="compact"
+      data-testid="repository-gitBranch"
+      @update:menu="$event && loadRefs()"
+    ></v-combobox>
+
+    <v-checkbox
+      v-model="item.monorepo"
+      :label="$t('monorepo')"
+      persistent-hint
+      :disabled="formSaving || type === 'local'"
+      class="mt-0 mb-4"
+      data-testid="repository-monorepo"
+    ></v-checkbox>
 
     <div v-if="canTest" class="mb-4">
       <v-btn
@@ -226,6 +234,12 @@ export default {
       testResult: null,
       testAbort: null,
 
+      // Branches and tags of the repository of the form, null until they are known
+      refs: null,
+      refsLoading: false,
+      refsError: null,
+      refsAbort: null,
+
       inventoryTypes: [{
         id: 'static',
         name: 'Static',
@@ -262,20 +276,48 @@ export default {
     canTest() {
       return !['local', 'file'].includes(this.type);
     },
+    remoteReady() {
+      return this.type != null && !!this.item.ssh_key_id;
+    },
     testReady() {
-      return this.type != null && !!this.item.git_branch && !!this.item.ssh_key_id;
+      return this.remoteReady && !!this.item.git_branch;
+    },
+    refItems() {
+      if (this.refs == null) {
+        return [];
+      }
+      const { branches, tags } = this.refs;
+      const group = (title, names) => (names.length === 0 ? [] : [
+        { type: 'subheader', title: this.$t(title) },
+        ...names.map((name) => ({ title: name, value: name })),
+      ]);
+      return [
+        ...group('branches', branches),
+        // Git takes the branch when a tag has the same name
+        ...group('tags', tags.filter((tag) => !branches.includes(tag))),
+      ];
+    },
+    // What the list says when it has nothing to offer
+    refsText() {
+      if (!this.remoteReady) {
+        return this.$t('branchListHint');
+      }
+      if (this.refsLoading) {
+        return this.$t('branchListLoading');
+      }
+      return this.refsError || this.$t('repositoryTest_branch_not_found');
     },
   },
 
   watch: {
     // A result belongs to the values it was asked with
-    'item.git_url': 'forgetTest',
+    'item.git_url': 'forgetRemote',
     'item.git_branch': 'forgetTest',
-    'item.ssh_key_id': 'forgetTest',
+    'item.ssh_key_id': 'forgetRemote',
   },
 
   beforeUnmount() {
-    this.forgetTest();
+    this.forgetRemote();
   },
 
   methods: {
@@ -288,9 +330,75 @@ export default {
       this.testResult = null;
     },
 
+    forgetRefs() {
+      if (this.refsAbort) {
+        this.refsAbort.abort();
+      }
+      this.refsAbort = null;
+      this.refsLoading = false;
+      this.refs = null;
+      this.refsError = null;
+    },
+
+    forgetRemote() {
+      this.forgetTest();
+      this.forgetRefs();
+    },
+
     // The form is reused for the next repository
     afterReset() {
-      this.forgetTest();
+      this.forgetRemote();
+    },
+
+    async askRemote(gitBranch, signal) {
+      return (await axios({
+        method: 'post',
+        url: `/api/project/${this.projectId}/repositories/test`,
+        responseType: 'json',
+        data: {
+          git_url: this.item.git_url,
+          git_branch: gitBranch,
+          ssh_key_id: this.item.ssh_key_id,
+        },
+        signal,
+      })).data;
+    },
+
+    statusText(status) {
+      return this.$t(`repositoryTest_${TEST_STATUSES.includes(status) ? status : 'failed'}`);
+    },
+
+    // Called when the list is opened. A failed load is repeated at the next opening.
+    async loadRefs() {
+      if (!this.canTest || !this.remoteReady || this.refs != null || this.refsLoading) {
+        return;
+      }
+      this.forgetRefs();
+
+      const abort = new AbortController();
+      this.refsAbort = abort;
+      this.refsLoading = true;
+
+      let refs = null;
+      let error = null;
+      try {
+        // No branch: the one of the form may be half typed
+        const { status, branches, tags } = await this.askRemote('', abort.signal);
+        if (status === 'ok') {
+          refs = { branches, tags };
+        } else {
+          error = this.statusText(status);
+        }
+      } catch (err) {
+        error = getErrorMessage(err);
+      }
+
+      if (abort.signal.aborted) {
+        return;
+      }
+      this.refsLoading = false;
+      this.refs = refs;
+      this.refsError = error;
     },
 
     async testConnection() {
@@ -302,21 +410,8 @@ export default {
 
       let result;
       try {
-        const { status } = (await axios({
-          method: 'post',
-          url: `/api/project/${this.projectId}/repositories/test`,
-          responseType: 'json',
-          data: {
-            git_url: this.item.git_url,
-            git_branch: this.item.git_branch,
-            ssh_key_id: this.item.ssh_key_id,
-          },
-          signal: abort.signal,
-        })).data;
-        result = {
-          ok: status === 'ok',
-          text: this.$t(`repositoryTest_${TEST_STATUSES.includes(status) ? status : 'failed'}`),
-        };
+        const { status } = await this.askRemote(this.item.git_branch, abort.signal);
+        result = { ok: status === 'ok', text: this.statusText(status) };
       } catch (err) {
         result = { ok: false, text: getErrorMessage(err) };
       }

@@ -6,7 +6,7 @@ Run the cases in order: they share the project **Repo test QA**. The letters sta
 
 Use the English UI on a stand built from the PR branch, any edition, with the default Git client (`cmd_git`) and the programs `git` and `ssh` installed on the server. Set `"audit": {"enabled": true, "instance_id": "stand"}` in the configuration. Sign in as an administrator.
 
-1. On the machine of the Semaphore server save this script as `git-fixture.py` and keep it running with `python3 git-fixture.py`. It creates the repository `ops.git` with the branch `main` and the tag `v1.0`, serves it on port `8418` to the login `bot` with the password `e2e-password`, and accepts connections on port `8419` without ever answering. Nothing may listen on port `8417`.
+1. On the machine of the Semaphore server save this script as `git-fixture.py` and keep it running with `python3 git-fixture.py`. It creates the repository `ops.git` with the branches `main` and `feature/dev` and the tag `v1.0`, serves it on port `8418` to the login `bot` with the password `e2e-password`, and accepts connections on port `8419` without ever answering. Nothing may listen on port `8417`.
 
    ```python
    import base64, functools, http.server, os, socket, subprocess, threading
@@ -17,6 +17,7 @@ Use the English UI on a stand built from the PR branch, any edition, with the de
    RUN("git", "init", "-q", "-b", "main", ROOT + "/work")
    GIT = ("git", "-C", ROOT + "/work", "-c", "user.name=e2e", "-c", "user.email=e2e@example.com")
    RUN(*GIT, "commit", "-q", "--allow-empty", "-m", "first")
+   RUN(*GIT, "branch", "feature/dev")
    RUN(*GIT, "tag", "v1.0")
    RUN("git", "clone", "-q", "--bare", ROOT + "/work", ROOT + "/www/ops.git")
    RUN("git", "-C", ROOT + "/www/ops.git", "update-server-info")
@@ -94,13 +95,14 @@ Send `POST /api/project/<P>/repositories/test` as the administrator with `{"git_
 
 | Change | Status | Body |
 | --- | --- | --- |
-| none | `200` | `{"status":"ok"}` |
+| none | `200` | `{"status":"ok","branches":["feature/dev","main"],"tags":["v1.0"]}` |
+| `git_branch` is `missing` | `200` | `{"status":"branch_not_found","branches":["feature/dev","main"],"tags":["v1.0"]}` |
+| `git_branch` is empty | `200` | `{"status":"ok","branches":["feature/dev","main"],"tags":["v1.0"]}` |
 | `ssh_key_id` is F | `404` | empty |
 | `git_url` is `/srv/ops` or `file:///srv/ops.git` | `400` | `{"error":"A local repository can not be tested"}` |
 | `git_url` is `--upload-pack=x` | `400` | `{"error":"repository url is invalid"}` |
 | `git_url` is empty | `400` | `{"error":"repository url can't be empty"}` |
 | `git_branch` is `a..b` | `400` | `{"error":"repository branch name is invalid"}` |
-| `git_branch` is empty | `400` | `{"error":"repository branch can't be empty"}` |
 
 ## 6. Only a role that manages resources can test
 
@@ -110,10 +112,25 @@ Send the unchanged request of case 5 as each user.
 | --- | --- |
 | `e2e-guest` | `403` |
 | `e2e-runner` | `403` |
-| `e2e-manager` | `200`, `{"status":"ok"}` |
+| `e2e-manager` | `200`, the `status` is `ok` |
 
 ## 7. A test is recorded in the audit log
 
-1. Read the rows of the table `audit_event` with the `event_code` `resource.repository` and the `action` `test`. There is one for each test that answered `200`, and none for the rejected requests of cases 5 and 6.
+1. Read the rows of the table `audit_event` with the `event_code` `resource.repository` and the `action` `test`. There is one for each test and each loaded list of branches that answered `200`, and none for the rejected requests of cases 5 and 6.
 2. The row of the **Git bad** test has the target type `credential`, the target name `Git bad` and the metadata `{"git_url":"http://127.0.0.1:8418/ops.git","status":"auth_failed"}`.
 3. The row of the `ssh` test has the `git_url` `ssh://127.0.0.1:8417/ops.git`: the user of the URL is removed. No row holds `e2e-password` or `e2e-wrong`.
+
+## 8. The branch is chosen from a list
+
+Open the developer tools of the browser to count the requests to `/repositories/test`.
+
+1. In **Repo test QA** click **New Repository**. The fields go in this order: **Name**, **URL or path**, **Access Key**, **Branch / Tag**, **Single checkout for all templates**.
+2. Click **Branch / Tag**. The list says **Fill in the URL and the access key to choose from a list. You can also type the name.** There is no request.
+3. Enter the URL `http://127.0.0.1:8418/ops.git` and the key **Git good**. There is no request.
+4. Click **Branch / Tag**. There is one request, and the list shows **Branches** with `feature/dev` and `main`, then **Tags** with `v1.0`.
+5. Choose `feature/dev`. It is in the field. Open the list again: it is the same, with no new request.
+6. Type `v1`. The list shows only **Tags** with `v1.0`.
+7. Type `zzz`. The list says **Connected, but there is no such branch or tag.** Press Tab: the field keeps `zzz`.
+8. Choose the key **Git bad** and click **Branch / Tag**. There is one request, and the list says **Access denied, or there is no such repository. Check the URL and the access key.** Type `main` and press Tab: the field has `main`.
+9. Choose the key **Git good**, enter the URL `http://127.0.0.1:8419/ops.git` and click **Branch / Tag**. The list says **Loading branches and tags…** and, within 25 seconds, **The server did not answer in time.**
+10. Enter the URL `file:///srv/ops.git` and click **Branch / Tag**. No list opens and there is no request.

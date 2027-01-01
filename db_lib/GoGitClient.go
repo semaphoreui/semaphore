@@ -340,31 +340,27 @@ func (c GoGitClient) GetRemoteBranches(r GitRepository) ([]string, error) {
 	return branches, nil
 }
 
-func (c GoGitClient) CheckRemoteRef(r GitRepository) (bool, error) {
+func (c GoGitClient) ListRemoteRefs(r GitRepository) (RemoteRefs, error) {
 	auth, err := c.getAuthMethod(r)
 	if err != nil {
 		var userErr *common_errors.UserVisibleError
 		if errors.As(err, &userErr) {
-			return false, err
+			return RemoteRefs{}, err
 		}
-		return false, fmt.Errorf("%w: %w", ErrAccessKeyUnusable, err)
+		return RemoteRefs{}, fmt.Errorf("%w: %w", ErrAccessKeyUnusable, err)
 	}
 
 	ctx, cancel := r.deadlineContext()
 	defer cancel()
 
 	url := r.Repository.GetGitURL(false)
-	branchRef := plumbing.NewBranchReferenceName(r.Repository.GitBranch)
-	tagRef := plumbing.NewTagReferenceName(r.Repository.GitBranch)
 
 	if r.Repository.GetType() == db.RepositorySSH {
-		refs, listErr := listSSHRefs(ctx, url, auth)
+		names, listErr := listSSHRefs(ctx, url, auth)
 		if listErr != nil {
-			return false, listErr
+			return RemoteRefs{}, listErr
 		}
-		_, hasBranch := refs[branchRef.String()]
-		_, hasTag := refs[tagRef.String()]
-		return hasBranch || hasTag, nil
+		return newRemoteRefs(names), nil
 	}
 
 	remote := git.NewRemote(memory.NewStorage(), &config.RemoteConfig{
@@ -374,20 +370,19 @@ func (c GoGitClient) CheckRemoteRef(r GitRepository) (bool, error) {
 
 	refs, err := remote.ListContext(ctx, &git.ListOptions{Auth: auth})
 	if ctx.Err() != nil {
-		return false, ctx.Err()
+		return RemoteRefs{}, ctx.Err()
 	}
 	if errors.Is(err, transport.ErrEmptyRemoteRepository) {
-		return false, nil
+		return newRemoteRefs(nil), nil
 	}
 	if err != nil {
-		return false, err
+		return RemoteRefs{}, err
 	}
 
+	names := make([]string, 0, len(refs))
 	for _, ref := range refs {
-		if ref.Name() == branchRef || ref.Name() == tagRef {
-			return true, nil
-		}
+		names = append(names, ref.Name().String())
 	}
 
-	return false, nil
+	return newRemoteRefs(names), nil
 }

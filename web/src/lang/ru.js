@@ -126,6 +126,10 @@ export default {
   absPath: 'абс. путь',
   branch: 'Ветка',
   accessKey: 'Ключ доступа',
+  branches: 'Ветки',
+  branchListHint:
+    'Укажите URL и ключ доступа, чтобы выбрать из списка. Имя можно также ввести вручную.',
+  branchListLoading: 'Загрузка веток и тегов…',
   repositoryTest: 'Проверить соединение',
   repositoryTest_ok: 'Соединение установлено. Ветка или тег существует.',
   repositoryTest_branch_not_found: 'Соединение установлено, но такой ветки или тега нет.',

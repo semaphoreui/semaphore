@@ -118,6 +118,10 @@ export default {
   absPath: 'percorso ass.',
   branch: 'Ramo',
   accessKey: 'Chiave di accesso',
+  branches: 'Rami',
+  branchListHint:
+    'Inserisci l\'URL e la chiave di accesso per scegliere da un elenco. Puoi anche digitare il nome.',
+  branchListLoading: 'Caricamento di rami e tag…',
   repositoryTest: 'Prova la connessione',
   repositoryTest_ok: 'Connesso. Il ramo o il tag esiste.',
   repositoryTest_branch_not_found: 'Connesso, ma il ramo o il tag non esiste.',

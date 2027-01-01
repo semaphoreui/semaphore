@@ -122,6 +122,10 @@ export default {
   absPath: 'Absoluter Pfad',
   branch: 'Branch',
   accessKey: 'Zugangsschlüssel',
+  branches: 'Branches',
+  branchListHint:
+    'Geben Sie URL und Zugangsschlüssel an, um aus der Liste zu wählen. Sie können den Namen auch eintippen.',
+  branchListLoading: 'Branches und Tags werden geladen…',
   repositoryTest: 'Verbindung testen',
   repositoryTest_ok: 'Verbunden. Der Branch oder Tag ist vorhanden.',
   repositoryTest_branch_not_found: 'Verbunden, aber diesen Branch oder Tag gibt es nicht.',

@@ -154,6 +154,10 @@ export default {
   absPath: 'mutlak yol',
   branch: 'Dal / Etiket',
   accessKey: 'Erişim anahtarı',
+  branches: 'Dallar',
+  branchListHint:
+    'Listeden seçmek için URL\'yi ve erişim anahtarını girin. Adı elle de yazabilirsiniz.',
+  branchListLoading: 'Dallar ve etiketler yükleniyor…',
   repositoryTest: 'Bağlantıyı test et',
   repositoryTest_ok: 'Bağlanıldı. Dal veya etiket mevcut.',
   repositoryTest_branch_not_found: 'Bağlanıldı, ancak böyle bir dal veya etiket yok.',

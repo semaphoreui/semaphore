@@ -20,7 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// newGitRefsServer answers as a git server whose repository has the branch main,
+// newGitRefsServer answers as a git server whose repository has the branch main and the tag v1.0,
 // to the user bot with the password s3cr3t only.
 func newGitRefsServer(t *testing.T) *httptest.Server {
 	t.Helper()
@@ -34,7 +34,8 @@ func newGitRefsServer(t *testing.T) *httptest.Server {
 		}
 		w.Header().Set("Content-Type", "application/x-git-upload-pack-advertisement")
 		_, _ = w.Write([]byte(pkt("# service=git-upload-pack\n") + "0000" +
-			pkt(strings.Repeat("a", 40)+" refs/heads/main\x00agent=test\n") + "0000"))
+			pkt(strings.Repeat("a", 40)+" refs/heads/main\x00agent=test\n") +
+			pkt(strings.Repeat("a", 40)+" refs/tags/v1.0\n") + "0000"))
 	}))
 	t.Cleanup(srv.Close)
 	return srv
@@ -104,7 +105,7 @@ func TestTestRepositoryConnection(t *testing.T) {
 		{"file url", f.member, "file:///srv/ops.git", "main", good, http.StatusBadRequest, ""},
 		{"option as url", f.member, "--upload-pack=x", "main", good, http.StatusBadRequest, ""},
 		{"invalid branch", f.member, git.URL + "/ops.git", "a..b", good, http.StatusBadRequest, ""},
-		{"no branch", f.member, git.URL + "/ops.git", "", good, http.StatusBadRequest, ""},
+		{"no branch", f.member, git.URL + "/ops.git", "", good, http.StatusOK, "ok"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -121,7 +122,11 @@ func TestTestRepositoryConnection(t *testing.T) {
 				assert.NotContains(t, kinds, audit.ResourceRepositoryTest)
 				return
 			}
-			assert.JSONEq(t, `{"status":"`+tt.status+`"}`, w.Body.String())
+			refs := `"branches":["main"],"tags":["v1.0"]`
+			if tt.status == "auth_failed" {
+				refs = `"branches":[],"tags":[]`
+			}
+			assert.JSONEq(t, `{"status":"`+tt.status+`",`+refs+`}`, w.Body.String())
 			event := only(t, rec, audit.ResourceRepositoryTest).Event
 			assert.Equal(t, audit.RepositoryTestMetadata{GitURL: tt.url, Status: tt.status}, event.Metadata)
 			assert.Equal(t, tt.key.Name, event.Target.Name)

@@ -34,25 +34,6 @@ indirizzo che hai digitato, e un clic su un chip riscrive l'indirizzo in quel ti
 
 Cambiare l'indirizzo rimuove le copie che il server Semaphore aveva clonato da quello vecchio.
 
-## Ramo {#repository-gitBranch}
-
-Il ramo che Semaphore clona e mantiene aggiornato, ad esempio `main`. Il campo è obbligatorio,
-tranne che per un percorso assoluto, per il quale è bloccato.
-
-Un modello di compito può indicare un proprio ramo, che prevale su questo, e un modello può
-consentire ai suoi compiti di scegliere un ramo al loro avvio. Funziona anche un tag, ma un tag non
-può essere aggiornato con pull, quindi Semaphore clona di nuovo il repository prima di ogni compito.
-
-## Single checkout for all templates {#repository-monorepo}
-
-Disattivato per impostazione predefinita: ogni modello di compito riceve una propria copia del
-repository. Seleziona la casella per clonare il repository una sola volta e condividere quella copia
-tra tutti i modelli che lo usano, per un repository troppo grande per tenerne una copia per modello.
-
-La copia condivisa resta sul ramo di questo repository: i modelli che la usano non possono avere un
-proprio ramo, e i loro compiti non possono scegliere un altro ramo o commit. Bloccato per un
-percorso assoluto.
-
 ## Chiave di accesso {#repository-sshKeyId}
 
 La chiave del Negozio chiavi con cui Git accede al repository. Il campo è obbligatorio. Offre chiavi
@@ -69,6 +50,29 @@ di tre tipi; quella da scegliere dipende dall'URL:
 
 Una chiave che non corrisponde all'URL non dà a Git alcuna credenziale, e la clonazione di un
 repository privato allora fallisce.
+
+## Ramo {#repository-gitBranch}
+
+Il ramo che Semaphore clona e mantiene aggiornato, ad esempio `main`. Il campo è obbligatorio,
+tranne che per un percorso assoluto, per il quale è bloccato.
+
+Un modello di compito può indicare un proprio ramo, che prevale su questo, e un modello può
+consentire ai suoi compiti di scegliere un ramo al loro avvio. Funziona anche un tag, ma un tag non
+può essere aggiornato con pull, quindi Semaphore clona di nuovo il repository prima di ogni compito.
+
+Quando si apre il campo, il server Semaphore si connette al repository e ne propone i rami e i
+tag. Il nome può anche essere digitato, ad esempio quando solo un runner può raggiungere il
+repository.
+
+## Single checkout for all templates {#repository-monorepo}
+
+Disattivato per impostazione predefinita: ogni modello di compito riceve una propria copia del
+repository. Seleziona la casella per clonare il repository una sola volta e condividere quella copia
+tra tutti i modelli che lo usano, per un repository troppo grande per tenerne una copia per modello.
+
+La copia condivisa resta sul ramo di questo repository: i modelli che la usano non possono avere un
+proprio ramo, e i loro compiti non possono scegliere un altro ramo o commit. Bloccato per un
+percorso assoluto.
 
 ## Prova la connessione {#repository-testConnection}
 

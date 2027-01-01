@@ -141,18 +141,22 @@ func (c *RepositoryController) GetRepositoryBranches(w http.ResponseWriter, r *h
 const repositoryTestTimeout = 15 * time.Second
 
 type repositoryTestRequest struct {
-	GitURL    string `json:"git_url"`
+	GitURL string `json:"git_url"`
+	// GitBranch may be empty, to list the branches before one is chosen.
 	GitBranch string `json:"git_branch"`
 	SSHKeyID  int    `json:"ssh_key_id"`
 }
 
 type repositoryTestResult struct {
 	Status db_lib.RemoteStatus `json:"status"`
+	// Branches and Tags are empty when the connection failed.
+	Branches []string `json:"branches"`
+	Tags     []string `json:"tags"`
 }
 
 // TestRepositoryConnection connects to a git repository with the settings of the
 // request, which need not be saved, and answers whether the branch or the tag is
-// there. A test that failed also answers 200. The text of git goes only to the
+// there and which branches and tags there are. A test that failed also answers 200. The text of git goes only to the
 // server log, as it can hold credentials.
 func (c *RepositoryController) TestRepositoryConnection(w http.ResponseWriter, r *http.Request) {
 	project := helpers.GetFromContext(r, "project").(db.Project)
@@ -171,7 +175,11 @@ func (c *RepositoryController) TestRepositoryConnection(w http.ResponseWriter, r
 		SSHKeyID:  request.SSHKeyID,
 	}
 
-	if err := repo.Validate(); err != nil {
+	toValidate := repo
+	if toValidate.GitBranch == "" {
+		toValidate.GitBranch = "main"
+	}
+	if err := toValidate.Validate(); err != nil {
 		helpers.WriteError(w, err)
 		return
 	}
@@ -189,7 +197,7 @@ func (c *RepositoryController) TestRepositoryConnection(w http.ResponseWriter, r
 	}
 	repo.SSHKey = key
 
-	status, err := c.testConnection(r, repo)
+	status, refs, err := c.testConnection(r, repo)
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
@@ -207,11 +215,22 @@ func (c *RepositoryController) TestRepositoryConnection(w http.ResponseWriter, r
 		},
 	})
 
-	helpers.WriteJSON(w, http.StatusOK, repositoryTestResult{Status: status})
+	helpers.WriteJSON(w, http.StatusOK, repositoryTestResult{
+		Status:   status,
+		Branches: emptyIfNil(refs.Branches),
+		Tags:     emptyIfNil(refs.Tags),
+	})
+}
+
+func emptyIfNil(names []string) []string {
+	if names == nil {
+		return []string{}
+	}
+	return names
 }
 
 // testConnection returns an error only when the test could not be made.
-func (c *RepositoryController) testConnection(r *http.Request, repo db.Repository) (db_lib.RemoteStatus, error) {
+func (c *RepositoryController) testConnection(r *http.Request, repo db.Repository) (db_lib.RemoteStatus, db_lib.RemoteRefs, error) {
 	logger := log.WithFields(log.Fields{
 		"context":    "repository_test",
 		"project_id": repo.ProjectID,
@@ -220,36 +239,36 @@ func (c *RepositoryController) testConnection(r *http.Request, repo db.Repositor
 
 	if err := c.encryptionService.DeserializeSecret(&repo.SSHKey); err != nil {
 		logger.WithError(err).Warn("can not read access key")
-		return db_lib.RemoteInvalidKey, nil
+		return db_lib.RemoteInvalidKey, db_lib.RemoteRefs{}, nil
 	}
 
 	hostConfigs, err := c.hostConfigs(r, repo)
 	if err != nil {
-		return "", err
+		return "", db_lib.RemoteRefs{}, err
 	}
 	defer hostConfigs.Destroy()
 
-	found, err := db_lib.GitRepository{
+	refs, err := db_lib.GitRepository{
 		Repository:  repo,
 		Client:      db_lib.CreateDefaultGitClient(c.keyInstaller),
 		Logger:      task_logger.NopLogger{},
 		HostConfigs: hostConfigs,
 		Deadline:    time.Now().Add(repositoryTestTimeout),
-	}.CheckRemoteRef()
+	}.ListRemoteRefs()
 
 	var userErr *common_errors.UserVisibleError
 	switch {
 	case errors.As(err, &userErr):
-		return "", err
+		return "", refs, err
 	case err != nil:
 		status := db_lib.ClassifyRemoteError(err)
 		logger.WithField("status", status).Warn(
 			"repository connection test failed: " + db_lib.RedactRemoteError(err, repo))
-		return status, nil
-	case !found:
-		return db_lib.RemoteBranchNotFound, nil
+		return status, refs, nil
+	case repo.GitBranch != "" && !refs.Has(repo.GitBranch):
+		return db_lib.RemoteBranchNotFound, refs, nil
 	default:
-		return db_lib.RemoteOK, nil
+		return db_lib.RemoteOK, refs, nil
 	}
 }
 

@@ -33,26 +33,6 @@ d'adresse que vous avez saisie, et un clic sur une puce réécrit l'adresse dans
 
 Modifier l'adresse supprime les copies que le serveur Semaphore a clonées depuis l'ancienne.
 
-## Branche {#repository-gitBranch}
-
-La branche que Semaphore clone et maintient à jour, par exemple `main`. Le champ est obligatoire,
-sauf pour un chemin absolu, pour lequel il est verrouillé.
-
-Un modèle de tâche peut indiquer sa propre branche, qui l'emporte sur celle-ci, et un modèle peut
-laisser ses tâches choisir une branche au démarrage. Une étiquette Git fonctionne aussi, mais une
-étiquette ne peut pas être récupérée par un pull : Semaphore clone donc à nouveau le dépôt avant
-chaque tâche.
-
-## Single checkout for all templates {#repository-monorepo}
-
-Désactivé par défaut : chaque modèle de tâche reçoit sa propre copie du dépôt. Cochez la case pour
-cloner le dépôt une seule fois et partager cette copie entre tous les modèles qui l'utilisent, pour
-un dépôt trop volumineux pour garder une copie par modèle.
-
-La copie partagée reste sur la branche de ce dépôt : les modèles qui l'utilisent ne peuvent pas
-avoir leur propre branche, et leurs tâches ne peuvent pas choisir une autre branche ni un autre
-commit. Verrouillé pour un chemin absolu.
-
 ## Clé d'accès {#repository-sshKeyId}
 
 La clé du Magasin de clés avec laquelle Git se connecte au dépôt. Le champ est obligatoire. Il
@@ -69,6 +49,30 @@ propose des clés de trois types ; celui à choisir dépend de l'URL :
 
 Une clé qui ne correspond pas à l'URL ne donne aucun identifiant à Git, et le clonage d'un dépôt
 privé échoue alors.
+
+## Branche {#repository-gitBranch}
+
+La branche que Semaphore clone et maintient à jour, par exemple `main`. Le champ est obligatoire,
+sauf pour un chemin absolu, pour lequel il est verrouillé.
+
+Un modèle de tâche peut indiquer sa propre branche, qui l'emporte sur celle-ci, et un modèle peut
+laisser ses tâches choisir une branche au démarrage. Une étiquette Git fonctionne aussi, mais une
+étiquette ne peut pas être récupérée par un pull : Semaphore clone donc à nouveau le dépôt avant
+chaque tâche.
+
+À l'ouverture du champ, le serveur Semaphore se connecte au dépôt et propose ses branches et ses
+étiquettes. Le nom peut aussi être saisi, par exemple lorsque seul un runner peut accéder au
+dépôt.
+
+## Single checkout for all templates {#repository-monorepo}
+
+Désactivé par défaut : chaque modèle de tâche reçoit sa propre copie du dépôt. Cochez la case pour
+cloner le dépôt une seule fois et partager cette copie entre tous les modèles qui l'utilisent, pour
+un dépôt trop volumineux pour garder une copie par modèle.
+
+La copie partagée reste sur la branche de ce dépôt : les modèles qui l'utilisent ne peuvent pas
+avoir leur propre branche, et leurs tâches ne peuvent pas choisir une autre branche ni un autre
+commit. Verrouillé pour un chemin absolu.
 
 ## Tester la connexion {#repository-testConnection}
 

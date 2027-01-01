@@ -118,6 +118,10 @@ export default {
   absPath: 'ruta abs.',
   branch: 'Rama',
   accessKey: 'Clave de Acceso',
+  branches: 'Ramas',
+  branchListHint:
+    'Indique la URL y la clave de acceso para elegir de una lista. También puede escribir el nombre.',
+  branchListLoading: 'Cargando ramas y etiquetas…',
   repositoryTest: 'Probar la conexión',
   repositoryTest_ok: 'Conectado. La rama o etiqueta existe.',
   repositoryTest_branch_not_found: 'Conectado, pero no existe esa rama o etiqueta.',

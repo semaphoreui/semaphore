@@ -118,6 +118,10 @@ export default {
   absPath: 'chemin absolu',
   branch: 'Branche',
   accessKey: 'Clé d\'accès',
+  branches: 'Branches',
+  branchListHint:
+    'Renseignez l\'URL et la clé d\'accès pour choisir dans une liste. Vous pouvez aussi saisir le nom.',
+  branchListLoading: 'Chargement des branches et des étiquettes…',
   repositoryTest: 'Tester la connexion',
   repositoryTest_ok: 'Connecté. La branche ou le tag existe.',
   repositoryTest_branch_not_found: 'Connecté, mais cette branche ou ce tag n\'existe pas.',

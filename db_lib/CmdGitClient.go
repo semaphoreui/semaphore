@@ -274,10 +274,10 @@ func (c CmdGitClient) GetRemoteBranches(r GitRepository) ([]string, error) {
 	return branchNames, nil
 }
 
-func (c CmdGitClient) CheckRemoteRef(r GitRepository) (bool, error) {
+func (c CmdGitClient) ListRemoteRefs(r GitRepository) (RemoteRefs, error) {
 	keyInstallation, err := c.keyInstaller.Install(r.Repository.SSHKey, db.AccessKeyRoleGit, r.Logger)
 	if err != nil {
-		return false, fmt.Errorf("%w: %w", ErrAccessKeyUnusable, err)
+		return RemoteRefs{}, fmt.Errorf("%w: %w", ErrAccessKeyUnusable, err)
 	}
 
 	defer keyInstallation.Destroy() //nolint: errcheck
@@ -285,11 +285,8 @@ func (c CmdGitClient) CheckRemoteRef(r GitRepository) (bool, error) {
 	ctx, cancel := r.deadlineContext()
 	defer cancel()
 
-	branchRef := "refs/heads/" + r.Repository.GitBranch
-	tagRef := "refs/tags/" + r.Repository.GitBranch
-
 	cmd := c.makeCmd(ctx, r, GitRepositoryTmpPath, keyInstallation,
-		"ls-remote", "--refs", "--end-of-options", r.Repository.GetGitURL(true), branchRef, tagRef)
+		"ls-remote", "--heads", "--tags", "--refs", "--end-of-options", r.Repository.GetGitURL(true))
 	// ClassifyRemoteError reads the English messages.
 	cmd.Env = append(cmd.Env, "LC_ALL=C")
 
@@ -297,21 +294,19 @@ func (c CmdGitClient) CheckRemoteRef(r GitRepository) (bool, error) {
 	if err != nil {
 		// A killed git reports only the signal.
 		if ctx.Err() != nil {
-			return false, ctx.Err()
+			return RemoteRefs{}, ctx.Err()
 		}
-		return false, err
+		return RemoteRefs{}, err
 	}
 
-	// git matches the end of a ref name, so "refs/heads/main" also finds
-	// "refs/heads/refs/heads/main".
-	for _, line := range strings.Split(string(out), "\n") {
-		_, ref, _ := strings.Cut(strings.TrimSpace(line), "\t")
-		if ref == branchRef || ref == tagRef {
-			return true, nil
-		}
+	lines := strings.Split(string(out), "\n")
+	names := make([]string, 0, len(lines))
+	for _, line := range lines {
+		_, name, _ := strings.Cut(strings.TrimSpace(line), "\t")
+		names = append(names, name)
 	}
 
-	return false, nil
+	return newRemoteRefs(names), nil
 }
 
 func getRepositoryBranchNames(branches []string) []string {

@@ -1833,7 +1833,7 @@ definitions:
         example: git@example.com:org/repo.git
       git_branch:
         type: string
-        description: Branch or tag
+        description: Branch or tag. Leave it out to only list the branches and tags
         example: main
       ssh_key_id:
         type: integer
@@ -1851,6 +1851,18 @@ definitions:
           log of the Semaphore server
         enum: [ok, branch_not_found, invalid_key, auth_failed, host_key_failed, unreachable, timeout, failed]
         example: ok
+      branches:
+        type: array
+        description: Branches of the repository, empty when the connection failed
+        items:
+          type: string
+        example: [main]
+      tags:
+        type: array
+        description: Tags of the repository, empty when the connection failed
+        items:
+          type: string
+        example: [v1.0]
 
   Repository:
     type: object
@@ -4939,8 +4951,8 @@ paths:
         - repository
       summary: Tests the connection to a Git repository, saves nothing
       description: >-
-        Connects from the Semaphore server with the settings of the request and looks for the
-        branch or the tag.
+        Connects from the Semaphore server with the settings of the request, looks for the
+        branch or the tag, and lists all branches and tags. Without git_branch it only lists them.
       parameters:
         - name: RepositoryTest
           in: body

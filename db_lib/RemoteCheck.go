@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os/exec"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/semaphoreui/semaphore/db"
@@ -25,6 +26,33 @@ const (
 	RemoteTimeout        RemoteStatus = "timeout"
 	RemoteFailed         RemoteStatus = "failed"
 )
+
+// RemoteRefs holds the short names of the branches and tags of a remote, sorted.
+type RemoteRefs struct {
+	Branches []string
+	Tags     []string
+}
+
+// newRemoteRefs takes full names, such as refs/heads/main, and ignores the refs
+// which are neither a branch nor a tag.
+func newRemoteRefs(names []string) RemoteRefs {
+	refs := RemoteRefs{Branches: []string{}, Tags: []string{}}
+	for _, name := range names {
+		if branch, ok := strings.CutPrefix(name, "refs/heads/"); ok {
+			refs.Branches = append(refs.Branches, branch)
+		} else if tag, ok := strings.CutPrefix(name, "refs/tags/"); ok {
+			refs.Tags = append(refs.Tags, tag)
+		}
+	}
+	slices.Sort(refs.Branches)
+	slices.Sort(refs.Tags)
+	return refs
+}
+
+// Has tells whether there is a branch or a tag with this name.
+func (r RemoteRefs) Has(name string) bool {
+	return slices.Contains(r.Branches, name) || slices.Contains(r.Tags, name)
+}
 
 // ErrAccessKeyUnusable marks a key which cannot be handed to git, for example a
 // private key with a wrong passphrase.
@@ -104,7 +132,7 @@ func errorText(err error) string {
 	return err.Error()
 }
 
-// ClassifyRemoteError turns an error of CheckRemoteRef into a status.
+// ClassifyRemoteError turns an error of ListRemoteRefs into a status.
 func ClassifyRemoteError(err error) RemoteStatus {
 	switch {
 	case err == nil:
@@ -133,7 +161,7 @@ func ClassifyRemoteError(err error) RemoteStatus {
 	return RemoteFailed
 }
 
-// RedactRemoteError returns the text of an error of CheckRemoteRef for the server
+// RedactRemoteError returns the text of an error of ListRemoteRefs for the server
 // log, without the credentials of the repository.
 func RedactRemoteError(err error, repo db.Repository) string {
 	text := urlUserinfo.ReplaceAllString(errorText(err), "://")

@@ -118,6 +118,10 @@ export default {
   absPath: 'absoluut pad',
   branch: 'Tak',
   accessKey: 'Toegangssleutel',
+  branches: 'Branches',
+  branchListHint:
+    'Vul de URL en de toegangssleutel in om uit een lijst te kiezen. U kunt de naam ook typen.',
+  branchListLoading: 'Branches en tags laden…',
   repositoryTest: 'Verbinding testen',
   repositoryTest_ok: 'Verbonden. De branch of tag bestaat.',
   repositoryTest_branch_not_found: 'Verbonden, maar deze branch of tag bestaat niet.',

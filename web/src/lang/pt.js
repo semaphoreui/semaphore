@@ -118,6 +118,10 @@ export default {
   absPath: 'caminho absoluto',
   branch: 'Ramo',
   accessKey: 'Chave de Acesso',
+  branches: 'Ramos',
+  branchListHint:
+    'Indique o URL e a chave de acesso para escolher de uma lista. Também pode escrever o nome.',
+  branchListLoading: 'A carregar ramos e tags…',
   repositoryTest: 'Testar a ligação',
   repositoryTest_ok: 'Ligado. O ramo ou a tag existe.',
   repositoryTest_branch_not_found: 'Ligado, mas esse ramo ou tag não existe.',

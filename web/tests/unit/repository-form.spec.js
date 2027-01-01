@@ -135,6 +135,91 @@ describe('RepositoryForm.vue connection test', () => {
     });
   });
 
+  describe('list of branches and tags', () => {
+    const field = (w) => w.findComponent('[data-testid="repository-gitBranch"]');
+    const open = async (w) => {
+      w.vm.loadRefs();
+      await flush();
+    };
+    const names = (w) => w.vm.refItems.map((i) => i.title);
+
+    beforeEach(() => {
+      answer = () => ({ status: 'ok', branches: ['dev', 'main'], tags: ['main', 'v1.0'] });
+    });
+
+    it('asks for it when the list is opened, once for the same repository', async () => {
+      const wrapper = await mountForm();
+      expect(tests()).to.have.length(0);
+
+      wrapper.findComponent({ name: 'VCombobox' }).vm.$emit('update:menu', true);
+      await flush();
+      await open(wrapper);
+
+      expect(tests()).to.have.length(1);
+      expect(tests()[0].data).to.deep.equal({ git_url: saved.git_url, git_branch: '', ssh_key_id: 5 });
+      expect(names(wrapper)).to.deep.equal([en.branches, 'dev', 'main', en.tags, 'v1.0']);
+      expect(result(wrapper).exists()).to.equal(false);
+    });
+
+    ['git_url', 'ssh_key_id'].forEach((name) => {
+      it(`forgets it when ${name} changes`, async () => {
+        const wrapper = await mountForm();
+        await open(wrapper);
+        wrapper.vm.item[name] = name === 'git_url' ? 'https://h/new.git' : 6;
+        await flush();
+        expect(wrapper.vm.refs).to.equal(null);
+
+        await open(wrapper);
+        expect(tests()[1].data[name]).to.equal(wrapper.vm.item[name]);
+      });
+    });
+
+    it('keeps it when another branch is chosen', async () => {
+      const wrapper = await mountForm();
+      await open(wrapper);
+      wrapper.vm.item.git_branch = 'dev';
+      await flush();
+
+      expect(wrapper.vm.refs).to.not.equal(null);
+    });
+
+    it('explains a failure and asks again at the next opening', async () => {
+      answer = () => ({ status: 'auth_failed', branches: [], tags: [] });
+      const wrapper = await mountForm();
+      await open(wrapper);
+      expect(wrapper.vm.refsText).to.equal(en.repositoryTest_auth_failed);
+
+      await open(wrapper);
+      expect(tests()).to.have.length(2);
+    });
+
+    it('asks nothing without a key or for a repository which is not remote', async () => {
+      const wrapper = await mountForm();
+      wrapper.vm.item.ssh_key_id = null;
+      await flush();
+      await open(wrapper);
+      expect(wrapper.vm.refsText).to.equal(en.branchListHint);
+
+      Object.assign(wrapper.vm.item, { ssh_key_id: 6, git_url: 'file:///srv/ops.git' });
+      await flush();
+      await open(wrapper);
+      expect(tests()).to.have.length(0);
+    });
+
+    it('saves a typed name which is not in the list', async () => {
+      const wrapper = await mountForm();
+      await open(wrapper);
+      await field(wrapper).find('input[role=combobox]').setValue('feature/new');
+      await flush();
+      await wrapper.setProps({ needSave: true });
+      await flush();
+
+      const put = http.requests.filter((r) => r.method === 'put');
+      expect(put).to.have.length(1);
+      expect(put[0].data.git_branch).to.equal('feature/new');
+    });
+  });
+
   it('still saves after a failed test', async () => {
     answer = () => ({ status: 'unreachable' });
     const wrapper = await mountForm();

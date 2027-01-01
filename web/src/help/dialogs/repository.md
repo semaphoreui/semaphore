@@ -33,24 +33,6 @@ and a click on a chip rewrites the address to that kind.
 
 Changing the address removes the copies the Semaphore server cloned from the old one.
 
-## Branch / Tag {#repository-gitBranch}
-
-The branch Semaphore clones and keeps up to date, for example `main`. The field is required,
-except for an absolute path, for which it is locked.
-
-A task template can name a branch of its own, which wins over this one, and a template can let
-its tasks pick a branch when they are started. A tag works too, but a tag can not be pulled, so
-Semaphore clones the repository anew before every task.
-
-## Single checkout for all templates {#repository-monorepo}
-
-Off by default: every task template gets its own copy of the repository. Tick the box to clone
-the repository once and share that copy between all the templates that use it, for a repository
-too large to keep a copy per template.
-
-The shared copy stays on the branch of this repository: templates using it can not have a branch
-of their own, and their tasks can not pick another branch or commit. Locked for an absolute path.
-
 ## Access Key {#repository-sshKeyId}
 
 The key from the Key Store that Git logs in to the repository with. The field is required. It
@@ -67,6 +49,27 @@ offers keys of three types, the one to choose depends on the URL:
 
 A key that does not match the URL gives Git no credentials, and a private repository then fails
 to clone.
+
+## Branch / Tag {#repository-gitBranch}
+
+The branch Semaphore clones and keeps up to date, for example `main`. The field is required,
+except for an absolute path, for which it is locked.
+
+A task template can name a branch of its own, which wins over this one, and a template can let
+its tasks pick a branch when they are started. A tag works too, but a tag can not be pulled, so
+Semaphore clones the repository anew before every task.
+
+When you open the field, the Semaphore server connects to the repository and offers its branches
+and tags. You can also type the name, for example when only a runner can reach the repository.
+
+## Single checkout for all templates {#repository-monorepo}
+
+Off by default: every task template gets its own copy of the repository. Tick the box to clone
+the repository once and share that copy between all the templates that use it, for a repository
+too large to keep a copy per template.
+
+The shared copy stays on the branch of this repository: templates using it can not have a branch
+of their own, and their tasks can not pick another branch or commit. Locked for an absolute path.
 
 ## Test connection {#repository-testConnection}
 

@@ -5,11 +5,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net"
+	"slices"
 	"strconv"
 	"strings"
 
-	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 	"github.com/go-git/go-git/v5/plumbing/transport"
 	gitssh "github.com/go-git/go-git/v5/plumbing/transport/ssh"
@@ -32,11 +33,11 @@ func (b *headBuffer) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// listSSHRefs lists the refs of a repository over ssh. go-git can do it too, but
+// listSSHRefs lists the full names of the refs of a repository over ssh. go-git can do it too, but
 // its ssh transport has no way to stop a handshake, so a server which accepts the
 // connection and says nothing would hold the connection forever. Here the
 // connection is closed when ctx ends, which fails everything that waits on it.
-func listSSHRefs(ctx context.Context, url string, auth transport.AuthMethod) (map[string]plumbing.Hash, error) {
+func listSSHRefs(ctx context.Context, url string, auth transport.AuthMethod) ([]string, error) {
 	refs, err := readSSHRefs(ctx, url, auth)
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
@@ -44,7 +45,7 @@ func listSSHRefs(ctx context.Context, url string, auth transport.AuthMethod) (ma
 	return refs, err
 }
 
-func readSSHRefs(ctx context.Context, url string, auth transport.AuthMethod) (map[string]plumbing.Hash, error) {
+func readSSHRefs(ctx context.Context, url string, auth transport.AuthMethod) ([]string, error) {
 	endpoint, err := transport.NewEndpoint(url)
 	if err != nil {
 		return nil, err
@@ -129,7 +130,7 @@ func readSSHRefs(ctx context.Context, url string, auth transport.AuthMethod) (ma
 		return nil, err
 	}
 
-	return refs.References, nil
+	return slices.Collect(maps.Keys(refs.References)), nil
 }
 
 // sshAddress applies the ssh config of the server user, as go-git does.

@@ -124,6 +124,10 @@ export default {
   absPath: 'absolutní cesta',
   branch: 'Větev / tag',
   accessKey: 'Přístupový klíč',
+  branches: 'Větve',
+  branchListHint:
+    'Chcete-li vybrat ze seznamu, zadejte URL a přístupový klíč. Název můžete také napsat.',
+  branchListLoading: 'Načítání větví a tagů…',
   repositoryTest: 'Otestovat připojení',
   repositoryTest_ok: 'Připojeno. Větev nebo tag existuje.',
   repositoryTest_branch_not_found: 'Připojeno, ale taková větev ani tag neexistuje.',
