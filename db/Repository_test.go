@@ -297,6 +297,8 @@ func TestRepository_GetRedactedGitURL(t *testing.T) {
 		{"no userinfo", "https://github.com/user/project.git", "https://github.com/user/project.git"},
 		{"plain http", "http://user:secret@git.local/repo.git", "http://git.local/repo.git"},
 		{"ssh scheme", "ssh://git@github.com/user/project.git", "ssh://github.com/user/project.git"},
+		{"token in query", "https://git.local/repo.git?access_token=secret", "https://git.local/repo.git"},
+		{"token in fragment", "https://u:p?s@git.local/repo.git#secret", "https://git.local/repo.git"},
 		{"scp-style ssh is unchanged", "git@github.com:user/project.git", "git@github.com:user/project.git"},
 		{"local path is unchanged", "/tmp/local/repo", "/tmp/local/repo"},
 

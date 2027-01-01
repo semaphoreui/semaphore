@@ -64,6 +64,9 @@ type GitRepository struct {
 	// cloned with their full history.
 	ShallowClone bool
 
+	// Context stops a git operation which honours Deadline when it is done. May be nil.
+	Context context.Context
+
 	// Deadline is when a running git operation is stopped, the zero value sets no limit.
 	Deadline time.Time
 
@@ -71,12 +74,16 @@ type GitRepository struct {
 	retryDelay time.Duration
 }
 
-// deadlineContext ends at Deadline, the caller must call the returned function when the operation ends.
+// deadlineContext ends at Deadline or with Context, the caller must call the returned function when the operation ends.
 func (r GitRepository) deadlineContext() (context.Context, context.CancelFunc) {
-	if r.Deadline.IsZero() {
-		return context.Background(), func() {}
+	ctx := r.Context
+	if ctx == nil {
+		ctx = context.Background()
 	}
-	return context.WithDeadline(context.Background(), r.Deadline)
+	if r.Deadline.IsZero() {
+		return ctx, func() {}
+	}
+	return context.WithDeadline(ctx, r.Deadline)
 }
 
 func (r GitRepository) GetFullPath() string {

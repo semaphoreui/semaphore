@@ -191,6 +191,26 @@ func TestListRemoteRefs_DeadlineClosesConnection(t *testing.T) {
 	}
 }
 
+// A request which was cancelled must not leave git running.
+func TestListRemoteRefs_ContextStops(t *testing.T) {
+	setupGitClientTest(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { <-r.Context().Done() }))
+	defer srv.Close()
+
+	eachGitClient(t, nopKeyInstaller{}, func(t *testing.T, client GitClient) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		time.AfterFunc(300*time.Millisecond, cancel)
+		repo := newTestGitRepo(t, srv.URL+"/ops.git", "main")
+		repo.Context = ctx
+		repo.Deadline = time.Now().Add(20 * time.Second)
+
+		_, err := client.ListRemoteRefs(repo)
+
+		assert.ErrorIs(t, err, context.Canceled)
+	})
+}
+
 func newSSHTestKey(t *testing.T) db.AccessKey {
 	t.Helper()
 	_, private, err := ed25519.GenerateKey(rand.Reader)
@@ -365,4 +385,18 @@ func TestRedactRemoteError_URLCredentials(t *testing.T) {
 	text := RedactRemoteError(err, db.Repository{})
 
 	assert.Equal(t, "unable to access 'https://git.example.com/ops.git/': odd", text)
+}
+
+func TestRedactRemoteError_URLQuery(t *testing.T) {
+	for _, raw := range []string{
+		"https://h/ops.git?access_token=typed-secret",
+		"https://h/ops.git#typed-secret",
+		"https://h/ops.git?t=a b'typed-secret",
+	} {
+		for _, format := range []string{"unable to access '%s/': odd", `Get "%s/info/refs?service=git-upload-pack": EOF`} {
+			text := RedactRemoteError(fmt.Errorf(format, raw), db.Repository{GitURL: raw})
+			assert.NotContains(t, text, "typed-secret")
+			assert.Contains(t, text, "https://h/ops.git")
+		}
+	}
 }

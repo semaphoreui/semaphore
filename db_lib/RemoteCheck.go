@@ -124,6 +124,9 @@ var quotedOrURL = regexp.MustCompile(`'[^']*'|\w+://\S+`)
 // into a URL by hand can hold any character.
 var urlUserinfo = regexp.MustCompile(`://\S*@`)
 
+// urlQuery matches the query and the fragment of a URL, which can hold a token.
+var urlQuery = regexp.MustCompile(`(://[^\s'"?#]*)[?#][^\s'"]*`)
+
 // errorText returns the message of err with what the command wrote to stderr.
 func errorText(err error) string {
 	var exitErr *exec.ExitError
@@ -170,7 +173,12 @@ func ClassifyRemoteError(err error) RemoteStatus {
 // RedactRemoteError returns the text of an error of ListRemoteRefs for the server
 // log, without the credentials of the repository.
 func RedactRemoteError(err error, repo db.Repository) string {
-	text := urlUserinfo.ReplaceAllString(errorText(err), "://")
+	text := errorText(err)
+	if repo.GitURL != "" {
+		text = strings.ReplaceAll(text, repo.GitURL, repo.GetRedactedGitURL())
+	}
+	text = urlUserinfo.ReplaceAllString(text, "://")
+	text = urlQuery.ReplaceAllString(text, "$1")
 
 	password := repo.SSHKey.LoginPassword.Password
 	if password == "" {

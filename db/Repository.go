@@ -190,14 +190,27 @@ func (r Repository) GetGitURL(embedCredentials bool) string {
 	return rawURL
 }
 
-// GetRedactedGitURL returns the repository URL with any userinfo removed, for
-// writing to task logs. Unlike GetGitURL(false) it never returns credentials,
+// GetRedactedGitURL returns the repository URL with any userinfo, query and
+// fragment removed, for writing to task logs. Unlike GetGitURL(false) it never returns credentials,
 // including ones typed into the URL itself.
 func (r Repository) GetRedactedGitURL() string {
 	if r.GetType() == RepositoryLocal {
 		return util.NormalizeLocalFilesystemPath(r.GitURL)
 	}
-	return redactURLUserinfo(r.GitURL)
+	return redactURLQuery(redactURLUserinfo(r.GitURL))
+}
+
+// redactURLQuery drops the query and the fragment of a URL, which can hold an
+// access token. It runs after redactURLUserinfo, as a password can hold "?" or "#".
+func redactURLQuery(rawURL string) string {
+	schemeEnd := strings.Index(rawURL, "://")
+	if schemeEnd < 0 {
+		return rawURL
+	}
+	if i := strings.IndexAny(rawURL[schemeEnd:], "?#"); i >= 0 {
+		return rawURL[:schemeEnd+i]
+	}
+	return rawURL
 }
 
 // redactURLUserinfo drops everything between "://" and the last "@" of a URL.

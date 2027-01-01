@@ -261,6 +261,9 @@ func (c *RepositoryController) testConnection(r *http.Request, repo db.Repositor
 		"key_id":     repo.SSHKeyID,
 	})
 
+	// Reading the secrets counts too, they can come from an external storage.
+	deadline := time.Now().Add(repositoryTestTimeout)
+
 	if err := c.encryptionService.DeserializeSecret(&repo.SSHKey); err != nil {
 		logger.WithError(err).Warn("can not read access key")
 		return db_lib.RemoteInvalidKey, db_lib.RemoteRefs{}, nil
@@ -277,7 +280,8 @@ func (c *RepositoryController) testConnection(r *http.Request, repo db.Repositor
 		Client:      db_lib.CreateDefaultGitClient(c.keyInstaller),
 		Logger:      task_logger.NopLogger{},
 		HostConfigs: hostConfigs,
-		Deadline:    time.Now().Add(repositoryTestTimeout),
+		Context:     r.Context(),
+		Deadline:    deadline,
 	}.ListRemoteRefs()
 
 	var userErr *common_errors.UserVisibleError
