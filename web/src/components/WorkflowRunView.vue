@@ -66,13 +66,13 @@
 
       <v-spacer></v-spacer>
 
-      <v-chip
+      <StatusChip
         v-if="details"
-        :color="statusColor(details.run.status)"
-        size="small"
+        kind="workflow"
+        :status="details.run.status"
         class="WorkflowRun__status mr-3"
         :data-testid="`workflowRun-status-${details.run.status}`"
-      >{{ details.run.status }}</v-chip>
+      />
 
       <v-btn
         v-if="canStopRun"
@@ -364,6 +364,7 @@
 import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import PermissionsCheck from '@/components/PermissionsCheck';
 import WorkflowGraph from '@/components/WorkflowGraph.vue';
 import { USER_PERMISSIONS } from '@/lib/constants';
@@ -386,7 +387,7 @@ function countOutputs(raw) {
 // every node, the variables of the run, Stop, Re-run and the approvals. It is the body of the run
 // page and of the run panel (`panel`); either names the run by its workflow and its own id.
 export default {
-  components: { WorkflowGraph },
+  components: { StatusChip, WorkflowGraph },
   mixins: [PermissionsCheck],
   props: {
     projectId: Number,
@@ -563,25 +564,6 @@ export default {
     },
     onResolveApproval({ nodeId, status }) {
       this.resolveApproval(nodeId, status);
-    },
-    statusColor(status) {
-      switch (status) {
-        case 'success':
-        case 'approved':
-          return 'success';
-        case 'failed':
-        case 'error':
-        case 'stopped':
-        case 'rejected':
-          return 'error';
-        case 'running':
-        case 'pending':
-          return 'primary';
-        case 'approval':
-          return 'warning';
-        default:
-          return 'grey';
-      }
     },
     async stopRun() {
       this.stopping = true;

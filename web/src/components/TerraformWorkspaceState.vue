@@ -136,7 +136,7 @@
         </template>
 
         <template v-slot:item.status="{ item }">
-          <TaskStatus :status="item.status" />
+          <StatusChip :status="item.status" />
         </template>
 
         <template v-slot:item.created="{ item }">
@@ -228,7 +228,7 @@ import axios from 'axios';
 import EventBus from '@/event-bus';
 import EditDialog from '@/components/EditDialog.vue';
 import TerraformAliasForm from '@/components/TerraformAliasForm.vue';
-import TaskStatus from '@/components/TaskStatus.vue';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import TaskLink from '@/components/TaskLink.vue';
 import TerraformStateView from '@/components/TerraformStateView.vue';
 import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
@@ -243,7 +243,7 @@ export default {
     CopyClipboardButton,
     TerraformStateView,
     TaskLink,
-    TaskStatus,
+    StatusChip,
     TerraformAliasForm,
     EditDialog,
   },

@@ -90,13 +90,11 @@
 
       <template v-slot:item.status="{ item }">
         <div class="mt-2 mb-2 d-flex" v-if="item.last_run != null">
-          <v-chip
-            :color="statusColor(item.last_run.status)"
-            size="small"
+          <StatusChip
+            kind="workflow"
+            :status="item.last_run.status"
             :data-testid="`workflows-rowStatus-${item.last_run.status}`"
-          >
-            {{ item.last_run.status }}
-          </v-chip>
+          />
         </div>
         <div
           v-else
@@ -161,11 +159,11 @@
                 </router-link>
               </template>
               <template v-slot:item.status="{ item: run }">
-                <v-chip
-                  :color="statusColor(run.status)"
-                  size="small"
+                <StatusChip
+                  kind="workflow"
+                  :status="run.status"
                   :data-testid="`workflows-runsRowStatus-${run.status}`"
-                >{{ run.status }}</v-chip>
+                />
               </template>
               <template v-slot:item.version="{ item: run }">
                 {{ run.version || '—' }}
@@ -216,11 +214,13 @@ import TableSettingsSheet from '@/components/TableSettingsSheet.vue';
 import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import WorkflowRunDialog from '@/components/WorkflowRunDialog.vue';
 import { workflowRunLocation } from '@/lib/workflowRunQuery';
 
 export default {
   components: {
+    StatusChip,
     TableSettingsSheet,
     WorkflowRunDialog,
   },
@@ -292,26 +292,6 @@ export default {
     // The row holds the play button, which has its own rule.
     allowActions() {
       return true;
-    },
-
-    statusColor(status) {
-      switch (status) {
-        case 'success':
-        case 'approved':
-          return 'success';
-        case 'failed':
-        case 'error':
-        case 'stopped':
-        case 'rejected':
-          return 'error';
-        case 'running':
-        case 'pending':
-          return 'primary';
-        case 'approval':
-          return 'warning';
-        default:
-          return 'grey';
-      }
     },
 
     openEditor(id) {

@@ -69,7 +69,7 @@
       </template>
 
       <template v-slot:item.status="{ item }">
-        <TaskStatus :status="item.status"/>
+        <StatusChip :status="item.status"/>
       </template>
 
       <template v-slot:item.start="{ item }">
@@ -163,7 +163,7 @@
 </style>
 <script>
 import axios from 'axios';
-import TaskStatus from '@/components/TaskStatus.vue';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import TaskLink from '@/components/TaskLink.vue';
 import socket from '@/socket';
 import { TEMPLATE_TYPE_ACTION_TITLES, TEMPLATE_TYPE_ICONS } from '@/lib/constants';
@@ -172,7 +172,7 @@ import NewTaskDialog from '@/components/NewTaskDialog.vue';
 export default {
   components: {
     NewTaskDialog,
-    TaskStatus,
+    StatusChip,
     TaskLink,
   },
   props: {

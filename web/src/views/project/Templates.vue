@@ -239,7 +239,7 @@
 
       <template v-slot:item.status="{ item }">
         <div class="mt-2 mb-2 d-flex" v-if="item.last_task != null">
-          <TaskStatus :status="item.last_task.status" data-testid="templates-rowStatus"/>
+          <StatusChip :status="item.last_task.status" data-testid="templates-rowStatus"/>
         </div>
         <div
           v-else
@@ -337,7 +337,7 @@ import EditViewsForm from '@/components/EditViewsForm.vue';
 import TableSettingsSheet from '@/components/TableSettingsSheet.vue';
 import TaskList from '@/components/TaskList.vue';
 import EventBus from '@/event-bus';
-import TaskStatus from '@/components/TaskStatus.vue';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import socket from '@/socket';
 import NewTaskDialog from '@/components/NewTaskDialog.vue';
 
@@ -358,7 +358,7 @@ export default {
     HelpButton,
     HelpDialog,
     TableSettingsSheet,
-    TaskStatus,
+    StatusChip,
     TaskLink,
     TaskList,
     EditViewsForm,

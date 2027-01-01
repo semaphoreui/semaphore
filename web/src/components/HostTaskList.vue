@@ -36,11 +36,12 @@
       </template>
 
       <template v-slot:item.status="{ item }">
-        <TaskStatus :status="item.status"/>
+        <StatusChip :status="item.status"/>
       </template>
 
       <template v-slot:item.result="{ item }">
-        <HostStatus
+        <StatusChip
+          kind="host"
           v-if="item.unreachable > 0"
           status="unreachable"
           data-testid="hostTasks-rowResult"
@@ -92,14 +93,13 @@ import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
 import TaskLink from '@/components/TaskLink.vue';
-import TaskStatus from '@/components/TaskStatus.vue';
-import HostStatus from '@/components/HostStatus.vue';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 
 const COUNT = 20;
 const COUNTERS = ['ok', 'changed', 'failed', 'skipped', 'rescued', 'ignored'];
 
 export default {
-  components: { TaskLink, TaskStatus, HostStatus },
+  components: { TaskLink, StatusChip },
 
   props: {
     projectId: Number,

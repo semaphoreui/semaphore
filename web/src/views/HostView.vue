@@ -43,7 +43,7 @@
         <v-icon>mdi-chevron-right</v-icon>
         <span class="breadcrumbs__item" data-testid="host-name">{{ host.display_name }}</span>
       </v-toolbar-title>
-      <HostStatus :status="host.last_status" class="ml-2" data-testid="host-status"/>
+      <StatusChip kind="host" :status="host.last_status" class="ml-2" data-testid="host-status"/>
       <span class="ml-2 text-medium-emphasis" data-testid="host-lastSeen">
         {{ $filters.formatDate(host.last_seen) }}
       </span>
@@ -110,13 +110,13 @@ import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
 import ProjectMixin from '@/components/ProjectMixin';
-import HostStatus from '@/components/HostStatus.vue';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import TaskLink from '@/components/TaskLink.vue';
 
 export default {
   mixins: [ProjectMixin],
 
-  components: { HostStatus, TaskLink },
+  components: { StatusChip, TaskLink },
 
   data() {
     return {

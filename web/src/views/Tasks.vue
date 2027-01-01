@@ -49,7 +49,7 @@
 
       <template v-slot:item.status="{item}">
         <div class="pr-4">
-          <TaskStatus :status="item.status" data-testid="activeTasks-rowStatus"/>
+          <StatusChip :status="item.status" data-testid="activeTasks-rowStatus"/>
         </div>
       </template>
 
@@ -86,13 +86,13 @@
 <script>
 import EventBus from '@/event-bus';
 import ItemListPageBase from '@/components/ItemListPageBase';
-import TaskStatus from '@/components/TaskStatus.vue';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 
 export default {
   mixins: [ItemListPageBase],
 
   components: {
-    TaskStatus,
+    StatusChip,
   },
 
   props: {

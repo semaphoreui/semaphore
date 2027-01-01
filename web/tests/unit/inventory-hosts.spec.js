@@ -5,7 +5,7 @@ import { reactive } from 'vue';
 import { mount } from '@vue/test-utils';
 import axios from 'axios';
 import InventoryHosts from '@/views/project/InventoryHosts.vue';
-import HostStatus from '@/components/HostStatus.vue';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import InventoryHostForm from '@/components/InventoryHostForm.vue';
 import EventBus from '@/event-bus';
 import { messages } from '@/lang';
@@ -654,7 +654,7 @@ describe('InventoryHosts.vue', () => {
       await flush();
 
       const cell = wrapper.get('[data-testid="inventoryHosts-lastRun"]');
-      expect(cell.findComponent(HostStatus).props('status')).to.equal('failed');
+      expect(cell.findComponent(StatusChip).props()).to.deep.equal({ kind: 'host', status: 'failed' });
       expect(cell.get('[data-testid="taskLink"]').text()).to.match(/^9 /);
       expect(wrapper.findAll('[data-testid="inventoryHosts-neverRun"]')).to.have.length(1);
       expect(wrapper.get('[data-testid="inventoryHosts-neverRun"]').text())

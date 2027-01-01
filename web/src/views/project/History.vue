@@ -96,7 +96,7 @@
       </template>
 
       <template v-slot:item.status="{ item }">
-        <TaskStatus :status="item.status" data-testid="history-rowStatus"/>
+        <StatusChip :status="item.status" data-testid="history-rowStatus"/>
       </template>
 
       <template v-slot:item.start="{ item }">
@@ -196,7 +196,7 @@
 import axios from 'axios';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import EventBus from '@/event-bus';
-import TaskStatus from '@/components/TaskStatus.vue';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import TaskLink from '@/components/TaskLink.vue';
 import socket from '@/socket';
 import { TEMPLATE_TYPE_ICONS } from '@/lib/constants';
@@ -221,7 +221,7 @@ export default {
     };
   },
 
-  components: { DashboardMenu, TaskStatus, TaskLink },
+  components: { DashboardMenu, StatusChip, TaskLink },
 
   computed: {
     // Positional range of the current page relative to the start of navigation

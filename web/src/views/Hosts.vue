@@ -155,7 +155,7 @@
             data-testid="hosts-rowDecommissioned"
           >{{ $t('host_decommissioned') }}</v-chip>
           <template v-else>
-            <HostStatus :status="item.last_status" data-testid="hosts-rowStatus"/>
+            <StatusChip kind="host" :status="item.last_status" data-testid="hosts-rowStatus"/>
             <v-tooltip v-if="!projectId && !item.counted" location="bottom">
               <template v-slot:activator="{ props }">
                 <v-chip
@@ -305,7 +305,7 @@ import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
 import ProjectMixin from '@/components/ProjectMixin';
 import PageMixin from '@/components/PageMixin';
-import HostStatus from '@/components/HostStatus.vue';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import TaskLink from '@/components/TaskLink.vue';
 import YesNoDialog from '@/components/YesNoDialog.vue';
 import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
@@ -325,7 +325,7 @@ export default {
   mixins: [ProjectMixin, PageMixin],
 
   components: {
-    HostStatus, TaskLink, YesNoDialog, ProFeatureEmpty,
+    StatusChip, TaskLink, YesNoDialog, ProFeatureEmpty,
   },
 
   props: {

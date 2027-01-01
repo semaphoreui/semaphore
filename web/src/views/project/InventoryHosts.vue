@@ -232,7 +232,7 @@
       </template>
       <template v-slot:item.last_run="{ item }">
         <span v-if="item.last_status" data-testid="inventoryHosts-lastRun">
-          <HostStatus :status="item.last_status" />
+          <StatusChip kind="host" :status="item.last_status" />
           <TaskLink
             :task-id="item.last_task_id"
             :label="$filters.formatDate(item.last_run)"
@@ -360,7 +360,7 @@ import { USER_PERMISSIONS } from '@/lib/constants';
 import PermissionsCheck from '@/components/PermissionsCheck';
 import ProjectMixin from '@/components/ProjectMixin';
 import PageMixin from '@/components/PageMixin';
-import HostStatus from '@/components/HostStatus.vue';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import TaskLink from '@/components/TaskLink.vue';
 import EditDialog from '@/components/EditDialog.vue';
 import YesNoDialog from '@/components/YesNoDialog.vue';
@@ -370,7 +370,7 @@ export default {
   mixins: [PermissionsCheck, ProjectMixin, PageMixin],
 
   components: {
-    EditDialog, YesNoDialog, InventoryHostForm, HostStatus, TaskLink,
+    EditDialog, YesNoDialog, InventoryHostForm, StatusChip, TaskLink,
   },
 
   props: {
