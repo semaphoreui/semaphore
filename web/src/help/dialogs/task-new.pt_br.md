@@ -127,7 +127,7 @@ Exibido para um modelo de Ansible, a menos que o modelo o oculte.
 Executa o playbook com `--diff`: o log mostra as alterações feitas em arquivos e templates nos
 hosts. Marque também **Execução Simulada** para ver as alterações sem fazê-las.
 
-## Skip Galaxy install {#taskParams-skipGalaxyInstall}
+## Pular instalação do Galaxy {#taskParams-skipGalaxyInstall}
 
 Exibido para um modelo de Ansible que permite substituir a instalação do Galaxy.
 

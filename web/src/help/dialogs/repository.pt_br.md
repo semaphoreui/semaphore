@@ -42,7 +42,7 @@ Um modelo de tarefa pode indicar um ramo próprio, que tem precedência sobre es
 permitir que as suas tarefas escolham um ramo ao serem iniciadas. Uma tag também funciona, mas uma
 tag não pode receber pull, então o Semaphore clona o repositório de novo antes de cada tarefa.
 
-## Single checkout for all templates {#repository-monorepo}
+## Um único checkout para todos os modelos {#repository-monorepo}
 
 Desativado por padrão: cada modelo de tarefa recebe a sua própria cópia do repositório. Marque a
 caixa para clonar o repositório uma vez e compartilhar essa cópia entre todos os modelos que o

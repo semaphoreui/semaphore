@@ -2,7 +2,7 @@
 form: src/components/EditTemplatePermissionForm.vue
 ---
 
-# Workflow permissions
+# Permissões do workflow
 
 Concede a uma função permissões extras sobre este workflow específico. Um membro que tem a função
 as recebe além das permissões que a função tem no projeto inteiro: uma concessão aqui apenas
@@ -19,15 +19,15 @@ A função de uma concessão salva não pode ser alterada. O servidor mantém a 
 as permissões, seja qual for a sua escolha aqui. Para dar as permissões a outra função, remova
 esta concessão da lista e adicione uma nova.
 
-## Permissions {#templatePerm-permissionsTitle}
+## Permissões {#templatePerm-permissionsTitle}
 
 O que um membro que tem a função pode fazer com este workflow:
 
-- **Can see this workflow**: o workflow aparece na lista de workflows, com as execuções dele.
-- **Can run this workflow**: iniciar execuções do workflow.
-- **Can edit this workflow**: alterar e excluir o workflow e gerenciar estas permissões.
-- **Can approve this workflow**: aprovar ou rejeitar as etapas de aprovação das execuções dele.
+- **Pode ver este workflow**: o workflow aparece na lista de workflows, com as execuções dele.
+- **Pode executar este workflow**: iniciar execuções do workflow.
+- **Pode editar este workflow**: alterar e excluir o workflow e gerenciar estas permissões.
+- **Pode aprovar este workflow**: aprovar ou rejeitar as etapas de aprovação das execuções dele.
 
-Executar, editar ou aprovar inclui ver o workflow: quando você marca qualquer um deles, **Can
-see this workflow** também é marcado e não pode ser desmarcado. Deixe todas as caixas desmarcadas
+Executar, editar ou aprovar inclui ver o workflow: quando você marca qualquer um deles, **Pode
+ver este workflow** também é marcado e não pode ser desmarcado. Deixe todas as caixas desmarcadas
 para salvar uma concessão que não dá nada.

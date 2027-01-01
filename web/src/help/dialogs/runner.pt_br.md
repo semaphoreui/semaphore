@@ -36,14 +36,14 @@ caixa para um executor que deve receber apenas tarefas com uma das suas tags.
 
 A caixa vem marcada para um novo executor global e desmarcada para um novo executor de projeto.
 
-## Register {#runner-registered}
+## Registrar {#runner-registered}
 
 Exibido quando você cria um executor.
 
 - Marcado (o padrão): o servidor cria o executor com o seu token. Depois de **Criar**, a caixa de
   diálogo mostra o token e os comandos que iniciam o executor com ele.
-- Desmarcado: o executor é criado sem nenhum token. Depois, clique em **Regenerate registration
-  token** (o ícone de duas setas) na linha do executor para obter um token de registro de uso
+- Desmarcado: o executor é criado sem nenhum token. Depois, clique em **Gerar novo
+  token de registro** (o ícone de duas setas) na linha do executor para obter um token de registro de uso
   único, válido por uma hora, e registre o executor com `semaphore runner register`.
 
 Um executor não registrado não recebe tarefas.

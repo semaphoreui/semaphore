@@ -2,7 +2,7 @@
 form: src/components/EditTemplatePermissionForm.vue
 ---
 
-# Template permissions
+# Permissões do modelo
 
 Concede a uma função permissões extras sobre este modelo específico. Um membro que tem a função
 as recebe além das permissões que a função tem no projeto inteiro: uma concessão aqui apenas
@@ -19,17 +19,17 @@ A função de uma concessão salva não pode ser alterada. O servidor mantém a 
 as permissões, seja qual for a sua escolha aqui. Para dar as permissões a outra função, remova
 esta concessão da lista e adicione uma nova.
 
-## Permissions {#templatePerm-permissionsTitle}
+## Permissões {#templatePerm-permissionsTitle}
 
 O que um membro que tem a função pode fazer com este modelo:
 
-- **Can see this template**: o modelo aparece na lista de modelos, com as tarefas dele e os logs
+- **Pode ver este modelo**: o modelo aparece na lista de modelos, com as tarefas dele e os logs
   delas.
-- **Can run this template**: iniciar tarefas a partir do modelo, e parar, confirmar ou rejeitar
+- **Pode executar este modelo**: iniciar tarefas a partir do modelo, e parar, confirmar ou rejeitar
   as tarefas dele.
-- **Can edit this template**: alterar e excluir o modelo, parar todas as tarefas dele e gerenciar
+- **Pode editar este modelo**: alterar e excluir o modelo, parar todas as tarefas dele e gerenciar
   estas permissões.
 
-Executar ou editar inclui ver o modelo: quando você marca qualquer um deles, **Can see this
-template** também é marcado e não pode ser desmarcado. Deixe todas as caixas desmarcadas para
+Executar ou editar inclui ver o modelo: quando você marca qualquer um deles, **Pode ver
+este modelo** também é marcado e não pode ser desmarcado. Deixe todas as caixas desmarcadas para
 salvar uma concessão que não dá nada.

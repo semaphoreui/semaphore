@@ -7,7 +7,7 @@ form: src/components/TemplateSelectForm.vue
 Anexa este workspace a um modelo, para que ele apareça entre os workspaces do modelo com o seu
 estado e os seus aliases. Um workspace pode ser anexado a vários modelos ao mesmo tempo e
 permanece na página Inventário, seja qual for o modelo ao qual está anexado. Anexar não o torna o
-workspace padrão do modelo: para isso, abra o modelo e ative o interruptor **Default** do
+workspace padrão do modelo: para isso, abra o modelo e ative o interruptor **Padrão** do
 workspace.
 
 ## Template {#inventoryAttach-templateId}

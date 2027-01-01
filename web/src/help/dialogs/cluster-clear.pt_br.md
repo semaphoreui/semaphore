@@ -2,7 +2,7 @@
 form: src/views/Cluster.vue
 ---
 
-# Clear tasks from Redis
+# Limpar tarefas do Redis
 
 Os nós de um cluster compartilham no Redis o estado do pool de tarefas: quais tarefas aguardam,
 quais estão em execução e qual nó é dono de cada uma delas. Esta caixa de diálogo exclui do Redis
@@ -11,23 +11,23 @@ tarefa concluída que ainda aparece como em execução. Nada é excluído do ban
 mantêm o status, o log e o histórico.
 
 Seja o que for que você marcar, cada nó também descarta as tarefas que mantém na memória e as lê
-novamente do Redis e do banco de dados. Apenas **Queue** vem marcado quando a caixa de diálogo
+novamente do Redis e do banco de dados. Apenas **Fila** vem marcado quando a caixa de diálogo
 abre; marque apenas os grupos que estão travados. O resultado mostra quantos registros foram
 removidos.
 
-## Queue {#clusterClearDialog-queue}
+## Fila {#clusterClearDialog-queue}
 
 As tarefas que aguardam um nó para iniciá-las. As tarefas limpas não são iniciadas: elas
 permanecem no banco de dados com o status Waiting. Pare-as, ou execute os modelos delas novamente.
 
-## Running {#clusterClearDialog-running}
+## Em execução {#clusterClearDialog-running}
 
 As tarefas que o cluster considera em execução. Limpar não as para: uma tarefa continua em
 execução no seu executor. Mas o cluster perde o controle dela: a tarefa deixa de contar para os
 limites de tarefas paralelas do servidor e do seu executor, então mais tarefas podem ser iniciadas
 do que os limites permitem, e uma tarefa que um executor ainda não pegou não é mais entregue a ele.
 
-## Active by project {#clusterClearDialog-active}
+## Ativas por projeto {#clusterClearDialog-active}
 
 As tarefas não concluídas de cada projeto. Elas impõem o limite de tarefas paralelas de um projeto
 e impedem que uma segunda tarefa de um modelo seja iniciada enquanto uma está em execução, quando o
@@ -49,7 +49,7 @@ reivindicação que não é renovada expira depois de cinco minutos. Uma tarefa 
 conta como órfã: uma tarefa que ainda não chegou a um executor é colocada de volta na fila para
 outro nó, e uma tarefa que um executor já executa é deixada para terminar lá.
 
-## Runtime fields {#clusterClearDialog-runtimeFields}
+## Campos de runtime {#clusterClearDialog-runtimeFields}
 
 Os detalhes de cada tarefa que o banco de dados não guarda: o usuário que a iniciou, a versão com
 que foi iniciada, o alias, o executor e o status dela, e o projeto de cada tarefa. Sem eles, um nó

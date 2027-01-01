@@ -8,7 +8,7 @@ Define uma nova senha para entrar no Semaphore com nome de usuário e senha. A n
 vigor quando você clica em **Save**. Um usuário externo, que entra por LDAP ou OpenID Connect,
 não tem aqui uma senha para alterar.
 
-## Current password {#changePassword-currentPassword}
+## Senha atual {#changePassword-currentPassword}
 
 Exibido quando você altera a sua própria senha.
 

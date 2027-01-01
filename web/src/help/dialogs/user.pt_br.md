@@ -6,7 +6,7 @@ form: src/components/UserForm.vue, src/components/GlobalRoleAssignments.vue
 
 Um usuário é uma conta que entra no Semaphore. A aba **Settings** contém o perfil da conta e as
 suas opções; **Salvar** as grava. A aba **Security** contém a senha, a autenticação de dois fatores
-e as contas de login vinculadas, e a aba **Roles** as funções globais do usuário: ambas agem
+e as contas de login vinculadas, e a aba **Funções** as funções globais do usuário: ambas agem
 imediatamente, sem **Salvar**. O que um usuário pode fazer dentro de um projeto é definido na
 página **Equipe** desse projeto, não aqui.
 
@@ -128,9 +128,9 @@ erradas, quando a conta LDAP está vinculada a outro usuário ou quando a sua co
 a esse provedor. Uma conta vinculada aparece em **Linked accounts**; feche o chip dela para
 desvinculá-la.
 
-## Global role {#global-role-select}
+## Função global {#global-role-select}
 
-Exibido na aba **Roles** de um usuário existente, na edição Pro, quando você pode gerenciar funções
+Exibido na aba **Funções** de um usuário existente, na edição Pro, quando você pode gerenciar funções
 globais.
 
 Uma função global a dar ao usuário, entre as funções que o usuário ainda não tem. Uma função
@@ -138,10 +138,10 @@ global concede permissões sobre o servidor inteiro: gerenciar usuários, funç�
 configurações do servidor, ou ler o log de auditoria. As próprias funções globais são criadas na
 aba **Funções globais** da página Usuários.
 
-## Assign {#globalRoleAssign-assign}
+## Atribuir {#globalRoleAssign-assign}
 
-Exibido com **Global role**.
+Exibido com **Função global**.
 
 Dá ao usuário a função selecionada imediatamente. As funções que o usuário tem são listadas
-abaixo, cada uma com um botão para retirá-la. **Effective global permissions** mostra o que o
+abaixo, cada uma com um botão para retirá-la. **Permissões globais efetivas** mostram o que o
 usuário pode fazer no fim das contas, e de onde vem cada permissão.

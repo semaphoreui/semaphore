@@ -90,16 +90,16 @@ O rótulo e o significado mudam com o app:
 - **Bash**, **Python**, **PowerShell** e outros apps: **Script Filename**, o script a executar. É
   obrigatório. O script é executado na raiz do repositório.
 
-## Different working directory {#templateForm-workingDirectoryToggle}
+## Diretório de trabalho diferente {#templateForm-workingDirectoryToggle}
 
 Exibido para modelos de Ansible.
 
 Executa o `ansible-playbook` em um diretório diferente da raiz do repositório. Marque para exibir
-o campo **Working directory**. Desmarque para voltar a executar na raiz.
+o campo **Diretório de trabalho**. Desmarque para voltar a executar na raiz.
 
-## Working directory {#templateForm-workingDirectory}
+## Diretório de trabalho {#templateForm-workingDirectory}
 
-Exibido quando **Different working directory** está marcado. Obrigatório.
+Exibido quando **Diretório de trabalho diferente** está marcado. Obrigatório.
 
 O diretório em que o `ansible-playbook` e o `ansible-galaxy` são executados, como um caminho a
 partir da raiz do repositório, por exemplo `ansible`. Use quando o `ansible.cfg` do projeto fica em
@@ -143,7 +143,7 @@ As tarefas deste modelo são executadas apenas em um executor que tenha esta tag
 servidor poderia executá-las por conta própria. A tag substitui a tag de executor do inventário.
 Deixe o campo vazio para usar a tag do inventário, ou nenhuma.
 
-## Executor image {#templateForm-executorImage}
+## Imagem do executor {#templateForm-executorImage}
 
 A imagem de contêiner que o executor inicia para as tarefas deste modelo, por exemplo
 `semaphoreui/job:latest`. Deixe o campo vazio para usar a imagem da configuração do executor.
@@ -160,13 +160,13 @@ os chips para definir a ordem em que as perguntas são feitas.
 As respostas chegam ao código como as variáveis de um grupo de variáveis, ou como variáveis de
 ambiente, conforme cada variável define. Elas vencem um grupo de variáveis que define o mesmo nome.
 
-## Allow parallel tasks {#templateForm-allowParallelTasks}
+## Permitir tarefas em paralelo {#templateForm-allowParallelTasks}
 
 Permite que as tarefas deste modelo sejam executadas ao mesmo tempo. Sem isso, uma tarefa do
 modelo aguarda na fila até que a que está em execução termine. Os limites de tarefas paralelas do
 projeto e do servidor se aplicam em ambos os casos.
 
-## Issue JWT to task runner {#templateForm-jwtEnabled}
+## Emitir JWT para o executor da tarefa {#templateForm-jwtEnabled}
 
 Exibido quando o administrador ativou a emissão de JWT no servidor.
 
@@ -175,17 +175,17 @@ Dá a cada tarefa deste modelo um JSON Web Token assinado pelo Semaphore, na var
 token indica a tarefa, o projeto, o modelo e o usuário que a iniciou. O serviço verifica a
 assinatura com as chaves públicas em `/.well-known/jwks.json` do servidor Semaphore.
 
-## JWT audience {#templateForm-jwtAudience}
+## Audiência do JWT {#templateForm-jwtAudience}
 
-Exibido quando **Issue JWT to task runner** está marcado. Opcional.
+Exibido quando **Emitir JWT para o executor da tarefa** está marcado. Opcional.
 
 Os serviços a que o token se destina, gravados na claim `aud` dele, por exemplo
 `https://vault.example.com`. Pressione Enter depois de cada valor. Até 32 valores; deixe o campo
 vazio para um token sem audience.
 
-## JWT TTL {#templateForm-jwtTtl}
+## TTL do JWT {#templateForm-jwtTtl}
 
-Exibido quando **Issue JWT to task runner** está marcado. Opcional.
+Exibido quando **Emitir JWT para o executor da tarefa** está marcado. Opcional.
 
 Por quanto tempo o token permanece válido a partir do início da tarefa, como uma duração do tipo
 `30s`, `15m` ou `1h`. Deixe o campo vazio para usar o padrão do servidor, uma hora, a menos que o
@@ -209,7 +209,7 @@ repositório** está marcado. Obrigatório.
 O repositório a observar em busca de novos commits. O Semaphore observa o ramo definido nesse
 repositório, não o **Ramo** do modelo.
 
-## intervaloDeVerificação {#templateForm-cronFormat}
+## Intervalo de verificação {#templateForm-cronFormat}
 
 Exibido quando **Quero executar uma tarefa pelo cron apenas para novos commits de algum
 repositório** está marcado.
@@ -297,7 +297,7 @@ Exibido para modelos de Terraform, OpenTofu e Terragrunt.
 Aplica o plano sem perguntar. Sem isso, uma tarefa para depois do plano e aguarda até que um
 usuário a confirme ou rejeite; um plano sem alterações encerra a tarefa sem nada a aplicar.
 
-## Override backend settings {#templateForm-overrideBackend}
+## Substituir configurações do backend {#templateForm-overrideBackend}
 
 Visível nos modelos do Terraform e do OpenTofu. A etiqueta **PRO** indica que você pode ver o
 valor salvo, mas precisa de uma vaga Pro ou de uma licença Enterprise para alterá-lo.
@@ -312,17 +312,17 @@ terraform {
 }
 ```
 
-## Backend filename {#templateForm-backendFilename}
+## Nome do arquivo de backend {#templateForm-backendFilename}
 
-Este campo opcional aparece se você tiver acesso ao backend. Marque **Override backend
-settings** para editá-lo.
+Este campo opcional aparece se você tiver acesso ao backend. Marque **Substituir
+configurações do backend** para editá-lo.
 
 O nome do arquivo em que o Semaphore grava o backend, por exemplo `semaphore_backend.tf`. O padrão
 é `backend.tf`. O nome precisa terminar com `.tf` e conter apenas letras, dígitos, `_`, `-` e `.`.
 Escolha um nome que nenhum arquivo do seu código tenha: o Semaphore sobrescreve esse arquivo e o
 exclui depois da tarefa.
 
-## Skip Galaxy install {#templateForm-skipGalaxyInstall}
+## Pular instalação do Galaxy {#templateForm-skipGalaxyInstall}
 
 Em **Opções de Ansible**. Pula a instalação do Galaxy: o playbook é executado com as roles e
 coleções instaladas antes. Use quando os requisitos são instalados de outra forma ou a instalação é
@@ -333,17 +333,17 @@ que o repositório pede. Ele procura `requirements.yml`, `roles/requirements.yml
 `collections/requirements.yml` ao lado do playbook e na raiz do repositório, e executa a
 instalação apenas quando um arquivo mudou desde a última tarefa.
 
-## Role install args {#templateForm-galaxyRoleArgs}
+## Argumentos de instalação de roles {#templateForm-galaxyRoleArgs}
 
 Em **Opções de Ansible**. Argumentos adicionados ao `ansible-galaxy role install`, um por chip,
 por exemplo `--ignore-certs` ou `--server=https://galaxy.example.com`. O Semaphore aceita apenas as
 flags da instalação que são seguras de passar: uma flag desconhecida, `--token`, `--api-key`, `-p`
 ou `--roles-path` faz o modelo falhar ao ser salvo.
 
-## Collection install args {#templateForm-galaxyCollectionArgs}
+## Argumentos de instalação de collections {#templateForm-galaxyCollectionArgs}
 
 Em **Opções de Ansible**. Argumentos adicionados ao `ansible-galaxy collection install`, um
-por chip, por exemplo `--pre` ou `--upgrade`. A mesma regra de **Role install args** se aplica:
+por chip, por exemplo `--pre` ou `--upgrade`. A mesma regra de **Argumentos de instalação de roles** se aplica:
 `--token`, `--api-key`, `-p` e `--collections-path` não são aceitos.
 
 ## Prompt {#templateForm-agentPrompt}
@@ -419,8 +419,8 @@ são substituídas por valores.
 Com a caixa marcada, o prompt do modelo pode ficar vazio; uma tarefa sem prompt próprio é então
 recusada. Sem a caixa, é recusada uma tarefa que traz seu próprio prompt.
 
-## Skip Galaxy install {#templateForm-allowOverrideSkipGalaxyInstall}
+## Pular instalação do Galaxy {#templateForm-allowOverrideSkipGalaxyInstall}
 
 Em **Solicitações de Ansible**. Permite que o usuário escolha, quando uma
-tarefa é iniciada, se a instalação do Galaxy deve ser pulada. A escolha da tarefa vence o **Skip
-Galaxy install** do modelo.
+tarefa é iniciada, se a instalação do Galaxy deve ser pulada. A escolha da tarefa vence o **Pular
+instalação do Galaxy** do modelo.

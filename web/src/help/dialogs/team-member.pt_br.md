@@ -43,7 +43,7 @@ O que o membro pode fazer no projeto. O campo é obrigatório. As funções inco
 - **Guest**: vê o projeto, as tarefas dele e os logs delas, e não altera nada.
 
 A lista também contém as funções criadas para este projeto (**Funções do projeto**) e as funções
-compartilhadas por todos os projetos (**Shared roles**). Uma função assim concede as permissões
+compartilhadas por todos os projetos (**Funções compartilhadas**). Uma função assim concede as permissões
 definidas para ela na página Roles. Um convite só pode levar uma função incorporada.
 
 Um membro que pode gerenciar a equipe pode dar qualquer função, **Owner** inclusive. A caixa de
