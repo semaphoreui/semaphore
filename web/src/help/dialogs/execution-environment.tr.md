@@ -20,7 +20,7 @@ Ortamın ne için olduğu; listede adın altında gösterilir.
 
 Görev konteynerinin başlatıldığı imaj, örneğin `quay.io/ansible/awx-ee:24.6.1`. Alan zorunludur.
 
-Etiket yoksa imaj `latest` olur ve iki görev arasında değişebilir; bu yüzden bir sürüm belirtin.
+Etiket ve özet (digest) yoksa imaj `latest` olur ve iki görev arasında değişebilir; bu yüzden bir sürüm belirtin.
 Değişiklik yalnızca yeni görevler için geçerlidir: bir görev, oluşturulduğu imajı korur.
 
 ## Pull policy {#executionEnvironment-pullPolicy}

@@ -21,7 +21,7 @@ Le nom de l'environnement dans la liste, unique dans le projet. Le champ est obl
 L'image à partir de laquelle le conteneur de la tâche est démarré, par exemple
 `quay.io/ansible/awx-ee:24.6.1`. Le champ est obligatoire.
 
-Sans tag, l'image est `latest`, qui peut changer entre deux tâches ; indiquez donc une version. Une
+Sans tag ni digest, l'image est `latest`, qui peut changer entre deux tâches ; indiquez donc une version. Une
 modification ne s'applique qu'aux nouvelles tâches : une tâche garde l'image avec laquelle elle a
 été créée.
 

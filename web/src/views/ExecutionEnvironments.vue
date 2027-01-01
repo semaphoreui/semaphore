@@ -289,6 +289,10 @@ export default {
       return `${this.getItemsUrl()}/${this.itemId}`;
     },
 
+    isReferenced(refs) {
+      return [refs.templates, refs.projects].some((list) => list?.length > 0);
+    },
+
     getEventName() {
       return 'i-execution-environment';
     },

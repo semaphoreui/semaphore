@@ -18,7 +18,7 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 タスクのコンテナーを起動するイメージです。例: `quay.io/ansible/awx-ee:24.6.1`。必須です。
 
-タグがない場合は `latest` となり、タスクの間に変わることがあるため、バージョンを指定してください。変更は新しいタスクにのみ適用され、タスクは作成時のイメージを保持します。
+タグもダイジェストもない場合は `latest` となり、タスクの間に変わることがあるため、バージョンを指定してください。変更は新しいタスクにのみ適用され、タスクは作成時のイメージを保持します。
 
 ## Pull policy {#executionEnvironment-pullPolicy}
 

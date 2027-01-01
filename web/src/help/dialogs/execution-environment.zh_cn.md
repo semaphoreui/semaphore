@@ -18,7 +18,7 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 启动任务容器所用的镜像，例如 `quay.io/ansible/awx-ee:24.6.1`。此字段必填。
 
-没有标签时使用 `latest`，它可能在两次任务之间发生变化，因此请指定版本。更改只对新任务生效：任务会保留创建时的镜像。
+既没有标签也没有摘要时使用 `latest`，它可能在两次任务之间发生变化，因此请指定版本。更改只对新任务生效：任务会保留创建时的镜像。
 
 ## Pull policy {#executionEnvironment-pullPolicy}
 

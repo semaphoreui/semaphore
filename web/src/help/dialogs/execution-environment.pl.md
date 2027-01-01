@@ -21,7 +21,7 @@ Do czego służy środowisko; widoczne na liście pod nazwą.
 Obraz, z którego uruchamiany jest kontener zadania, na przykład `quay.io/ansible/awx-ee:24.6.1`.
 Pole jest wymagane.
 
-Bez tagu używany jest `latest`, który może się zmienić między dwoma zadaniami, więc podaj wersję.
+Bez tagu i skrótu (digest) używany jest `latest`, który może się zmienić między dwoma zadaniami, więc podaj wersję.
 Zmiana dotyczy tylko nowych zadań: zadanie zachowuje obraz, z którym je utworzono.
 
 ## Pull policy {#executionEnvironment-pullPolicy}

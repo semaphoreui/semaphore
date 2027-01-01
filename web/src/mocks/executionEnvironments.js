@@ -252,6 +252,11 @@ export function createMock(realAdapter) {
           return id ? response : edit((t) => withTemplate(load(), t));
         }
         if (method === 'get') return edit((t) => withTemplate(load(), t));
+        if (method === 'delete' && id) {
+          const state = load();
+          delete state.templates[id];
+          save(state);
+        }
       }
       if (kind === 'tasks' && id && !refs && method === 'get') {
         return edit((task) => withTask(load(), task, projectId));

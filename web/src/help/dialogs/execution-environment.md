@@ -21,7 +21,7 @@ What the environment is for, shown in the list under its name.
 The image the task container is started from, for example `quay.io/ansible/awx-ee:24.6.1`. The
 field is required.
 
-Without a tag the image is `latest`, which can change between two tasks, so give a version. A
+Without a tag or a digest the image is `latest`, which can change between two tasks, so give a version. A
 change applies to new tasks only: a task keeps the image it was created with.
 
 ## Pull policy {#executionEnvironment-pullPolicy}

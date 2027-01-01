@@ -21,7 +21,7 @@ Vad miljön är till för; visas i listan under namnet.
 Avbildningen som uppgiftens container startas från, till exempel `quay.io/ansible/awx-ee:24.6.1`.
 Fältet är obligatoriskt.
 
-Utan tagg är avbildningen `latest`, som kan ändras mellan två uppgifter, så ange en version. En
+Utan tagg eller digest är avbildningen `latest`, som kan ändras mellan två uppgifter, så ange en version. En
 ändring gäller bara nya uppgifter: en uppgift behåller den avbildning den skapades med.
 
 ## Pull policy {#executionEnvironment-pullPolicy}

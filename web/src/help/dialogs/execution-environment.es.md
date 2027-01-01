@@ -21,7 +21,7 @@ Para qué sirve el entorno; se muestra en la lista bajo su nombre.
 La imagen desde la que se inicia el contenedor de la tarea, por ejemplo
 `quay.io/ansible/awx-ee:24.6.1`. El campo es obligatorio.
 
-Sin etiqueta la imagen es `latest`, que puede cambiar entre dos tareas; indique una versión. Un
+Sin etiqueta ni digest la imagen es `latest`, que puede cambiar entre dos tareas; indique una versión. Un
 cambio solo afecta a las tareas nuevas: una tarea conserva la imagen con la que se creó.
 
 ## Pull policy {#executionEnvironment-pullPolicy}

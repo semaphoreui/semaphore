@@ -70,7 +70,11 @@ export default {
   emits: ['save'],
 
   data() {
-    return { saving: false };
+    return {
+      saving: false,
+      // What was saved last, until the page has read the environments again.
+      savedId: undefined,
+    };
   },
 
   computed: {
@@ -83,6 +87,9 @@ export default {
     },
 
     currentId() {
+      if (this.savedId !== undefined) {
+        return this.savedId;
+      }
       const flag = this.isGlobal ? 'system_default' : 'project_default';
       return this.environments.find((env) => env[flag])?.id ?? null;
     },
@@ -100,6 +107,12 @@ export default {
     },
   },
 
+  watch: {
+    environments() {
+      this.savedId = undefined;
+    },
+  },
+
   methods: {
     async save(id) {
       if (this.saving || id === this.currentId) {
@@ -108,6 +121,7 @@ export default {
       this.saving = true;
       try {
         await (this.isGlobal ? this.saveSystemDefault(id) : this.saveProjectDefault(id));
+        this.savedId = id;
         EventBus.$emit('i-snackbar', {
           color: 'success',
           text: this.$t('executionEnvironment_defaultSaved'),

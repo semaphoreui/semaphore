@@ -164,13 +164,13 @@ describe('Execution environments', () => {
       });
     });
 
-    it('of the system is a mark on the environment', async () => {
+    it('of the system is a mark on the environment, moved before the list is read again', async () => {
       environments = [GLOBAL, { ...GLOBAL, id: 3, system_default: false }];
       await mountWith(ExecutionEnvironmentDefault, { environments, canEdit: true });
       await wrapper.vm.save(3);
       await wrapper.vm.save(null);
       expect(writes().map((r) => [r.url, r.data.system_default])).to.deep.equal([
-        ['/api/execution_environments/3', true], ['/api/execution_environments/1', false],
+        ['/api/execution_environments/3', true], ['/api/execution_environments/3', false],
       ]);
     });
   });

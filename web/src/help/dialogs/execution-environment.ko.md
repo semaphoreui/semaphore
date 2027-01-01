@@ -18,7 +18,7 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 작업 컨테이너를 시작하는 이미지입니다. 예: `quay.io/ansible/awx-ee:24.6.1`. 필수 항목입니다.
 
-태그가 없으면 `latest`가 되어 작업 사이에 바뀔 수 있으므로 버전을 지정하세요. 변경은 새 작업에만 적용되며, 작업은 생성될 때의 이미지를 유지합니다.
+태그와 다이제스트가 모두 없으면 `latest`가 되어 작업 사이에 바뀔 수 있으므로 버전을 지정하세요. 변경은 새 작업에만 적용되며, 작업은 생성될 때의 이미지를 유지합니다.
 
 ## Pull policy {#executionEnvironment-pullPolicy}
 

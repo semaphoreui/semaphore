@@ -21,7 +21,7 @@ Wofür die Umgebung gedacht ist; steht in der Liste unter dem Namen.
 Das Image, aus dem der Container des Tasks gestartet wird, zum Beispiel
 `quay.io/ansible/awx-ee:24.6.1`. Das Feld ist erforderlich.
 
-Ohne Tag gilt `latest`, das sich zwischen zwei Tasks ändern kann; geben Sie daher eine Version an.
+Ohne Tag und Digest gilt `latest`, das sich zwischen zwei Tasks ändern kann; geben Sie daher eine Version an.
 Eine Änderung gilt nur für neue Tasks: Ein Task behält das Image, mit dem er erstellt wurde.
 
 ## Pull policy {#executionEnvironment-pullPolicy}

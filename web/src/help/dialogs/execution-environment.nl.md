@@ -21,7 +21,7 @@ Waar de omgeving voor dient; staat in de lijst onder de naam.
 Het image waaruit de container van de taak wordt gestart, bijvoorbeeld
 `quay.io/ansible/awx-ee:24.6.1`. Het veld is verplicht.
 
-Zonder tag is het image `latest`, dat tussen twee taken kan veranderen; geef dus een versie op. Een
+Zonder tag of digest is het image `latest`, dat tussen twee taken kan veranderen; geef dus een versie op. Een
 wijziging geldt alleen voor nieuwe taken: een taak houdt het image waarmee hij is aangemaakt.
 
 ## Pull policy {#executionEnvironment-pullPolicy}

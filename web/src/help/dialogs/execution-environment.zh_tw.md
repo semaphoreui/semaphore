@@ -18,7 +18,7 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 啟動任務容器所用的映像檔，例如 `quay.io/ansible/awx-ee:24.6.1`。此欄位必填。
 
-沒有標籤時使用 `latest`，它可能在兩次任務之間改變，因此請指定版本。變更只對新任務生效：任務會保留建立時的映像檔。
+既沒有標籤也沒有摘要時使用 `latest`，它可能在兩次任務之間改變，因此請指定版本。變更只對新任務生效：任務會保留建立時的映像檔。
 
 ## Pull policy {#executionEnvironment-pullPolicy}
 

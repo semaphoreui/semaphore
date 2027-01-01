@@ -21,7 +21,7 @@ A cosa serve l'ambiente; mostrato nell'elenco sotto il nome.
 L'immagine da cui viene avviato il container del compito, ad esempio
 `quay.io/ansible/awx-ee:24.6.1`. Il campo è obbligatorio.
 
-Senza tag l'immagine è `latest`, che può cambiare tra due compiti: indica una versione. Una
+Senza tag né digest l'immagine è `latest`, che può cambiare tra due compiti: indica una versione. Una
 modifica vale solo per i nuovi compiti: un compito conserva l'immagine con cui è stato creato.
 
 ## Pull policy {#executionEnvironment-pullPolicy}

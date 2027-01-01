@@ -21,7 +21,7 @@ K čemu prostředí slouží; zobrazuje se v seznamu pod názvem.
 Image, ze kterého se spouští kontejner úlohy, například `quay.io/ansible/awx-ee:24.6.1`. Pole je
 povinné.
 
-Bez tagu se použije `latest`, který se mezi dvěma úlohami může změnit, proto uveďte verzi. Změna
+Bez tagu a digestu se použije `latest`, který se mezi dvěma úlohami může změnit, proto uveďte verzi. Změna
 platí jen pro nové úlohy: úloha si ponechá image, se kterým byla vytvořena.
 
 ## Pull policy {#executionEnvironment-pullPolicy}
