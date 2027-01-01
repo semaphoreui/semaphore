@@ -7,8 +7,6 @@
       item-value="id"
       item-title="title"
       :disabled="disabled"
-      variant="outlined"
-      density="compact"
       class="IntegrationAuthForm__method"
       data-testid="integrationAuthForm-authMethod"
     ></v-select>
@@ -19,8 +17,6 @@
         v-model="authHeader"
         :label="$t('authHeader')"
         :disabled="disabled"
-        variant="outlined"
-        density="compact"
         class="IntegrationAuthForm__header"
         data-testid="integrationAuthForm-authHeader"
       ></v-text-field>
@@ -34,8 +30,6 @@
         item-value="id"
         item-title="name"
         :disabled="disabled"
-        variant="outlined"
-        density="compact"
         class="IntegrationAuthForm__secret"
         data-testid="integrationAuthForm-authSecretId"
       ></v-select>

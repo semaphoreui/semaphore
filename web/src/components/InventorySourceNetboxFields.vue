@@ -8,8 +8,6 @@
       placeholder="https://netbox.example.com"
       persistent-placeholder
       :disabled="disabled"
-      variant="outlined"
-      density="compact"
       class="mb-2"
       data-testid="inventorySourceNetbox-url"
     ></v-text-field>
@@ -23,8 +21,6 @@
       :rules="[v => !!v || $t('inventory_sources_netbox_token_required')]"
       :loading="keys == null"
       :disabled="disabled"
-      variant="outlined"
-      density="compact"
       class="mb-2"
       data-testid="inventorySourceNetbox-key"
     ></v-autocomplete>
@@ -57,8 +53,6 @@
         :label="$t('inventory_sources_netbox_filter_name')"
         :rules="[v => !blank(v) || blank(row.value) || $t('value_required')]"
         :disabled="disabled"
-        variant="outlined"
-        density="compact"
         class="mr-2"
         :data-testid="`inventorySourceNetbox-filterName-${i}`"
       ></v-combobox>
@@ -67,8 +61,6 @@
         :label="$t('inventory_sources_netbox_filter_value')"
         :rules="[v => !blank(v) || blank(row.name) || $t('value_required')]"
         :disabled="disabled"
-        variant="outlined"
-        density="compact"
         :data-testid="`inventorySourceNetbox-filterValue-${i}`"
       ></v-text-field>
       <v-btn
@@ -99,8 +91,6 @@
       chips
       closable-chips
       :disabled="disabled"
-      variant="outlined"
-      density="compact"
       class="mb-2"
       data-testid="inventorySourceNetbox-groupBy"
     ></v-combobox>
@@ -130,8 +120,6 @@
             rows="3"
             auto-grow
             :disabled="disabled || item.params.skip_tls_verify"
-            variant="outlined"
-            density="compact"
             class="mb-2"
             data-testid="inventorySourceNetbox-caCert"
           ></v-textarea>
@@ -176,8 +164,6 @@
             placeholder="custom_fields.fqdn"
             persistent-placeholder
             :disabled="disabled"
-            variant="outlined"
-            density="compact"
             class="mb-2"
             data-testid="inventorySourceNetbox-hostNameField"
           ></v-text-field>
@@ -235,8 +221,6 @@
               placeholder="bgp_asn"
               persistent-placeholder
               :disabled="disabled"
-              variant="outlined"
-              density="compact"
               class="mr-2"
               :data-testid="`inventorySourceNetbox-variableName-${i}`"
             ></v-text-field>
@@ -247,8 +231,6 @@
               placeholder="custom_fields.asn"
               persistent-placeholder
               :disabled="disabled"
-              variant="outlined"
-              density="compact"
               :data-testid="`inventorySourceNetbox-variablePath-${i}`"
             ></v-text-field>
             <v-btn

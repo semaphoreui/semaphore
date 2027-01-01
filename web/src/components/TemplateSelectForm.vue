@@ -16,6 +16,8 @@
     </v-alert>
 
     <v-select
+      variant="underlined"
+      density="default"
       :rules="[v => !!v || $t('template_required')]"
       :items="items"
       v-model="itemId"

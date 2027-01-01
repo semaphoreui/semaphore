@@ -69,8 +69,6 @@
             :rules="[(v) => !!v || $t('name_required')]"
             required
             :disabled="formSaving"
-            variant="outlined"
-            density="compact"
           ></v-text-field>
 
           <v-text-field
@@ -80,8 +78,6 @@
             :rules="[(v) => !!v || $t('user_name_required')]"
             required
             :disabled="formSaving"
-            variant="outlined"
-            density="compact"
           ></v-text-field>
 
           <v-text-field
@@ -91,8 +87,6 @@
             :rules="[(v) => !!v || $t('email_required')]"
             required
             :disabled="(!isNew && item.external) || formSaving"
-            variant="outlined"
-            density="compact"
           >
             <template v-slot:append-inner>
               <v-chip
@@ -115,8 +109,6 @@
             :required="isNew && !item.external"
             :rules="isNew && !item.external ? [(v) => !!v || $t('password_required')] : []"
             :disabled="item.external || formSaving"
-            variant="outlined"
-            density="compact"
           ></v-text-field>
 
           <v-row class="pb-5 pt-2 UserForm__checks">
@@ -332,8 +324,6 @@
                     v-model="ldapUsername"
                     label="LDAP username"
                     data-testid="user-ldapUsername"
-                    variant="outlined"
-                    density="compact"
                   ></v-text-field>
 
                   <v-text-field
@@ -342,8 +332,6 @@
                     data-testid="user-ldapPassword"
                     type="password"
                     autocomplete="new-password"
-                    variant="outlined"
-                    density="compact"
                   ></v-text-field>
 
                   <v-btn

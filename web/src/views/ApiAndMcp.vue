@@ -107,8 +107,6 @@
               item-value="id"
               :label="$t('mcp_client')"
               style="max-width: 400px"
-              variant="outlined"
-              density="compact"
               hide-details
               data-testid="mcp-client"
             />

@@ -44,8 +44,6 @@
             :label="$t('tokenType')"
             :hint="mcpUnavailable"
             :persistent-hint="!!mcpUnavailable"
-            variant="outlined"
-            density="compact"
             class="mb-4"
             data-testid="token-type"
           >
@@ -70,8 +68,6 @@
           <v-text-field
             v-model="newTokenName"
             :label="$t('tokenName')"
-            variant="outlined"
-            density="compact"
             data-testid="token-name"
           />
 
@@ -80,8 +76,6 @@
             :items="expiryOptions"
             item-title="text"
             :label="$t('tokenExpires')"
-            variant="outlined"
-            density="compact"
             data-testid="token-expires"
           />
           <v-text-field
@@ -89,8 +83,6 @@
             v-model="customExpiresAt"
             type="datetime-local"
             :label="$t('tokenExpiresAt')"
-            variant="outlined"
-            density="compact"
             data-testid="token-expiresAt"
           />
         </v-card-text>

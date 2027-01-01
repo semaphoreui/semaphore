@@ -38,8 +38,6 @@
             v-model="searchText"
             :label="$t('inventory_groups_search')"
             prepend-inner-icon="mdi-magnify"
-            density="compact"
-            variant="outlined"
             hide-details
             clearable
             style="max-width: 320px"
@@ -50,8 +48,6 @@
           v-model="sourceFilter"
           :items="sourceFilterItems"
           :label="$t('inventory_source_filter')"
-          density="compact"
-          variant="outlined"
           hide-details
           style="max-width: 240px"
           data-testid="inventoryGroups-sourceFilter"

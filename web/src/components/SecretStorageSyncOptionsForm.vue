@@ -19,8 +19,6 @@
           class="mb-2"
           v-model="p.path"
           :label="$t('path')"
-          variant="outlined"
-          density="compact"
           @update:model-value="emitPaths"
           hide-details
           data-testid="secretStorageSync-path"
@@ -30,8 +28,6 @@
           <v-text-field
             v-model="p.separator"
             :label="$t('separator')"
-            variant="outlined"
-            density="compact"
             style="flex: 1"
             @update:model-value="emitPaths"
             hide-details
@@ -40,8 +36,6 @@
           <v-text-field
             v-model="p.prefix"
             :label="$t('prefix')"
-            variant="outlined"
-            density="compact"
             style="flex: 1"
             @update:model-value="emitPaths"
             hide-details

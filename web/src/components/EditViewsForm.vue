@@ -30,7 +30,6 @@
           <v-text-field
             class="ml-2 mr-1 edit-views-form__title"
             hide-details
-            density="compact"
             variant="solo"
             :flat="!view.active"
             v-model="view.title"
@@ -99,8 +98,6 @@
             item-title="title"
             v-model="view.type"
             label="Type"
-            variant="outlined"
-            density="compact"
             @update:model-value="saveView(view.id)"
             data-testid="viewsForm-type"
           />
@@ -116,8 +113,6 @@
               item-title="title"
               v-model="view.sort_column"
               label="Sort by"
-              variant="outlined"
-              density="compact"
               hide-details
               @update:model-value="saveView(view.id)"
               data-testid="viewsForm-sortColumn"

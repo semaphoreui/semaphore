@@ -34,8 +34,6 @@
         item-value="value"
         item-title="text"
         :disabled="!canManage"
-        variant="outlined"
-        density="compact"
         hide-details="auto"
         @update:model-value="emitChange"
         :menu-props="conditionMenuProps"
@@ -164,8 +162,6 @@
                 :error-messages="keyErrors(v.name)"
                 :hint="keyHint(v.name)"
                 persistent-hint
-                variant="outlined"
-                density="compact"
                 clearable
                 hide-details="auto"
                 class="WorkflowEdgeProperties__key"

@@ -14,6 +14,8 @@
     >{{ formError }}</v-alert>
 
     <v-text-field
+      variant="underlined"
+      density="default"
       v-model="item.name"
       data-testid="integrationValueForm-name"
       label="Name"
@@ -34,8 +36,6 @@
             item-value="id"
             item-title="text"
             :rules="[(v) => !!v || 'Value Source is required']"
-            variant="outlined"
-            density="compact"
             required
             :disabled="formSaving"
           >
@@ -49,8 +49,6 @@
             item-value="id"
             item-title="text"
             :rules="[(v) => !!v || 'Body Data Type is required']"
-            variant="outlined"
-            density="compact"
             required
             :disabled="formSaving"
           >
@@ -60,8 +58,6 @@
             data-testid="integrationValueForm-key"
             label="Key *"
             :rules="[(v) => !!v || 'Key is required']"
-            variant="outlined"
-            density="compact"
             required
             :disabled="formSaving"
           >
@@ -74,8 +70,6 @@
             item-value="id"
             item-title="text"
             :rules="[(v) => !!v || 'Variable Type is required']"
-            variant="outlined"
-            density="compact"
             required
             :disabled="formSaving"
           >
@@ -85,8 +79,6 @@
             data-testid="integrationValueForm-variable"
             label="Variable *"
             :rules="[(v) => !!v || 'Variable is required']"
-            variant="outlined"
-            density="compact"
             required
             :disabled="formSaving"
           ></v-text-field>
