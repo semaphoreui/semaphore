@@ -23,16 +23,13 @@
           class="WhatsNewDialog__title"
           data-testid="whatsNew-title"
         >{{ $t('whatsNewTitle', { version: shownVersion }) }}</span>
-        <v-btn
+        <IconButton
+          icon="mdi-close"
+          :label="$t('close')"
           class="WhatsNewDialog__close"
-          icon
-          variant="text"
-          :aria-label="$t('close')"
           @click="dialog = false"
           data-testid="whatsNew-close"
-        >
-          <v-icon>mdi-close</v-icon>
-        </v-btn>
+        />
       </v-card-title>
 
       <v-card-text
@@ -438,6 +435,7 @@ import { loadRelease } from '@/whats-new';
 import {
   EDITION_TITLES, UPGRADE_ACTIONS, upgradeAction, visibleItems,
 } from '@/lib/whatsNew';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 // The mouse moved this far with its button down, in px, drags the slides: a press is not a drag.
 const DRAG_START = 5;
@@ -484,6 +482,8 @@ const paced = (from, speed, time) => (speed + SPRING * from) * Math.exp(-SPRING 
  * `update:modelValue` with false.
  */
 export default {
+  components: { IconButton },
+
   props: {
     modelValue: Boolean,
     // The releases the user can look through, newest first (shownReleases of lib/whatsNew).

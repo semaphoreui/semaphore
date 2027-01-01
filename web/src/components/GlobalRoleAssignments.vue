@@ -72,16 +72,13 @@
           data-testid="globalRoleAssign-itemPermissions"
         />
         <template v-slot:append>
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-delete"
+            :label="$t('removeGlobalRole', { role: assignment.role_name })"
             :disabled="loading"
-            :aria-label="$t('removeGlobalRole', { role: assignment.role_name })"
             @click="remove(assignment)"
             data-testid="globalRoleAssign-itemRemove"
-          >
-            <v-icon>mdi-delete</v-icon>
-          </v-btn>
+          />
         </template>
       </v-list-item>
     </v-list>
@@ -175,13 +172,14 @@ import axios from 'axios';
 import { getErrorMessage } from '@/lib/error';
 import { ROLE_PERMISSIONS } from '@/lib/constants';
 import TemplatePermissionsChips from '@/components/TemplatePermissionsChips.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 /**
  * The global roles a user holds and what they add up to. Needs the signed-in user to hold
  * "Can manage global roles": every request below is behind that permission.
  */
 export default {
-  components: { TemplatePermissionsChips },
+  components: { TemplatePermissionsChips, IconButton },
 
   props: {
     userId: [Number, String],

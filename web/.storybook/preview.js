@@ -2,6 +2,8 @@
 // eslint-disable-next-line import/extensions
 import 'vuetify/styles';
 import { setup } from '@storybook/vue3-vite';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import * as vuetifyComponents from 'vuetify/components';
 import vuetify from '@/plugins/vuetify';
 import '@mdi/font/css/materialdesignicons.css';
 import '@/assets/scss/main.scss';
@@ -10,8 +12,18 @@ import { filters } from '@/plugins/filters';
 import ThemedStory from './ThemedStory.vue';
 
 setup((app) => {
+  // For components with links: any path leads to an empty page and the address stays as it is.
+  app.use(createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:path(.*)*', component: { render: () => null } }],
+  }));
   app.use(vuetify);
   app.use(i18n);
+  // The build adds the imports of Vuetify to .vue files only. A template inside a story
+  // finds the components by name.
+  Object.entries(vuetifyComponents).forEach(([name, component]) => {
+    if (/^V[A-Z]/.test(name)) app.component(name, component);
+  });
   Object.assign(app.config.globalProperties, { $filters: filters });
 });
 

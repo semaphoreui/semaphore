@@ -17,7 +17,7 @@ only when the task touches that topic. Keep this file under 150 lines.
 - Template form UX (agreed 2026-09-09): hide only fields most users leave at default, one labelled
   inline toggle per hidden group (not accordion, not tabs), auto-expand on a non-default value or
   validation error. `TemplateForm.vue` already has two reveal patterns (chip → card, checkbox →
-  `DropdownCard`); `web/src` uses no `v-expansion-panels`.
+  `Callout`); `web/src` uses no `v-expansion-panels`.
 - Verify a claim about Chromium wheel/scroll behaviour against the facts in
   `AGENTS/work/workflow-editor/` before changing wheel handling in the workflow editor — three
   rounds of fixes were built on guesses.
@@ -184,8 +184,8 @@ only when the task touches that topic. Keep this file under 150 lines.
 - pro_impl `services/tasks/k8s`: the three `TestStreamPodLogsLive_*` tests hang in the fake clientset's
   `GetLogs` (client-go v0.36.2; same on a clean HEAD, 2026-11-12) — run the package with
   `-skip TestStreamPodLogsLive` and test log handling through `pumpContainerLogs`.
-- Tabs that link to separate pages go through `web/src/components/PageTabs.vue`, never a bare
-  `<v-tabs>`: a `v-tabs` mounted anew on each page force-selects its first tab and slides from it.
+- Tabs that link to separate pages go through `web/src/design-system/components/PageTabs.vue`,
+  never a bare `<v-tabs>`: a `v-tabs` mounted anew on each page force-selects its first tab and slides from it.
 
 ## Topic files
 

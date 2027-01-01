@@ -42,16 +42,7 @@
       </template>
     </EditDialog>
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="secretStorages-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title class="flex-0-1" data-testid="secretStorages-title">
-        {{ $t('keyStore') }}
-      </v-toolbar-title>
-      <v-spacer></v-spacer>
-
+    <PageHeader test-id="secretStorages" :title="$t('keyStore')">
       <!-- The menu is wider than the button: Vuetify 2 pushed it against the 12 px margin of the
            window, Vuetify 4 lines it up with the end of the button, 4 px further left. -->
       <v-menu location="bottom" :offset="[0, 4]">
@@ -174,7 +165,7 @@
           </div>
         </v-list>
       </v-menu>
-    </v-toolbar>
+    </PageHeader>
 
     <PageTabs
       class="pl-4"
@@ -351,10 +342,11 @@
 import axios from 'axios';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import SecretStorageForm from '@/components/SecretStorageForm.vue';
-import PageTabs from '@/components/PageTabs.vue';
+import PageTabs from '@/design-system/components/PageTabs.vue';
 import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 // The kinds of storage the New Storage menu offers, shown on the page of a plan without them,
 // and the ones still to come (`comingSoon`), which the menu does not offer yet.
@@ -369,7 +361,9 @@ const STORAGE_KINDS = [
 ];
 
 export default {
-  components: { SecretStorageForm, PageTabs, ProFeatureEmpty },
+  components: {
+    SecretStorageForm, PageTabs, ProFeatureEmpty, PageHeader,
+  },
   mixins: [ItemListPageBase],
   data() {
     return {

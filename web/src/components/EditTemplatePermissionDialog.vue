@@ -23,7 +23,7 @@
 </template>
 
 <script>
-import EditDialog from './EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import EditTemplatePermissionForm from './EditTemplatePermissionForm.vue';
 
 export default {

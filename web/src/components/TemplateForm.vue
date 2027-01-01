@@ -237,7 +237,7 @@
           </v-tooltip>
         </div>
 
-        <HighlightedCard
+        <Callout
           v-if="setBranch"
           tick-left="calc(100% - 83px)"
           data-testid="templateForm-branchCard"
@@ -271,7 +271,7 @@
               :persistent-hint="isMonorepo"
             ></v-text-field>
           </div>
-        </HighlightedCard>
+        </Callout>
 
         <div v-if="needField('playbook')">
           <!-- A combobox, not an autocomplete: a path which is not in the list
@@ -471,9 +471,9 @@
               </template>
             </v-checkbox>
 
-            <DropdownCard
+            <Callout
               v-if="item.jwt_params.enabled"
-              no-bottom-padding
+              class="pt-0"
               data-testid="templateForm-jwtCard"
             >
               <v-combobox
@@ -508,7 +508,7 @@
                 :disabled="formSaving"
                 data-testid="templateForm-jwtTtl"
               ></v-text-field>
-            </DropdownCard>
+            </Callout>
           </template>
 
           <v-checkbox
@@ -519,7 +519,12 @@
             data-testid="templateForm-cronVisible"
           />
 
-          <DropdownCard v-if="canRead && cronVisible" data-testid="templateForm-cronCard">
+          <Callout
+            v-if="canRead && cronVisible"
+            class="pt-0"
+            text-class=""
+            data-testid="templateForm-cronCard"
+          >
             <v-select
               v-model="cronRepositoryId"
               :label="$t('repository2')"
@@ -548,7 +553,7 @@
               density="compact"
               data-testid="templateForm-cronFormat"
             />
-          </DropdownCard>
+          </Callout>
 
           <v-checkbox
             class="mt-0"
@@ -1014,16 +1019,14 @@ import {
 import AppFieldsMixin from '@/components/AppFieldsMixin';
 import AppsMixin from '@/components/AppsMixin';
 import RichEditor from '@/components/RichEditor.vue';
-import DropdownCard from '@/components/DropdownCard.vue';
-import HighlightedCard from '@/components/HighlightedCard.vue';
+import Callout from '@/design-system/components/Callout.vue';
 import SurveyVars from './SurveyVars';
 
 export default {
   mixins: [ItemFormBase, AppFieldsMixin, AppsMixin],
 
   components: {
-    DropdownCard,
-    HighlightedCard,
+    Callout,
     RichEditor,
     TemplateVaults,
     ArgsPicker,

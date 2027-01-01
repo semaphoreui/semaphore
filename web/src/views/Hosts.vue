@@ -1,25 +1,13 @@
 <template>
   <div data-testid="hosts-page" :data-state="state">
-    <v-toolbar flat>
-      <v-btn
-        v-if="!projectId"
-        icon
-        variant="text"
-        class="mr-4"
-        :aria-label="$t('host_back_to_projects')"
-        data-testid="hosts-back"
-        @click="returnToProjects()"
-      >
-        <v-icon>mdi-arrow-left</v-icon>
-      </v-btn>
-      <v-app-bar-nav-icon v-else @click="showDrawer()" data-testid="hosts-drawerToggle"/>
-      <v-toolbar-title data-testid="hosts-title">
+    <PageHeader test-id="hosts" :back="!projectId">
+      <template v-slot:title>
         {{ $t('hosts') }}
         <span v-if="features.hosts" class="text-medium-emphasis" data-testid="hosts-total">
           {{ total }}
         </span>
-      </v-toolbar-title>
-    </v-toolbar>
+      </template>
+    </PageHeader>
 
     <v-divider />
 
@@ -227,16 +215,14 @@
         <template v-slot:item.actions="{ item }">
           <v-tooltip v-if="!item.decommissioned" location="bottom">
             <template v-slot:activator="{ props }">
-              <v-btn
+              <IconButton
                 v-bind="props"
-                icon
-                variant="text"
-                :aria-label="$t('host_decommission')"
+                icon="mdi-archive-arrow-down"
+                :label="$t('host_decommission')"
+                no-title
                 data-testid="hosts-decommission"
                 @click="askDecommission(item)"
-              >
-                <v-icon>mdi-archive-arrow-down</v-icon>
-              </v-btn>
+              />
             </template>
             <span>{{ $t('host_decommission') }}</span>
           </v-tooltip>
@@ -259,31 +245,25 @@
           @update:model-value="setList({ count: $event })"
         />
 
-        <v-btn
+        <IconButton
+          icon="mdi-chevron-left"
+          :label="$t('host_prev_page')"
           :disabled="loading || offset === 0"
-          icon
-          variant="text"
-          :aria-label="$t('host_prev_page')"
           data-testid="hosts-prevPage"
           @click="setList({ offset: Math.max(0, offset - count) })"
-        >
-          <v-icon>mdi-chevron-left</v-icon>
-        </v-btn>
+        />
 
         <span class="mx-2 text-medium-emphasis" data-testid="hosts-range">
           {{ rangeStart }}&ndash;{{ rangeEnd }} {{ $t('hosts_range_of') }} {{ total }}
         </span>
 
-        <v-btn
+        <IconButton
+          icon="mdi-chevron-right"
+          :label="$t('host_next_page')"
           :disabled="loading || offset + count >= total"
-          icon
-          variant="text"
-          :aria-label="$t('host_next_page')"
           data-testid="hosts-nextPage"
           @click="setList({ offset: offset + count })"
-        >
-          <v-icon>mdi-chevron-right</v-icon>
-        </v-btn>
+        />
       </div>
 
       <YesNoDialog
@@ -307,10 +287,12 @@ import ProjectMixin from '@/components/ProjectMixin';
 import PageMixin from '@/components/PageMixin';
 import StatusChip from '@/design-system/components/StatusChip.vue';
 import TaskLink from '@/components/TaskLink.vue';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import { GLOBAL_PERMISSIONS } from '@/lib/constants';
 import { hasGlobalPermission } from '@/lib/role-permissions';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 const FILTERS = [
   { key: 'all', label: 'all' },
@@ -325,7 +307,7 @@ export default {
   mixins: [ProjectMixin, PageMixin],
 
   components: {
-    StatusChip, TaskLink, YesNoDialog, ProFeatureEmpty,
+    StatusChip, TaskLink, YesNoDialog, ProFeatureEmpty, PageHeader, IconButton,
   },
 
   props: {
@@ -475,14 +457,6 @@ export default {
       if (!this.projectId && this.canManageSubscription) {
         await this.loadLimit();
       }
-    },
-
-    showDrawer() {
-      EventBus.$emit('i-show-drawer');
-    },
-
-    returnToProjects() {
-      EventBus.$emit('i-open-last-project');
     },
 
     setList(changes) {

@@ -1,12 +1,6 @@
 <template xmlns:v-slot="http://www.w3.org/1999/XSL/Transform">
   <div data-testid="stats-page">
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="stats-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title data-testid="stats-title">{{ $t('dashboard') }}</v-toolbar-title>
-    </v-toolbar>
+    <PageHeader test-id="stats" :title="$t('dashboard')" />
 
     <DashboardMenu
       :project-id="projectId"
@@ -34,6 +28,7 @@ import {
 } from '@/lib/constants';
 import TaskStats from '@/components/TaskStats.vue';
 import PermissionsCheck from '@/components/PermissionsCheck';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 export default {
   computed: {
@@ -42,7 +37,7 @@ export default {
     },
   },
 
-  components: { TaskStats, DashboardMenu },
+  components: { TaskStats, DashboardMenu, PageHeader },
 
   mixins: [PermissionsCheck],
 
@@ -76,9 +71,6 @@ export default {
       stats: null,
       dateRange: 'last_week',
     };
-  },
-
-  methods: {
   },
 };
 </script>

@@ -40,7 +40,7 @@ const themeColors = {
     brand: palette.teal700,
     // Every Pro and Enterprise marker.
     pro: palette.pink600,
-    // A panel that stands out from the page (HighlightedCard).
+    // A panel that stands out from the page (Callout).
     'surface-raised': palette.grey50,
     // `amber darken-3` of the palette with white text: Vuetify 2 drew coloured buttons and alerts
     // dark (white text), Vuetify 4 picks black for this colour.

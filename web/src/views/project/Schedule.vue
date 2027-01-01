@@ -44,15 +44,7 @@
       @yes="deleteItem(itemId)"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="schedule-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title class="flex-0-1" data-testid="schedule-title">
-        {{ $t('schedule') }}
-      </v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader test-id="schedule" :title="$t('schedule')">
       <v-menu location="bottom">
         <template v-slot:activator="{ props }">
           <v-btn
@@ -90,8 +82,7 @@
           </v-list-item>
         </v-list>
       </v-menu>
-
-    </v-toolbar>
+    </PageHeader>
 
     <v-divider />
 
@@ -236,12 +227,13 @@ import axios from 'axios';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezonePlugin from 'dayjs/plugin/timezone';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 dayjs.extend(utc);
 dayjs.extend(timezonePlugin);
 
 export default {
-  components: { TaskList, ScheduleForm },
+  components: { TaskList, ScheduleForm, PageHeader },
   mixins: [ItemListPageBase],
   props: {
     systemInfo: Object,

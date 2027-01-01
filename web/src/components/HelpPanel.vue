@@ -18,16 +18,12 @@ The section of a field the form does not show now is disabled: dimmed, never the
     <div class="HelpPanel__head">
       <h2 class="HelpPanel__title" data-testid="editDialog-docsTitle">{{ doc.title }}</h2>
 
-      <v-btn
-        icon
-        variant="text"
-        :title="$t('helpPanelClose')"
-        :aria-label="$t('helpPanelClose')"
+      <IconButton
+        icon="mdi-close"
+        :label="$t('helpPanelClose')"
         data-testid="editDialog-docsClose"
         @click="$emit('close')"
-      >
-        <v-icon>mdi-close</v-icon>
-      </v-btn>
+      />
     </div>
 
     <div ref="body" class="HelpPanel__body" data-testid="editDialog-docsBody">
@@ -266,9 +262,10 @@ The section of a field the form does not show now is disabled: dimmed, never the
 </style>
 <script>
 import HelpContent from '@/components/HelpContent';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
-  components: { HelpContent },
+  components: { HelpContent, IconButton },
 
   props: {
     // The tree of a help document (src/help).

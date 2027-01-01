@@ -189,7 +189,7 @@
             data-testid="user-totp"
           ></v-switch>
 
-          <HighlightedCard
+          <Callout
             class="pt-2 mt-1 mb-0"
             text-class=""
             v-if="totpQrUrl"
@@ -236,7 +236,7 @@
                 />
               </div>
             </div>
-          </HighlightedCard>
+          </Callout>
         </div>
 
         <div
@@ -392,15 +392,15 @@
 <script>
 import ItemFormBase from '@/components/ItemFormBase';
 import axios from 'axios';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import ChangePasswordForm from '@/components/ChangePasswordForm.vue';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import GlobalRoleAssignments from '@/components/GlobalRoleAssignments.vue';
-import HighlightedCard from '@/components/HighlightedCard.vue';
+import Callout from '@/design-system/components/Callout.vue';
 
 export default {
   components: {
-    CopyClipboardButton, ChangePasswordForm, EditDialog, GlobalRoleAssignments, HighlightedCard,
+    CopyClipboardButton, ChangePasswordForm, EditDialog, GlobalRoleAssignments, Callout,
   },
   props: {
     isAdmin: Boolean,
