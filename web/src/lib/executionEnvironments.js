@@ -52,14 +52,14 @@ export function isImageReference(image) {
 
 /**
  * The registry an image is pulled from, by the rule of Docker: the part before the first slash is
- * a host only when it has a dot or a port, or is `localhost`.
+ * a host only when it has a dot, a port or an upper case letter, or is `localhost`.
  *
  * @param {string|null|undefined} image
  * @returns {string}
  */
 export function imageRegistry(image) {
   const [host, ...rest] = (image || '').trim().split('/');
-  if (rest.length > 0 && (/[.:]/.test(host) || host === 'localhost')) {
+  if (rest.length > 0 && (/[.:A-Z]/.test(host) || host === 'localhost')) {
     return host.toLowerCase();
   }
   return DEFAULT_REGISTRY;

@@ -28,6 +28,7 @@ describe('lib/executionEnvironments', () => {
     expect(imageRegistry('alpine:3')).to.equal('docker.io');
     expect(imageRegistry('acme/job')).to.equal('docker.io');
     expect(imageRegistry('Quay.io/acme/job')).to.equal('quay.io');
+    expect(imageRegistry('REGISTRY/acme/job:2')).to.equal('registry');
     expect(imageRegistry('localhost/job')).to.equal('localhost');
     expect(imageRegistry('host:5000/job')).to.equal('host:5000');
     expect(imageRegistry('[2001:DB8::1]:5000/job')).to.equal('[2001:db8::1]:5000');
