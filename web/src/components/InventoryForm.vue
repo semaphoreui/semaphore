@@ -37,8 +37,6 @@
       :rules="[v => !!v || $t('name_required')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="inventoryForm-name"
     ></v-text-field>
 
@@ -49,8 +47,6 @@
       :label="$t('runner_tag')"
       item-value="tag"
       item-title="tag"
-      variant="outlined"
-      density="compact"
       clearable
       :disabled="formSaving"
       :placeholder="$t('runner_tag')"
@@ -66,8 +62,6 @@
       :rules="[v => !!v || $t('user_credentials_required')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="inventoryForm-sshKeyId"
     ></v-autocomplete>
 
@@ -79,8 +73,6 @@
       item-value="id"
       item-title="name"
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="inventoryForm-becomeKeyId"
     ></v-autocomplete>
 
@@ -93,8 +85,6 @@
       item-title="name"
       required
       :disabled="formSaving || (!isNew && item.type === 'managed')"
-      variant="outlined"
-      density="compact"
       data-testid="inventoryForm-type"
     ></v-select>
 
@@ -105,8 +95,6 @@
       required
       :disabled="formSaving"
       v-if="item.type === 'file'"
-      variant="outlined"
-      density="compact"
       data-testid="inventoryForm-inventoryPath"
     ></v-text-field>
 
@@ -119,8 +107,6 @@
       item-title="name"
       :disabled="formSaving"
       v-if="item.type === 'file'"
-      variant="outlined"
-      density="compact"
       data-testid="inventoryForm-repositoryId"
     ></v-select>
 

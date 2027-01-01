@@ -20,8 +20,6 @@
       :rules="[(v) => !!v || $t('name_required')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="key-name"
     />
 
@@ -98,8 +96,6 @@
           item-value="id"
           item-title="name"
           :disabled="formSaving || !canEditSecrets || isSynced"
-          variant="outlined"
-          density="compact"
           clearable
           :menu-props="storageMenu"
           data-testid="key-sourceStorageId"
@@ -110,8 +106,6 @@
           v-model="item.source_storage_key"
           :label="$t('Source Key')"
           :disabled="formSaving || !canEditSecrets || isSynced"
-          variant="outlined"
-          density="compact"
           data-testid="key-sourceStorageKey"
         />
 
@@ -123,8 +117,6 @@
           "
           :rules="[(v) => !!v || $t('type_required')]"
           :disabled="formSaving || !canEditSecrets"
-          variant="outlined"
-          density="compact"
           :data-testid="`key-sourceStorageKey-${sourceStorageType}`"
         />
       </div>
@@ -139,8 +131,6 @@
       item-title="name"
       :required="canEditSecrets"
       :disabled="formSaving || !canEditSecrets"
-      variant="outlined"
-      density="compact"
       data-testid="key-type"
     />
 
@@ -156,8 +146,6 @@
       :label="$t('usernameOptional')"
       v-if="!isReadOnly && item.type === 'login_password'"
       :disabled="formSaving || !canEditSecrets"
-      variant="outlined"
-      density="compact"
       data-testid="key-loginPasswordLogin"
     />
 
@@ -172,8 +160,6 @@
       :disabled="formSaving || !canEditSecrets"
       autocomplete="new-password"
       @click:append-inner="showLoginPassword = !showLoginPassword"
-      variant="outlined"
-      density="compact"
       data-testid="key-loginPasswordPassword"
     />
 
@@ -188,8 +174,6 @@
       :disabled="formSaving || !canEditSecrets"
       autocomplete="new-password"
       @click:append-inner="showString = !showString"
-      variant="outlined"
-      density="compact"
       data-testid="key-stringValue"
     />
 
@@ -198,8 +182,6 @@
       :label="$t('usernameOptional')"
       v-if="!isReadOnly && item.type === 'ssh'"
       :disabled="formSaving || !canEditSecrets"
-      variant="outlined"
-      density="compact"
       data-testid="key-sshLogin"
     />
 
@@ -211,8 +193,6 @@
       v-if="!isReadOnly && item.type === 'ssh'"
       :disabled="formSaving || !canEditSecrets"
       @click:append-inner="showSSHPassphrase = !showSSHPassphrase"
-      variant="outlined"
-      density="compact"
       data-testid="key-sshPassphrase"
     />
 
@@ -227,7 +207,7 @@
     />
 
     <v-textarea
-      variant="outlined"
+      density="default"
       v-model="item.ssh.private_key"
       :label="$t('privateKey')"
       :disabled="formSaving || !canEditSecrets || item.generate_ssh_key"

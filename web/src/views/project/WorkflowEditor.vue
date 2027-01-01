@@ -209,8 +209,6 @@
                 :label="$t('startVersion')"
                 persistent-hint
                 :disabled="!canManage"
-                variant="outlined"
-                density="compact"
                 data-testid="workflowEditor-startVersion"
               />
 

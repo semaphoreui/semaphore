@@ -17,8 +17,6 @@
       :rules="[(v) => !!v || $t('name_required')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="varGroup-name"
     ></v-text-field>
 
@@ -31,8 +29,6 @@
           :disabled="formSaving || !isNew"
           item-value="id"
           item-title="name"
-          variant="outlined"
-          density="compact"
           clearable
           data-testid="varGroup-secretStorageId"
         />
@@ -42,8 +38,6 @@
           v-model="item.secret_storage_key_prefix"
           :label="$t('Secret key prefix')"
           :disabled="formSaving || !item.secret_storage_id || !isNew"
-          variant="outlined"
-          density="compact"
           data-testid="varGroup-secretStorageKeyPrefix"
         />
       </v-col>
@@ -384,8 +378,6 @@
                 persistent-hint
                 :disabled="formSaving"
                 suffix="minutes"
-                variant="outlined"
-                density="compact"
                 class="EnvSyncInterval"
                 data-testid="varGroupSync-syncInterval"
               ></v-text-field>

@@ -24,8 +24,6 @@
       required
       data-testid="roleMapping-provider"
       :disabled="formSaving || !isNew"
-      variant="outlined"
-      density="compact"
     ></v-select>
 
     <v-combobox
@@ -36,8 +34,6 @@
       required
       data-testid="roleMapping-group"
       :disabled="formSaving || !isNew"
-      variant="outlined"
-      density="compact"
     ></v-combobox>
 
     <v-select
@@ -50,8 +46,6 @@
       required
       data-testid="roleMapping-projectId"
       :disabled="formSaving || !isNew"
-      variant="outlined"
-      density="compact"
     ></v-select>
 
     <v-select
@@ -64,8 +58,6 @@
       required
       data-testid="roleMapping-role"
       :disabled="formSaving || item.project_id == null"
-      variant="outlined"
-      density="compact"
       :menu-props="{
         location: 'top', origin: 'top', contentClass: 'RoleMappingRoleMenu', maxHeight: 304,
       }"

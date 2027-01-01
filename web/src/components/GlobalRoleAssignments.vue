@@ -30,8 +30,6 @@
           item-value="id"
           item-title="name"
           :label="$t('globalRole')"
-          variant="outlined"
-          density="compact"
           hide-details
           :disabled="loading"
           data-testid="global-role-select"

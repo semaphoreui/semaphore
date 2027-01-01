@@ -10,8 +10,6 @@
         persistent-hint
         readonly
         prepend-inner-icon="mdi-link-variant"
-        variant="outlined"
-        density="compact"
         class="SurveyFields__bound"
         :data-testid="`surveyFields-bound-${v.name}`"
       >
@@ -39,8 +37,6 @@
         class="masked-secret-input"
         :data-testid="`surveyFields-var-${v.name}`"
         :rules="[(val) => !v.required || !!val || v.title + $t('isRequired')]"
-        variant="outlined"
-        density="compact"
       />
 
       <v-select
@@ -57,8 +53,6 @@
         item-value="value"
         :multiple="v.type === 'select'"
         :chips="v.type === 'select'"
-        variant="outlined"
-        density="compact"
         :data-testid="`surveyFields-var-${v.name}`"
       >
         <template v-if="v.type === 'select'" v-slot:chip="{ item, index }">
@@ -89,8 +83,6 @@
         :rules="[(val) => !v.required || !!val || v.title + ' ' + $t('isRequired')]"
         rows="3"
         auto-grow
-        variant="outlined"
-        density="compact"
         :data-testid="`surveyFields-var-${v.name}`"
       >
         <template v-if="canBind(v)" v-slot:append>
@@ -113,8 +105,6 @@
           (val) =>
             !val || v.type !== 'int' || /^\d+$/.test(val) || v.title + ' ' + $t('mustBeInteger'),
         ]"
-        variant="outlined"
-        density="compact"
         :data-testid="`surveyFields-var-${v.name}`"
       >
         <template v-if="canBind(v)" v-slot:append>

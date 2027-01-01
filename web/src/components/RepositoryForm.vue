@@ -21,8 +21,6 @@
         :rules="[v => !!v || $t('name_required')]"
         required
         :disabled="formSaving"
-        variant="outlined"
-        density="compact"
         data-testid="repository-name"
     ></v-text-field>
 
@@ -36,8 +34,6 @@
         required
         :disabled="formSaving"
         :hide-details="true"
-        variant="outlined"
-        density="compact"
         data-testid="repository-gitUrl"
     ></v-text-field>
 
@@ -72,8 +68,6 @@
       :rules="[v => (!!v || type === 'local') || $t('branch_required')]"
       required
       :disabled="formSaving || type === 'local'"
-      variant="outlined"
-      density="compact"
       data-testid="repository-gitBranch"
     ></v-text-field>
 
@@ -95,8 +89,6 @@
         :rules="[v => !!v || $t('key_required')]"
         required
         :disabled="formSaving"
-        variant="outlined"
-        density="compact"
         class="RepositoryForm__key"
         data-testid="repository-sshKeyId"
     >

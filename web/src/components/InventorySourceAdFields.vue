@@ -10,8 +10,6 @@
       chips
       closable-chips
       :disabled="disabled"
-      variant="outlined"
-      density="compact"
       class="mb-2"
       placeholder="dc01.corp.example.com"
       persistent-placeholder
@@ -27,8 +25,6 @@
       :rules="[v => !!v || $t('inventory_sources_ad_account_required')]"
       :loading="keys == null"
       :disabled="disabled"
-      variant="outlined"
-      density="compact"
       class="mb-2"
       data-testid="inventorySourceAd-key"
     ></v-autocomplete>
@@ -43,8 +39,6 @@
       chips
       closable-chips
       :disabled="disabled"
-      variant="outlined"
-      density="compact"
       class="mb-2"
       placeholder="OU=Servers,DC=corp,DC=example,DC=com"
       persistent-placeholder
@@ -56,8 +50,6 @@
       :label="$t('inventory_sources_ad_windows_connection')"
       :items="connections"
       :disabled="disabled"
-      variant="outlined"
-      density="compact"
       class="mb-2"
       data-testid="inventorySourceAd-windowsConnection"
     ></v-select>
@@ -71,8 +63,6 @@
             :label="$t('inventory_sources_ad_encryption')"
             :items="encryptions"
             :disabled="disabled"
-            variant="outlined"
-            density="compact"
             class="mt-2 mb-2"
             data-testid="inventorySourceAd-encryption"
           ></v-select>
@@ -85,8 +75,6 @@
             rows="3"
             auto-grow
             :disabled="disabled"
-            variant="outlined"
-            density="compact"
             class="mb-2"
             data-testid="inventorySourceAd-caCert"
           ></v-textarea>
@@ -107,8 +95,6 @@
             placeholder="(objectCategory=computer)"
             persistent-placeholder
             :disabled="disabled"
-            variant="outlined"
-            density="compact"
             class="mb-2"
             data-testid="inventorySourceAd-filter"
           ></v-text-field>
@@ -119,8 +105,6 @@
             placeholder="dNSHostName"
             persistent-placeholder
             :disabled="disabled"
-            variant="outlined"
-            density="compact"
             class="mb-2"
             data-testid="inventorySourceAd-hostNameAttribute"
           ></v-text-field>
@@ -133,8 +117,6 @@
             chips
             closable-chips
             :disabled="disabled"
-            variant="outlined"
-            density="compact"
             placeholder="description"
             persistent-placeholder
             data-testid="inventorySourceAd-extraAttributes"

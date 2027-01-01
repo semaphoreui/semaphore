@@ -30,8 +30,6 @@
             :items="integrationOptions"
             :label="$t('integration')"
             class="mr-4"
-            density="compact"
-            variant="outlined"
             hide-details
             style="max-width: 260px"
             @update:model-value="applyIntegration"
@@ -42,8 +40,6 @@
             :label="$t('alias')"
             append-inner-icon="mdi-magnify"
             clearable
-            density="compact"
-            variant="outlined"
             hide-details
             style="max-width: 260px"
             @keyup.enter="applyAlias(alias)"
@@ -123,7 +119,6 @@
           :disabled="loading"
           :items="perPageOptions"
           class="mr-4"
-          density="compact"
           variant="underlined"
           hide-details
           style="max-width: 72px"

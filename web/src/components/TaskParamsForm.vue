@@ -3,8 +3,6 @@
     <v-text-field
       v-model="item.message"
       :label="$t('messageOptional')"
-      variant="outlined"
-      density="compact"
       data-testid="taskParams-message"
     />
 
@@ -24,8 +22,6 @@
       v-model="git_branch"
       data-testid="taskParams-gitBranch"
       :label="fieldLabel('branch')"
-      variant="outlined"
-      density="compact"
       required
       v-if="needField('allow_override_branch') && template.allow_override_branch_in_task"
     />
@@ -37,8 +33,6 @@
       :items="inventory"
       item-value="id"
       item-title="name"
-      variant="outlined"
-      density="compact"
       required
       v-if="inventory != null && needInventory"
     ></v-autocomplete>

@@ -19,8 +19,6 @@
       :rules="[(v) => !!v || $t('name_required')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="integrationForm-name"
     ></v-text-field>
 
@@ -33,8 +31,6 @@
       :rules="[(v) => !!v || $t('groupRequired')]"
       :disabled="formSaving"
       :no-data-text="$t('noIntegrationGroups')"
-      variant="outlined"
-      density="compact"
       class="IntegrationForm__group"
       :menu-props="{ maxHeight: 304, offset: 1 }"
       data-testid="integrationForm-groupId"
@@ -100,8 +96,6 @@
         item-title="name"
         :rules="[(v) => !!v || $t('integrationTargetRequired')]"
         :disabled="formSaving || !workflowIntegrationsAvailable"
-        variant="outlined"
-        density="compact"
         class="IntegrationForm__workflow"
         :menu-props="{ maxHeight: 304, offset: 1 }"
         data-testid="integrationForm-workflowId"
@@ -132,8 +126,6 @@
       item-title="name"
       :rules="[(v) => !!v || $t('integrationTargetRequired')]"
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       :menu-props="{ maxHeight: 304, offset: 1 }"
       data-testid="integrationForm-templateId"
     ></v-autocomplete>

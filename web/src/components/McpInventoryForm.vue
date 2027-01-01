@@ -25,8 +25,6 @@
       :rules="[v => !!v || $t('name_required')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="mcpInventoryForm-name"
     ></v-text-field>
 
@@ -37,8 +35,6 @@
       :label="$t('runner_tag')"
       item-value="tag"
       item-title="tag"
-      variant="outlined"
-      density="compact"
       clearable
       :disabled="formSaving"
       :placeholder="$t('runner_tag')"

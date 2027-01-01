@@ -62,8 +62,6 @@
           v-model="searchText"
           :label="$t('hosts_search')"
           prepend-inner-icon="mdi-magnify"
-          density="compact"
-          variant="outlined"
           hide-details
           clearable
           style="max-width: 320px"
@@ -76,8 +74,6 @@
           item-title="name"
           item-value="id"
           :label="$t('template')"
-          density="compact"
-          variant="outlined"
           hide-details
           clearable
           style="max-width: 260px"
@@ -91,8 +87,6 @@
           item-title="name"
           item-value="id"
           :label="$t('inventory')"
-          density="compact"
-          variant="outlined"
           hide-details
           clearable
           style="max-width: 260px"
@@ -250,7 +244,6 @@
           :model-value="count"
           :items="[25, 50, 100]"
           :disabled="loading"
-          density="compact"
           variant="underlined"
           hide-details
           style="max-width: 72px"

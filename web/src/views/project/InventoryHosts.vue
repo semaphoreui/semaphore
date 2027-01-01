@@ -59,8 +59,6 @@
             multiple
             chips
             :disabled="applying"
-            variant="outlined"
-            density="compact"
             hide-details
             data-testid="inventoryHosts-groupsDialogGroups"
           />
@@ -102,8 +100,6 @@
           v-model="searchText"
           :label="$t('inventory_hosts_search')"
           prepend-inner-icon="mdi-magnify"
-          density="compact"
-          variant="outlined"
           hide-details
           clearable
           style="max-width: 320px"
@@ -113,8 +109,6 @@
           :model-value="groupFilter"
           :items="groupFilterItems"
           :label="$t('inventory_hosts_group_filter')"
-          density="compact"
-          variant="outlined"
           hide-details
           style="max-width: 240px"
           data-testid="inventoryHosts-groupFilter"
@@ -125,8 +119,6 @@
           :model-value="sourceFilter"
           :items="sourceFilterItems"
           :label="$t('inventory_source_filter')"
-          density="compact"
-          variant="outlined"
           hide-details
           style="max-width: 240px"
           data-testid="inventoryHosts-sourceFilter"
