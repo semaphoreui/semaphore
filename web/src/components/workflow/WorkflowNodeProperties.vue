@@ -79,7 +79,7 @@
           data-testid="workflowNodeProps-templateId"
         />
 
-        <HighlightedCard
+        <Callout
             v-if="kind === 'task' && template"
             :key="`task-params-${node.id}-${node.template_id}`"
         >
@@ -93,7 +93,7 @@
               @unbind="setBinding($event, null)"
               data-testid="workflowNodeProps-taskParams"
           />
-        </HighlightedCard>
+        </Callout>
 
         <template v-if="kind === 'approval'">
           <v-text-field
@@ -212,13 +212,13 @@
 <script>
 import TaskParamsForm from '@/components/TaskParamsForm.vue';
 import { APP_ICONS } from '@/lib/constants';
-import HighlightedCard from "@/components/HighlightedCard.vue";
+import Callout from '@/design-system/components/Callout.vue';
 
 // Right-hand panel of the editor. `modelValue` is the editor's working copy of the
 // node; the fields edit it in place and every change emits `update:modelValue` so the
 // canvas can repaint the card.
 export default {
-  components: {HighlightedCard, TaskParamsForm },
+  components: {Callout, TaskParamsForm },
 
   props: {
     modelValue: { type: Object, required: true },

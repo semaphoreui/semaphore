@@ -41,23 +41,16 @@
 
     <v-divider />
 
-    <v-alert
+    <ProNotice
       v-if="!features.audit_log_filters"
-      variant="tonal"
-      color="pro"
-      class="PageAlert flex-0-0"
+      class="flex-0-0"
+      feature="audit_log_filters"
+      can-upgrade
+      test-id="audit"
       data-testid="audit-pro-notice"
     >
       <span v-html="$t('audit_filters_only_pro')"></span>
-      <v-btn
-        class="ml-2 text-white"
-        color="pro"
-        data-testid="audit-upgrade"
-        @click="upgradeToPro('audit_log_filters')"
-      >
-        {{ $t('upgrade_to_pro') }}
-      </v-btn>
-    </v-alert>
+    </ProNotice>
 
     <AuditFilters
       :model-value="filters"
@@ -312,6 +305,7 @@ import AuditEventCard from '@/components/AuditEventCard.vue';
 import EventBus from '@/event-bus';
 import i18n from '@/plugins/i18';
 import { getErrorMessage } from '@/lib/error';
+import ProNotice from '@/design-system/components/ProNotice.vue';
 import {
   eventTitle, reasonLabel, targetTypeLabel, actorLabel, actorIcon, filterParams,
 } from '@/lib/auditEvent';
@@ -323,7 +317,7 @@ export default {
     user: Object,
   },
 
-  components: { AuditFilters, AuditEventCard },
+  components: { AuditFilters, AuditEventCard, ProNotice },
 
   data() {
     return {

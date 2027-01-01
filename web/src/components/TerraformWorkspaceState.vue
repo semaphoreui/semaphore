@@ -24,33 +24,18 @@
       </template>
     </EditDialog>
 
-    <v-alert
+    <ProNotice
       v-if="!hasBackend"
-      variant="tonal"
-      color="pro"
-      class="PageAlert"
+      feature="terraform_backend"
+      :can-upgrade="isAdmin"
+      test-id="workspaceState"
       data-testid="workspaceState-proAlert"
     >
       <span
-        class="mr-1"
         v-html="$t('terraform_backend_only_pro')"
         data-testid="workspaceState-proAlertText"
       ></span>
-
-      <v-btn
-        variant="flat"
-        v-if="isAdmin"
-        color="pro"
-        @click="upgradeToPro('terraform_backend')"
-        data-testid="workspaceState-upgrade"
-      >
-        {{ $t('upgrade_to_pro') }}
-      </v-btn>
-
-      <span v-else style="font-weight: bold" data-testid="workspaceState-contactAdmin">
-        {{ $t('contact_admin_to_upgrade') }}
-      </span>
-    </v-alert>
+    </ProNotice>
 
     <v-card-text>
 
@@ -225,13 +210,13 @@
 </style>
 <script>
 import axios from 'axios';
-import EventBus from '@/event-bus';
 import EditDialog from '@/components/EditDialog.vue';
 import TerraformAliasForm from '@/components/TerraformAliasForm.vue';
 import StatusChip from '@/design-system/components/StatusChip.vue';
 import TaskLink from '@/components/TaskLink.vue';
 import TerraformStateView from '@/components/TerraformStateView.vue';
 import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import ProNotice from '@/design-system/components/ProNotice.vue';
 
 /**
  * The state of a Terraform or OpenTofu workspace in the HTTP backend of Semaphore: the aliases
@@ -240,6 +225,7 @@ import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
  */
 export default {
   components: {
+    ProNotice,
     CopyClipboardButton,
     TerraformStateView,
     TaskLink,
@@ -326,10 +312,6 @@ export default {
   },
 
   methods: {
-    upgradeToPro(feature) {
-      EventBus.$emit('i-subscription', { feature });
-    },
-
     async load() {
       this.loadSeq += 1;
       this.expanded = [];

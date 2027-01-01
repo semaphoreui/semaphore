@@ -42,33 +42,15 @@
       @yes="deleteItem(itemId, true)"
     />
 
-    <v-alert
+    <ProNotice
       v-if="!features.global_roles_management"
-      variant="tonal"
-      color="pro"
-      class="PageAlert"
+      feature="global_roles_management"
+      :can-upgrade="isAdmin"
+      test-id="globalRoles"
       data-testid="globalRoles-licenseAlert"
     >
-      <span
-        class="mr-1"
-        v-html="$t('global_roles_only_pro')"
-        data-testid="globalRoles-licenseAlertText"
-      ></span>
-
-      <v-btn
-        variant="flat"
-        v-if="isAdmin"
-        color="pro"
-        @click="upgradeToPro('global_roles_management')"
-        data-testid="globalRoles-upgrade"
-      >
-        {{ $t('upgrade_to_pro') }}
-      </v-btn>
-
-      <span v-else style="font-weight: bold" data-testid="globalRoles-contactAdmin">
-        {{ $t('contact_admin_to_upgrade') }}
-      </span>
-    </v-alert>
+      <span v-html="$t('global_roles_only_pro')" data-testid="globalRoles-licenseAlertText"></span>
+    </ProNotice>
 
     <v-alert
       variant="tonal"
@@ -143,6 +125,7 @@ import GlobalRoleForm from '@/components/EditGlobalRoleForm.vue';
 import TemplatePermissionsChips from '@/components/TemplatePermissionsChips.vue';
 import { GLOBAL_PERMISSIONS } from '@/lib/constants';
 import { hasGlobalPermission } from '@/lib/role-permissions';
+import ProNotice from '@/design-system/components/ProNotice.vue';
 
 /**
  * The global roles of the instance: roles that grant instance-wide permissions to the users
@@ -157,6 +140,7 @@ export default {
   },
 
   components: {
+    ProNotice,
     YesNoDialog,
     GlobalRoleForm,
     EditDialog,

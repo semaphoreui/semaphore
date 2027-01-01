@@ -86,7 +86,7 @@
         </div>
 
         <!-- The corner points at ⚙ -->
-        <HighlightedCard
+        <Callout
           v-if="view.id === activeViewId"
           class="mt-5"
           tick-left="calc(100% - 73px)"
@@ -149,7 +149,7 @@
             @update:model-value="saveView(view.id)"
             data-testid="viewsForm-showTemplateStats"
           />
-        </HighlightedCard>
+        </Callout>
 
       </div>
 
@@ -181,7 +181,7 @@
 <script>
 import { VueDraggable as draggable } from 'vue-draggable-plus';
 import axios from 'axios';
-import HighlightedCard from '@/components/HighlightedCard.vue';
+import Callout from '@/design-system/components/Callout.vue';
 // import ArgsPicker from '@/components/ArgsPicker.vue';
 
 export default {
@@ -192,7 +192,7 @@ export default {
   components: {
     // ArgsPicker,
     draggable,
-    HighlightedCard,
+    Callout,
   },
 
   async created() {

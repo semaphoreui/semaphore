@@ -85,7 +85,7 @@
               label="Advanced options"
             />
 
-          <HighlightedCard
+          <Callout
               v-if="advancedOptions"
               tick-left="80px"
               data-testid="runnerToken-advancedCard"
@@ -103,7 +103,7 @@
                 density="compact"
                 variant="outlined"
             />
-          </HighlightedCard>
+          </Callout>
 
           <v-tabs
             v-model="registerTab"
@@ -240,7 +240,7 @@
               label="Advanced options"
             />
 
-          <HighlightedCard
+          <Callout
               v-if="advancedOptions"
               tick-left="80px"
               data-testid="runnerToken-advancedCard"
@@ -258,7 +258,7 @@
                 density="compact"
                 variant="outlined"
             />
-          </HighlightedCard>
+          </Callout>
 
           <h2 class="mt-11 mb-4" data-testid="runnerToken-variantsOfUsage">Variants of usage</h2>
 
@@ -773,7 +773,7 @@ import RunnerForm from '@/components/RunnerForm.vue';
 import axios from 'axios';
 import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
 import PageMixin from '@/components/PageMixin';
-import HighlightedCard from '@/components/HighlightedCard.vue';
+import Callout from '@/design-system/components/Callout.vue';
 import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import { GLOBAL_PERMISSIONS } from '@/lib/constants';
 import { hasGlobalPermission } from '@/lib/role-permissions';
@@ -782,7 +782,7 @@ export default {
   mixins: [ItemListPageBase, PageMixin],
 
   components: {
-    HighlightedCard,
+    Callout,
     ProFeatureEmpty,
     CopyClipboardButton,
     RunnerForm,
