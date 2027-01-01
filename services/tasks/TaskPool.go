@@ -1318,7 +1318,7 @@ func (p *TaskPool) AddTaskFrom(
 		if err != nil {
 			return
 		}
-		if len(builds) == 0 || builds[0].Version == nil {
+		if len(builds) == 0 || builds[0].Version == nil || tpl.StartVersion == nil {
 			taskObj.Version = tpl.StartVersion
 		} else {
 			taskObj.Version = new(db.GetNextBuildVersion(*tpl.StartVersion, *builds[0].Version))
