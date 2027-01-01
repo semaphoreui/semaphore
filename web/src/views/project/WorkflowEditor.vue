@@ -880,7 +880,8 @@ $worklow_pallete_width_collapsed: 60px;
 
 .WorkflowEditor {
   // Inline, borderless name editor in the toolbar title.
-  &__title {
+  // The title is inside PageHeader, out of reach of a scoped rule.
+  &__toolbar :deep(.WorkflowEditor__title) {
     overflow: visible;
     // Vuetify 3 lets the title shrink to nothing (flex: 1 1, min-width: 0); as in
     // Vuetify 2 it keeps the width of its content.
@@ -889,7 +890,7 @@ $worklow_pallete_width_collapsed: 60px;
 
     // Vuetify 3 wraps the title slot in a placeholder that clips (ellipsis) and is not
     // a flex box: keep the link, the name editor and the chips in one centred row.
-    :deep(.v-toolbar-title__placeholder) {
+    .v-toolbar-title__placeholder {
       display: flex;
       align-items: center;
       overflow: visible;
