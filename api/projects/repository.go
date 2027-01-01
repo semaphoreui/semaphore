@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -184,8 +185,9 @@ func (c *RepositoryController) TestRepositoryConnection(w http.ResponseWriter, r
 		return
 	}
 
-	// Such a repository lives on the machine which runs the task, maybe a runner.
-	if repo.GetType() == db.RepositoryLocal || repo.GetType() == db.RepositoryFile {
+	// A local repository lives on the machine which runs the task, maybe a runner,
+	// and the server must not open its own directories for a user.
+	if !isRemoteGitURL(repo) {
 		helpers.WriteErrorStatus(w, "A local repository can not be tested", http.StatusBadRequest)
 		return
 	}
@@ -220,6 +222,28 @@ func (c *RepositoryController) TestRepositoryConnection(w http.ResponseWriter, r
 		Branches: emptyIfNil(refs.Branches),
 		Tags:     emptyIfNil(refs.Tags),
 	})
+}
+
+// isRemoteGitURL tells whether git would reach the repository over the network.
+func isRemoteGitURL(repo db.Repository) bool {
+	switch repo.GetType() {
+	case db.RepositoryHTTP, db.RepositoryGit:
+		return true
+	case db.RepositorySSH:
+		if strings.Contains(repo.GitURL, "://") {
+			return true
+		}
+		// As git does, take "host:path" for an address only when the colon comes
+		// before any slash. "./ops" and "ops" are directories. A double colon after
+		// a word, as in "ext::command", names a program.
+		host, path, found := strings.Cut(repo.GitURL, ":")
+		if !found || host == "" || strings.ContainsAny(host, `/\`) {
+			return false
+		}
+		return !strings.HasPrefix(path, ":") || strings.Contains(host, "[")
+	default:
+		return false
+	}
 }
 
 func emptyIfNil(names []string) []string {

@@ -24,6 +24,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	gossh "golang.org/x/crypto/ssh"
+	"golang.org/x/crypto/ssh/knownhosts"
 )
 
 type failingKeyInstaller struct{}
@@ -351,6 +352,10 @@ func TestClassifyRemoteError(t *testing.T) {
 	}
 
 	assert.Equal(t, RemoteOK, ClassifyRemoteError(nil))
+	assert.Equal(t, RemoteHostKeyFailed, ClassifyRemoteError(
+		fmt.Errorf("ssh: handshake failed: %w", &knownhosts.KeyError{})), "unknown host key")
+	assert.Equal(t, RemoteHostKeyFailed, ClassifyRemoteError(
+		fmt.Errorf("ssh: handshake failed: %w", &knownhosts.KeyError{Want: []knownhosts.KnownKey{{}}})), "changed host key")
 	assert.Equal(t, RemoteTimeout, ClassifyRemoteError(fmt.Errorf("x: %w", context.DeadlineExceeded)))
 }
 

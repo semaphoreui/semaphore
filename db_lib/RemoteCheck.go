@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/semaphoreui/semaphore/db"
+	"golang.org/x/crypto/ssh/knownhosts"
 )
 
 // RemoteStatus is the outcome of a connection test of a git repository. It is a
@@ -141,6 +142,11 @@ func ClassifyRemoteError(err error) RemoteStatus {
 		return RemoteInvalidKey
 	case errors.Is(err, context.DeadlineExceeded):
 		return RemoteTimeout
+	}
+
+	var hostKeyErr *knownhosts.KeyError
+	if errors.As(err, &hostKeyErr) {
+		return RemoteHostKeyFailed
 	}
 
 	text := strings.ToLower(errorText(err))

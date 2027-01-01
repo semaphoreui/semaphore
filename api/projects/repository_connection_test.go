@@ -60,6 +60,34 @@ func (f membershipFixture) postRepositoryTest(user db.User, projectID int, body 
 	return w, rec
 }
 
+func TestIsRemoteGitURL(t *testing.T) {
+	tests := map[string]bool{
+		"https://h/ops.git":      true,
+		"HTTP://h/ops.git":       true,
+		"git://h/ops.git":        true,
+		"ssh://git@h:22/ops.git": true,
+		"git@h:org/ops.git":      true,
+		"h:ops.git":              true,
+		"git@[::1]:ops.git":      true,
+		".":                      false,
+		"./ops":                  false,
+		"../ops:1":               false,
+		"ops":                    false,
+		":ops":                   false,
+		"/srv/ops":               false,
+		`D:\ops`:                 false,
+		"file:///srv/ops.git":    false,
+		"FILE:///srv/ops.git":    false,
+		"ftp://h/ops.git":        false,
+		"ext::sh -c id":          false,
+	}
+	for url, expected := range tests {
+		t.Run(url, func(t *testing.T) {
+			assert.Equal(t, expected, isRemoteGitURL(db.Repository{GitURL: url}))
+		})
+	}
+}
+
 func TestTestRepositoryConnection(t *testing.T) {
 	config := util.Config
 	t.Cleanup(func() { util.Config = config })
@@ -103,6 +131,7 @@ func TestTestRepositoryConnection(t *testing.T) {
 		{"user without the permission", guest, git.URL + "/ops.git", "main", good, http.StatusForbidden, ""},
 		{"local path", f.member, "/srv/ops", "", good, http.StatusBadRequest, ""},
 		{"file url", f.member, "file:///srv/ops.git", "main", good, http.StatusBadRequest, ""},
+		{"relative path", f.member, "../repository_1", "", good, http.StatusBadRequest, ""},
 		{"option as url", f.member, "--upload-pack=x", "main", good, http.StatusBadRequest, ""},
 		{"invalid branch", f.member, git.URL + "/ops.git", "a..b", good, http.StatusBadRequest, ""},
 		{"no branch", f.member, git.URL + "/ops.git", "", good, http.StatusOK, "ok"},

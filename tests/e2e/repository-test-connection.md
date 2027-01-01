@@ -99,7 +99,7 @@ Send `POST /api/project/<P>/repositories/test` as the administrator with `{"git_
 | `git_branch` is `missing` | `200` | `{"status":"branch_not_found","branches":["feature/dev","main"],"tags":["v1.0"]}` |
 | `git_branch` is empty | `200` | `{"status":"ok","branches":["feature/dev","main"],"tags":["v1.0"]}` |
 | `ssh_key_id` is F | `404` | empty |
-| `git_url` is `/srv/ops` or `file:///srv/ops.git` | `400` | `{"error":"A local repository can not be tested"}` |
+| `git_url` is `/srv/ops`, `./ops`, `.` or `file:///srv/ops.git` | `400` | `{"error":"A local repository can not be tested"}` |
 | `git_url` is `--upload-pack=x` | `400` | `{"error":"repository url is invalid"}` |
 | `git_url` is empty | `400` | `{"error":"repository url can't be empty"}` |
 | `git_branch` is `a..b` | `400` | `{"error":"repository branch name is invalid"}` |
@@ -134,3 +134,4 @@ Open the developer tools of the browser to count the requests to `/repositories/
 8. Choose the key **Git bad** and click **Branch / Tag**. There is one request, and the list says **Access denied, or there is no such repository. Check the URL and the access key.** Type `main` and press Tab: the field has `main`.
 9. Choose the key **Git good**, enter the URL `http://127.0.0.1:8419/ops.git` and click **Branch / Tag**. The list says **Loading branches and tags…** and, within 25 seconds, **The server did not answer in time.**
 10. Enter the URL `file:///srv/ops.git` and click **Branch / Tag**. No list opens and there is no request.
+11. Click **Cancel** and stop `git-fixture.py` with Ctrl+C in its terminal.
