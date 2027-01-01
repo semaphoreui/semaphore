@@ -7,7 +7,7 @@
   >
     <v-alert
       variant="tonal"
-      color="hsl(348deg, 86%, 61%)"
+      color="pro"
       class="AnsibleStageView__demo PageAlert"
       v-if="!features.task_summary"
       data-testid="taskSummary-demoAlert"
@@ -18,7 +18,7 @@
 
       <v-btn
         class="ml-2"
-        color="hsl(348deg, 86%, 61%)"
+        color="pro"
         @click="upgradeToPro('task_summary')"
         data-testid="taskSummary-upgrade"
       >
@@ -81,7 +81,8 @@
       </template>
       <template v-slot:item.error="{ item }">
         <div
-          style="overflow: hidden; color: #ff5252; max-width: 400px; text-overflow: ellipsis"
+          class="text-error"
+          style="overflow: hidden; max-width: 400px; text-overflow: ellipsis"
           data-testid="taskSummary-errorText"
         >
           {{ item.error }}
@@ -292,11 +293,11 @@
 }
 
 .AnsibleServerStatus--ok {
-  background-color: #4caf50;
+  background-color: rgb(var(--v-theme-success));
 }
 
 .AnsibleServerStatus--bad {
-  background-color: #ff5252;
+  background-color: rgb(var(--v-theme-error));
 }
 
 .AnsibleServerStatus__title {

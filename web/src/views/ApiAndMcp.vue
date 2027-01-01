@@ -221,7 +221,7 @@
       <template v-if="user?.admin" v-slot:pro-seat>
         <v-btn
           class="text-white"
-          color="hsl(348deg, 86%, 61%)"
+          color="pro"
           to="/users"
           data-testid="mcp-assign-pro-seat"
         >

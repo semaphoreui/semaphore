@@ -27,7 +27,7 @@
     <v-alert
       v-if="!hasBackend"
       variant="tonal"
-      color="hsl(348deg, 86%, 61%)"
+      color="pro"
       class="PageAlert"
       data-testid="workspaceState-proAlert"
     >
@@ -40,7 +40,7 @@
       <v-btn
         variant="flat"
         v-if="isAdmin"
-        color="hsl(348deg, 86%, 61%)"
+        color="pro"
         @click="upgradeToPro('terraform_backend')"
         data-testid="workspaceState-upgrade"
       >

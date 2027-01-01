@@ -12,7 +12,7 @@
       {{ title }}
       <v-chip
         size="small"
-        color="hsl(348deg, 86%, 61%)"
+        color="pro"
         variant="flat"
         class="ml-1 text-white"
         style="vertical-align: middle; line-height: 1; transform: translateY(-2px)"
@@ -34,7 +34,7 @@
     <v-btn
       v-else-if="canUpgrade"
       class="mt-6 text-white"
-      color="hsl(348deg, 86%, 61%)"
+      color="pro"
       data-testid="proFeatureEmpty-upgrade"
       @click="upgrade()"
     >

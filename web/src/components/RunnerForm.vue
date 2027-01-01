@@ -49,7 +49,7 @@
 
       <v-chip
         v-if="!isTagsAvailable"
-        color="hsl(348deg, 86%, 61%)"
+        color="pro"
         class="text-white"
         variant="flat"
         size="small"

@@ -44,14 +44,14 @@
     <v-alert
       v-if="!features.audit_log_filters"
       variant="tonal"
-      color="hsl(348deg, 86%, 61%)"
+      color="pro"
       class="PageAlert flex-0-0"
       data-testid="audit-pro-notice"
     >
       <span v-html="$t('audit_filters_only_pro')"></span>
       <v-btn
         class="ml-2 text-white"
-        color="hsl(348deg, 86%, 61%)"
+        color="pro"
         data-testid="audit-upgrade"
         @click="upgradeToPro('audit_log_filters')"
       >

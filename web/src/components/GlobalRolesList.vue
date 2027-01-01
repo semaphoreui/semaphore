@@ -45,7 +45,7 @@
     <v-alert
       v-if="!features.global_roles_management"
       variant="tonal"
-      color="hsl(348deg, 86%, 61%)"
+      color="pro"
       class="PageAlert"
       data-testid="globalRoles-licenseAlert"
     >
@@ -58,7 +58,7 @@
       <v-btn
         variant="flat"
         v-if="isAdmin"
-        color="hsl(348deg, 86%, 61%)"
+        color="pro"
         @click="upgradeToPro('global_roles_management')"
         data-testid="globalRoles-upgrade"
       >

@@ -109,7 +109,7 @@
 
       <v-chip
         v-if="!workflowSchedulesAvailable"
-        color="hsl(348deg, 86%, 61%)"
+        color="pro"
         variant="flat"
         size="small"
         label
