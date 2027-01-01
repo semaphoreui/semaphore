@@ -194,8 +194,8 @@ import { getErrorMessage } from '@/lib/error';
 import { USER_PERMISSIONS } from '@/lib/constants';
 import PermissionsCheck from '@/components/PermissionsCheck';
 import ProjectMixin from '@/components/ProjectMixin';
-import EditDialog from '@/components/EditDialog.vue';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import InventoryGroupForm from '@/components/InventoryGroupForm.vue';
 
 export default {

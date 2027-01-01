@@ -32,14 +32,12 @@
             data-testid="templatesViewsDialog-docs"
             @click="docs.toggle()"
           />
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-close"
+            :label="$t('close')"
             @click="closeEditViewDialog()"
             data-testid="templatesViewsDialog-close"
-          >
-            <v-icon>mdi-close</v-icon>
-          </v-btn>
+          />
         </v-card-title>
         <v-card-text class="pt-3">
           <EditViewsForm :project-id="projectId"/>
@@ -70,16 +68,7 @@
       test-id="newTaskDialog"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="templates-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title data-testid="templates-title">
-        {{ $t('taskTemplates2') }}
-      </v-toolbar-title>
-      <v-spacer></v-spacer>
-
+    <PageHeader test-id="templates" :title="$t('taskTemplates2')">
       <v-menu location="bottom">
         <template v-slot:activator="{ props }">
           <v-btn
@@ -130,15 +119,13 @@
         </v-list>
       </v-menu>
 
-      <v-btn
-        icon
-        variant="text"
+      <IconButton
+        icon="mdi-cog"
+        :label="$t('settings')"
         @click="settingsSheet = true"
         data-testid="templates-tableSettings"
-      >
-        <v-icon>mdi-cog</v-icon>
-      </v-btn>
-    </v-toolbar>
+      />
+    </PageHeader>
 
     <!-- The active tab follows the route, as in Vuetify 2. Vuetify 3/4 select a link tab only when
          its link becomes active, and a group ignores the selection of a disabled tab: the tabs are
@@ -164,16 +151,14 @@
         <ViewTemplateStats v-if="view.show_template_stats" :stats="view.template_stats"/>
       </v-tab>
 
-      <v-btn
-        icon
-        variant="text"
+      <IconButton
+        v-if="can(USER_PERMISSIONS.manageProjectResources)"
+        icon="mdi-pencil"
+        :label="$t('edit')"
         class="mt-2 ml-4"
         @click="editViewsDialog = true"
-        v-if="can(USER_PERMISSIONS.manageProjectResources)"
         data-testid="templates-editViews"
-      >
-        <v-icon>mdi-pencil</v-icon>
-      </v-btn>
+      />
     </v-tabs>
 
     <v-divider style="margin-top: -1px;"/>
@@ -333,10 +318,10 @@
 import ItemListPageBase from '@/components/ItemListPageBase';
 import TaskLink from '@/components/TaskLink.vue';
 import axios from 'axios';
+import EventBus from '@/event-bus';
 import EditViewsForm from '@/components/EditViewsForm.vue';
 import TableSettingsSheet from '@/components/TableSettingsSheet.vue';
 import TaskList from '@/components/TaskList.vue';
-import EventBus from '@/event-bus';
 import StatusChip from '@/design-system/components/StatusChip.vue';
 import socket from '@/socket';
 import NewTaskDialog from '@/components/NewTaskDialog.vue';
@@ -347,6 +332,8 @@ import AppsMixin from '@/components/AppsMixin';
 import HelpButton from '@/components/HelpButton.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
 import ViewTemplateStats from '@/components/ViewTemplateStats.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 // Task events of a burst (a workflow, a schedule firing many templates) share one re-read of the
 // view counts.
@@ -364,6 +351,8 @@ export default {
     EditViewsForm,
     NewTaskDialog,
     ViewTemplateStats,
+    PageHeader,
+    IconButton,
   },
   props: {
     features: Object,

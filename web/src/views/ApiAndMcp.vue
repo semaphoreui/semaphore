@@ -1,21 +1,6 @@
 <template>
   <div data-testid="api-and-mcp-page" :data-state="pageState">
-    <v-toolbar flat>
-      <v-btn
-        icon
-        variant="text"
-        class="mr-4"
-        :aria-label="$t('host_back_to_projects')"
-        @click="returnToProjects()"
-        data-testid="tokens-back"
-      >
-        <v-icon>mdi-arrow-left</v-icon>
-      </v-btn>
-      <v-toolbar-title class="flex-0-1" data-testid="tokens-title">
-        {{ $t('api_and_mcp') }}
-      </v-toolbar-title>
-      <v-spacer />
-
+    <PageHeader test-id="tokens" back :title="$t('api_and_mcp')">
       <a
         :href="apiReference"
         class="mr-6"
@@ -36,7 +21,7 @@
       >
         {{ $t('tokenNew') }}
       </v-btn>
-    </v-toolbar>
+    </PageHeader>
 
     <v-tabs v-model="tab" class="px-4" data-testid="api-and-mcp-tabs">
       <v-tab key="tokens" value="tokens" data-testid="api-and-mcp-tab-tokens">
@@ -243,9 +228,8 @@
 </template>
 
 <script>
-import EventBus from '@/event-bus';
 import Tokens from '@/views/Tokens.vue';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import PageMixin from '@/components/PageMixin';
 import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import { GLOBAL_PERMISSIONS } from '@/lib/constants';
@@ -256,6 +240,7 @@ import {
   MCP_SETS, MCP_TOOLS_URL, mcpClients, isPlainRemoteHttp, mcpToolIcon,
   mcpToolSummary, MCP_PERMISSION_LABELS,
 } from '@/lib/mcpClients';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 // The tab is the address.
 const TAB_PATHS = {
@@ -274,6 +259,7 @@ export default {
     Tokens,
     CopyClipboardButton,
     ProFeatureEmpty,
+    PageHeader,
   },
 
   inheritAttrs: false,
@@ -518,10 +504,6 @@ export default {
         });
       }
       return tool.reason;
-    },
-
-    returnToProjects() {
-      EventBus.$emit('i-open-last-project');
     },
   },
 };

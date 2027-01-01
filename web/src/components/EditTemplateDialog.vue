@@ -41,8 +41,8 @@
 
 <script>
 import { APPS_WITH_OPTIONS_COLUMN } from '@/lib/constants';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import TemplateForm from './TemplateForm.vue';
-import EditDialog from './EditDialog.vue';
 import AppsMixin from './AppsMixin';
 
 export default {

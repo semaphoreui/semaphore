@@ -138,7 +138,7 @@
       data-testid="scheduleForm-templateId"
     />
 
-    <HighlightedCard
+    <Callout
       v-if="target === 'template' && item.template_id"
       class="mb-8"
       text-class=""
@@ -149,7 +149,7 @@
         :template="templates.find(t => t.id === item.template_id)"
         v-model="item.task_params"
       />
-    </HighlightedCard>
+    </Callout>
 
     <div v-if="type === 'run_at'">
       <v-text-field
@@ -499,7 +499,7 @@ import {
 } from '@/lib/cronPresets';
 import { getErrorMessage } from '@/lib/error';
 import TaskParamsForm from '@/components/TaskParamsForm.vue';
-import HighlightedCard from '@/components/HighlightedCard.vue';
+import Callout from '@/design-system/components/Callout.vue';
 
 dayjs.extend(utc);
 dayjs.extend(timezonePlugin);
@@ -642,7 +642,7 @@ function formatTimeInTZ(date, tz) {
 }
 
 export default {
-  components: { TaskParamsForm, HighlightedCard },
+  components: { TaskParamsForm, Callout },
   mixins: [ItemFormBase],
 
   data() {

@@ -41,16 +41,7 @@
       @yes="deleteItem(itemId)"
     />
 
-    <v-toolbar flat >
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="repositories-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title
-        class="flex-0-1"
-        data-testid="repositories-title"
-      >{{ $t('repositories') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader test-id="repositories" :title="$t('repositories')">
       <v-btn
         color="primary"
         variant="elevated"
@@ -58,7 +49,7 @@
         v-if="can(USER_PERMISSIONS.manageProjectResources)"
         data-testid="repositories-new"
       >{{ $t('newRepository') }}</v-btn>
-    </v-toolbar>
+    </PageHeader>
 
     <v-divider />
 
@@ -111,10 +102,11 @@ import ItemListPageBase from '@/components/ItemListPageBase';
 import RepositoryForm from '@/components/RepositoryForm.vue';
 import { isLocalRepositoryPath } from '@/lib/repositoryUrl';
 import axios from 'axios';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 export default {
   mixins: [ItemListPageBase],
-  components: { RepositoryForm },
+  components: { RepositoryForm, PageHeader },
   data() {
     return {
       keys: null,

@@ -45,6 +45,8 @@ const looks = {
 
 export const statusKinds = Object.freeze(Object.keys(looks));
 
+export const statusesOf = (kind) => Object.keys(looks[kind]);
+
 /**
  * The look of `status`: `{ color, icon, spinner, label }`. A status this version of the interface
  * does not know is a grey chip with its raw name: one row must not break the whole page.

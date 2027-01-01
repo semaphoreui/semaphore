@@ -26,16 +26,7 @@
       @run="startRun(runDialogWorkflow, $event)"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="workflows-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title class="flex-0-1" data-testid="workflows-title">
-        {{ $t('workflows') }}
-      </v-toolbar-title>
-      <v-spacer></v-spacer>
-
+    <PageHeader test-id="workflows" :title="$t('workflows')">
       <v-btn
         variant="elevated"
         color="primary"
@@ -47,15 +38,13 @@
         {{ $t('newWorkflow') }}
       </v-btn>
 
-      <v-btn
-        icon
-        variant="text"
+      <IconButton
+        icon="mdi-cog"
+        :label="$t('settings')"
         @click="settingsSheet = true"
         data-testid="workflows-tableSettings"
-      >
-        <v-icon>mdi-cog</v-icon>
-      </v-btn>
-    </v-toolbar>
+      />
+    </PageHeader>
 
     <v-divider style="margin-top: -1px;"/>
 
@@ -217,12 +206,16 @@ import { getErrorMessage } from '@/lib/error';
 import StatusChip from '@/design-system/components/StatusChip.vue';
 import WorkflowRunDialog from '@/components/WorkflowRunDialog.vue';
 import { workflowRunLocation } from '@/lib/workflowRunQuery';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
   components: {
     StatusChip,
     TableSettingsSheet,
     WorkflowRunDialog,
+    PageHeader,
+    IconButton,
   },
   mixins: [ItemListPageBase],
 

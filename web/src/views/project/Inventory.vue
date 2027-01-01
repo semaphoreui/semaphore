@@ -89,17 +89,7 @@
       @yes="deleteItem(itemId)"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="inventory-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title
-        class="flex-0-1"
-        data-testid="inventory-title"
-      >{{ $t('inventory') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
-
+    <PageHeader test-id="inventory" :title="$t('inventory')">
       <!-- `offset-y` of Vuetify 2: the menu, wider than the button, is pushed back into the
         window up to 12 px from its edge, 4 px past the end of the button (16 px from the edge);
         Vuetify 4 flips it to the end of the button instead -->
@@ -137,7 +127,7 @@
           </v-list-item>
         </v-list>
       </v-menu>
-    </v-toolbar>
+    </PageHeader>
 
     <v-divider />
 
@@ -241,6 +231,7 @@ import {
 import AppsMixin from '@/components/AppsMixin';
 import axios from 'axios';
 import TemplateSelectForm from '@/components/TemplateSelectForm.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 export default {
   computed: {
@@ -284,7 +275,7 @@ export default {
   },
   mixins: [ItemListPageBase, AppsMixin],
   components: {
-    TemplateSelectForm, InventoryForm, McpInventoryForm, TerraformInventoryForm,
+    TemplateSelectForm, InventoryForm, McpInventoryForm, TerraformInventoryForm, PageHeader,
   },
 
   props: {

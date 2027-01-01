@@ -72,23 +72,16 @@
         v-if="sourceStorageType"
         data-testid="key-sourceBody"
       >
-        <v-alert
-          variant="tonal"
-          color="pro"
-          class="PageAlert PageAlert--flat-top mb-0"
+        <ProNotice
           v-if="!supportStorages && sourceStorageType === 'vault'"
+          class="PageAlert--flat-top mb-0"
+          feature="secret_storage_management"
+          can-upgrade
+          test-id="key-storage"
           data-testid="key-storageUpgradeAlert"
         >
-          <span v-html="$t('project_runners_only_pro')"></span>
-          <v-btn
-            class="ml-2"
-            color="pro"
-            @click="upgradeToPro()"
-            data-testid="key-storageUpgrade"
-          >
-            {{ $t('upgrade_to_pro') }}
-          </v-btn>
-        </v-alert>
+          {{ $t('secret_storage_pro_text') }}
+        </ProNotice>
 
         <v-autocomplete
           v-if="supportStorages && sourceStorageType === 'vault'"
@@ -355,11 +348,13 @@
 </style>
 <script>
 import ItemFormBase from '@/components/ItemFormBase';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
+import ProNotice from '@/design-system/components/ProNotice.vue';
 
 export default {
   components: {
     CopyClipboardButton,
+    ProNotice,
   },
 
   mixins: [ItemFormBase],

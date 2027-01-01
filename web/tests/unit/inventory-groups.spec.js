@@ -6,7 +6,7 @@ import InventoryGroups from '@/views/project/InventoryGroups.vue';
 import InventoryGroupForm from '@/components/InventoryGroupForm.vue';
 import EventBus from '@/event-bus';
 import { messages } from '@/lang';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import mockAxios from './helpers/axiosMock';
 
 async function flush() {

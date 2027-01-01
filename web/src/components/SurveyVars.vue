@@ -93,7 +93,7 @@
               </v-col>
             </v-row>
 
-            <HighlightedCard
+            <Callout
               v-if="editedVar.type === 'enum' || editedVar.type === 'select'"
               class="mb-4"
               tick-left="60px"
@@ -188,7 +188,7 @@
                   </v-chip>
                 </template>
               </v-select>
-            </HighlightedCard>
+            </Callout>
 
             <v-text-field
               type="number"
@@ -393,14 +393,14 @@
 import { VueDraggable as draggable } from 'vue-draggable-plus';
 import HelpButton from '@/components/HelpButton.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
-import HighlightedCard from '@/components/HighlightedCard.vue';
+import Callout from '@/design-system/components/Callout.vue';
 
 export default {
   components: {
     draggable,
     HelpButton,
     HelpDialog,
-    HighlightedCard,
+    Callout,
   },
   props: {
     vars: Array,

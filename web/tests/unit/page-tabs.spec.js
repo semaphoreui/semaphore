@@ -2,7 +2,7 @@ import './setup';
 import { expect } from 'chai';
 import { mount } from '@vue/test-utils';
 import { createRouter, createMemoryHistory } from 'vue-router';
-import PageTabs from '@/components/PageTabs.vue';
+import PageTabs from '@/design-system/components/PageTabs.vue';
 import trackPreviousPath from '@/router/previousPath';
 
 const TABS = [
