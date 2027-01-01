@@ -69,3 +69,12 @@ Oferuje klucze trzech typów, a wybór zależy od adresu URL:
 
 Klucz, który nie pasuje do adresu URL, nie przekazuje Git żadnych danych logowania, a klonowanie
 prywatnego repozytorium kończy się wtedy niepowodzeniem.
+
+## Testuj połączenie {#repository-testConnection}
+
+Łączy się z repozytorium przy użyciu adresu, gałęzi lub tagu i klucza wpisanych w formularzu i
+pokazuje, czy to działa. Nic nie jest zapisywane ani klonowane, a nieudany test nie blokuje zapisu.
+
+Test działa na serwerze Semaphore. Runner na innej maszynie może mieć inny dostęp do sieci. Przycisk
+nie pojawia się dla adresu `file` ani ścieżki bezwzględnej, które mogą istnieć tylko na maszynie
+wykonującej zadanie.

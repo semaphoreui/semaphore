@@ -156,6 +156,19 @@ export default {
   absPath: 'abs. path',
   branch: 'Branch / Tag',
   accessKey: 'Access Key',
+  repositoryTest: 'Test connection',
+  repositoryTest_ok: 'Connected. The branch or tag exists.',
+  repositoryTest_branch_not_found: 'Connected, but there is no such branch or tag.',
+  repositoryTest_invalid_key: 'The access key can not be read. Check it in the Key Store.',
+  repositoryTest_auth_failed:
+    'Access denied, or there is no such repository. Check the URL and the access key.',
+  repositoryTest_host_key_failed: 'The SSH host key of the server was not accepted.',
+  repositoryTest_unreachable:
+    'Can not connect to the server. Check the address, the network and the TLS certificate.',
+  repositoryTest_timeout: 'The server did not answer in time.',
+  repositoryTest_failed: 'The test failed. The reason is in the log of the Semaphore server.',
+  repositoryTestHint:
+    'Tested from the Semaphore server. A remote runner can have different network access.',
   credentialsToAccessToTheGitRepositoryItShouldBe:
     'Credentials to access to the Git repository. It should be:',
   ifYouUseGitOrSshUrl: 'if you use Git or SSH URL.',
@@ -1251,6 +1264,7 @@ export default {
   audit_kind_resource_repository_create: 'Repository created',
   audit_kind_resource_repository_update: 'Repository updated',
   audit_kind_resource_repository_delete: 'Repository deleted',
+  audit_kind_resource_repository_test: 'Repository connection tested',
   audit_kind_resource_template_create: 'Template created',
   audit_kind_resource_template_update: 'Template updated',
   audit_kind_resource_template_delete: 'Template deleted',

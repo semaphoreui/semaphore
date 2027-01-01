@@ -103,6 +103,7 @@ const (
 	ResourceRepositoryCreate            Kind = "resource.repository/create"
 	ResourceRepositoryUpdate            Kind = "resource.repository/update"
 	ResourceRepositoryDelete            Kind = "resource.repository/delete"
+	ResourceRepositoryTest              Kind = "resource.repository/test"
 	ResourceTemplateCreate              Kind = "resource.template/create"
 	ResourceTemplateUpdate              Kind = "resource.template/update"
 	ResourceTemplateDelete              Kind = "resource.template/delete"

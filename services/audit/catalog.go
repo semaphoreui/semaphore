@@ -112,6 +112,7 @@ func Catalog() []Entry {
 		{Kind: ResourceRepositoryCreate, Type: TypeCreation},
 		{Kind: ResourceRepositoryUpdate, Type: TypeChange},
 		{Kind: ResourceRepositoryDelete, Type: TypeDeletion},
+		{Kind: ResourceRepositoryTest, Type: TypeAccess, Metadata: RepositoryTestMetadata{}},
 		{Kind: ResourceTemplateCreate, Type: TypeCreation, Metadata: TemplateMetadata{}, Partial: []Reason{ReasonInventoryFailed}},
 		{Kind: ResourceTemplateUpdate, Type: TypeChange, Metadata: TemplateMetadata{}},
 		{Kind: ResourceTemplateDelete, Type: TypeDeletion},

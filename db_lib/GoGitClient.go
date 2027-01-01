@@ -339,3 +339,58 @@ func (c GoGitClient) GetRemoteBranches(r GitRepository) ([]string, error) {
 	}
 	return branches, nil
 }
+
+func (c GoGitClient) CheckRemoteRef(r GitRepository) (bool, error) {
+	auth, err := c.getAuthMethod(r)
+	if err != nil {
+		var userErr *common_errors.UserVisibleError
+		if errors.As(err, &userErr) {
+			return false, err
+		}
+		return false, fmt.Errorf("%w: %w", ErrAccessKeyUnusable, err)
+	}
+
+	remote := git.NewRemote(memory.NewStorage(), &config.RemoteConfig{
+		Name: "origin",
+		URLs: []string{r.Repository.GetGitURL(false)},
+	})
+
+	ctx, cancel := r.deadlineContext()
+	defer cancel()
+
+	type listResult struct {
+		refs []*plumbing.Reference
+		err  error
+	}
+	done := make(chan listResult, 1)
+
+	// The ssh transport of go-git does not watch the context while it connects,
+	// so the deadline is enforced here as well.
+	go func() {
+		refs, listErr := remote.ListContext(ctx, &git.ListOptions{Auth: auth})
+		done <- listResult{refs, listErr}
+	}()
+
+	var result listResult
+	select {
+	case result = <-done:
+	case <-ctx.Done():
+		return false, ctx.Err()
+	}
+
+	if errors.Is(result.err, transport.ErrEmptyRemoteRepository) {
+		return false, nil
+	}
+	if result.err != nil {
+		return false, result.err
+	}
+
+	for _, ref := range result.refs {
+		if ref.Name() == plumbing.NewBranchReferenceName(r.Repository.GitBranch) ||
+			ref.Name() == plumbing.NewTagReferenceName(r.Repository.GitBranch) {
+			return true, nil
+		}
+	}
+
+	return false, nil
+}

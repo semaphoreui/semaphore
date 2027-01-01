@@ -66,3 +66,11 @@ typů; který zvolit, závisí na URL:
 
 Klíč, který neodpovídá URL, nedá Gitu žádné přihlašovací údaje a soukromý repozitář se pak
 nepodaří naklonovat.
+
+## Otestovat připojení {#repository-testConnection}
+
+Připojí se k repozitáři s adresou, větví nebo tagem a klíčem zadanými ve formuláři a ukáže, zda to
+funguje. Nic se neuloží ani nenaklonuje a neúspěšný test nebrání uložení.
+
+Test běží na serveru Semaphore. Runner na jiném stroji může mít jiný přístup k síti. Tlačítko se
+nezobrazuje u URL `file` ani u absolutní cesty, které mohou existovat jen na stroji, kde úloha běží.

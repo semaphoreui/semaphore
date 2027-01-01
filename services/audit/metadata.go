@@ -260,6 +260,13 @@ type HostConfigMetadata struct {
 	Type string `json:"type"`
 }
 
+// RepositoryTestMetadata tells where a stored key was sent by a connection test,
+// which saves nothing. The URL holds no credentials.
+type RepositoryTestMetadata struct {
+	GitURL string `json:"git_url"`
+	Status string `json:"status"`
+}
+
 // InventoryMetadata names the inventory type. For an mcp inventory it also
 // counts its MCP servers after the save; never a URL or a token. For a managed
 // inventory it names the top-level variable keys the save changed; never their

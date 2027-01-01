@@ -125,6 +125,29 @@
         </v-tooltip>
       </template>
     </v-autocomplete>
+
+    <div v-if="canTest" class="mb-4">
+      <v-btn
+        color="primary"
+        variant="tonal"
+        :loading="testing"
+        :disabled="formSaving || !testReady"
+        data-testid="repository-testConnection"
+        @click="testConnection()"
+      >{{ $t('repositoryTest') }}</v-btn>
+
+      <v-alert
+        v-if="testResult"
+        :color="testResult.ok ? 'success' : 'error'"
+        variant="tonal"
+        density="compact"
+        class="mt-3"
+        data-testid="repository-testResult"
+      >
+        <div>{{ testResult.text }}</div>
+        <div class="text-body-small">{{ $t('repositoryTestHint') }}</div>
+      </v-alert>
+    </div>
   </v-form>
 </template>
 <style lang="scss">
@@ -176,7 +199,19 @@
 <script>
 import axios from 'axios';
 import ItemFormBase from '@/components/ItemFormBase';
+import { getErrorMessage } from '@/lib/error';
 import { getRepositoryUrlType } from '@/lib/repositoryUrl';
+
+const TEST_STATUSES = [
+  'ok',
+  'branch_not_found',
+  'invalid_key',
+  'auth_failed',
+  'host_key_failed',
+  'unreachable',
+  'timeout',
+  'failed',
+];
 
 export default {
   mixins: [ItemFormBase],
@@ -186,6 +221,11 @@ export default {
       helpKey: null,
 
       keys: null,
+
+      testing: false,
+      testResult: null,
+      testAbort: null,
+
       inventoryTypes: [{
         id: 'static',
         name: 'Static',
@@ -217,9 +257,78 @@ export default {
     type() {
       return getRepositoryUrlType(this.item.git_url);
     },
+    // A local repository lives on the machine which runs the task, maybe a runner,
+    // so the server can not test it.
+    canTest() {
+      return !['local', 'file'].includes(this.type);
+    },
+    testReady() {
+      return this.type != null && !!this.item.git_branch && !!this.item.ssh_key_id;
+    },
+  },
+
+  watch: {
+    // A result belongs to the values it was asked with
+    'item.git_url': 'forgetTest',
+    'item.git_branch': 'forgetTest',
+    'item.ssh_key_id': 'forgetTest',
+  },
+
+  beforeUnmount() {
+    this.forgetTest();
   },
 
   methods: {
+    forgetTest() {
+      if (this.testAbort) {
+        this.testAbort.abort();
+      }
+      this.testAbort = null;
+      this.testing = false;
+      this.testResult = null;
+    },
+
+    // The form is reused for the next repository
+    afterReset() {
+      this.forgetTest();
+    },
+
+    async testConnection() {
+      this.forgetTest();
+
+      const abort = new AbortController();
+      this.testAbort = abort;
+      this.testing = true;
+
+      let result;
+      try {
+        const { status } = (await axios({
+          method: 'post',
+          url: `/api/project/${this.projectId}/repositories/test`,
+          responseType: 'json',
+          data: {
+            git_url: this.item.git_url,
+            git_branch: this.item.git_branch,
+            ssh_key_id: this.item.ssh_key_id,
+          },
+          signal: abort.signal,
+        })).data;
+        result = {
+          ok: status === 'ok',
+          text: this.$t(`repositoryTest_${TEST_STATUSES.includes(status) ? status : 'failed'}`),
+        };
+      } catch (err) {
+        result = { ok: false, text: getErrorMessage(err) };
+      }
+
+      // The form has changed or closed meanwhile.
+      if (abort.signal.aborted) {
+        return;
+      }
+      this.testing = false;
+      this.testResult = result;
+    },
+
     getTypeOfUrl(url) {
       return getRepositoryUrlType(url);
     },

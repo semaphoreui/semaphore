@@ -70,3 +70,12 @@ obligatorio. Ofrece claves de tres tipos; cuál elegir depende de la URL:
 
 Una clave que no corresponde a la URL no da a Git ninguna credencial, y la clonación de un
 repositorio privado falla entonces.
+
+## Probar la conexión {#repository-testConnection}
+
+Se conecta al repositorio con la dirección, la rama o etiqueta y la clave escritas en el formulario,
+y muestra si funciona. No se guarda ni se clona nada, y una prueba fallida no impide guardar.
+
+La prueba se ejecuta en el servidor Semaphore. Un runner en otra máquina puede tener otro acceso a
+la red. El botón no aparece para una URL `file` ni para una ruta absoluta, que pueden existir solo
+en la máquina que ejecuta la tarea.

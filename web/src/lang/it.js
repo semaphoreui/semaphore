@@ -118,6 +118,20 @@ export default {
   absPath: 'percorso ass.',
   branch: 'Ramo',
   accessKey: 'Chiave di accesso',
+  repositoryTest: 'Prova la connessione',
+  repositoryTest_ok: 'Connesso. Il ramo o il tag esiste.',
+  repositoryTest_branch_not_found: 'Connesso, ma il ramo o il tag non esiste.',
+  repositoryTest_invalid_key:
+    'La chiave di accesso non può essere letta. Controllala nel Negozio chiavi.',
+  repositoryTest_auth_failed:
+    'Accesso negato, oppure il repository non esiste. Controlla l\'URL e la chiave di accesso.',
+  repositoryTest_host_key_failed: 'La chiave host SSH del server non è stata accettata.',
+  repositoryTest_unreachable:
+    'Impossibile connettersi al server. Controlla l\'indirizzo, la rete e il certificato TLS.',
+  repositoryTest_timeout: 'Il server non ha risposto in tempo.',
+  repositoryTest_failed: 'La prova non è riuscita. Il motivo è nel log del server Semaphore.',
+  repositoryTestHint:
+    'Provato dal server Semaphore. Un runner remoto può avere un accesso alla rete diverso.',
   credentialsToAccessToTheGitRepositoryItShouldBe: 'Credenziali per accedere al repository Git. Dovrebbe essere:',
   ifYouUseGitOrSshUrl: 'se utilizzi l\'URL Git o SSH.',
   ifYouUseHttpsOrFileUrl: 'se utilizzi l\'URL HTTPS o file.',

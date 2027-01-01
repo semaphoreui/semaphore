@@ -71,3 +71,13 @@ Pflichtfeld. Es bietet Schlüssel von drei Typen an; welcher zu wählen ist, hä
 
 Ein Schlüssel, der nicht zur URL passt, gibt Git keine Credentials, und ein privates Repository
 lässt sich dann nicht klonen.
+
+## Verbindung testen {#repository-testConnection}
+
+Verbindet sich mit der Adresse, dem Branch oder Tag und dem Schlüssel aus dem Formular mit dem
+Repository und zeigt, ob es funktioniert. Nichts wird gespeichert oder geklont, und ein
+fehlgeschlagener Test verhindert das Speichern nicht.
+
+Der Test läuft auf dem Semaphore-Server. Ein Runner auf einer anderen Maschine kann einen anderen
+Netzwerkzugang haben. Bei einer `file`-URL oder einem absoluten Pfad wird die Schaltfläche nicht
+angezeigt, da beide möglicherweise nur auf der Maschine existieren, die den Task ausführt.

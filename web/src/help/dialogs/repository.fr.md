@@ -69,3 +69,13 @@ propose des clés de trois types ; celui à choisir dépend de l'URL :
 
 Une clé qui ne correspond pas à l'URL ne donne aucun identifiant à Git, et le clonage d'un dépôt
 privé échoue alors.
+
+## Tester la connexion {#repository-testConnection}
+
+Se connecte au dépôt avec l'adresse, la branche ou le tag et la clé saisis dans le formulaire, et
+indique si cela fonctionne. Rien n'est enregistré ni cloné, et un test échoué n'empêche pas
+d'enregistrer.
+
+Le test s'exécute sur le serveur Semaphore. Un runner sur une autre machine peut avoir un accès
+réseau différent. Le bouton n'apparaît pas pour une URL `file` ni pour un chemin absolu, qui
+peuvent n'exister que sur la machine qui exécute la tâche.

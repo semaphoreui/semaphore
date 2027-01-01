@@ -122,6 +122,21 @@ export default {
   absPath: 'Absoluter Pfad',
   branch: 'Branch',
   accessKey: 'Zugangsschlüssel',
+  repositoryTest: 'Verbindung testen',
+  repositoryTest_ok: 'Verbunden. Der Branch oder Tag ist vorhanden.',
+  repositoryTest_branch_not_found: 'Verbunden, aber diesen Branch oder Tag gibt es nicht.',
+  repositoryTest_invalid_key:
+    'Der Zugangsschlüssel kann nicht gelesen werden. Prüfen Sie ihn im Schlüsselspeicher.',
+  repositoryTest_auth_failed:
+    'Zugriff verweigert, oder das Repository existiert nicht. Prüfen Sie die URL und den Zugangsschlüssel.',
+  repositoryTest_host_key_failed: 'Der SSH-Hostschlüssel des Servers wurde nicht akzeptiert.',
+  repositoryTest_unreachable:
+    'Keine Verbindung zum Server. Prüfen Sie die Adresse, das Netzwerk und das TLS-Zertifikat.',
+  repositoryTest_timeout: 'Der Server hat nicht rechtzeitig geantwortet.',
+  repositoryTest_failed:
+    'Der Test ist fehlgeschlagen. Der Grund steht im Log des Semaphore-Servers.',
+  repositoryTestHint:
+    'Vom Semaphore-Server aus getestet. Ein entfernter Runner kann einen anderen Netzwerkzugang haben.',
   credentialsToAccessToTheGitRepositoryItShouldBe: 'Zugangsdaten zum Git Repository. Dies sollte sein:',
   ifYouUseGitOrSshUrl: 'wenn Sie Git- oder SSH-URL verwenden.',
   ifYouUseHttpsOrFileUrl: 'wenn Sie HTTPS- oder Datei-URL verwenden.',

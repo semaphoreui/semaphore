@@ -118,6 +118,21 @@ export default {
   absPath: 'chemin absolu',
   branch: 'Branche',
   accessKey: 'Clé d\'accès',
+  repositoryTest: 'Tester la connexion',
+  repositoryTest_ok: 'Connecté. La branche ou le tag existe.',
+  repositoryTest_branch_not_found: 'Connecté, mais cette branche ou ce tag n\'existe pas.',
+  repositoryTest_invalid_key:
+    'La clé d\'accès est illisible. Vérifiez-la dans le Magasin de clés.',
+  repositoryTest_auth_failed:
+    'Accès refusé, ou le dépôt n\'existe pas. Vérifiez l\'URL et la clé d\'accès.',
+  repositoryTest_host_key_failed: 'La clé d\'hôte SSH du serveur n\'a pas été acceptée.',
+  repositoryTest_unreachable:
+    'Connexion au serveur impossible. Vérifiez l\'adresse, le réseau et le certificat TLS.',
+  repositoryTest_timeout: 'Le serveur n\'a pas répondu à temps.',
+  repositoryTest_failed:
+    'Le test a échoué. La raison figure dans le journal du serveur Semaphore.',
+  repositoryTestHint:
+    'Testé depuis le serveur Semaphore. Un runner distant peut avoir un accès réseau différent.',
   credentialsToAccessToTheGitRepositoryItShouldBe: 'Identifiants pour accéder au dépôt Git. Cela devrait être :',
   ifYouUseGitOrSshUrl: 'si vous utilisez l\'URL Git ou SSH.',
   ifYouUseHttpsOrFileUrl: 'si vous utilisez l\'URL HTTPS ou de fichier.',

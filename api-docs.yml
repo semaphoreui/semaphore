@@ -1825,6 +1825,33 @@ definitions:
         description: Share one checkout of this repository between all templates instead of cloning it per template. Templates of a monorepo can not have a branch of their own or let tasks override the branch or commit.
         example: false
 
+  RepositoryTestRequest:
+    type: object
+    properties:
+      git_url:
+        type: string
+        example: git@example.com:org/repo.git
+      git_branch:
+        type: string
+        description: Branch or tag
+        example: main
+      ssh_key_id:
+        type: integer
+
+  RepositoryTestResult:
+    type: object
+    properties:
+      status:
+        type: string
+        description: >-
+          ok - connected, the branch or the tag is there; branch_not_found - connected, it is not;
+          invalid_key - the access key can not be read; auth_failed - access was denied or there is
+          no such repository; host_key_failed - the SSH host key was not accepted; unreachable - no
+          connection to the server; timeout - no answer in time; failed - another error, see the
+          log of the Semaphore server
+        enum: [ok, branch_not_found, invalid_key, auth_failed, host_key_failed, unreachable, timeout, failed]
+        example: ok
+
   Repository:
     type: object
     properties:
@@ -4903,6 +4930,32 @@ paths:
           description: Repository created
           schema:
             $ref: "#/definitions/Repository"
+
+  /project/{project_id}/repositories/test:
+    parameters:
+      - $ref: "#/parameters/project_id"
+    post:
+      tags:
+        - repository
+      summary: Tests the connection to a Git repository, saves nothing
+      description: >-
+        Connects from the Semaphore server with the settings of the request and looks for the
+        branch or the tag.
+      parameters:
+        - name: RepositoryTest
+          in: body
+          required: true
+          schema:
+            $ref: "#/definitions/RepositoryTestRequest"
+      responses:
+        400:
+          description: Invalid URL or branch, or a local repository
+        404:
+          description: The key is not in the project
+        200:
+          description: The result of the test. A test that failed also answers 200, read status
+          schema:
+            $ref: "#/definitions/RepositoryTestResult"
 
   /project/{project_id}/repositories/{repository_id}:
     parameters:

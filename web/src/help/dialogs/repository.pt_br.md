@@ -67,3 +67,12 @@ obrigatório. Ele oferece chaves de três tipos, e a escolha depende da URL:
 
 Uma chave que não corresponde à URL não fornece credenciais ao Git, e um repositório privado então
 falha ao ser clonado.
+
+## Testar a conexão {#repository-testConnection}
+
+Conecta-se ao repositório com o endereço, o ramo ou a tag e a chave digitados no formulário e mostra
+se funciona. Nada é salvo nem clonado, e um teste com falha não impede de salvar.
+
+O teste é executado no servidor Semaphore. Um runner em outra máquina pode ter um acesso à rede
+diferente. O botão não aparece para uma URL `file` nem para um caminho absoluto, que podem existir
+apenas na máquina que executa a tarefa.

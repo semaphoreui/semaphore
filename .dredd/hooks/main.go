@@ -27,6 +27,8 @@ var skipTests = []string{
 	"project > /api/project/{project_id}/hosts/{host_id} > Get a host of the project (PRO) > 200 > application/json",
 	"/api/hosts/{host_id} > Get a host (PRO) > 200 > application/json",
 	"/api/hosts/{host_id}/decommission > Decommission the host (PRO) > 204 > application/json",
+	// Needs a live git server. Covered by TestTestRepositoryConnection in api/projects.
+	"repository > /api/project/{project_id}/repositories/test > Tests the connection to a Git repository, saves nothing > 200 > application/json",
 	// Only a source of the Pro module has a check, and it needs its outside system.
 	"inventory > /api/project/{project_id}/inventory/{inventory_id}/sources/check > Checks the settings of a source against its outside system, saves nothing > 200 > application/json",
 }

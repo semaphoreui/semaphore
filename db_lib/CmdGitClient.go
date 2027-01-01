@@ -274,6 +274,46 @@ func (c CmdGitClient) GetRemoteBranches(r GitRepository) ([]string, error) {
 	return branchNames, nil
 }
 
+func (c CmdGitClient) CheckRemoteRef(r GitRepository) (bool, error) {
+	keyInstallation, err := c.keyInstaller.Install(r.Repository.SSHKey, db.AccessKeyRoleGit, r.Logger)
+	if err != nil {
+		return false, fmt.Errorf("%w: %w", ErrAccessKeyUnusable, err)
+	}
+
+	defer keyInstallation.Destroy() //nolint: errcheck
+
+	ctx, cancel := r.deadlineContext()
+	defer cancel()
+
+	branchRef := "refs/heads/" + r.Repository.GitBranch
+	tagRef := "refs/tags/" + r.Repository.GitBranch
+
+	cmd := c.makeCmd(ctx, r, GitRepositoryTmpPath, keyInstallation,
+		"ls-remote", "--refs", "--end-of-options", r.Repository.GetGitURL(true), branchRef, tagRef)
+	// ClassifyRemoteError reads the English messages.
+	cmd.Env = append(cmd.Env, "LC_ALL=C")
+
+	out, err := cmd.Output()
+	if err != nil {
+		// A killed git reports only the signal.
+		if ctx.Err() != nil {
+			return false, ctx.Err()
+		}
+		return false, err
+	}
+
+	// git matches the end of a ref name, so "refs/heads/main" also finds
+	// "refs/heads/refs/heads/main".
+	for _, line := range strings.Split(string(out), "\n") {
+		_, ref, _ := strings.Cut(strings.TrimSpace(line), "\t")
+		if ref == branchRef || ref == tagRef {
+			return true, nil
+		}
+	}
+
+	return false, nil
+}
+
 func getRepositoryBranchNames(branches []string) []string {
 	branchNames := make([]string, 0, len(branches))
 

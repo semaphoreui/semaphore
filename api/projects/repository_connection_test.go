@@ -1,0 +1,134 @@
+package projects
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/gorilla/mux"
+	"github.com/semaphoreui/semaphore/api/helpers"
+	"github.com/semaphoreui/semaphore/db"
+	"github.com/semaphoreui/semaphore/pkg/ssh"
+	"github.com/semaphoreui/semaphore/services/audit"
+	"github.com/semaphoreui/semaphore/services/audit/audittest"
+	"github.com/semaphoreui/semaphore/services/server"
+	"github.com/semaphoreui/semaphore/util"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// newGitRefsServer answers as a git server whose repository has the branch main,
+// to the user bot with the password s3cr3t only.
+func newGitRefsServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	pkt := func(s string) string { return fmt.Sprintf("%04x%s", len(s)+4, s) }
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		login, password, _ := r.BasicAuth()
+		if login != "bot" || password != "s3cr3t" {
+			w.Header().Set("WWW-Authenticate", `Basic realm="git"`)
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Content-Type", "application/x-git-upload-pack-advertisement")
+		_, _ = w.Write([]byte(pkt("# service=git-upload-pack\n") + "0000" +
+			pkt(strings.Repeat("a", 40)+" refs/heads/main\x00agent=test\n") + "0000"))
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func (f membershipFixture) postRepositoryTest(user db.User, projectID int, body string) (*httptest.ResponseRecorder, *audittest.Recorder) {
+	encryption := server.NewAccessKeyEncryptionService(f.store, f.store, f.store, f.store)
+	controller := NewRepositoryController(ssh.KeyInstaller{}, encryption)
+	router := mux.NewRouter()
+	api := router.PathPrefix("/api/project/{project_id}").Subrouter()
+	api.Use(ProjectMiddleware, GetMustCanMiddleware(db.CanManageProjectResources))
+	api.Path("/repositories/test").HandlerFunc(controller.TestRepositoryConnection).Methods(http.MethodPost)
+
+	rec := &audittest.Recorder{}
+	r := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/project/%d/repositories/test", projectID), strings.NewReader(body))
+	r = helpers.SetContextValue(r, "store", f.store)
+	r = helpers.SetContextValue(r, "user", &user)
+	r = helpers.SetContextValue(r, "log_writer", nopLogWriter{})
+	r = helpers.SetContextValue(r, "audit", rec)
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, r)
+	return w, rec
+}
+
+func TestTestRepositoryConnection(t *testing.T) {
+	config := util.Config
+	t.Cleanup(func() { util.Config = config })
+	f := newMembershipFixture(t)
+	util.Config.TmpPath = t.TempDir()
+	git := newGitRefsServer(t)
+
+	encryption := server.NewAccessKeyEncryptionService(f.store, f.store, f.store, f.store)
+	keys := server.NewAccessKeyService(f.store, encryption, f.store, f.store)
+	createKey := func(projectID int, name, password string) db.AccessKey {
+		key, err := keys.Create(db.AccessKey{
+			Name: name, Type: db.AccessKeyLoginPassword, ProjectID: &projectID,
+			LoginPassword: db.LoginPassword{Login: "bot", Password: password},
+		})
+		require.NoError(t, err)
+		return key
+	}
+	other, err := f.store.CreateProject(db.Project{Name: "other"})
+	require.NoError(t, err)
+	good := createKey(f.project.ID, "good", "s3cr3t")
+	bad := createKey(f.project.ID, "bad", "wr0ng")
+	foreign := createKey(other.ID, "foreign", "s3cr3t")
+
+	guest, err := f.store.CreateUser(db.UserWithPwd{Pwd: "verystrongpassword1", User: db.User{Username: "guest", Name: "guest", Email: "guest@example.com"}})
+	require.NoError(t, err)
+	require.NoError(t, f.store.CreateProjectUser(f.project.ID, guest.ID, []int{f.roles[db.ProjectGuest].ID}))
+
+	tests := []struct {
+		name   string
+		user   db.User
+		url    string
+		branch string
+		key    db.AccessKey
+		code   int
+		status string
+	}{
+		{"connected", f.member, git.URL + "/ops.git", "main", good, http.StatusOK, "ok"},
+		{"missing branch", f.member, git.URL + "/ops.git", "dev", good, http.StatusOK, "branch_not_found"},
+		{"wrong password", f.member, git.URL + "/ops.git", "main", bad, http.StatusOK, "auth_failed"},
+		{"key of another project", f.member, git.URL + "/ops.git", "main", foreign, http.StatusNotFound, ""},
+		{"user without the permission", guest, git.URL + "/ops.git", "main", good, http.StatusForbidden, ""},
+		{"local path", f.member, "/srv/ops", "", good, http.StatusBadRequest, ""},
+		{"file url", f.member, "file:///srv/ops.git", "main", good, http.StatusBadRequest, ""},
+		{"option as url", f.member, "--upload-pack=x", "main", good, http.StatusBadRequest, ""},
+		{"invalid branch", f.member, git.URL + "/ops.git", "a..b", good, http.StatusBadRequest, ""},
+		{"no branch", f.member, git.URL + "/ops.git", "", good, http.StatusBadRequest, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			body, err := json.Marshal(map[string]any{"git_url": tt.url, "git_branch": tt.branch, "ssh_key_id": tt.key.ID})
+			require.NoError(t, err)
+
+			w, rec := f.postRepositoryTest(tt.user, f.project.ID, string(body))
+
+			require.Equal(t, tt.code, w.Code, w.Body.String())
+			assert.NotContains(t, w.Body.String(), "s3cr3t")
+			if tt.status == "" {
+				kinds, err := rec.Kinds()
+				require.NoError(t, err)
+				assert.NotContains(t, kinds, audit.ResourceRepositoryTest)
+				return
+			}
+			assert.JSONEq(t, `{"status":"`+tt.status+`"}`, w.Body.String())
+			event := only(t, rec, audit.ResourceRepositoryTest).Event
+			assert.Equal(t, audit.RepositoryTestMetadata{GitURL: tt.url, Status: tt.status}, event.Metadata)
+			assert.Equal(t, tt.key.Name, event.Target.Name)
+		})
+	}
+
+	repos, err := f.store.GetRepositories(f.project.ID, db.RetrieveQueryParams{})
+	require.NoError(t, err)
+	assert.Empty(t, repos, "a test must save nothing")
+}

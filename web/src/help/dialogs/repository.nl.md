@@ -69,3 +69,13 @@ biedt sleutels van drie typen aan; welke u kiest, hangt af van de URL:
 
 Een sleutel die niet bij de URL past, geeft Git geen referenties, en het klonen van een
 privérepository mislukt dan.
+
+## Verbinding testen {#repository-testConnection}
+
+Maakt verbinding met de repository met het adres, de branch of tag en de sleutel uit het formulier,
+en toont of het werkt. Er wordt niets opgeslagen of gekloond, en een mislukte test houdt opslaan
+niet tegen.
+
+De test draait op de Semaphore-server. Een runner op een andere machine kan andere netwerktoegang
+hebben. De knop verschijnt niet bij een `file`-URL of een absoluut pad, die mogelijk alleen bestaan
+op de machine die de taak uitvoert.

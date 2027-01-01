@@ -6,15 +6,18 @@ import (
 	"fmt"
 	"net/http"
 	"sync"
+	"time"
 
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/db_lib"
+	"github.com/semaphoreui/semaphore/pkg/common_errors"
 	"github.com/semaphoreui/semaphore/pkg/git"
 	"github.com/semaphoreui/semaphore/pkg/ssh"
 	"github.com/semaphoreui/semaphore/pkg/task_logger"
 	"github.com/semaphoreui/semaphore/services/audit"
 	"github.com/semaphoreui/semaphore/util"
+	log "github.com/sirupsen/logrus"
 )
 
 // RepositoryMiddleware ensures a repository exists and loads it to the context
@@ -132,6 +135,122 @@ func (c *RepositoryController) GetRepositoryBranches(w http.ResponseWriter, r *h
 	}
 
 	helpers.WriteJSON(w, http.StatusOK, branches)
+}
+
+// repositoryTestTimeout is how long a connection test may take.
+const repositoryTestTimeout = 15 * time.Second
+
+type repositoryTestRequest struct {
+	GitURL    string `json:"git_url"`
+	GitBranch string `json:"git_branch"`
+	SSHKeyID  int    `json:"ssh_key_id"`
+}
+
+type repositoryTestResult struct {
+	Status db_lib.RemoteStatus `json:"status"`
+}
+
+// TestRepositoryConnection connects to a git repository with the settings of the
+// request, which need not be saved, and answers whether the branch or the tag is
+// there. A test that failed also answers 200. The text of git goes only to the
+// server log, as it can hold credentials.
+func (c *RepositoryController) TestRepositoryConnection(w http.ResponseWriter, r *http.Request) {
+	project := helpers.GetFromContext(r, "project").(db.Project)
+
+	var request repositoryTestRequest
+	if !helpers.Bind(w, r, &request) {
+		return
+	}
+
+	repo := db.Repository{
+		// Only the form shows the name, which a test does not need.
+		Name:      "test",
+		ProjectID: project.ID,
+		GitURL:    request.GitURL,
+		GitBranch: request.GitBranch,
+		SSHKeyID:  request.SSHKeyID,
+	}
+
+	if err := repo.Validate(); err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+
+	// Such a repository lives on the machine which runs the task, maybe a runner.
+	if repo.GetType() == db.RepositoryLocal || repo.GetType() == db.RepositoryFile {
+		helpers.WriteErrorStatus(w, "A local repository can not be tested", http.StatusBadRequest)
+		return
+	}
+
+	key, err := helpers.Store(r).GetAccessKey(project.ID, request.SSHKeyID)
+	if err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+	repo.SSHKey = key
+
+	status, err := c.testConnection(r, repo)
+	if err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+
+	// A test sends a stored key to a host without saving anything, so without
+	// this event nothing would tell.
+	helpers.Audit(r).Record(r.Context(), audit.Event{
+		Kind:      audit.ResourceRepositoryTest,
+		Target:    audit.ResourceTarget(audit.TargetCredential, key.ID, key.Name),
+		ProjectID: project.ID,
+		Metadata: audit.RepositoryTestMetadata{
+			GitURL: repo.GetRedactedGitURL(),
+			Status: string(status),
+		},
+	})
+
+	helpers.WriteJSON(w, http.StatusOK, repositoryTestResult{Status: status})
+}
+
+// testConnection returns an error only when the test could not be made.
+func (c *RepositoryController) testConnection(r *http.Request, repo db.Repository) (db_lib.RemoteStatus, error) {
+	logger := log.WithFields(log.Fields{
+		"context":    "repository_test",
+		"project_id": repo.ProjectID,
+		"key_id":     repo.SSHKeyID,
+	})
+
+	if err := c.encryptionService.DeserializeSecret(&repo.SSHKey); err != nil {
+		logger.WithError(err).Warn("can not read access key")
+		return db_lib.RemoteInvalidKey, nil
+	}
+
+	hostConfigs, err := c.hostConfigs(r, repo)
+	if err != nil {
+		return "", err
+	}
+	defer hostConfigs.Destroy()
+
+	found, err := db_lib.GitRepository{
+		Repository:  repo,
+		Client:      db_lib.CreateDefaultGitClient(c.keyInstaller),
+		Logger:      task_logger.NopLogger{},
+		HostConfigs: hostConfigs,
+		Deadline:    time.Now().Add(repositoryTestTimeout),
+	}.CheckRemoteRef()
+
+	var userErr *common_errors.UserVisibleError
+	switch {
+	case errors.As(err, &userErr):
+		return "", err
+	case err != nil:
+		status := db_lib.ClassifyRemoteError(err)
+		logger.WithField("status", status).Warn(
+			"repository connection test failed: " + db_lib.RedactRemoteError(err, repo))
+		return status, nil
+	case !found:
+		return db_lib.RemoteBranchNotFound, nil
+	default:
+		return db_lib.RemoteOK, nil
+	}
 }
 
 // GetRepositoryPlaybooks returns the list of playbook (.yml/.yaml) file paths,

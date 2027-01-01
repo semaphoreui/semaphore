@@ -67,3 +67,12 @@ erbjuder nycklar av tre typer, och valet beror på URL:en:
 
 En nyckel som inte matchar URL:en ger inte Git några inloggningsuppgifter, och ett privat kodarkiv
 misslyckas då med att klonas.
+
+## Testa anslutning {#repository-testConnection}
+
+Ansluter till kodarkivet med adressen, grenen eller taggen och nyckeln i formuläret och visar om det
+fungerar. Inget sparas eller klonas, och ett misslyckat test hindrar inte att du sparar.
+
+Testet körs på Semaphore-servern. En runner på en annan maskin kan ha annan nätverksåtkomst. Knappen
+visas inte för en `file`-URL eller en absolut sökväg, som kanske bara finns på maskinen som kör
+uppgiften.

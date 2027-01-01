@@ -78,6 +78,7 @@ export default [
   'resource.repository/create',
   'resource.repository/update',
   'resource.repository/delete',
+  'resource.repository/test',
   'resource.template/create',
   'resource.template/update',
   'resource.template/delete',

@@ -68,3 +68,12 @@ anahtar sunar; hangisini seçeceğiniz URL'ye bağlıdır:
 
 URL'ye uymayan bir anahtar Git'e hiçbir kimlik bilgisi vermez ve bu durumda özel bir depo
 klonlanamaz.
+
+## Bağlantıyı test et {#repository-testConnection}
+
+Formdaki adres, dal veya etiket ve anahtarla depoya bağlanır ve çalışıp çalışmadığını gösterir.
+Hiçbir şey kaydedilmez veya klonlanmaz; başarısız bir test kaydetmeyi engellemez.
+
+Test, Semaphore sunucusunda çalışır. Başka bir makinedeki runner'ın ağ erişimi farklı olabilir.
+`file` URL'si veya mutlak yol için düğme gösterilmez; bunlar yalnızca görevi çalıştıran makinede
+bulunabilir.

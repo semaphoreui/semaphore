@@ -154,6 +154,19 @@ export default {
   absPath: 'mutlak yol',
   branch: 'Dal / Etiket',
   accessKey: 'Erişim anahtarı',
+  repositoryTest: 'Bağlantıyı test et',
+  repositoryTest_ok: 'Bağlanıldı. Dal veya etiket mevcut.',
+  repositoryTest_branch_not_found: 'Bağlanıldı, ancak böyle bir dal veya etiket yok.',
+  repositoryTest_invalid_key: 'Erişim anahtarı okunamıyor. Anahtar deposunda kontrol edin.',
+  repositoryTest_auth_failed:
+    'Erişim reddedildi veya böyle bir depo yok. URL\'yi ve erişim anahtarını kontrol edin.',
+  repositoryTest_host_key_failed: 'Sunucunun SSH ana makine anahtarı kabul edilmedi.',
+  repositoryTest_unreachable:
+    'Sunucuya bağlanılamıyor. Adresi, ağı ve TLS sertifikasını kontrol edin.',
+  repositoryTest_timeout: 'Sunucu zamanında yanıt vermedi.',
+  repositoryTest_failed: 'Test başarısız oldu. Nedeni Semaphore sunucusunun günlüğünde.',
+  repositoryTestHint:
+    'Semaphore sunucusundan test edildi. Uzak bir runner\'ın ağ erişimi farklı olabilir.',
   credentialsToAccessToTheGitRepositoryItShouldBe:
     'Git deposuna erişmek için kullanılacak kimlik bilgileri. Şunlardan biri olmalıdır:',
   ifYouUseGitOrSshUrl: "Git veya SSH URL'si kullanıyorsanız.",
@@ -1207,6 +1220,7 @@ export default {
   audit_kind_resource_repository_create: 'Depo oluşturuldu',
   audit_kind_resource_repository_update: 'Depo güncellendi',
   audit_kind_resource_repository_delete: 'Depo silindi',
+  audit_kind_resource_repository_test: 'Depo bağlantısı test edildi',
   audit_kind_resource_template_create: 'Şablon oluşturuldu',
   audit_kind_resource_template_update: 'Şablon güncellendi',
   audit_kind_resource_template_delete: 'Şablon silindi',

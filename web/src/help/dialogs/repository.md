@@ -67,3 +67,12 @@ offers keys of three types, the one to choose depends on the URL:
 
 A key that does not match the URL gives Git no credentials, and a private repository then fails
 to clone.
+
+## Test connection {#repository-testConnection}
+
+Connects to the repository with the address, the branch or tag and the key typed in the form, and
+shows whether it works. Nothing is saved or cloned, and a failed test does not stop you from saving.
+
+The test runs on the Semaphore server. A runner on another machine can have different network
+access. The button is not shown for a `file` URL or an absolute path, which may exist only on the
+machine that runs the task.

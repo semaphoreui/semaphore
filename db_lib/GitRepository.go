@@ -42,6 +42,9 @@ type GitClient interface {
 	GetLastCommitHash(r GitRepository) (hash string, err error)
 	GetLastRemoteCommitHash(r GitRepository) (hash string, err error)
 	GetRemoteBranches(r GitRepository) ([]string, error)
+	// CheckRemoteRef connects to the remote and reports whether it has a branch
+	// or a tag named as the branch of the repository. It clones nothing.
+	CheckRemoteRef(r GitRepository) (found bool, err error)
 }
 
 type GitRepository struct {
@@ -232,4 +235,9 @@ func (r GitRepository) GetLastRemoteCommitHash() (hash string, err error) {
 
 func (r GitRepository) GetRemoteBranches() ([]string, error) {
 	return r.Client.GetRemoteBranches(r)
+}
+
+// CheckRemoteRef is not retried: a person is waiting for the answer.
+func (r GitRepository) CheckRemoteRef() (bool, error) {
+	return r.Client.CheckRemoteRef(r)
 }

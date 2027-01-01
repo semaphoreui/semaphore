@@ -69,3 +69,12 @@ di tre tipi; quella da scegliere dipende dall'URL:
 
 Una chiave che non corrisponde all'URL non dà a Git alcuna credenziale, e la clonazione di un
 repository privato allora fallisce.
+
+## Prova la connessione {#repository-testConnection}
+
+Si connette al repository con l'indirizzo, il ramo o il tag e la chiave inseriti nel modulo, e mostra
+se funziona. Nulla viene salvato o clonato, e una prova non riuscita non impedisce di salvare.
+
+La prova viene eseguita sul server Semaphore. Un runner su un'altra macchina può avere un accesso
+alla rete diverso. Il pulsante non compare per un URL `file` o un percorso assoluto, che possono
+esistere solo sulla macchina che esegue il compito.
