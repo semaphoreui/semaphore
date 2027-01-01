@@ -2,6 +2,7 @@ package sql
 
 import (
 	"encoding/json"
+	"strconv"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/go-gorp/gorp/v3"
@@ -48,6 +49,10 @@ func (d *SqlDb) CreateTemplate(tmpl db.Template) (db.Template, error) {
 	}
 
 	tmpl.ApplyLegacyEnvironmentField()
+
+	if err := d.verifyTemplateEnvironments(tmpl); err != nil {
+		return db.Template{}, err
+	}
 
 	query, args, err := sq.Insert("project__template").
 		SetMap(map[string]any{
@@ -131,6 +136,12 @@ func (d *SqlDb) UpdateTemplate(tmpl db.Template) error {
 		return err
 	}
 
+	tmpl.ApplyLegacyEnvironmentField()
+
+	if err := d.verifyTemplateEnvironments(tmpl); err != nil {
+		return err
+	}
+
 	query, args, err := sq.Update("project__template").
 		SetMap(map[string]any{
 			"inventory_id":                  tmpl.InventoryID,
@@ -185,7 +196,6 @@ func (d *SqlDb) UpdateTemplate(tmpl db.Template) error {
 		return err
 	}
 
-	tmpl.ApplyLegacyEnvironmentField()
 	return d.UpdateTemplateEnvironments(tmpl.ProjectID, tmpl.ID, tmpl.EnvironmentIDs)
 }
 
@@ -673,6 +683,31 @@ func (d *SqlDb) UpdateTemplateRole(role db.TemplateRolePerm) error {
 		role.ID)
 
 	return err
+}
+
+// verifyTemplateEnvironments rejects a variable group which does not exist in
+// the project of the template, for example one deleted while the template was
+// being edited. It runs before anything is written, so a refused save changes
+// nothing.
+func (d *SqlDb) verifyTemplateEnvironments(tmpl db.Template) error {
+	for _, envID := range tmpl.EnvironmentIDs {
+		var count int
+
+		err := d.selectOne(&count,
+			"select count(*) from project__environment where project_id=? and id=?",
+			tmpl.ProjectID, envID)
+
+		if err != nil {
+			return err
+		}
+
+		if count == 0 {
+			return common_errors.NewValidationError(
+				"variable group " + strconv.Itoa(envID) + " does not exist")
+		}
+	}
+
+	return nil
 }
 
 // verifyTemplateRepository rejects a template which would move a repository
