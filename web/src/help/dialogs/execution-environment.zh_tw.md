@@ -4,7 +4,7 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 # 執行環境設定
 
-以名稱儲存的容器映像檔，包含任務所需的工具。範本可以選擇一個環境，也可以使用專案或系統的預設環境。只有使用 Docker 或 Kubernetes 的執行器才會在容器中執行任務。
+以名稱儲存的容器映像檔，包含任務所需的工具。範本可以選擇一個環境，也可以使用專案的預設環境。只有使用 Docker 或 Kubernetes 的執行器才會在容器中執行任務。
 
 ## 名稱 {#executionEnvironment-name}
 
@@ -28,4 +28,4 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 本專案中的登入名稱與密碼金鑰，執行器用它登入映像檔登錄庫。公開映像檔請留空。
 
-當映像檔換到另一個登錄庫時，金鑰會被清除，以免密碼傳送到其他主機。全域環境沒有金鑰：請在執行器上設定登錄庫存取。
+當映像檔換到另一個登錄庫時，金鑰會被清除，以免密碼傳送到其他主機。

@@ -146,8 +146,8 @@ Deixe o campo vazio para utilizar a tag do inventário, ou nenhuma.
 
 ## Execution environment {#templateForm-executionEnvironment}
 
-A imagem de contentor em que as tarefas deste modelo são executadas. **Default** usa o ambiente do
-projeto ou, se não existir, do sistema. **Do not use** ignora estas predefinições.
+A imagem de contentor em que as tarefas deste modelo são executadas. **Default** usa o ambiente
+predefinido do projeto. **Do not use** ignora-o.
 
 Uma tarefa com ambiente só é executada num executor com Docker ou Kubernetes e nunca diretamente
 num anfitrião. Os ambientes são geridos na página **Execution Environments**.

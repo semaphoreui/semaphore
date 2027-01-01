@@ -1,7 +1,5 @@
 import './setup';
 import { expect } from 'chai';
-import { h } from 'vue';
-import { RouterView } from 'vue-router';
 import { flushPromises, mount } from '@vue/test-utils';
 import ExecutionEnvironments from '@/views/ExecutionEnvironments.vue';
 import ExecutionEnvironmentDefault from '@/components/ExecutionEnvironmentDefault.vue';
@@ -10,11 +8,11 @@ import EditTemplateDialog from '@/components/EditTemplateDialog.vue';
 import TemplateForm from '@/components/TemplateForm.vue';
 import mockAxios from './helpers/axiosMock';
 
-const GLOBAL = {
-  id: 1, project_id: null, name: 'AWX EE', image: 'quay.io/ansible/awx-ee:24.6.1', pull_policy: null, registry_key_id: null, system_default: true,
+const AWX = {
+  id: 1, project_id: 7, name: 'AWX EE', image: 'quay.io/ansible/awx-ee:24.6.1', pull_policy: null, registry_key_id: null, project_default: true,
 };
-const OWN = {
-  id: 2, project_id: 7, name: 'Network', image: 'quay.io/acme/net:1', pull_policy: 'always', registry_key_id: 5, system_default: false,
+const NETWORK = {
+  id: 2, project_id: 7, name: 'Network', image: 'quay.io/acme/net:1', pull_policy: 'always', registry_key_id: 5, project_default: false,
 };
 const KEYS = [
   { id: 4, name: 'SSH', type: 'ssh' },
@@ -29,7 +27,7 @@ describe('Execution environments', () => {
   let environments;
 
   beforeEach(() => {
-    environments = [GLOBAL, OWN];
+    environments = [AWX, NETWORK];
     http = mockAxios();
     http.respond(({ url, method }) => {
       if (method !== 'get') return null;
@@ -49,11 +47,10 @@ describe('Execution environments', () => {
     http.restore();
   });
 
-  async function mountWith(component, props, plugins = []) {
+  async function mountWith(component, props) {
     wrapper = mount(component, {
       props,
       global: {
-        plugins,
         mocks: { $t: (key, args) => (args ? `${key} ${Object.values(args)}` : key) },
         stubs: {
           EditDialog: true, YesNoDialog: true, ObjectRefsDialog: true,
@@ -74,12 +71,12 @@ describe('Execution environments', () => {
       ...props,
     });
 
-    it('lets a project change its own environments and only use the global ones', async () => {
+    it('lists the environments with the default and the names of the keys', async () => {
       await page();
       const rows = wrapper.findAll(`${id('executionEnvironments-table')} tbody tr`);
       expect(rows).to.have.length(2);
-      expect(rows[0].find(id('executionEnvironments-rowGlobal')).exists()).to.equal(true);
-      expect(rows[0].find(id('executionEnvironments-rowActions')).exists()).to.equal(false);
+      expect(rows.map((row) => row.find(id('executionEnvironments-rowDefault')).exists()))
+        .to.deep.equal([true, false]);
       expect(rows[1].find(id('executionEnvironments-rowActions')).exists()).to.equal(true);
       expect(rows[1].text()).to.contain('Quay robot');
     });
@@ -89,21 +86,6 @@ describe('Execution environments', () => {
       expect(wrapper.find(id('executionEnvironments-new')).exists()).to.equal(false);
       expect(wrapper.find(id('executionEnvironments-rowActions')).exists()).to.equal(false);
       expect(wrapper.getComponent(ExecutionEnvironmentDefault).props('canEdit')).to.equal(false);
-    });
-
-    it('asks for the global environments without a project, and for no keys', async () => {
-      environments = [GLOBAL];
-      await page({ projectId: null });
-      expect(http.requests.map((r) => r.url)).to.deep.equal(['/api/execution_environments']);
-      expect(wrapper.find(id('executionEnvironments-rowActions')).exists()).to.equal(true);
-    });
-
-    it('sends nobody but a system manager to edit the global environments', async () => {
-      await page({
-        projectId: null, isAdmin: false, user: { global_permissions: 0 }, userPermissions: 255,
-      });
-      expect(wrapper.find(id('executionEnvironments-new')).exists()).to.equal(false);
-      expect(wrapper.find(id('executionEnvironments-rowActions')).exists()).to.equal(false);
     });
 
     it('keeps the environments listed in a plan without the feature', async () => {
@@ -123,16 +105,16 @@ describe('Execution environments', () => {
 
     it('does not go back to a default read before the last change', async () => {
       const list = (current) => [1, 2, 3]
-        .map((n) => ({ ...GLOBAL, id: n, system_default: n === current }));
+        .map((n) => ({ ...AWX, id: n, project_default: n === current }));
       environments = list(1);
-      await page({ projectId: null });
+      await page();
 
       const answers = [];
       http.respond(({ url, method }) => {
         if (method === 'get' && url.endsWith('/execution_environments')) {
           return new Promise((resolve) => { answers.push(resolve); });
         }
-        return method === 'get' ? { ...GLOBAL } : null;
+        return method === 'get' ? { id: 7 } : null;
       });
       const setting = wrapper.getComponent(ExecutionEnvironmentDefault).vm;
       await setting.save(3);
@@ -143,45 +125,12 @@ describe('Execution environments', () => {
       answers[1](list(2));
       await flushPromises();
       expect(wrapper.vm.items).to.deep.equal(list(2));
-      await setting.save(null);
-      expect(writes().pop().url).to.equal('/api/execution_environments/2');
-    });
-
-    it('starts anew when the address moves between a project and the system', async () => {
-      const { default: router } = await import('@/router');
-      await router.push('/project/7/execution_environments');
-      const App = {
-        render() {
-          return h(RouterView, {
-            projectId: parseInt(this.$route.params.projectId, 10) || null,
-            user: { admin: true },
-            systemInfo: { features: LICENSED },
-          });
-        },
-      };
-      await mountWith(App, {}, [router]);
-      const shown = () => wrapper.getComponent(ExecutionEnvironments).vm;
-      shown().editItem(2);
-
-      environments = [GLOBAL];
-      await router.push('/execution_environments');
-      await flushPromises();
-      expect(shown().items).to.deep.equal([GLOBAL]);
-      expect(shown().editDialog).to.not.equal(true);
-      expect(shown().headers.map((x) => x.key)).to.not.include('registry_key_id');
-
-      environments = [GLOBAL, OWN];
-      await router.push('/project/7/execution_environments');
-      await flushPromises();
-      expect(shown().items).to.have.length(2);
-      expect(shown().keys).to.have.length(2);
     });
   });
 
   describe('the default', () => {
     it('is saved with the other settings of the project left as they are', async () => {
       await mountWith(ExecutionEnvironmentDefault, { projectId: 7, environments, canEdit: true });
-      expect(wrapper.vm.items[0].title).to.contain('AWX EE');
       await wrapper.vm.save(2);
       expect(writes()).to.have.length(1);
       expect(writes()[0]).to.include({ method: 'put', url: '/api/project/7' });
@@ -190,14 +139,13 @@ describe('Execution environments', () => {
       });
     });
 
-    it('of the system is a mark on the environment, moved before the list is read again', async () => {
-      environments = [GLOBAL, { ...GLOBAL, id: 3, system_default: false }];
-      await mountWith(ExecutionEnvironmentDefault, { environments, canEdit: true });
-      await wrapper.vm.save(3);
+    it('can be taken back before the list is read again', async () => {
+      await mountWith(ExecutionEnvironmentDefault, { projectId: 7, environments, canEdit: true });
+      await wrapper.vm.save(2);
+      await wrapper.vm.save(1);
       await wrapper.vm.save(null);
-      expect(writes().map((r) => [r.url, r.data.system_default])).to.deep.equal([
-        ['/api/execution_environments/3', true], ['/api/execution_environments/3', false],
-      ]);
+      expect(writes().map((r) => r.data.default_execution_environment_id))
+        .to.deep.equal([2, 1, null]);
     });
   });
 
@@ -235,13 +183,6 @@ describe('Execution environments', () => {
       await wrapper.get(`${id('executionEnvironment-image')} input`).setValue('Not an image');
       await wrapper.vm.save();
       expect(writes()).to.deep.equal([]);
-    });
-
-    it('has no credential for a global environment', async () => {
-      await mountWith(ExecutionEnvironmentForm, { itemId: 'new' });
-      expect(wrapper.find(id('executionEnvironment-registryKeyId')).exists()).to.equal(false);
-      expect(wrapper.find(id('executionEnvironment-globalInfo')).exists()).to.equal(true);
-      expect(http.requests).to.deep.equal([]);
     });
   });
 

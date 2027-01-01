@@ -5,8 +5,8 @@ form: src/components/ExecutionEnvironmentForm.vue
 # Ambiente de execução
 
 Uma imagem de contentor com as ferramentas de que as tarefas precisam, com um nome. Um modelo
-escolhe um ambiente ou usa o predefinido do projeto ou do sistema. As tarefas só são executadas em
-contentores em executores com Docker ou Kubernetes.
+escolhe um ambiente ou usa o predefinido do projeto. As tarefas só são executadas em contentores em
+executores com Docker ou Kubernetes.
 
 ## Nome {#executionEnvironment-name}
 
@@ -21,8 +21,8 @@ Para que serve o ambiente; aparece na lista por baixo do nome.
 A imagem a partir da qual o contentor da tarefa é iniciado, por exemplo
 `quay.io/ansible/awx-ee:24.6.1`. O campo é obrigatório.
 
-Sem etiqueta nem digest a imagem é `latest`, que pode mudar entre duas tarefas; indique uma versão. Uma
-alteração só se aplica a novas tarefas: uma tarefa mantém a imagem com que foi criada.
+Sem etiqueta nem digest a imagem é `latest`, que pode mudar entre duas tarefas; indique uma versão.
+Uma alteração só se aplica a novas tarefas: uma tarefa mantém a imagem com que foi criada.
 
 ## Pull policy {#executionEnvironment-pullPolicy}
 
@@ -37,4 +37,4 @@ Uma chave deste projeto com utilizador e palavra-passe com que o executor entra 
 campo vazio para uma imagem pública.
 
 Quando a imagem muda de registo, a chave é limpa, para que a palavra-passe não chegue a outro
-anfitrião. Um ambiente global não tem chave: configure o acesso ao registo nos executores.
+anfitrião.

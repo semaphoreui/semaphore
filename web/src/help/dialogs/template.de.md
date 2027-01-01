@@ -151,8 +151,8 @@ leer, um den Tag des Inventorys oder keinen zu verwenden.
 
 ## Execution environment {#templateForm-executionEnvironment}
 
-Das Container-Image, in dem die Tasks dieser Vorlage laufen. **Default** übernimmt die Umgebung des
-Projekts oder, falls es keine hat, des Systems. **Do not use** ignoriert diese Standards.
+Das Container-Image, in dem die Tasks dieser Vorlage laufen. **Default** übernimmt den Standard des
+Projekts. **Do not use** ignoriert ihn.
 
 Ein Task mit einer Umgebung läuft nur auf einem Runner mit dem Docker- oder Kubernetes-Executor und
 nie direkt auf einem Host. Umgebungen werden auf der Seite **Execution Environments** verwaltet.

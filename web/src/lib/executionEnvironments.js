@@ -99,14 +99,11 @@ export function templateFields(choice) {
 }
 
 /**
- * The environment of the templates that choose none: the default of the project, else of the
- * system.
+ * The environment of the templates that choose none: the default of the project.
  *
- * @param {object[]} environments the environments a project can use, the global ones included
+ * @param {object[]} environments the environments of the project
  * @returns {object|null}
  */
 export function inheritedEnvironment(environments) {
-  return environments.find((env) => env.project_default)
-    || environments.find((env) => env.system_default)
-    || null;
+  return environments.find((env) => env.project_default) || null;
 }

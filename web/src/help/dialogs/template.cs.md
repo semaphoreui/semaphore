@@ -141,8 +141,8 @@ nebo žádný.
 
 ## Execution environment {#templateForm-executionEnvironment}
 
-Image kontejneru, ve kterém běží úlohy této šablony. **Default** převezme prostředí projektu, nebo
-pokud chybí, systému. **Do not use** tyto výchozí hodnoty ignoruje.
+Image kontejneru, ve kterém běží úlohy této šablony. **Default** převezme výchozí prostředí
+projektu. **Do not use** ho ignoruje.
 
 Úloha s prostředím běží jen na runneru s executorem Docker nebo Kubernetes a nikdy přímo na
 hostiteli. Prostředí se spravují na stránce **Execution Environments**.

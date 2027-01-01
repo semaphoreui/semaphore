@@ -5,8 +5,8 @@ form: src/components/ExecutionEnvironmentForm.vue
 # Ambiente di esecuzione
 
 Un'immagine di container con gli strumenti necessari ai compiti, sotto un nome. Un modello sceglie
-un ambiente o prende quello predefinito del progetto o del sistema. I compiti girano in container
-solo sugli esecutori con Docker o Kubernetes.
+un ambiente o prende quello predefinito del progetto. I compiti girano in container solo sugli
+esecutori con Docker o Kubernetes.
 
 ## Nome {#executionEnvironment-name}
 
@@ -21,8 +21,8 @@ A cosa serve l'ambiente; mostrato nell'elenco sotto il nome.
 L'immagine da cui viene avviato il container del compito, ad esempio
 `quay.io/ansible/awx-ee:24.6.1`. Il campo è obbligatorio.
 
-Senza tag né digest l'immagine è `latest`, che può cambiare tra due compiti: indica una versione. Una
-modifica vale solo per i nuovi compiti: un compito conserva l'immagine con cui è stato creato.
+Senza tag né digest l'immagine è `latest`, che può cambiare tra due compiti: indica una versione.
+Una modifica vale solo per i nuovi compiti: un compito conserva l'immagine con cui è stato creato.
 
 ## Pull policy {#executionEnvironment-pullPolicy}
 
@@ -33,9 +33,8 @@ altro progetto potrebbe usare la copia già presente.
 
 ## Registry credential {#executionEnvironment-registryKeyId}
 
-Una chiave di questo progetto con login e password con cui l'esecutore accede al registro. Lascia
-il campo vuoto per un'immagine pubblica.
+Una chiave di questo progetto con login e password con cui l'esecutore accede al registro. Lascia il
+campo vuoto per un'immagine pubblica.
 
 Quando l'immagine passa a un altro registro, la chiave viene rimossa, così la password non arriva a
-un altro host. Un ambiente globale non ha una chiave: configura l'accesso al registro sugli
-esecutori.
+un altro host.

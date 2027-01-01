@@ -112,7 +112,7 @@ skip: surveyVarDialog-name, surveyVarDialog-title, surveyVarDialog-description, 
 
 ## Execution environment {#templateForm-executionEnvironment}
 
-執行此範本任務的容器映像檔。**Default** 使用專案的環境，如果沒有則使用系統的環境。**Do not use** 忽略這些預設值。
+執行此範本任務的容器映像檔。**Default** 使用專案的預設環境。**Do not use** 忽略該預設環境。
 
 帶有環境的任務只在使用 Docker 或 Kubernetes 的執行器上執行，絕不會直接在主機上執行。環境在 **Execution Environments** 頁面中管理。
 

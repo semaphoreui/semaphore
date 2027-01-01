@@ -128,7 +128,7 @@ Ansible, Terraform, OpenTofu, Terragrunt 템플릿에 표시됩니다.
 
 ## Execution environment {#templateForm-executionEnvironment}
 
-이 템플릿의 작업이 실행되는 컨테이너 이미지입니다. **Default** 값은 프로젝트의 환경을, 없으면 시스템의 환경을 사용합니다. **Do not use** 값은 이 기본값을 무시합니다.
+이 템플릿의 작업이 실행되는 컨테이너 이미지입니다. **Default** 값은 프로젝트의 기본 환경을 사용합니다. **Do not use** 값은 이 기본값을 무시합니다.
 
 환경이 있는 작업은 Docker 또는 Kubernetes 실행기를 쓰는 러너에서만 실행되며 호스트에서 직접 실행되지 않습니다. 환경은 **Execution Environments** 페이지에서 관리합니다.
 

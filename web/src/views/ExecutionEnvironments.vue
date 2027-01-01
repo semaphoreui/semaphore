@@ -43,18 +43,7 @@
     />
 
     <v-toolbar flat>
-      <v-btn
-        v-if="isGlobal"
-        icon
-        variant="text"
-        class="mr-4"
-        @click="returnToProjects()"
-        data-testid="executionEnvironments-back"
-      >
-        <v-icon>mdi-arrow-left</v-icon>
-      </v-btn>
       <v-app-bar-nav-icon
-        v-else
         @click="showDrawer()"
         data-testid="executionEnvironments-drawerToggle"
       ></v-app-bar-nav-icon>
@@ -92,8 +81,7 @@
     >
       <v-icon size="64" color="grey">mdi-package-variant-closed</v-icon>
       <div class="text-headline-small mt-4">{{ $t('executionEnvironment_empty') }}</div>
-      <div class="mt-2">{{ $t(isGlobal
-        ? 'executionEnvironment_emptyGlobalText' : 'executionEnvironment_emptyText') }}</div>
+      <div class="mt-2">{{ $t('executionEnvironment_emptyText') }}</div>
     </div>
 
     <!-- Without the feature the environments stay listed: a template may still use one. -->
@@ -120,17 +108,11 @@
             <div class="d-flex flex-wrap align-center" style="column-gap: 8px">
               <span data-testid="executionEnvironments-rowName">{{ item.name }}</span>
               <v-chip
-                v-if="isGlobal ? item.system_default : item.project_default"
+                v-if="item.project_default"
                 size="x-small"
                 color="primary"
                 data-testid="executionEnvironments-rowDefault"
               >{{ $t('executionEnvironment_default') }}</v-chip>
-              <v-chip
-                v-if="!isGlobal && item.project_id == null"
-                size="x-small"
-                variant="outlined"
-                data-testid="executionEnvironments-rowGlobal"
-              >{{ $t('executionEnvironment_global') }}</v-chip>
             </div>
             <div
               v-if="item.description"
@@ -156,9 +138,7 @@
         </template>
 
         <template v-slot:item.actions="{ item }">
-          <!-- A project only uses a global environment; an administrator manages it. -->
           <v-btn-group
-            v-if="isGlobal || item.project_id != null"
             density="compact"
             data-testid="executionEnvironments-rowActions"
           >
@@ -196,20 +176,14 @@
 </style>
 <script>
 import axios from 'axios';
-import EventBus from '@/event-bus';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import PageMixin from '@/components/PageMixin';
 import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import ExecutionEnvironmentDefault from '@/components/ExecutionEnvironmentDefault.vue';
 import ExecutionEnvironmentForm from '@/components/ExecutionEnvironmentForm.vue';
-import { GLOBAL_PERMISSIONS, USER_PERMISSIONS } from '@/lib/constants';
+import { USER_PERMISSIONS } from '@/lib/constants';
 import { pullPolicyKey } from '@/lib/executionEnvironments';
-import { hasGlobalPermission } from '@/lib/role-permissions';
 
-/**
- * The execution environments of a project (its own and, read only, the global ones), or the
- * global ones for an administrator when the address has no project.
- */
 export default {
   components: { ExecutionEnvironmentDefault, ExecutionEnvironmentForm, ProFeatureEmpty },
 
@@ -223,10 +197,6 @@ export default {
   },
 
   computed: {
-    isGlobal() {
-      return this.projectId == null;
-    },
-
     locked() {
       return !this.features.execution_environments;
     },
@@ -236,24 +206,15 @@ export default {
     },
 
     canSetDefault() {
-      return this.isGlobal ? this.canManage : this.can(USER_PERMISSIONS.updateProject, null);
+      return this.can(USER_PERMISSIONS.updateProject, null);
     },
   },
 
   methods: {
     pullPolicyKey,
 
-    // Called from data() of the base, before the computed properties exist.
-    allowActions() {
-      return this.projectId == null
-        ? hasGlobalPermission(this.user, GLOBAL_PERMISSIONS.manageSystem)
-        : this.can(USER_PERMISSIONS.manageProjectResources, null);
-    },
-
     async beforeLoadItems() {
-      if (!this.isGlobal) {
-        this.keys = await this.loadProjectResources('keys');
-      }
+      this.keys = await this.loadProjectResources('keys');
     },
 
     // Only the last request counts: an earlier one may be answered after a change of the default.
@@ -270,21 +231,14 @@ export default {
       return id == null ? '—' : this.keys.find((key) => key.id === id)?.name || `#${id}`;
     },
 
-    returnToProjects() {
-      EventBus.$emit('i-open-last-project');
-    },
-
     getHeaders() {
-      const isGlobal = this.projectId == null;
       return [
         { title: this.$t('name'), key: 'name', width: '35%' },
         {
           title: this.$t('executionEnvironment_image'), key: 'image', width: '40%', minWidth: 240,
         },
         { title: this.$t('executionEnvironment_pullPolicy'), key: 'pull_policy' },
-        ...(isGlobal ? [] : [
-          { title: this.$t('executionEnvironment_registryKey'), key: 'registry_key_id' },
-        ]),
+        { title: this.$t('executionEnvironment_registryKey'), key: 'registry_key_id' },
         {
           title: this.$t('actions'), key: 'actions', sortable: false, width: '0%',
         },
@@ -292,9 +246,7 @@ export default {
     },
 
     getItemsUrl() {
-      return this.isGlobal
-        ? '/api/execution_environments'
-        : `/api/project/${this.projectId}/execution_environments`;
+      return `/api/project/${this.projectId}/execution_environments`;
     },
 
     getSingleItemUrl() {

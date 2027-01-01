@@ -102,7 +102,7 @@ Ansible、Terraform、OpenTofu、Terragrunt のテンプレートで表示され
 
 ## Execution environment {#templateForm-executionEnvironment}
 
-このテンプレートのタスクを実行するコンテナーイメージです。**Default** はプロジェクトの環境を使い、なければシステムの環境を使います。**Do not use** はこれらの既定値を無視します。
+このテンプレートのタスクを実行するコンテナーイメージです。**Default** はプロジェクトの既定の環境を使います。**Do not use** はこの既定値を無視します。
 
 環境を持つタスクは、Docker または Kubernetes のエグゼキューターを使うランナーでのみ実行され、ホスト上で直接実行されることはありません。環境は **Execution Environments** ページで管理します。
 

@@ -4,7 +4,7 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 # 执行环境
 
-以名称保存的容器镜像，包含任务所需的工具。模板可以选择一个环境，也可以使用项目或系统的默认环境。只有使用 Docker 或 Kubernetes 执行器的运行器才会在容器中运行任务。
+以名称保存的容器镜像，包含任务所需的工具。模板可以选择一个环境，也可以使用项目的默认环境。只有使用 Docker 或 Kubernetes 执行器的运行器才会在容器中运行任务。
 
 ## 名称 {#executionEnvironment-name}
 
@@ -28,4 +28,4 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 本项目中的用户名和密码密钥，运行器用它登录镜像仓库。公开镜像请留空。
 
-当镜像换到另一个仓库时，密钥会被清除，以免密码发送到其他主机。全局环境没有密钥：请在运行器上配置仓库访问。
+当镜像换到另一个仓库时，密钥会被清除，以免密码发送到其他主机。

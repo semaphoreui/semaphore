@@ -145,7 +145,7 @@ vuoto per usare il tag dell'inventario, o nessuno.
 ## Execution environment {#templateForm-executionEnvironment}
 
 L'immagine di container in cui girano i compiti di questo modello. **Default** prende l'ambiente
-del progetto o, se manca, del sistema. **Do not use** ignora questi valori.
+predefinito del progetto. **Do not use** lo ignora.
 
 Un compito con un ambiente gira solo su un esecutore con Docker o Kubernetes e mai direttamente su
 un host. Gli ambienti si gestiscono nella pagina **Execution Environments**.

@@ -1227,9 +1227,6 @@ export default {
     executionEnvironmentItems() {
       const all = this.executionEnvironments || [];
       const inherited = inheritedEnvironment(all);
-      const group = (title, items) => (items.length > 0
-        ? [{ type: 'subheader', name: this.$t(title) }, ...items]
-        : []);
       return [
         {
           id: TEMPLATE_DEFAULT,
@@ -1238,8 +1235,7 @@ export default {
             : this.$t('executionEnvironment_defaultNotSet'),
         },
         { id: TEMPLATE_NONE, name: this.$t('executionEnvironment_notUsed') },
-        ...group('executionEnvironment_scopeProject', all.filter((env) => env.project_id != null)),
-        ...group('executionEnvironment_scopeGlobal', all.filter((env) => env.project_id == null)),
+        ...all,
       ];
     },
 

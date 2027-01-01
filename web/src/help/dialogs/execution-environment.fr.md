@@ -4,9 +4,9 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 # Environnement d’exécution
 
-Une image de conteneur avec les outils dont les tâches ont besoin, sous un nom. Un modèle choisit
-un environnement ou prend celui par défaut du projet ou du système. Les tâches ne s'exécutent dans
-des conteneurs que sur les exécuteurs Docker ou Kubernetes.
+Une image de conteneur avec les outils dont les tâches ont besoin, sous un nom. Un modèle choisit un
+environnement ou prend celui par défaut du projet. Les tâches ne s'exécutent dans des conteneurs que
+sur les exécuteurs Docker ou Kubernetes.
 
 ## Nom {#executionEnvironment-name}
 
@@ -21,9 +21,9 @@ Le nom de l'environnement dans la liste, unique dans le projet. Le champ est obl
 L'image à partir de laquelle le conteneur de la tâche est démarré, par exemple
 `quay.io/ansible/awx-ee:24.6.1`. Le champ est obligatoire.
 
-Sans tag ni digest, l'image est `latest`, qui peut changer entre deux tâches ; indiquez donc une version. Une
-modification ne s'applique qu'aux nouvelles tâches : une tâche garde l'image avec laquelle elle a
-été créée.
+Sans tag ni digest, l'image est `latest`, qui peut changer entre deux tâches ; indiquez donc une
+version. Une modification ne s'applique qu'aux nouvelles tâches : une tâche garde l'image avec
+laquelle elle a été créée.
 
 ## Pull policy {#executionEnvironment-pullPolicy}
 
@@ -38,5 +38,4 @@ Une clé de ce projet avec identifiant et mot de passe, avec laquelle l'exécute
 registre. Laissez le champ vide pour une image publique.
 
 Quand l'image change de registre, la clé est effacée, pour que le mot de passe ne parte pas vers un
-autre hôte. Un environnement global n'a pas de clé : configurez l'accès au registre sur les
-exécuteurs.
+autre hôte.

@@ -143,8 +143,8 @@ inwentarza lub żadnego.
 
 ## Execution environment {#templateForm-executionEnvironment}
 
-Obraz kontenera, w którym działają zadania tego szablonu. **Default** przyjmuje środowisko
-projektu, a gdy go nie ma - systemu. **Do not use** pomija te wartości domyślne.
+Obraz kontenera, w którym działają zadania tego szablonu. **Default** przyjmuje domyślne
+środowisko projektu. **Do not use** je pomija.
 
 Zadanie ze środowiskiem działa tylko na uruchamiaczu z Docker lub Kubernetes i nigdy bezpośrednio
 na hoście. Środowiskami zarządza się na stronie **Execution Environments**.

@@ -144,8 +144,8 @@ tag van de inventaris te gebruiken, of geen.
 
 ## Execution environment {#templateForm-executionEnvironment}
 
-Het container-image waarin de taken van dit sjabloon draaien. **Default** neemt de omgeving van het
-project of, als die er niet is, van het systeem. **Do not use** negeert deze standaarden.
+Het container-image waarin de taken van dit sjabloon draaien. **Default** neemt de standaard van
+het project. **Do not use** negeert die.
 
 Een taak met een omgeving draait alleen op een runner met de Docker- of Kubernetes-executor en
 nooit rechtstreeks op een host. Omgevingen beheert u op de pagina **Execution Environments**.

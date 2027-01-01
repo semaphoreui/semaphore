@@ -64,40 +64,29 @@
       data-testid="executionEnvironment-pullPolicy"
     ></v-select>
 
+    <v-autocomplete
+      v-model="item.registry_key_id"
+      :label="$t('executionEnvironment_registryKey')"
+      :items="registryKeys"
+      item-value="id"
+      item-title="name"
+      :hint="$t('executionEnvironment_registryKeyHint', { registry })"
+      persistent-hint
+      clearable
+      :disabled="formSaving"
+      class="mb-3"
+      data-testid="executionEnvironment-registryKeyId"
+      @update:model-value="onKeyChosen"
+    ></v-autocomplete>
+
     <v-alert
-      v-if="isGlobal"
-      type="info"
+      v-if="keyReset"
+      type="warning"
       variant="tonal"
       density="compact"
       class="mb-4 text-body-small"
-      data-testid="executionEnvironment-globalInfo"
-    >{{ $t('executionEnvironment_registryGlobal') }}</v-alert>
-
-    <template v-else>
-      <v-autocomplete
-        v-model="item.registry_key_id"
-        :label="$t('executionEnvironment_registryKey')"
-        :items="registryKeys"
-        item-value="id"
-        item-title="name"
-        :hint="$t('executionEnvironment_registryKeyHint', { registry })"
-        persistent-hint
-        clearable
-        :disabled="formSaving"
-        class="mb-3"
-        data-testid="executionEnvironment-registryKeyId"
-        @update:model-value="onKeyChosen"
-      ></v-autocomplete>
-
-      <v-alert
-        v-if="keyReset"
-        type="warning"
-        variant="tonal"
-        density="compact"
-        class="mb-4 text-body-small"
-        data-testid="executionEnvironment-registryKeyReset"
-      >{{ $t('executionEnvironment_registryKeyReset', { registry }) }}</v-alert>
-    </template>
+      data-testid="executionEnvironment-registryKeyReset"
+    >{{ $t('executionEnvironment_registryKeyReset', { registry }) }}</v-alert>
   </v-form>
 </template>
 <script>
@@ -106,9 +95,6 @@ import {
   PULL_POLICIES, imageRegistry, isImageReference, isImageTagMissing, pullPolicyKey,
 } from '@/lib/executionEnvironments';
 
-/**
- * Without `projectId` it is the form of a global environment.
- */
 export default {
   mixins: [ItemFormBase],
 
@@ -123,10 +109,6 @@ export default {
   },
 
   computed: {
-    isGlobal() {
-      return this.projectId == null;
-    },
-
     registryKeys() {
       return this.keys.filter((key) => key.type === 'login_password');
     },
@@ -174,7 +156,7 @@ export default {
     },
 
     async beforeLoadData() {
-      this.keys = this.isGlobal ? [] : await this.loadProjectResources('keys');
+      this.keys = await this.loadProjectResources('keys');
     },
 
     afterLoadData() {
@@ -182,9 +164,7 @@ export default {
     },
 
     getItemsUrl() {
-      return this.isGlobal
-        ? '/api/execution_environments'
-        : `/api/project/${this.projectId}/execution_environments`;
+      return `/api/project/${this.projectId}/execution_environments`;
     },
 
     getSingleItemUrl() {

@@ -1,7 +1,8 @@
 # Execution environments — the web interface and what it expects of the server
 
 Status 2027-01-01: the interface is written, the server part is not. ⚠️ The routes, the field
-names and the edition below are proposals the owner has not approved yet.
+names and the edition below are proposals the owner has not approved yet. Decided by the owner on 2027-01-01:
+an environment belongs to a project; there are no global ones and no system default.
 
 ## How it is switched on
 
@@ -28,25 +29,22 @@ its `v-else` branch, its help sections (`template*.md`) and its strings.
 
 ## Requests
 
-`{base}` is `/api/project/{id}/execution_environments`, or `/api/execution_environments` for the
-global ones (permission: manage the system).
+`{base}` is `/api/project/{id}/execution_environments`.
 
 | Request | Meaning |
 | --- | --- |
-| `GET {base}` | In a project: its own environments and the global ones |
-| `POST {base}`, `GET`/`PUT`/`DELETE {base}/{id}` | In a project, writes to a global one are refused |
-| `GET {base}/{id}/refs` | `{templates, projects}` of `{id, name}`; `projects` are those that have it as the default (for a global one, also those whose templates use it) |
+| `GET {base}` | The environments of the project |
+| `POST {base}`, `GET`/`PUT`/`DELETE {base}/{id}` | One environment |
+| `GET {base}/{id}/refs` | `{templates, projects}` of `{id, name}`; `projects` holds the project itself when the environment is its default |
 
-An environment: `id`, `project_id` (null is global), `name`, `description`, `image`, `pull_policy`
-(`always`, `if-not-present`, `never`, null is the setting of the runner), `registry_key_id` (never in
-a global one), `system_default`, and in a project list the read-only `project_default`.
+An environment: `id`, `project_id`, `name`, `description`, `image`, `pull_policy` (`always`,
+`if-not-present`, `never`, null is the setting of the runner), `registry_key_id`, and the read-only
+`project_default`.
 
 Fields of other objects:
 
 - project: `default_execution_environment_id`, saved with `PUT /api/project/{id}`;
-- system default: `PUT /api/execution_environments/{id}` with `system_default`; setting it clears the
-  previous one. No separate route. A refusal (no container runner) is shown from `error`;
-- template: `execution_environment_id`, and `execution_environment_disabled` to refuse the defaults;
+- template: `execution_environment_id`, and `execution_environment_disabled` to refuse the default;
 - task, copied when it is created: `execution_environment_id`, `execution_environment_name`,
   `execution_environment_image`, `execution_environment_pull_policy`;
 - refs of a key: `execution_environments`.

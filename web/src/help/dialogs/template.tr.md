@@ -144,8 +144,8 @@ kullanılmaz.
 
 ## Execution environment {#templateForm-executionEnvironment}
 
-Bu şablonun görevlerinin çalıştığı konteyner imajı. **Default** projenin ortamını, yoksa sistemin
-ortamını alır. **Do not use** bu varsayılanları yok sayar.
+Bu şablonun görevlerinin çalıştığı konteyner imajı. **Default** projenin varsayılan
+ortamını alır. **Do not use** bunu yok sayar.
 
 Ortamı olan bir görev yalnızca Docker veya Kubernetes yürütücüsü olan bir runner'da çalışır, asla
 doğrudan bir ana makinede çalışmaz. Ortamlar **Execution Environments** sayfasında yönetilir.

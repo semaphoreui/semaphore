@@ -139,8 +139,8 @@ att använda inventeringens tagg eller ingen alls.
 
 ## Execution environment {#templateForm-executionEnvironment}
 
-Containeravbildningen som uppgifterna från den här mallen körs i. **Default** tar projektets miljö
-eller, om den saknas, systemets. **Do not use** bortser från standardvärdena.
+Containeravbildningen som uppgifterna från den här mallen körs i. **Default** tar projektets
+standardmiljö. **Do not use** bortser från den.
 
 En uppgift med en miljö körs bara på en runner med exekveraren för Docker eller Kubernetes och
 aldrig direkt på en värd. Miljöer hanteras på sidan **Execution Environments**.

@@ -116,7 +116,7 @@ skip: surveyVarDialog-name, surveyVarDialog-title, surveyVarDialog-description, 
 
 ## Execution environment {#templateForm-executionEnvironment}
 
-运行此模板任务的容器镜像。**Default** 使用项目的环境，如果没有则使用系统的环境。**Do not use** 忽略这些默认值。
+运行此模板任务的容器镜像。**Default** 使用项目的默认环境。**Do not use** 忽略该默认环境。
 
 带有环境的任务只在使用 Docker 或 Kubernetes 执行器的运行器上运行，绝不会直接在主机上运行。环境在 **Execution Environments** 页面中管理。
 

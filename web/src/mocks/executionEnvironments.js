@@ -7,11 +7,11 @@
 // file, its import in main.js and the variable in vite.config.mjs: the pages need no change, they
 // already send these requests.
 import axios, { AxiosError } from 'axios';
-import { PULL_POLICIES, isImageReference } from '@/lib/executionEnvironments';
+import { PULL_POLICIES, inheritedEnvironment, isImageReference } from '@/lib/executionEnvironments';
 
 const STORAGE_KEY = 'mock_execution_environments';
 
-const API = /^\/?api\/(?:project\/(\d+)\/)?execution_environments(?:\/(\d+)(\/refs)?)?$/;
+const API = /^\/?api\/project\/(\d+)\/execution_environments(?:\/(\d+)(\/refs)?)?$/;
 
 const TEMPLATE_KEYS = ['execution_environment_id', 'execution_environment_disabled'];
 
@@ -52,12 +52,8 @@ function reply(config, status, data = null) {
 }
 
 function visibleTo(state, projectId) {
-  return state.environments.filter((env) => (projectId == null
-    ? env.project_id == null
-    : env.project_id === projectId || env.project_id == null))
-    .map((env) => (projectId == null
-      ? env
-      : { ...env, project_default: state.projects[projectId] === env.id }));
+  return state.environments.filter((env) => env.project_id === projectId)
+    .map((env) => ({ ...env, project_default: state.projects[projectId] === env.id }));
 }
 
 function validationError(state, env) {
@@ -65,9 +61,6 @@ function validationError(state, env) {
   if (!isImageReference(env.image)) return 'Invalid image reference';
   if (env.pull_policy != null && !PULL_POLICIES.includes(env.pull_policy)) {
     return 'Invalid pull policy';
-  }
-  if (env.project_id == null && env.registry_key_id != null) {
-    return 'A global execution environment can not have a registry credential';
   }
   if (state.environments.some((other) => other.id !== env.id
     && other.project_id === env.project_id && other.name === env.name)) {
@@ -85,7 +78,6 @@ function fromRequest(data, projectId) {
     image: data.image,
     pull_policy: data.pull_policy || null,
     registry_key_id: data.registry_key_id || null,
-    system_default: projectId == null && !!data.system_default,
   };
 }
 
@@ -96,16 +88,6 @@ export function createMock(realAdapter) {
     const get = (url) => realAdapter({
       ...config, method: 'get', url, data: undefined,
     }).then((res) => parse(res.data));
-
-    if (projectId == null) {
-      const ids = new Set(templateIds.map((id) => state.templates[id].project_id));
-      Object.keys(state.projects).filter((id) => state.projects[id] === env.id)
-        .forEach((id) => ids.add(Number(id)));
-      const projects = ids.size === 0 ? [] : await get('/api/projects');
-      return {
-        projects: projects.filter((p) => ids.has(p.id)).map(({ id, name }) => ({ id, name })),
-      };
-    }
 
     const templates = templateIds.length === 0 ? [] : await get(`/api/project/${projectId}/templates`);
     const project = state.projects[projectId] === env.id
@@ -139,15 +121,7 @@ export function createMock(realAdapter) {
     if (refs) return reply(config, 200, await refsOf(state, env, config, projectId));
     if (method === 'get') return reply(config, 200, env);
 
-    // A global environment is read only for a project.
-    if (env.project_id !== projectId) {
-      return reply(config, 403, { error: 'A global execution environment is managed by an administrator' });
-    }
-
     if (method === 'delete') {
-      if (env.system_default) {
-        return reply(config, 400, { error: 'The system default can not be deleted. Choose another default first.' });
-      }
       const used = Object.values(await refsOf(state, env, config, projectId));
       if (used.some((list) => list.length > 0)) {
         return reply(config, 400, { error: 'The execution environment is in use' });
@@ -160,10 +134,7 @@ export function createMock(realAdapter) {
     const next = { id, ...fromRequest(parse(config.data), projectId) };
     const error = validationError(state, next);
     if (error) return reply(config, 400, { error });
-    state.environments = state.environments.map((x) => {
-      if (x.id === id) return next;
-      return next.system_default ? { ...x, system_default: false } : x;
-    });
+    state.environments = state.environments.map((x) => (x.id === id ? next : x));
     save(state);
     return reply(config, 204);
   }
@@ -184,8 +155,7 @@ export function createMock(realAdapter) {
     if (template.execution_environment_disabled) return task;
     const all = visibleTo(state, projectId);
     const env = all.find((x) => x.id === template.execution_environment_id)
-      || all.find((x) => x.project_default)
-      || all.find((x) => x.system_default);
+      || inheritedEnvironment(all);
     return env ? {
       ...task,
       execution_environment_id: env.id,
@@ -195,10 +165,9 @@ export function createMock(realAdapter) {
     } : task;
   }
 
-  function saveTemplate(projectId, id, sent) {
+  function saveTemplate(id, sent) {
     const state = load();
     state.templates[id] = {
-      project_id: projectId,
       execution_environment_id: sent.execution_environment_id ?? null,
       execution_environment_disabled: !!sent.execution_environment_disabled,
     };
@@ -248,7 +217,7 @@ export function createMock(realAdapter) {
       const [, , kind, id, refs] = resource;
       if (kind === 'templates' && !refs) {
         if (sent && TEMPLATE_KEYS.some((key) => key in sent)) {
-          saveTemplate(projectId, id || parse(response.data).id, sent);
+          saveTemplate(id || parse(response.data).id, sent);
           return id ? response : edit((t) => withTemplate(load(), t));
         }
         if (method === 'get') return edit((t) => withTemplate(load(), t));

@@ -1,4 +1,3 @@
-import { h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 import RestoreProject from '@/views/project/RestoreProject.vue';
 import Tasks from '@/views/Tasks.vue';
@@ -58,15 +57,6 @@ import trackPreviousPath from './previousPath';
 function redirectTo(build) {
   return (to) => ({ path: build(to.params), query: to.query, hash: to.hash });
 }
-
-// The router keeps one page for both addresses. Each project, and the system, gets a page of its
-// own, so that the rows and the dialogs of one never meet the URL of another.
-const ExecutionEnvironmentsOfScope = {
-  inheritAttrs: false,
-  render() {
-    return h(ExecutionEnvironments, { ...this.$attrs, key: this.$attrs.projectId ?? 'global' });
-  },
-};
 
 const routes = [
   {
@@ -269,11 +259,7 @@ const routes = [
   },
   {
     path: '/project/:projectId/execution_environments',
-    component: ExecutionEnvironmentsOfScope,
-  },
-  {
-    path: '/execution_environments',
-    component: ExecutionEnvironmentsOfScope,
+    component: ExecutionEnvironments,
   },
   {
     path: '/project/:projectId/host_config',

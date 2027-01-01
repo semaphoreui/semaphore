@@ -5,8 +5,8 @@ form: src/components/ExecutionEnvironmentForm.vue
 # Yürütme ortamı
 
 Görevlerin ihtiyaç duyduğu araçları içeren, bir adla kaydedilmiş konteyner imajı. Bir şablon bir
-ortam seçer ya da projenin veya sistemin varsayılanını alır. Görevler yalnızca Docker veya
-Kubernetes yürütücüsü olan runner'larda konteynerde çalışır.
+ortam seçer ya da projenin varsayılanını alır. Görevler yalnızca Docker veya Kubernetes yürütücüsü
+olan runner'larda konteynerde çalışır.
 
 ## Ad {#executionEnvironment-name}
 
@@ -20,8 +20,9 @@ Ortamın ne için olduğu; listede adın altında gösterilir.
 
 Görev konteynerinin başlatıldığı imaj, örneğin `quay.io/ansible/awx-ee:24.6.1`. Alan zorunludur.
 
-Etiket ve özet (digest) yoksa imaj `latest` olur ve iki görev arasında değişebilir; bu yüzden bir sürüm belirtin.
-Değişiklik yalnızca yeni görevler için geçerlidir: bir görev, oluşturulduğu imajı korur.
+Etiket ve özet (digest) yoksa imaj `latest` olur ve iki görev arasında değişebilir; bu yüzden bir
+sürüm belirtin. Değişiklik yalnızca yeni görevler için geçerlidir: bir görev, oluşturulduğu imajı
+korur.
 
 ## Pull policy {#executionEnvironment-pullPolicy}
 
@@ -36,4 +37,4 @@ Runner'ın kayıt defterine giriş yaptığı, bu projeye ait kullanıcı adı v
 açık bir imaj için alanı boş bırakın.
 
 İmaj başka bir kayıt defterine geçtiğinde, parola başka bir ana makineye gitmesin diye anahtar
-temizlenir. Genel bir ortamın anahtarı yoktur: kayıt defterine erişimi runner'larda yapılandırın.
+temizlenir.

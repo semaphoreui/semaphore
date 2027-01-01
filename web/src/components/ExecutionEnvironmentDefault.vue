@@ -7,12 +7,10 @@
   >
     <div class="ExecutionEnvironmentDefault__text">
       <div class="font-weight-medium" data-testid="executionEnvironmentDefault-title">
-        {{ $t(isGlobal
-          ? 'executionEnvironment_defaultSystem' : 'executionEnvironment_defaultProject') }}
+        {{ $t('executionEnvironment_defaultProject') }}
       </div>
       <div class="text-body-small text-medium-emphasis">
-        {{ $t(isGlobal
-          ? 'executionEnvironment_defaultSystemHint' : 'executionEnvironment_defaultProjectHint') }}
+        {{ $t('executionEnvironment_defaultProjectHint') }}
       </div>
     </div>
 
@@ -52,15 +50,14 @@
 import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
+import { inheritedEnvironment } from '@/lib/executionEnvironments';
 
 /**
- * The environment of the templates that choose none: of a project, or of the whole system when
- * there is no `projectId`. A change is saved at once.
+ * The environment of the templates of a project that choose none. A change is saved at once.
  */
 export default {
   props: {
-    projectId: Number,
-    // The environments of the page, in the project including the global ones.
+    projectId: { type: Number, required: true },
     environments: { type: Array, required: true },
     canEdit: Boolean,
   },
@@ -76,30 +73,16 @@ export default {
   },
 
   computed: {
-    isGlobal() {
-      return this.projectId == null;
-    },
-
-    systemDefault() {
-      return this.environments.find((env) => env.system_default);
-    },
-
     currentId() {
       if (this.savedId !== undefined) {
         return this.savedId;
       }
-      const flag = this.isGlobal ? 'system_default' : 'project_default';
-      return this.environments.find((env) => env[flag])?.id ?? null;
+      return inheritedEnvironment(this.environments)?.id ?? null;
     },
 
     items() {
       return [
-        {
-          value: null,
-          title: !this.isGlobal && this.systemDefault
-            ? this.$t('executionEnvironment_systemDefaultIs', { name: this.systemDefault.name })
-            : this.$t('executionEnvironment_noDefault'),
-        },
+        { value: null, title: this.$t('executionEnvironment_noDefault') },
         ...this.environments.map((env) => ({ value: env.id, title: env.name })),
       ];
     },
@@ -118,7 +101,7 @@ export default {
       }
       this.saving = true;
       try {
-        await (this.isGlobal ? this.saveSystemDefault(id) : this.saveProjectDefault(id));
+        await this.saveProjectDefault(id);
         this.savedId = id;
         EventBus.$emit('i-snackbar', {
           color: 'success',
@@ -141,18 +124,6 @@ export default {
         url,
         responseType: 'json',
         data: { ...project, default_execution_environment_id: id },
-      });
-    },
-
-    // The server keeps one system default: setting it takes the mark off the previous one.
-    async saveSystemDefault(id) {
-      const url = `/api/execution_environments/${id ?? this.currentId}`;
-      const env = (await axios({ method: 'get', url, responseType: 'json' })).data;
-      await axios({
-        method: 'put',
-        url,
-        responseType: 'json',
-        data: { ...env, system_default: id != null },
       });
     },
   },

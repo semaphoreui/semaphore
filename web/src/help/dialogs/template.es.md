@@ -148,7 +148,7 @@ ejecutor del inventario. Deje el campo vacío para usar la etiqueta del inventar
 ## Execution environment {#templateForm-executionEnvironment}
 
 La imagen de contenedor en la que se ejecutan las tareas de esta plantilla. **Default** toma el
-entorno del proyecto o, si no tiene, del sistema. **Do not use** ignora estos valores.
+entorno predeterminado del proyecto. **Do not use** lo ignora.
 
 Una tarea con entorno se ejecuta solo en un ejecutor con Docker o Kubernetes y nunca directamente
 en un host. Los entornos se gestionan en la página **Execution Environments**.

@@ -591,20 +591,6 @@
                 </v-list-item>
 
                 <v-list-item
-                  key="execution-environments"
-                  to="/execution_environments"
-                  :active="isRouteActive('/execution_environments')"
-                  v-if="hasExecutionEnvironments && canManageSystem"
-                  data-testid="sidebar-userMenu-executionEnvironments"
-                >
-                  <template v-slot:prepend>
-                    <v-icon>mdi-package-variant-closed</v-icon>
-                  </template>
-
-                  {{ $t('executionEnvironments') }}
-                </v-list-item>
-
-                <v-list-item
                   key="hosts"
                   to="/hosts"
                   :active="isRouteActive('/hosts')"

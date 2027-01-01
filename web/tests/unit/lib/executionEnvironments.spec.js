@@ -50,11 +50,9 @@ describe('lib/executionEnvironments', () => {
     expect(templateChoice({})).to.equal(TEMPLATE_DEFAULT);
   });
 
-  it('prefers the default of the project to the one of the system', () => {
-    const system = { id: 1, system_default: true };
+  it('finds the default of the project', () => {
     const project = { id: 2, project_default: true };
-    expect(inheritedEnvironment([system, project])).to.equal(project);
-    expect(inheritedEnvironment([system])).to.equal(system);
+    expect(inheritedEnvironment([{ id: 1 }, project])).to.equal(project);
     expect(inheritedEnvironment([{ id: 3 }])).to.equal(null);
   });
 });

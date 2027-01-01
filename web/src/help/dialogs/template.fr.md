@@ -149,7 +149,7 @@ l'inventaire. Laissez le champ vide pour utiliser l'étiquette de l'inventaire, 
 ## Execution environment {#templateForm-executionEnvironment}
 
 L'image de conteneur dans laquelle s'exécutent les tâches de ce modèle. **Default** prend
-l'environnement du projet ou, à défaut, du système. **Do not use** ignore ces valeurs par défaut.
+l'environnement par défaut du projet. **Do not use** l'ignore.
 
 Une tâche avec un environnement ne s'exécute que sur un exécuteur Docker ou Kubernetes et jamais
 directement sur un hôte. Les environnements se gèrent sur la page **Execution Environments**.

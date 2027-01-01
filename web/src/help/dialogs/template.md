@@ -141,8 +141,8 @@ tag of the inventory, or none.
 
 ## Execution environment {#templateForm-executionEnvironment}
 
-The container image the tasks of this template run in. **Default** takes the environment of the
-project or, if it has none, of the system. **Do not use** ignores these defaults.
+The container image the tasks of this template run in. **Default** takes the default
+environment of the project. **Do not use** ignores it.
 
 A task with an environment runs only on a runner with the Docker or Kubernetes executor and never
 directly on a host. Environments are managed on the **Execution Environments** page.
