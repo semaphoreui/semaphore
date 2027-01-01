@@ -350,44 +350,41 @@ func (c GoGitClient) CheckRemoteRef(r GitRepository) (bool, error) {
 		return false, fmt.Errorf("%w: %w", ErrAccessKeyUnusable, err)
 	}
 
-	remote := git.NewRemote(memory.NewStorage(), &config.RemoteConfig{
-		Name: "origin",
-		URLs: []string{r.Repository.GetGitURL(false)},
-	})
-
 	ctx, cancel := r.deadlineContext()
 	defer cancel()
 
-	type listResult struct {
-		refs []*plumbing.Reference
-		err  error
+	url := r.Repository.GetGitURL(false)
+	branchRef := plumbing.NewBranchReferenceName(r.Repository.GitBranch)
+	tagRef := plumbing.NewTagReferenceName(r.Repository.GitBranch)
+
+	if r.Repository.GetType() == db.RepositorySSH {
+		refs, listErr := listSSHRefs(ctx, url, auth)
+		if listErr != nil {
+			return false, listErr
+		}
+		_, hasBranch := refs[branchRef.String()]
+		_, hasTag := refs[tagRef.String()]
+		return hasBranch || hasTag, nil
 	}
-	done := make(chan listResult, 1)
 
-	// The ssh transport of go-git does not watch the context while it connects,
-	// so the deadline is enforced here as well.
-	go func() {
-		refs, listErr := remote.ListContext(ctx, &git.ListOptions{Auth: auth})
-		done <- listResult{refs, listErr}
-	}()
+	remote := git.NewRemote(memory.NewStorage(), &config.RemoteConfig{
+		Name: "origin",
+		URLs: []string{url},
+	})
 
-	var result listResult
-	select {
-	case result = <-done:
-	case <-ctx.Done():
+	refs, err := remote.ListContext(ctx, &git.ListOptions{Auth: auth})
+	if ctx.Err() != nil {
 		return false, ctx.Err()
 	}
-
-	if errors.Is(result.err, transport.ErrEmptyRemoteRepository) {
+	if errors.Is(err, transport.ErrEmptyRemoteRepository) {
 		return false, nil
 	}
-	if result.err != nil {
-		return false, result.err
+	if err != nil {
+		return false, err
 	}
 
-	for _, ref := range result.refs {
-		if ref.Name() == plumbing.NewBranchReferenceName(r.Repository.GitBranch) ||
-			ref.Name() == plumbing.NewTagReferenceName(r.Repository.GitBranch) {
+	for _, ref := range refs {
+		if ref.Name() == branchRef || ref.Name() == tagRef {
 			return true, nil
 		}
 	}

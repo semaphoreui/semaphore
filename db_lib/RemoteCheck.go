@@ -48,6 +48,8 @@ func remoteErrorPatterns() []remoteErrorPattern {
 			"authentication required",
 			"authorization failed",
 			"invalid auth method",
+			// go-git looks for an agent when the repository has no key.
+			"ssh agent requested",
 			"unable to authenticate",
 			"permission denied",
 			"access denied",

@@ -25,7 +25,7 @@ describe('RepositoryForm.vue connection test', () => {
     answer = () => ({ status: 'ok' });
     http = mockAxios();
     http.respond((c) => {
-      if (c.url.endsWith('/repositories/test')) return answer(c);
+      if (c.url.endsWith('/repositories/test')) return answer();
       if (c.url.endsWith('/keys')) return [{ id: 5, name: 'bot', type: 'login_password' }, { id: 6, name: 'None', type: 'none' }];
       return { ...saved };
     });

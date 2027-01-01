@@ -2,12 +2,19 @@ package db_lib
 
 import (
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/pem"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -16,6 +23,7 @@ import (
 	"github.com/semaphoreui/semaphore/pkg/task_logger"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	gossh "golang.org/x/crypto/ssh"
 )
 
 type failingKeyInstaller struct{}
@@ -139,24 +147,177 @@ func TestCheckRemoteRef_Unreachable(t *testing.T) {
 	})
 }
 
-func TestCheckRemoteRef_StopsAtDeadline(t *testing.T) {
+// The server accepts the connection and never answers. It must see the connection
+// closed: an answer in time is not enough when the connection outlives it.
+func TestCheckRemoteRef_DeadlineClosesConnection(t *testing.T) {
 	setupGitClientTest(t)
-	// Accepts connections and never answers.
+	key := newSSHTestKey(t)
+
+	for _, scheme := range []string{"http", "ssh", "git"} {
+		t.Run(scheme, func(t *testing.T) {
+			eachGitClient(t, nopKeyInstaller{}, func(t *testing.T, client GitClient) {
+				if _, isCmd := client.(CmdGitClient); isCmd && scheme == "ssh" {
+					if _, err := exec.LookPath("ssh"); err != nil {
+						t.Skip("no ssh program")
+					}
+				}
+				l, err := net.Listen("tcp", "127.0.0.1:0")
+				require.NoError(t, err)
+				defer l.Close() //nolint:errcheck
+				closed := make(chan struct{})
+				go func() {
+					conn, err := l.Accept()
+					if err != nil {
+						return
+					}
+					defer conn.Close() //nolint:errcheck
+					_, _ = io.Copy(io.Discard, conn)
+					close(closed)
+				}()
+
+				repo := newTestGitRepo(t, scheme+"://"+l.Addr().String()+"/ops.git", "main")
+				if scheme == "ssh" {
+					repo.Repository.SSHKey = key
+				}
+				start := time.Now()
+				repo.Deadline = start.Add(500 * time.Millisecond)
+
+				_, err = client.CheckRemoteRef(repo)
+
+				require.Error(t, err)
+				assert.Equal(t, RemoteTimeout, ClassifyRemoteError(err), errorText(err))
+				assert.Less(t, time.Since(start), 5*time.Second)
+				select {
+				case <-closed:
+				case <-time.After(5 * time.Second):
+					assert.Fail(t, "the connection outlives the deadline")
+				}
+			})
+		})
+	}
+}
+
+func newSSHTestKey(t *testing.T) db.AccessKey {
+	t.Helper()
+	_, private, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	block, err := gossh.MarshalPrivateKey(private, "")
+	require.NoError(t, err)
+	return db.AccessKey{Type: db.AccessKeySSH, SshKey: db.SshKey{Login: "git", PrivateKey: string(pem.EncodeToMemory(block))}}
+}
+
+// newSSHGitServer serves the repositories of a directory to one key.
+func newSSHGitServer(t *testing.T, root string, allowed db.AccessKey) string {
+	t.Helper()
+	allowedSigner, err := gossh.ParsePrivateKey([]byte(allowed.SshKey.PrivateKey))
+	require.NoError(t, err)
+	hostSigner, err := gossh.ParsePrivateKey([]byte(newSSHTestKey(t).SshKey.PrivateKey))
+	require.NoError(t, err)
+	serverConfig := &gossh.ServerConfig{
+		PublicKeyCallback: func(_ gossh.ConnMetadata, key gossh.PublicKey) (*gossh.Permissions, error) {
+			if string(key.Marshal()) != string(allowedSigner.PublicKey().Marshal()) {
+				return nil, errors.New("unknown key")
+			}
+			return nil, nil
+		},
+	}
+	serverConfig.AddHostKey(hostSigner)
+
+	serve := func(conn net.Conn) {
+		defer conn.Close() //nolint:errcheck
+		_, channels, requests, err := gossh.NewServerConn(conn, serverConfig)
+		if err != nil {
+			return
+		}
+		go gossh.DiscardRequests(requests)
+		for newChannel := range channels {
+			channel, channelRequests, err := newChannel.Accept()
+			if err != nil {
+				return
+			}
+			for request := range channelRequests {
+				if request.Type != "exec" {
+					_ = request.Reply(false, nil)
+					continue
+				}
+				_ = request.Reply(true, nil)
+				var payload struct{ Command string }
+				_ = gossh.Unmarshal(request.Payload, &payload)
+				cmd := exec.Command("sh", "-c", strings.Replace(payload.Command, "'/", "'"+root+"/", 1))
+				cmd.Stdout, cmd.Stderr = channel, channel.Stderr()
+				stdin, _ := cmd.StdinPipe()
+				go func() { _, _ = io.Copy(stdin, channel); _ = stdin.Close() }()
+				status := uint32(0)
+				if cmd.Run() != nil {
+					status = 128
+				}
+				_, _ = channel.SendRequest("exit-status", false, gossh.Marshal(struct{ Status uint32 }{status}))
+				_ = channel.Close()
+				break
+			}
+		}
+	}
+
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
-	defer l.Close() //nolint:errcheck
+	t.Cleanup(func() { _ = l.Close() })
+	go func() {
+		for {
+			conn, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go serve(conn)
+		}
+	}()
+	return "ssh://git@" + l.Addr().String()
+}
 
-	eachGitClient(t, nopKeyInstaller{}, func(t *testing.T, client GitClient) {
-		repo := newTestGitRepo(t, "http://"+l.Addr().String()+"/ops.git", "main")
-		start := time.Now()
-		repo.Deadline = start.Add(300 * time.Millisecond)
+func TestGoGitClient_CheckRemoteRef_SSH(t *testing.T) {
+	setupGitClientTest(t)
+	root := t.TempDir()
+	require.NoError(t, os.Mkdir(filepath.Join(root, "ops"), 0755))
+	gitInit(t, filepath.Join(root, "ops"))
+	out, err := exec.Command("git", "-C", filepath.Join(root, "ops"), "tag", "v1.0").CombinedOutput()
+	require.NoError(t, err, string(out))
+	out, err = exec.Command("git", "init", "-q", "--bare", filepath.Join(root, "empty")).CombinedOutput()
+	require.NoError(t, err, string(out))
 
-		_, err := client.CheckRemoteRef(repo)
+	key := newSSHTestKey(t)
+	server := newSSHGitServer(t, root, key)
 
-		require.Error(t, err)
-		assert.Equal(t, RemoteTimeout, ClassifyRemoteError(err), errorText(err))
-		assert.Less(t, time.Since(start), 5*time.Second)
-	})
+	tests := []struct {
+		name     string
+		path     string
+		ref      string
+		key      db.AccessKey
+		found    bool
+		expected RemoteStatus
+	}{
+		{"branch", "/ops", "main", key, true, RemoteOK},
+		{"tag", "/ops", "v1.0", key, true, RemoteOK},
+		{"missing branch", "/ops", "dev", key, false, RemoteOK},
+		{"empty repository", "/empty", "main", key, false, RemoteOK},
+		{"missing repository", "/none", "main", key, false, RemoteAuthFailed},
+		{"other key", "/ops", "main", newSSHTestKey(t), false, RemoteAuthFailed},
+		{"password key", "/ops", "main", db.AccessKey{Type: db.AccessKeyLoginPassword}, false, RemoteAuthFailed},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			repo := newTestGitRepo(t, server+tt.path, tt.ref)
+			repo.Repository.SSHKey = tt.key
+			repo.Deadline = time.Now().Add(10 * time.Second)
+
+			found, err := CreateGoGitClient(nopKeyInstaller{}).CheckRemoteRef(repo)
+
+			assert.Equal(t, tt.expected, ClassifyRemoteError(err), "%v", err)
+			assert.Equal(t, tt.found, found)
+		})
+	}
+}
+
+func TestQuoteSSHPath(t *testing.T) {
+	assert.Equal(t, `'/a'\''; id '\!'b'`, quoteSSHPath("/a'; id !b"))
 }
 
 func TestCheckRemoteRef_UnusableKey(t *testing.T) {
