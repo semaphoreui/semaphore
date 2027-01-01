@@ -168,7 +168,11 @@
             </v-btn>
           </v-col>
           <v-col>
-            <div style="font-size: 14px; color: #ff5252" data-testid="settings-deleteProjectText">
+            <div
+              class="text-error"
+              style="font-size: 14px"
+              data-testid="settings-deleteProjectText"
+            >
               {{ $t('onceYouDeleteAProjectThereIsNoGoingBackPleaseBeCer') }}
             </div>
           </v-col>

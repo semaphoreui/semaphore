@@ -429,7 +429,7 @@
 
             <v-chip
               v-if="isPro && !isExecutorImageAvailable"
-              color="hsl(348deg, 86%, 61%)"
+              color="pro"
               variant="flat"
               class="text-white TemplateForm__smallChip"
               size="small"
@@ -694,7 +694,7 @@
             <template v-if="!features.terraform_backend" v-slot:append>
               <v-chip
                 size="small"
-                color="hsl(348deg, 86%, 61%)"
+                color="pro"
                 variant="flat"
                 class="text-white"
               >PRO</v-chip>

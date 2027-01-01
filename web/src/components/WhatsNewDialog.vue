@@ -118,7 +118,7 @@
                 <v-chip
                   v-if="item.edition"
                   class="WhatsNewSlide__badge text-white"
-                  :color="ACCENT"
+                  color="pro"
                   variant="tonal"
                   size="small"
                   label
@@ -156,7 +156,7 @@
                   class="WhatsNewSlide__upgrade text-white"
                   variant="flat"
                   size="small"
-                  :color="ACCENT"
+                  color="pro"
                   @click="upgrade(item)"
                   :data-testid="`whatsNew-upgrade-${item.id}`"
                 >{{ $t('whatsNewUpgrade', { edition: EDITION_TITLES[item.edition] }) }}</v-btn>
@@ -439,9 +439,6 @@ import {
   EDITION_TITLES, UPGRADE_ACTIONS, upgradeAction, visibleItems,
 } from '@/lib/whatsNew';
 
-// The colour every Pro and Enterprise marker of the interface uses.
-const ACCENT = 'hsl(348deg, 86%, 61%)';
-
 // The mouse moved this far with its button down, in px, drags the slides: a press is not a drag.
 const DRAG_START = 5;
 // Slides dragged further than this part of a slide are turned when the mouse lets go.
@@ -527,7 +524,6 @@ export default {
       loaded: null,
       loading: false,
       error: false,
-      ACCENT,
       EDITION_TITLES,
       ACTIONS: UPGRADE_ACTIONS,
     };

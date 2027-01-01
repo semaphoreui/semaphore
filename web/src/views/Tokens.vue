@@ -57,7 +57,7 @@
                 <template v-if="item.value === 'mcp' && mcpNeedsPro" v-slot:append>
                   <v-chip
                     size="small"
-                    color="hsl(348deg, 86%, 61%)"
+                    color="pro"
                     variant="flat"
                     class="text-white"
                     data-testid="token-type-mcp-pro"

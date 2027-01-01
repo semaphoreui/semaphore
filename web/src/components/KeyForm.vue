@@ -74,7 +74,7 @@
       >
         <v-alert
           variant="tonal"
-          color="hsl(348deg, 86%, 61%)"
+          color="pro"
           class="PageAlert PageAlert--flat-top mb-0"
           v-if="!supportStorages && sourceStorageType === 'vault'"
           data-testid="key-storageUpgradeAlert"
@@ -82,7 +82,7 @@
           <span v-html="$t('project_runners_only_pro')"></span>
           <v-btn
             class="ml-2"
-            color="hsl(348deg, 86%, 61%)"
+            color="pro"
             @click="upgradeToPro()"
             data-testid="key-storageUpgrade"
           >

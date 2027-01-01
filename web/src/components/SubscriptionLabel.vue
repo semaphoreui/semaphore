@@ -1,7 +1,7 @@
 <template xmlns:v-slot="http://www.w3.org/1999/XSL/Transform">
     <span
         style="
-        background: #f14668;
+        background: rgb(var(--v-theme-pro));
         color: white;
         margin-left: 20px;
         padding: 2px 8px 2px;

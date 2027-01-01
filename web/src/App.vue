@@ -170,7 +170,7 @@
 
     <v-navigation-drawer
       theme="dark"
-      :color="darkMode ? '#003236' : '#005057'"
+      :color="(darkMode ? themeColors.dark : themeColors.light).brand"
       width="260"
       v-model="drawer"
       :mobile-breakpoint="960"
@@ -492,7 +492,7 @@
               <v-list-item key="project" v-bind="props" data-testid="sidebar-userMenu">
                 <template v-slot:prepend>
                   <v-icon
-                    color="#f14668"
+                    color="pro"
                     v-if="user.pro"
                     data-testid="sidebar-userPro"
                   > mdi-professional-hexagon</v-icon>
@@ -564,7 +564,7 @@
                   data-testid="sidebar-userMenu-subscription"
                 >
                   <template v-slot:prepend>
-                    <v-icon color="#f14668" class="opacity-100" style="transform: scale(1.4)">
+                    <v-icon color="pro" class="opacity-100" style="transform: scale(1.4)">
                       mdi-professional-hexagon
                     </v-icon>
                   </template>
@@ -990,7 +990,7 @@ html.WorkflowEditor-html body {
 }
 
 .ActivatePremiumSubscriptionButton {
-  background: hsl(348deg, 86%, 61%);
+  background: rgb(var(--v-theme-pro));
   //transform: scale(0.9);
   //border-radius: 6px;
   //transition: 0.2s transform;
@@ -1011,7 +1011,7 @@ html.WorkflowEditor-html body {
 }
 
 .v-theme--dark {
-  --highlighted-card-bg-color: #262626;
+  --highlighted-card-bg-color: rgb(var(--v-theme-surface-raised));
 
   // Dialogs opened above another dialog have no overlay; the default Vuetify
   // shadow is too faint on a dark background, so use a wider, denser one.
@@ -1022,7 +1022,7 @@ html.WorkflowEditor-html body {
 }
 
 .v-theme--light {
-  --highlighted-card-bg-color: #f8f8f8;
+  --highlighted-card-bg-color: rgb(var(--v-theme-surface-raised));
 }
 
 .DarkModeSwitchWrap {
@@ -1243,10 +1243,10 @@ html.WorkflowEditor-html body {
   // this one): the colour goes on its parts, which draw their borders in the current colour.
   &.v-field--focused .v-field__outline {
     --v-field-border-width: 2px !important;
-    color: #2196f3;
+    color: rgb(var(--v-theme-primary));
 
     > * {
-      color: #2196f3;
+      color: rgb(var(--v-theme-primary));
     }
   }
 
@@ -1255,10 +1255,10 @@ html.WorkflowEditor-html body {
   // stays grey, as the outline of Vuetify 4 itself (`.v-field--error:not(.v-field--disabled)`).
   &.v-field--error:not(.v-field--disabled) .v-field__outline {
     --v-field-border-width: 2px !important;
-    color: #ff5252;
+    color: rgb(var(--v-theme-error));
 
     > * {
-      color: #ff5252;
+      color: rgb(var(--v-theme-error));
     }
   }
 }
@@ -1323,6 +1323,7 @@ import {
   shownReleases,
 } from '@/lib/whatsNew';
 import delay from '@/lib/delay';
+import themeColors from '@/design-system/tokens/colors';
 
 const PROJECT_COLORS = ['red', 'blue', 'orange', 'green'];
 
@@ -1459,6 +1460,7 @@ export default {
       taskId: null,
       template: null,
       darkMode: false,
+      themeColors,
       unpinnedNavKeys: [],
       showMoreToggle: false,
       navEditMode: false,
