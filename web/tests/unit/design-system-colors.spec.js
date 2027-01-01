@@ -2,10 +2,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect } from 'chai';
 import themeColors from '@/design-system/tokens/colors';
+import vuetify from '@/plugins/vuetify';
 
 const TEXT_COLORS = ['primary', 'error', 'info', 'success', 'warning', 'pro'];
 
-function luminance(hex) {
+function luminance(color) {
+  const hex = color.length === 4 ? color.replace(/[^#]/g, '$&$&') : color;
   const [r, g, b] = [1, 3, 5]
     .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
     .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -27,6 +29,13 @@ describe('design system colours', () => {
     it(`${name} is readable as text on the page in both themes`, () => {
       expect(contrast(themeColors.light[name], '#FFFFFF')).to.be.at.least(4.5);
       expect(contrast(themeColors.dark[name], themeColors.dark.background)).to.be.at.least(4.5);
+    });
+  });
+
+  TEXT_COLORS.forEach((name) => {
+    it(`${name} carries readable text when filled in the light theme`, () => {
+      const { colors } = vuetify.theme.computedThemes.value.light;
+      expect(contrast(colors[`on-${name}`], colors[name])).to.be.at.least(4.5);
     });
   });
 

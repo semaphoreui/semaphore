@@ -226,21 +226,18 @@ export default {
   }
 }
 
-// The verdict of Vuetify 2 (`v-alert` with a colour and no type is in the light theme): the text
-// in the primary text colour, the close button a grey icon button pulled 8 px into the padding
-// (`.v-alert__dismissible`: margin -16px -8px -16px 8px). Vuetify 4 writes on a coloured alert in
-// its `on-` colour (white) and puts the close button 16 px from the text.
+// The verdict of Vuetify 2 (`v-alert` with a colour and no type is in the light theme): the close
+// button an icon button pulled 8 px into the padding (`.v-alert__dismissible`: margin
+// -16px -8px -16px 8px; Vuetify 4 puts it 16 px from the text), in the dark theme the text in the
+// primary text colour. In the light theme the text and the button keep the `on-` colour of the
+// alert (white): its background is too dark for the grey ones.
 .rich-editor-result {
-  .v-alert__content {
+  &.v-theme--dark .v-alert__content {
     color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
   }
 
   .v-alert__close {
     margin-inline: 8px -8px;
-  }
-
-  &.v-theme--light .v-alert__close > .v-btn {
-    color: rgba(0, 0, 0, .54);
   }
 }
 
