@@ -110,6 +110,12 @@ skip: surveyVarDialog-name, surveyVarDialog-title, surveyVarDialog-description, 
 
 此範本的任務只會在帶有此標籤的執行器上執行，即使伺服器本身可以執行它們。此標籤會覆寫清單的執行器標籤。將此欄位留空，即使用清單的標籤，或不使用標籤。
 
+## Execution environment {#templateForm-executionEnvironment}
+
+執行此範本任務的容器映像檔。**Default** 使用專案的環境，如果沒有則使用系統的環境。**Do not use** 忽略這些預設值。
+
+帶有環境的任務只在使用 Docker 或 Kubernetes 的執行器上執行，絕不會直接在主機上執行。環境在 **Execution Environments** 頁面中管理。
+
 ## Executor image {#templateForm-executorImage}
 
 執行器為此範本的任務所啟動的容器映像檔，例如 `semaphoreui/job:latest`。將此欄位留空即使用執行器設定中的映像檔。

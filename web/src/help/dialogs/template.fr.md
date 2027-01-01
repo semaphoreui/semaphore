@@ -146,6 +146,14 @@ Les tâches de ce modèle ne s'exécutent que sur un exécuteur portant cette é
 le serveur pourrait les exécuter lui-même. L'étiquette l'emporte sur l'étiquette de l'exécuteur de
 l'inventaire. Laissez le champ vide pour utiliser l'étiquette de l'inventaire, ou aucune.
 
+## Execution environment {#templateForm-executionEnvironment}
+
+L'image de conteneur dans laquelle s'exécutent les tâches de ce modèle. **Default** prend
+l'environnement du projet ou, à défaut, du système. **Do not use** ignore ces valeurs par défaut.
+
+Une tâche avec un environnement ne s'exécute que sur un exécuteur Docker ou Kubernetes et jamais
+directement sur un hôte. Les environnements se gèrent sur la page **Execution Environments**.
+
 ## Executor image {#templateForm-executorImage}
 
 L'image de conteneur que l'exécuteur démarre pour les tâches de ce modèle, par exemple

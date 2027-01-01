@@ -20,4 +20,5 @@ code, the decisions and their reasons, and what is still open.
 | Adding a new git operation to task prepare that must be serialized per directory | `repo-git-lock.md` |
 | Working on host config mappings, the generated `ssh_config`, `GIT_CONFIG_PARAMETERS` rewrites or the SSH agent | `host-config-credentials.md` |
 | Picking up the one-agent-per-task refactor, or host config for Docker/K8s executors | `host-config-credentials.md` |
+| Building the server part of execution environments, or changing their pages and the browser mock | `execution-environments-ui.md` |
 | Returning to PR #4251 or the local `sem-272-host-config-page-refactor` branch | `host-config-credentials.md` |

@@ -144,6 +144,14 @@ As tarefas deste modelo são executadas apenas num executor que tenha esta tag, 
 próprio servidor as poderia executar. A tag tem prioridade sobre a tag de executor do inventário.
 Deixe o campo vazio para utilizar a tag do inventário, ou nenhuma.
 
+## Execution environment {#templateForm-executionEnvironment}
+
+A imagem de contentor em que as tarefas deste modelo são executadas. **Default** usa o ambiente do
+projeto ou, se não existir, do sistema. **Do not use** ignora estas predefinições.
+
+Uma tarefa com ambiente só é executada num executor com Docker ou Kubernetes e nunca diretamente
+num anfitrião. Os ambientes são geridos na página **Execution Environments**.
+
 ## Executor image {#templateForm-executorImage}
 
 A imagem de contentor que o executor inicia para as tarefas deste modelo, por exemplo

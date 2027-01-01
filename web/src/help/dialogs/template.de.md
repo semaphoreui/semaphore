@@ -149,6 +149,14 @@ Tasks dieser Vorlage laufen nur auf einem Runner, der diesen Tag trägt, auch we
 selbst ausführen könnte. Der Tag überschreibt den Runner-Tag des Inventorys. Lassen Sie das Feld
 leer, um den Tag des Inventorys oder keinen zu verwenden.
 
+## Execution environment {#templateForm-executionEnvironment}
+
+Das Container-Image, in dem die Tasks dieser Vorlage laufen. **Default** übernimmt die Umgebung des
+Projekts oder, falls es keine hat, des Systems. **Do not use** ignoriert diese Standards.
+
+Ein Task mit einer Umgebung läuft nur auf einem Runner mit dem Docker- oder Kubernetes-Executor und
+nie direkt auf einem Host. Umgebungen werden auf der Seite **Execution Environments** verwaltet.
+
 ## Executor image {#templateForm-executorImage}
 
 Das Container-Image, das der Runner für die Tasks dieser Vorlage startet, zum Beispiel

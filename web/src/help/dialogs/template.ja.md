@@ -100,6 +100,12 @@ Ansible、Terraform、OpenTofu、Terragrunt のテンプレートで表示され
 
 このテンプレートのタスクは、サーバー自身で実行できる場合でも、このタグを持つランナーでのみ実行されます。このタグはインベントリのランナータグより優先されます。インベントリのタグを使う場合、またはタグを使わない場合は、このフィールドを空のままにします。
 
+## Execution environment {#templateForm-executionEnvironment}
+
+このテンプレートのタスクを実行するコンテナーイメージです。**Default** はプロジェクトの環境を使い、なければシステムの環境を使います。**Do not use** はこれらの既定値を無視します。
+
+環境を持つタスクは、Docker または Kubernetes のエグゼキューターを使うランナーでのみ実行され、ホスト上で直接実行されることはありません。環境は **Execution Environments** ページで管理します。
+
 ## Executor image {#templateForm-executorImage}
 
 このテンプレートのタスクのためにランナーが起動するコンテナーイメージです。例: `semaphoreui/job:latest`。ランナーの設定のイメージを使う場合は、このフィールドを空のままにします。

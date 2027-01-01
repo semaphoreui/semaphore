@@ -26,7 +26,9 @@
             :key="t.id"
         >
           <router-link
-            :to="`/project/${projectId}/${s.path || s.slug}/${s.pageless ? '' : t.id}`"
+            :to="s.to
+              ? s.to(t)
+              : `/project/${projectId}/${s.path || s.slug}/${s.pageless ? '' : t.id}`"
             class="object-refs-view__link"
             :data-testid="`objectRefs-link-${s.slug}`"
           >{{ t.name }}</router-link>
@@ -111,6 +113,17 @@ export default {
         pageless: true,
         title: this.$t('environment'),
         icon: 'code-braces',
+      }, {
+        slug: 'execution_environments',
+        pageless: true,
+        title: this.$t('executionEnvironments'),
+        icon: 'package-variant-closed',
+      }, {
+        // The projects an execution environment is the default of, or whose templates use it.
+        slug: 'projects',
+        to: (project) => `/project/${project.id}/execution_environments`,
+        title: this.$t('executionEnvironment_projects'),
+        icon: 'folder-outline',
       }].filter((s) => (this.objectRefs[s.slug] || []).length > 0);
     },
   },

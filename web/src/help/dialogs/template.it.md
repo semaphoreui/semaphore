@@ -142,6 +142,14 @@ I compiti di questo modello vengono eseguiti solo su un esecutore che ha questo 
 server potrebbe eseguirli da sé. Il tag sovrascrive il tag esecutore dell'inventario. Lascia il campo
 vuoto per usare il tag dell'inventario, o nessuno.
 
+## Execution environment {#templateForm-executionEnvironment}
+
+L'immagine di container in cui girano i compiti di questo modello. **Default** prende l'ambiente
+del progetto o, se manca, del sistema. **Do not use** ignora questi valori.
+
+Un compito con un ambiente gira solo su un esecutore con Docker o Kubernetes e mai direttamente su
+un host. Gli ambienti si gestiscono nella pagina **Execution Environments**.
+
 ## Executor image {#templateForm-executorImage}
 
 L'immagine del container che l'esecutore avvia per i compiti di questo modello, ad esempio

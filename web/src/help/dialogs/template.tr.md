@@ -142,6 +142,14 @@ taşıyan bir runner'da çalışır. Bu etiket, envanterin runner etiketini geç
 bırakırsanız envanterin etiketi kullanılır; envanterin de etiketi yoksa hiçbir etiket
 kullanılmaz.
 
+## Execution environment {#templateForm-executionEnvironment}
+
+Bu şablonun görevlerinin çalıştığı konteyner imajı. **Default** projenin ortamını, yoksa sistemin
+ortamını alır. **Do not use** bu varsayılanları yok sayar.
+
+Ortamı olan bir görev yalnızca Docker veya Kubernetes yürütücüsü olan bir runner'da çalışır, asla
+doğrudan bir ana makinede çalışmaz. Ortamlar **Execution Environments** sayfasında yönetilir.
+
 ## Yürütücü imajı {#templateForm-executorImage}
 
 Runner'ın bu şablonun görevleri için başlattığı konteyner imajı, örneğin

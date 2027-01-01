@@ -145,6 +145,14 @@ Las tareas de esta plantilla se ejecutan solo en un ejecutor que lleva esta etiq
 servidor pudiera ejecutarlas por sí mismo. La etiqueta tiene prioridad sobre la etiqueta del
 ejecutor del inventario. Deje el campo vacío para usar la etiqueta del inventario, o ninguna.
 
+## Execution environment {#templateForm-executionEnvironment}
+
+La imagen de contenedor en la que se ejecutan las tareas de esta plantilla. **Default** toma el
+entorno del proyecto o, si no tiene, del sistema. **Do not use** ignora estos valores.
+
+Una tarea con entorno se ejecuta solo en un ejecutor con Docker o Kubernetes y nunca directamente
+en un host. Los entornos se gestionan en la página **Execution Environments**.
+
 ## Executor image {#templateForm-executorImage}
 
 La imagen de contenedor que el ejecutor inicia para las tareas de esta plantilla, por ejemplo

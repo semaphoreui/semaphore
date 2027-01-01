@@ -126,6 +126,12 @@ Ansible, Terraform, OpenTofu, Terragrunt 템플릿에 표시됩니다.
 이 템플릿의 작업은 서버가 직접 실행할 수 있는 경우에도 이 태그가 있는 러너에서만 실행됩니다. 이 태그는
 인벤토리의 러너 태그보다 우선합니다. 인벤토리의 태그를 사용하거나 태그를 사용하지 않으려면 비워 두세요.
 
+## Execution environment {#templateForm-executionEnvironment}
+
+이 템플릿의 작업이 실행되는 컨테이너 이미지입니다. **Default** 값은 프로젝트의 환경을, 없으면 시스템의 환경을 사용합니다. **Do not use** 값은 이 기본값을 무시합니다.
+
+환경이 있는 작업은 Docker 또는 Kubernetes 실행기를 쓰는 러너에서만 실행되며 호스트에서 직접 실행되지 않습니다. 환경은 **Execution Environments** 페이지에서 관리합니다.
+
 ## Executor image {#templateForm-executorImage}
 
 러너가 이 템플릿의 작업을 위해 시작하는 컨테이너 이미지입니다. 예: `semaphoreui/job:latest`. 러너 구성의
