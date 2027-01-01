@@ -16,10 +16,11 @@ describe('lib/executionEnvironments', () => {
     [
       'alpine', 'semaphoreui/job:latest', 'quay.io/ansible/awx-ee:24.6.1',
       'localhost:5000/a/b_c:1', `acme/job@sha256:${'a'.repeat(64)}`,
+      '[2001:db8::1]:5000/team/job:1', '[::1]/job',
     ].forEach((image) => expect(isImageReference(image), image).to.equal(true));
     [
       '', null, 'Acme/Job', 'a b', 'https://quay.io/a', 'acme/job:', '-v /:/host alpine',
-      'alpine;id', 'acme//job',
+      'alpine;id', 'acme//job', '[2001:db8::1]', '[host]/job', '[::1/job',
     ].forEach((image) => expect(isImageReference(image), String(image)).to.equal(false));
   });
 
@@ -29,11 +30,13 @@ describe('lib/executionEnvironments', () => {
     expect(imageRegistry('Quay.io/acme/job')).to.equal('quay.io');
     expect(imageRegistry('localhost/job')).to.equal('localhost');
     expect(imageRegistry('host:5000/job')).to.equal('host:5000');
+    expect(imageRegistry('[2001:DB8::1]:5000/job')).to.equal('[2001:db8::1]:5000');
     expect(imageRegistry(null)).to.equal('docker.io');
   });
 
   it('does not take the port of a registry for a tag', () => {
     expect(isImageTagMissing('host:5000/job')).to.equal(true);
+    expect(isImageTagMissing('[::1]:5000/job')).to.equal(true);
     expect(isImageTagMissing('host:5000/job:1')).to.equal(false);
     expect(isImageTagMissing(`job@sha256:${'a'.repeat(64)}`)).to.equal(false);
     expect(isImageTagMissing('')).to.equal(false);

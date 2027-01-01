@@ -1,5 +1,7 @@
 import './setup';
 import { expect } from 'chai';
+import { h } from 'vue';
+import { RouterView } from 'vue-router';
 import { flushPromises, mount } from '@vue/test-utils';
 import ExecutionEnvironments from '@/views/ExecutionEnvironments.vue';
 import ExecutionEnvironmentDefault from '@/components/ExecutionEnvironmentDefault.vue';
@@ -47,10 +49,11 @@ describe('Execution environments', () => {
     http.restore();
   });
 
-  async function mountWith(component, props) {
+  async function mountWith(component, props, plugins = []) {
     wrapper = mount(component, {
       props,
       global: {
+        plugins,
         mocks: { $t: (key, args) => (args ? `${key} ${Object.values(args)}` : key) },
         stubs: {
           EditDialog: true, YesNoDialog: true, ObjectRefsDialog: true,
@@ -116,6 +119,36 @@ describe('Execution environments', () => {
       await flushPromises();
       expect(wrapper.vm.itemRefsDialog).to.equal(true);
       expect(wrapper.vm.deleteItemDialog).to.not.equal(true);
+    });
+
+    it('starts anew when the address moves between a project and the system', async () => {
+      const { default: router } = await import('@/router');
+      await router.push('/project/7/execution_environments');
+      const App = {
+        render() {
+          return h(RouterView, {
+            projectId: parseInt(this.$route.params.projectId, 10) || null,
+            user: { admin: true },
+            systemInfo: { features: LICENSED },
+          });
+        },
+      };
+      await mountWith(App, {}, [router]);
+      const shown = () => wrapper.getComponent(ExecutionEnvironments).vm;
+      shown().editItem(2);
+
+      environments = [GLOBAL];
+      await router.push('/execution_environments');
+      await flushPromises();
+      expect(shown().items).to.deep.equal([GLOBAL]);
+      expect(shown().editDialog).to.not.equal(true);
+      expect(shown().headers.map((x) => x.key)).to.not.include('registry_key_id');
+
+      environments = [GLOBAL, OWN];
+      await router.push('/project/7/execution_environments');
+      await flushPromises();
+      expect(shown().items).to.have.length(2);
+      expect(shown().keys).to.have.length(2);
     });
   });
 
