@@ -167,3 +167,47 @@ func TestTestRepositoryConnection(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, repos, "a test must save nothing")
 }
+
+func TestGetRepositoryBranches(t *testing.T) {
+	config := util.Config
+	t.Cleanup(func() { util.Config = config })
+	f := newMembershipFixture(t)
+	util.Config.TmpPath = t.TempDir()
+	git := newGitRefsServer(t)
+
+	encryption := server.NewAccessKeyEncryptionService(f.store, f.store, f.store, f.store)
+	controller := NewRepositoryController(ssh.KeyInstaller{}, encryption)
+
+	for _, tt := range []struct {
+		password string
+		code     int
+	}{
+		{"s3cr3t", http.StatusOK},
+		{"wr0ng", http.StatusBadRequest},
+	} {
+		t.Run(tt.password, func(t *testing.T) {
+			key, err := server.NewAccessKeyService(f.store, encryption, f.store, f.store).Create(db.AccessKey{
+				Name: tt.password, Type: db.AccessKeyLoginPassword, ProjectID: &f.project.ID,
+				LoginPassword: db.LoginPassword{Login: "bot", Password: tt.password},
+			})
+			require.NoError(t, err)
+			repo, err := f.store.CreateRepository(db.Repository{
+				Name: tt.password, ProjectID: f.project.ID, GitURL: git.URL + "/ops.git", GitBranch: "main", SSHKeyID: key.ID,
+			})
+			require.NoError(t, err)
+			repo, err = f.store.GetRepository(f.project.ID, repo.ID)
+			require.NoError(t, err)
+
+			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			r = helpers.SetContextValue(r, "store", f.store)
+			r = helpers.SetContextValue(r, "repository", repo)
+			w := httptest.NewRecorder()
+			controller.GetRepositoryBranches(w, r)
+
+			require.Equal(t, tt.code, w.Code, w.Body.String())
+			if tt.code == http.StatusOK {
+				assert.JSONEq(t, `["main"]`, w.Body.String(), "only the branches, without the tag")
+			}
+		})
+	}
+}

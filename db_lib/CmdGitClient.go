@@ -259,21 +259,6 @@ func (c CmdGitClient) GetLastRemoteCommitHash(r GitRepository) (hash string, err
 	return
 }
 
-func (c CmdGitClient) GetRemoteBranches(r GitRepository) ([]string, error) {
-	out, err := c.output(r, GitRepositoryTmpPath, "ls-remote", "--heads", "--end-of-options", r.Repository.GetGitURL(true))
-	if err != nil {
-		return nil, err
-	}
-
-	if len(out) == 0 {
-		return []string{}, nil
-	}
-
-	branches := strings.Split(out, "\n")
-	branchNames := getRepositoryBranchNames(branches)
-	return branchNames, nil
-}
-
 func (c CmdGitClient) ListRemoteRefs(r GitRepository) (RemoteRefs, error) {
 	keyInstallation, err := c.keyInstaller.Install(r.Repository.SSHKey, db.AccessKeyRoleGit, r.Logger)
 	if err != nil {
@@ -307,25 +292,4 @@ func (c CmdGitClient) ListRemoteRefs(r GitRepository) (RemoteRefs, error) {
 	}
 
 	return newRemoteRefs(names), nil
-}
-
-func getRepositoryBranchNames(branches []string) []string {
-	branchNames := make([]string, 0, len(branches))
-
-	for _, branch := range branches {
-		parts := strings.Split(branch, "\t")
-		if len(parts) < 2 {
-			continue
-		}
-
-		refPath := strings.TrimSpace(parts[1])
-
-		const refsHeadsPrefix = "refs/heads/"
-		if strings.HasPrefix(refPath, refsHeadsPrefix) {
-			branchName := strings.TrimPrefix(refPath, refsHeadsPrefix)
-			branchNames = append(branchNames, branchName)
-		}
-	}
-
-	return branchNames
 }

@@ -40,8 +40,7 @@ func (c *flakyGitClient) GetLastCommitHash(GitRepository) (string, error)    { r
 func (c *flakyGitClient) GetLastRemoteCommitHash(GitRepository) (string, error) {
 	return "", nil
 }
-func (c *flakyGitClient) GetRemoteBranches(GitRepository) ([]string, error) { return nil, nil }
-func (c *flakyGitClient) ListRemoteRefs(GitRepository) (RemoteRefs, error)  { return RemoteRefs{}, nil }
+func (c *flakyGitClient) ListRemoteRefs(GitRepository) (RemoteRefs, error) { return RemoteRefs{}, nil }
 
 // setupGitRetryTest points util.Config at a temp dir with the given attempt budget.
 func setupGitRetryTest(t *testing.T, attempts int) {

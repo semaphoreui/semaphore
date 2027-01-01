@@ -309,37 +309,6 @@ func (c GoGitClient) GetLastRemoteCommitHash(r GitRepository) (hash string, err 
 	return
 }
 
-func (c GoGitClient) GetRemoteBranches(r GitRepository) ([]string, error) {
-	remote := git.NewRemote(memory.NewStorage(), &config.RemoteConfig{
-		Name: "origin",
-		URLs: []string{r.Repository.GitURL},
-	})
-
-	auth, err := c.getAuthMethod(r)
-
-	if err != nil {
-		return nil, fmt.Errorf("failed to create SSH auth method: %w", err)
-	}
-
-	listOptions := &git.ListOptions{}
-	if auth != nil {
-		listOptions.Auth = auth
-	}
-
-	refs, err := remote.List(listOptions)
-	if err != nil {
-		return nil, fmt.Errorf("failed to list remote references: %w", err)
-	}
-
-	branches := make([]string, 0, len(refs))
-	for _, ref := range refs {
-		if ref.Name().IsBranch() {
-			branches = append(branches, ref.Name().Short())
-		}
-	}
-	return branches, nil
-}
-
 func (c GoGitClient) ListRemoteRefs(r GitRepository) (RemoteRefs, error) {
 	auth, err := c.getAuthMethod(r)
 	if err != nil {

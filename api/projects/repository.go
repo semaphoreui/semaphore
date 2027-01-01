@@ -103,6 +103,9 @@ func (c *RepositoryController) decryptKey(w http.ResponseWriter, repo *db.Reposi
 	return true
 }
 
+// remoteRefsTimeout is how long reading the branches and tags of a remote may take.
+const remoteRefsTimeout = 15 * time.Second
+
 func (c *RepositoryController) GetRepositoryBranches(w http.ResponseWriter, r *http.Request) {
 	repo := helpers.GetFromContext(r, "repository").(db.Repository)
 
@@ -110,6 +113,8 @@ func (c *RepositoryController) GetRepositoryBranches(w http.ResponseWriter, r *h
 		helpers.WriteJSON(w, http.StatusBadRequest, "Wrong repository type: "+repo.GetType())
 		return
 	}
+
+	deadline := time.Now().Add(remoteRefsTimeout)
 
 	if !c.decryptKey(w, &repo) {
 		return
@@ -126,20 +131,19 @@ func (c *RepositoryController) GetRepositoryBranches(w http.ResponseWriter, r *h
 		Repository:  repo,
 		Client:      db_lib.CreateDefaultGitClient(c.keyInstaller),
 		HostConfigs: hostConfigs,
+		Context:     r.Context(),
+		Deadline:    deadline,
 	}
 
-	branches, err := git.GetRemoteBranches()
+	refs, err := git.ListRemoteRefs()
 
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, branches)
+	helpers.WriteJSON(w, http.StatusOK, refs.Branches)
 }
-
-// repositoryTestTimeout is how long a connection test may take.
-const repositoryTestTimeout = 15 * time.Second
 
 type repositoryTestRequest struct {
 	GitURL string `json:"git_url"`
@@ -262,7 +266,7 @@ func (c *RepositoryController) testConnection(r *http.Request, repo db.Repositor
 	})
 
 	// Reading the secrets counts too, they can come from an external storage.
-	deadline := time.Now().Add(repositoryTestTimeout)
+	deadline := time.Now().Add(remoteRefsTimeout)
 
 	if err := c.encryptionService.DeserializeSecret(&repo.SSHKey); err != nil {
 		logger.WithError(err).Warn("can not read access key")

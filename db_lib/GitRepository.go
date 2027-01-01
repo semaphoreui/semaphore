@@ -41,7 +41,6 @@ type GitClient interface {
 	GetLastCommitMessage(r GitRepository) (msg string, err error)
 	GetLastCommitHash(r GitRepository) (hash string, err error)
 	GetLastRemoteCommitHash(r GitRepository) (hash string, err error)
-	GetRemoteBranches(r GitRepository) ([]string, error)
 	// ListRemoteRefs connects to the remote and returns its branches and tags.
 	// It clones nothing.
 	ListRemoteRefs(r GitRepository) (RemoteRefs, error)
@@ -238,10 +237,6 @@ func (r GitRepository) GetLastCommitHash() (hash string, err error) {
 
 func (r GitRepository) GetLastRemoteCommitHash() (hash string, err error) {
 	return r.Client.GetLastRemoteCommitHash(r)
-}
-
-func (r GitRepository) GetRemoteBranches() ([]string, error) {
-	return r.Client.GetRemoteBranches(r)
 }
 
 // ListRemoteRefs is not retried: a person is waiting for the answer.
