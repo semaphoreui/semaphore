@@ -100,8 +100,6 @@
                 :hint="$t('runnerCheckIntervalHint')"
                 :rules="[checkIntervalRule]"
                 persistent-hint
-                density="compact"
-                variant="outlined"
             />
           </HighlightedCard>
 
@@ -255,8 +253,6 @@
                 :hint="$t('runnerCheckIntervalHint')"
                 :rules="[checkIntervalRule]"
                 persistent-hint
-                density="compact"
-                variant="outlined"
             />
           </HighlightedCard>
 

@@ -188,8 +188,6 @@
           :items="versions"
           :label="$t('whatsNewRelease')"
           class="WhatsNewDialog__release"
-          variant="outlined"
-          density="compact"
           hide-details
           data-testid="whatsNew-releaseSelect"
         />

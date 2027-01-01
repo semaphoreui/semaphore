@@ -100,7 +100,6 @@
             closable-chips
             hide-details
             variant="underlined"
-            density="compact"
             class="pt-0 mt-0"
             :menu-props="{ contentClass: 'TeamRoleMenu TeamAutocompleteMenu', maxHeight: 304 }"
             @update:model-value="updateProjectUser(item)"

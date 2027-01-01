@@ -77,8 +77,6 @@
         :rules="[(v) => !!v || $t('key_required')]"
         required
         :disabled="formSaving || item.managed_by_config"
-        variant="outlined"
-        density="compact"
         data-testid="subscription-key"
       ></v-textarea>
 

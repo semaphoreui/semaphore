@@ -37,8 +37,6 @@
       :rules="[v => !!v || $t('name_required')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="scheduleForm-name"
     ></v-text-field>
     <div
@@ -100,8 +98,6 @@
         :rules="[v => !!v || $t('scheduleTargetRequired')]"
         required
         :disabled="formSaving || !workflowSchedulesAvailable"
-        variant="outlined"
-        density="compact"
         class="ScheduleForm__workflow"
         :menu-props="{ maxHeight: 304 }"
         data-testid="scheduleForm-workflowId"
@@ -132,8 +128,6 @@
       :rules="[v => !!v || $t('template_required')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       :menu-props="{ maxHeight: 304 }"
       data-testid="scheduleForm-templateId"
     />
@@ -160,8 +154,6 @@
         :rules="runAtRules"
         :disabled="formSaving"
         :suffix="timezone + ' time'"
-        variant="outlined"
-        density="compact"
         data-testid="scheduleForm-runAt"
       ></v-text-field>
 
@@ -197,10 +189,8 @@
         :disabled="formSaving"
         @update:model-value="refreshCheckboxes()"
         :suffix="timezone + ' time'"
-        variant="outlined"
         :error="cronFormatError != null"
         :error-messages="cronFormatError"
-        density="compact"
         data-testid="scheduleForm-cronFormat"
       ></v-text-field>
 
@@ -215,9 +205,7 @@
           required
           :disabled="formSaving"
           @update:model-value="refreshCron()"
-          variant="outlined"
           hide-details
-          density="compact"
           data-testid="scheduleForm-timing"
         />
 

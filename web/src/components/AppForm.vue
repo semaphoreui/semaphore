@@ -15,6 +15,8 @@
     </v-alert>
 
     <v-text-field
+        variant="underlined"
+        density="default"
         v-model="id"
         :label="$t('ID')"
         :rules="[v => !!v || $t('id_required')]"
@@ -24,6 +26,8 @@
     ></v-text-field>
 
     <v-text-field
+        variant="underlined"
+        density="default"
         v-model="item.icon"
         :label="$t('Icon')"
         :disabled="formSaving"
@@ -31,6 +35,8 @@
     ></v-text-field>
 
     <v-text-field
+        variant="underlined"
+        density="default"
         v-model="item.title"
         :label="$t('name')"
         :disabled="formSaving"
@@ -38,6 +44,8 @@
     ></v-text-field>
 
     <v-text-field
+        variant="underlined"
+        density="default"
         v-model="item.path"
         :label="$t('Path')"
         :disabled="formSaving"
@@ -45,6 +53,8 @@
     ></v-text-field>
 
     <v-text-field
+      variant="underlined"
+      density="default"
       type="number"
       v-model.number="item.priority"
       :label="$t('Priority')"

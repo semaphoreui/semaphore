@@ -8,8 +8,6 @@
           type="datetime-local"
           class="AuditFilters__date"
           :disabled="disabled"
-          variant="outlined"
-          density="compact"
           hide-details
           data-testid="auditFilter-from"
           @update:focused="onFocused('from', $event)"
@@ -23,8 +21,6 @@
           type="datetime-local"
           class="AuditFilters__date"
           :disabled="disabled"
-          variant="outlined"
-          density="compact"
           hide-details
           data-testid="auditFilter-to"
           @update:focused="onFocused('to', $event)"
@@ -40,8 +36,6 @@
           :disabled="disabled"
           :menu-props="{ contentClass: 'AuditFilters__menu', maxHeight: 304 }"
           clearable
-          variant="outlined"
-          density="compact"
           hide-details
           data-testid="auditFilter-user"
           @update:model-value="update({ user: $event })"
@@ -56,8 +50,6 @@
           :disabled="disabled"
           :menu-props="{ contentClass: 'AuditFilters__menu', maxHeight: 304 }"
           clearable
-          variant="outlined"
-          density="compact"
           hide-details
           data-testid="auditFilter-project"
           @update:model-value="update({ project: $event })"
@@ -77,8 +69,6 @@
           chips
           closable-chips
           clearable
-          variant="outlined"
-          density="compact"
           hide-details
           data-testid="auditFilter-kind"
           @update:model-value="update({ kind: $event })"
@@ -92,8 +82,6 @@
           :label="$t('audit_filter_result')"
           :disabled="disabled"
           clearable
-          variant="outlined"
-          density="compact"
           hide-details
           data-testid="auditFilter-outcome"
           @update:model-value="update({ outcome: $event })"
@@ -105,8 +93,6 @@
           :label="$t('audit_filter_ip')"
           :disabled="disabled"
           clearable
-          variant="outlined"
-          density="compact"
           hide-details
           data-testid="auditFilter-ip"
           @update:focused="onFocused('ip', $event)"

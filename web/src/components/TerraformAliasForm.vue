@@ -19,8 +19,6 @@
       :items="keys || []"
       item-value="id"
       item-title="name"
-      variant="outlined"
-      density="compact"
       required
       :disabled="formSaving"
       data-testid="tfAlias-authKeyId"

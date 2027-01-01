@@ -19,8 +19,6 @@
         ref="search"
         data-testid="workflowCanvas-quickAddSearch"
         v-model="search"
-        density="compact"
-        variant="outlined"
         hide-details
         autofocus
         prepend-inner-icon="mdi-magnify"

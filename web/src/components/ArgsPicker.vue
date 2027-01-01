@@ -31,8 +31,6 @@
               :data-testid="`${testId}Dialog-name`"
               :rules="[(v) => !!v || $t('arg_required')]"
               required
-              variant="outlined"
-              density="compact"
               autofocus
               @keydown.enter.prevent="saveVar()"
             />

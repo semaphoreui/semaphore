@@ -104,7 +104,6 @@
         :disabled="loading"
         :items="perPageOptions"
         class="TaskListPerPage mr-4"
-        density="compact"
         variant="underlined"
         hide-details
         style="max-width: 72px;"

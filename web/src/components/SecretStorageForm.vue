@@ -21,8 +21,6 @@
       required
       :disabled="formSaving"
       data-testid="secretStorage-name"
-      variant="outlined"
-      density="compact"
     ></v-text-field>
 
     <v-text-field
@@ -33,8 +31,6 @@
       :rules="[(v) => !!v || $t('url_required')]"
       required
       data-testid="secretStorage-vaultURL"
-      variant="outlined"
-      density="compact"
     ></v-text-field>
 
     <div
@@ -47,8 +43,6 @@
         hint="'secret' by default"
         :disabled="formSaving"
         data-testid="secretStorage-vaultMount"
-        variant="outlined"
-        density="compact"
       ></v-text-field>
 
       <v-text-field
@@ -59,8 +53,6 @@
           : 'For Vault Enterprise and HCP Dedicated only'"
         :disabled="formSaving"
         data-testid="secretStorage-vaultNamespace"
-        variant="outlined"
-        density="compact"
       ></v-text-field>
 
       <SecretSourceToggle v-model="secretStorage" label="Token" :disabled="formSaving" />
@@ -74,8 +66,6 @@
         :rules="[(v) => !!v || itemId !== 'new' || $t('token_required')]"
         required
         data-testid="secretStorage-vaultToken"
-        variant="outlined"
-        density="compact"
         append-inner-icon="mdi-lock"
       ></v-text-field>
 
@@ -87,8 +77,6 @@
         :rules="[(v) => !!v || itemId !== 'new' || $t('envvar_required')]"
         required
         data-testid="secretStorage-vaultTokenSource"
-        variant="outlined"
-        density="compact"
       ></v-text-field>
     </div>
 
@@ -109,8 +97,6 @@
         :rules="[(v) => !!v || itemId !== 'new' || $t('key_required')]"
         required
         data-testid="secretStorage-dvlsKey"
-        variant="outlined"
-        density="compact"
       ></v-text-field>
 
       <v-text-field
@@ -120,8 +106,6 @@
         :rules="[(v) => !!v || itemId !== 'new' || $t('key_required')]"
         required
         data-testid="secretStorage-dvlsAppKey"
-        variant="outlined"
-        density="compact"
       ></v-text-field>
 
       <SecretSourceToggle v-model="secretStorage" label="App secret" :disabled="formSaving" />
@@ -135,8 +119,6 @@
         :rules="[(v) => !!v || itemId !== 'new' || $t('secret_required')]"
         required
         data-testid="secretStorage-dvlsSecret"
-        variant="outlined"
-        density="compact"
         append-inner-icon="mdi-lock"
       ></v-text-field>
 
@@ -149,8 +131,6 @@
         :rules="[(v) => !!v || itemId !== 'new' || $t('envvar_required')]"
         required
         data-testid="secretStorage-dvlsEnv"
-        variant="outlined"
-        density="compact"
       ></v-text-field>
     </div>
 
@@ -163,8 +143,6 @@
         required
         placeholder="us-east-1"
         data-testid="secretStorage-awsRegion"
-        variant="outlined"
-        density="compact"
       ></v-text-field>
 
       <v-text-field
@@ -173,8 +151,6 @@
         :disabled="formSaving"
         hint="Leave empty to use the default AWS endpoint"
         data-testid="secretStorage-awsEndpointURL"
-        variant="outlined"
-        density="compact"
       ></v-text-field>
 
       <v-checkbox
@@ -197,8 +173,6 @@
           :rules="[(v) => !!v || useIamRole || 'Access Key ID is required']"
           required
           data-testid="secretStorage-awsAccessKeyId"
-          variant="outlined"
-          density="compact"
         ></v-text-field>
 
         <SecretSourceToggle
@@ -216,8 +190,6 @@
           :rules="[(v) => !!v || !awsSecretRequired || 'Secret Access Key is required']"
           required
           data-testid="secretStorage-awsSecretKey"
-          variant="outlined"
-          density="compact"
           append-inner-icon="mdi-lock"
         ></v-text-field>
 
@@ -230,8 +202,6 @@
           :rules="[(v) => !!v || !awsSecretRequired || $t('envvar_required')]"
           required
           data-testid="secretStorage-awsSecretKeySource"
-          variant="outlined"
-          density="compact"
         ></v-text-field>
       </div>
     </div>
@@ -245,8 +215,6 @@
         required
         placeholder="https://my-vault.vault.azure.net"
         data-testid="secretStorage-azureVaultURL"
-        variant="outlined"
-        density="compact"
       ></v-text-field>
 
       <v-text-field
@@ -256,8 +224,6 @@
         :rules="[(v) => !!v || 'Tenant ID is required']"
         required
         data-testid="secretStorage-azureTenantId"
-        variant="outlined"
-        density="compact"
       ></v-text-field>
 
       <v-text-field
@@ -267,8 +233,6 @@
         :rules="[(v) => !!v || 'Client ID is required']"
         required
         data-testid="secretStorage-azureClientId"
-        variant="outlined"
-        density="compact"
       ></v-text-field>
 
       <SecretSourceToggle v-model="secretStorage" label="Client Secret" :disabled="formSaving" />
@@ -282,8 +246,6 @@
         :rules="[(v) => !!v || itemId !== 'new' || 'Client Secret is required']"
         required
         data-testid="secretStorage-azureClientSecret"
-        variant="outlined"
-        density="compact"
         append-inner-icon="mdi-lock"
       ></v-text-field>
 
@@ -296,8 +258,6 @@
         :rules="[(v) => !!v || itemId !== 'new' || $t('envvar_required')]"
         required
         data-testid="secretStorage-azureClientSecretSource"
-        variant="outlined"
-        density="compact"
       ></v-text-field>
     </div>
 
@@ -373,8 +333,6 @@
             suffix="minutes"
             class="SecretStorageSyncInterval"
             data-testid="secretStorageSync-syncInterval"
-            variant="outlined"
-            density="compact"
           ></v-text-field>
 
           <SecretStorageSyncOptionsForm

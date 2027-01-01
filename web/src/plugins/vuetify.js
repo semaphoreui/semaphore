@@ -141,11 +141,15 @@ export default createVuetify({
     VSwitch: { color: 'primary', thumbColor: 'primary' },
     VRadioGroup: { color: 'primary' },
     VRadio: { color: 'primary' },
-    // A field without a variant is underlined, as in Vuetify 2 (Vuetify 4: filled). `glow`: the
+    // A field is outlined and compact; the few that look otherwise say so themselves. `glow`: the
     // icons of a focused field (clear, menu arrow, inner icons) take its colour, as the
     // `validationState` colour of Vuetify 2 did (Vuetify 4: grey).
-    VTextField: { color: 'primary', variant: 'underlined', glow: true },
-    VTextarea: { color: 'primary', variant: 'underlined', glow: true },
+    VTextField: {
+      color: 'primary', variant: 'outlined', density: 'compact', glow: true,
+    },
+    VTextarea: {
+      color: 'primary', variant: 'outlined', density: 'compact', glow: true,
+    },
     // The list of a select opens over the field, from its top edge (Vuetify 2 `v-select` menu
     // without `offset-y`; autocomplete and combobox open below, as there); at most 304 px high
     // (`menuProps.maxHeight` of Vuetify 2; Vuetify 4: 310). A field with its own `menu-props`
@@ -154,17 +158,20 @@ export default createVuetify({
     // it up to 12 px from the edge — no option of Vuetify 4 turns the flip off.
     VSelect: {
       color: 'primary',
-      variant: 'underlined',
+      variant: 'outlined',
+      density: 'compact',
       glow: true,
       menuProps: { location: 'top', origin: 'top', maxHeight: 304 },
     },
     VAutocomplete: {
-      color: 'primary', variant: 'underlined', glow: true, menuProps: { maxHeight: 304 },
+      color: 'primary', variant: 'outlined', density: 'compact', glow: true, menuProps: { maxHeight: 304 },
     },
     VCombobox: {
-      color: 'primary', variant: 'underlined', glow: true, menuProps: { maxHeight: 304 },
+      color: 'primary', variant: 'outlined', density: 'compact', glow: true, menuProps: { maxHeight: 304 },
     },
-    VFileInput: { color: 'primary', variant: 'underlined', glow: true },
+    VFileInput: {
+      color: 'primary', variant: 'outlined', density: 'compact', glow: true,
+    },
     // Progress bars (and the loading bars of tables and fields) in the primary colour, the track
     // at .3 of it (`.v-progress-linear__background` of Vuetify 2; Vuetify 4: .12).
     VProgressLinear: { color: 'primary', bgOpacity: 0.3 },
