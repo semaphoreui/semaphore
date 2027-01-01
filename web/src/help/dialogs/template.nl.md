@@ -142,6 +142,14 @@ Taken van dit sjabloon draaien alleen op een runner met deze tag, ook wanneer de
 zou kunnen uitvoeren. De tag gaat voor de runner tag van de inventaris. Laat het veld leeg om de
 tag van de inventaris te gebruiken, of geen.
 
+## Execution environment {#templateForm-executionEnvironment}
+
+Het container-image waarin de taken van dit sjabloon draaien. **Default** neemt de standaard van
+het project. **Do not use** negeert die.
+
+Een taak met een omgeving draait alleen op een runner met de Docker- of Kubernetes-executor en
+nooit rechtstreeks op een host. Omgevingen beheert u op de pagina **Execution Environments**.
+
 ## Executor image {#templateForm-executorImage}
 
 Het container-image dat de runner start voor de taken van dit sjabloon, bijvoorbeeld

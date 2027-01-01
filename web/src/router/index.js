@@ -43,6 +43,7 @@ import Stats from '../views/project/Stats.vue';
 import ApiAndMcp from '../views/ApiAndMcp.vue';
 import AcceptInvite from '../views/AcceptInvite.vue';
 import SecretStorage from '../views/project/SecretStorages.vue';
+import ExecutionEnvironments from '../views/ExecutionEnvironments.vue';
 import Workflows from '../views/project/Workflows.vue';
 import WorkflowView from '../views/project/WorkflowView.vue';
 import WorkflowRuns from '../views/project/workflow/WorkflowRuns.vue';
@@ -255,6 +256,10 @@ const routes = [
   {
     path: '/project/:projectId/repositories',
     component: Repositories,
+  },
+  {
+    path: '/project/:projectId/execution_environments',
+    component: ExecutionEnvironments,
   },
   {
     path: '/project/:projectId/host_config',

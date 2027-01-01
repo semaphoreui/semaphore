@@ -141,6 +141,14 @@ Zadania tego szablonu są wykonywane tylko na uruchamiaczu, który ma ten tag, n
 wykonać je sam. Tag zastępuje tag uruchamiacza inwentarza. Pozostaw pole puste, aby użyć tagu
 inwentarza lub żadnego.
 
+## Execution environment {#templateForm-executionEnvironment}
+
+Obraz kontenera, w którym działają zadania tego szablonu. **Default** przyjmuje domyślne
+środowisko projektu. **Do not use** je pomija.
+
+Zadanie ze środowiskiem działa tylko na uruchamiaczu z Docker lub Kubernetes i nigdy bezpośrednio
+na hoście. Środowiskami zarządza się na stronie **Execution Environments**.
+
 ## Executor image {#templateForm-executorImage}
 
 Obraz kontenera, który uruchamiacz uruchamia dla zadań tego szablonu, na przykład

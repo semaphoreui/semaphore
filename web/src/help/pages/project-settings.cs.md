@@ -22,6 +22,14 @@ některá z běžících úloh neskončí.
 Ponechte pole prázdné nebo ho nastavte na `0`, pokud projekt nemá mít vlastní limit. Limit celého
 serveru, který nastavuje jeho správce, platí v obou případech.
 
+## Default execution environment {#newProject-defaultExecutionEnvironment}
+
+Prostředí pro úlohy šablon, které mají ponechanou volbu **Default**. S hodnotou **Not set** běží
+takové úlohy bez prostředí.
+
+Pole nabízí prostředí tohoto projektu, která se spravují na stránce **Execution Environments**.
+Zobrazuje se jen tehdy, když je tarif serveru zahrnuje.
+
 ## ID chatu Telegramu {#newProject-tg}
 
 Volitelné. Chat Telegramu, který přijímá upozornění tohoto projektu. Když je pole prázdné,

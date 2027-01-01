@@ -17,6 +17,12 @@ skip: newProject-demo
 
 プロジェクト独自の上限を設けない場合は、このフィールドを空のままにするか `0` を設定します。いずれの場合も、管理者が設定したサーバー全体の上限が適用されます。
 
+## Default execution environment {#newProject-defaultExecutionEnvironment}
+
+選択が **Default** のままのテンプレートのタスクに使う環境です。**Not set** の場合、そのようなタスクは環境なしで実行されます。
+
+このフィールドには、**Execution Environments** ページで管理するこのプロジェクトの環境が表示されます。サーバーのプランに環境が含まれる場合にのみ表示されます。
+
 ## TelegramチャットID {#newProject-tg}
 
 任意です。このプロジェクトのアラートを受信する Telegram チャットです。このフィールドが空の場合、アラートはサーバー全体に設定されたチャットに送信されます。

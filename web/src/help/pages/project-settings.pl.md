@@ -22,6 +22,14 @@ w kolejce, aż jedno z wykonywanych zadań się zakończy.
 Pozostaw pole puste lub wpisz w nim `0`, aby nie stosować własnego limitu. Limit całego serwera,
 ustawiony przez jego administratora, obowiązuje w obu przypadkach.
 
+## Default execution environment {#newProject-defaultExecutionEnvironment}
+
+Środowisko dla zadań szablonów, w których pozostawiono wybór **Default**. Przy wartości **Not set**
+takie zadania działają bez środowiska.
+
+Pole zawiera środowiska tego projektu, którymi zarządza się na stronie **Execution Environments**.
+Jest widoczne tylko wtedy, gdy obejmuje je plan serwera.
+
 ## ID czatu Telegram {#newProject-tg}
 
 Opcjonalne. Czat Telegram, który otrzymuje alerty tego projektu. Gdy pole jest puste, alerty

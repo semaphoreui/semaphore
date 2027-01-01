@@ -21,6 +21,14 @@ görevlerden biri bitene kadar kuyrukta bekler.
 Projeye özel bir sınır olmaması için alanı boş bırakın veya `0` girin. Sunucunun yöneticisi
 tarafından belirlenen, sunucunun tamamına ait sınır her iki durumda da geçerlidir.
 
+## Default execution environment {#newProject-defaultExecutionEnvironment}
+
+Seçimi **Default** olarak bırakılan şablonların görevleri için kullanılan ortam. **Not set**
+seçiliyse bu görevler ortam olmadan çalışır.
+
+Alan, **Execution Environments** sayfasında yönetilen bu projenin ortamlarını listeler. Yalnızca
+sunucunun planı ortamları içeriyorsa görünür.
+
 ## Telegram sohbet kimliği {#newProject-tg}
 
 İsteğe bağlı. Bu projenin uyarılarını alan Telegram sohbeti. Alan boşsa uyarılar, sunucunun tamamı

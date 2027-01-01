@@ -139,6 +139,14 @@ Tasks of this template run only on a runner that carries this tag, even when the
 them itself. The tag overrides the runner tag of the inventory. Leave the field empty to use the
 tag of the inventory, or none.
 
+## Execution environment {#templateForm-executionEnvironment}
+
+The container image the tasks of this template run in. **Default** takes the default
+environment of the project. **Do not use** ignores it.
+
+A task with an environment runs only on a runner with the Docker or Kubernetes executor and never
+directly on a host. Environments are managed on the **Execution Environments** page.
+
 ## Executor image {#templateForm-executorImage}
 
 The container image the runner starts for the tasks of this template, for example

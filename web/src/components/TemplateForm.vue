@@ -398,7 +398,41 @@
             data-testid="templateForm-runnerTag"
           ></v-autocomplete>
 
-          <div style="position: relative">
+          <div
+            v-if="hasExecutionEnvironments"
+            v-show="canChooseExecutionEnvironment"
+            style="position: relative"
+          >
+            <v-autocomplete
+              v-model="executionEnvironmentChoice"
+              :label="$t('executionEnvironment')"
+              :items="executionEnvironmentItems"
+              item-value="id"
+              item-title="name"
+              :hint="executionEnvironmentHint"
+              persistent-hint
+              class="mb-4"
+              :disabled="formSaving || !features.execution_environments"
+              data-testid="templateForm-executionEnvironment"
+            ></v-autocomplete>
+
+            <v-chip
+              v-if="!features.execution_environments"
+              color="pro"
+              variant="flat"
+              class="text-white TemplateForm__smallChip"
+              size="small"
+              label
+              style="position: absolute; top: -10px; right: 15px"
+              @click="upgradeToPro('execution_environments')"
+              data-testid="templateForm-executionEnvironmentUpgrade"
+            >
+              Upgrade to PRO
+            </v-chip>
+          </div>
+
+          <!-- A server without execution environments; goes away together with executor_image. -->
+          <div v-else style="position: relative">
             <v-text-field
               v-if="isPro"
               v-model="item.executor_image"
@@ -983,6 +1017,10 @@ import {
   TEMPLATE_TYPE_ICONS,
   TEMPLATE_TYPE_TITLES,
 } from '@/lib/constants';
+import {
+  TEMPLATE_DEFAULT, TEMPLATE_NONE, hasExecutionEnvironments, inheritedEnvironment,
+  templateChoice, templateFields,
+} from '@/lib/executionEnvironments';
 import AppFieldsMixin from '@/components/AppFieldsMixin';
 import AppsMixin from '@/components/AppsMixin';
 import RichEditor from '@/components/RichEditor.vue';
@@ -1051,6 +1089,7 @@ export default {
       inventory: null,
       repositories: null,
       environment: null,
+      executionEnvironments: null,
       views: null,
       schedules: null,
       buildTemplates: null,
@@ -1164,6 +1203,53 @@ export default {
     // are themselves paid features: Docker in PRO, Kubernetes in Enterprise.
     isExecutorImageAvailable() {
       return !!(this.features?.docker_executor || this.features?.k8s_executor);
+    },
+
+    hasExecutionEnvironments() {
+      return this.isPro && hasExecutionEnvironments(this.features);
+    },
+
+    // The container executors do not run AI agents, and the environments are project resources,
+    // which a member without read does not see (the saved choice is then kept as it is).
+    canChooseExecutionEnvironment() {
+      return this.canRead && !this.needField('prompt');
+    },
+
+    executionEnvironmentChoice: {
+      get() {
+        return templateChoice(this.item);
+      },
+      set(choice) {
+        Object.assign(this.item, templateFields(choice));
+      },
+    },
+
+    executionEnvironmentItems() {
+      const all = this.executionEnvironments || [];
+      const inherited = inheritedEnvironment(all);
+      return [
+        {
+          id: TEMPLATE_DEFAULT,
+          name: inherited
+            ? this.$t('executionEnvironment_defaultIs', { name: inherited.name })
+            : this.$t('executionEnvironment_defaultNotSet'),
+        },
+        { id: TEMPLATE_NONE, name: this.$t('executionEnvironment_notUsed') },
+        ...all,
+      ];
+    },
+
+    // The image the tasks of the template run in with the current choice.
+    executionEnvironmentHint() {
+      const choice = this.executionEnvironmentChoice;
+      if (choice === TEMPLATE_NONE) {
+        return this.$t('executionEnvironment_notUsedHint');
+      }
+      const all = this.executionEnvironments || [];
+      const env = choice === TEMPLATE_DEFAULT
+        ? inheritedEnvironment(all)
+        : all.find((x) => x.id === choice);
+      return env ? env.image : undefined;
     },
 
     argsJson: {
@@ -1451,6 +1537,7 @@ export default {
         this.environment,
         templates,
         this.runnerTags,
+        this.executionEnvironments,
       ] = await Promise.all([
         this.canRead ? this.loadProjectResources('repositories') : [],
         // Every inventory of the app in the project: an inventory belongs to no template, and a
@@ -1462,6 +1549,8 @@ export default {
         this.canRead ? this.loadProjectResources('environment') : [],
         this.loadProjectResources('templates'),
         this.canRead ? this.loadProjectResources('runner_tags') : [],
+        this.canRead && this.hasExecutionEnvironments
+          ? this.loadProjectResources('execution_environments') : [],
       ]);
 
       // A view of another type (the built-in "All") ignores the assignment, so a
@@ -1547,7 +1636,7 @@ export default {
 
       // The API omits executor_image when it is not set; declare it explicitly so
       // the text field stays reactive for templates without an override.
-      if (this.item.executor_image === undefined) {
+      if (!this.hasExecutionEnvironments && this.item.executor_image === undefined) {
         this.item.executor_image = null;
       }
 

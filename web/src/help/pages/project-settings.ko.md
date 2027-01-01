@@ -21,6 +21,14 @@ skip: newProject-demo
 프로젝트 자체의 한도를 두지 않으려면 이 필드를 비워 두거나 `0`으로 설정하세요. 어느 경우든
 관리자가 설정한 서버 전체의 한도가 적용됩니다.
 
+## Default execution environment {#newProject-defaultExecutionEnvironment}
+
+선택을 **Default** 값으로 둔 템플릿의 작업에 사용하는 환경입니다. **Not set** 값이면 이러한 작업은
+환경 없이 실행됩니다.
+
+이 필드에는 **Execution Environments** 페이지에서 관리하는 이 프로젝트의 환경이 표시됩니다. 서버의
+요금제에 환경이 포함된 경우에만 나타납니다.
+
 ## 텔레그램 채팅 ID {#newProject-tg}
 
 선택 사항입니다. 이 프로젝트의 알림을 받을 Telegram 채팅입니다. 이 필드가 비어 있으면 알림은

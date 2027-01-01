@@ -23,6 +23,14 @@ oltre il limite attende in coda finché uno dei compiti in esecuzione non termin
 Lascia il campo vuoto o impostalo a `0` per non avere un limite proprio. Il limite dell'intero
 server, impostato dal suo amministratore, si applica in ogni caso.
 
+## Default execution environment {#newProject-defaultExecutionEnvironment}
+
+L'ambiente per i compiti dei modelli che mantengono la scelta **Default**. Con **Not set** questi
+compiti girano senza ambiente.
+
+Il campo elenca gli ambienti di questo progetto, che si gestiscono nella pagina **Execution
+Environments**. Compare solo quando il piano del server li include.
+
 ## ID chat Telegram {#newProject-tg}
 
 Opzionale. La chat Telegram che riceve gli avvisi di questo progetto. Quando il campo è vuoto, gli

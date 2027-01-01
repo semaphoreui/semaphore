@@ -111,6 +111,18 @@ export default {
         pageless: true,
         title: this.$t('environment'),
         icon: 'code-braces',
+      }, {
+        slug: 'execution_environments',
+        pageless: true,
+        title: this.$t('executionEnvironments'),
+        icon: 'package-variant-closed',
+      }, {
+        // The project, when the execution environment is its default.
+        slug: 'projects',
+        path: 'settings',
+        pageless: true,
+        title: this.$t('executionEnvironment_defaultProject'),
+        icon: 'folder-outline',
       }].filter((s) => (this.objectRefs[s.slug] || []).length > 0);
     },
   },

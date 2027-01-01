@@ -117,6 +117,31 @@ describe('ItemListPageBase mixin', () => {
     expect(wrapper.vm.deleteItemDialog).to.equal(null);
   });
 
+  [
+    ['an integration with matchers', { matchers: [{ id: 1, name: 'M' }], values: [] }],
+    ['a matcher, of its integration', { integrations: [{ id: 1, name: 'I' }] }],
+  ].forEach(([item, refs]) => it(`asks for confirmation to delete ${item}`, async () => {
+    http.respond((config) => (config.url.endsWith('/refs') ? refs : []));
+    const wrapper = mountHost();
+    await flush();
+
+    await wrapper.vm.askDeleteItem(5);
+
+    expect(wrapper.vm.deleteItemDialog).to.equal(true);
+    expect(wrapper.vm.itemRefsDialog).to.equal(null);
+  }));
+
+  it('shows the execution environments that use a key', async () => {
+    const refs = { ...noRefs, execution_environments: [{ id: 1, name: 'E' }] };
+    http.respond((config) => (config.url.endsWith('/refs') ? refs : []));
+    const wrapper = mountHost();
+    await flush();
+
+    await wrapper.vm.askDeleteItem(5);
+
+    expect(wrapper.vm.itemRefsDialog).to.equal(true);
+  });
+
   it('falls back to the confirmation when references cannot be loaded', async () => {
     http.respond((config) => {
       if (config.url.endsWith('/refs')) {
