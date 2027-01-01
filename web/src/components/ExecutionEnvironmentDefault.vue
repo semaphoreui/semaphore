@@ -21,8 +21,6 @@
       :items="items"
       :disabled="!canEdit"
       :loading="saving"
-      variant="outlined"
-      density="compact"
       hide-details
       class="ExecutionEnvironmentDefault__select"
       :aria-label="$t('executionEnvironment_default')"

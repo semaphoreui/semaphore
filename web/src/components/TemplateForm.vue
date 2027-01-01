@@ -411,8 +411,6 @@
               item-title="name"
               :hint="executionEnvironmentHint"
               persistent-hint
-              variant="outlined"
-              density="compact"
               class="mb-4"
               :disabled="formSaving || !features.execution_environments"
               data-testid="templateForm-executionEnvironment"

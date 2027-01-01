@@ -19,8 +19,6 @@
       :rules="[(v) => !!v || $t('name_required')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="executionEnvironment-name"
     ></v-text-field>
 
@@ -28,8 +26,6 @@
       v-model.trim="item.description"
       :label="$t('description')"
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="executionEnvironment-description"
     ></v-text-field>
 
@@ -44,8 +40,6 @@
       ]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       class="mb-3"
       data-testid="executionEnvironment-image"
     ></v-text-field>
@@ -66,8 +60,6 @@
       :hint="$t(`${pullPolicyKey(item.pull_policy)}Hint`)"
       persistent-hint
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       class="mb-3"
       data-testid="executionEnvironment-pullPolicy"
     ></v-select>
@@ -92,8 +84,6 @@
         persistent-hint
         clearable
         :disabled="formSaving"
-        variant="outlined"
-        density="compact"
         class="mb-3"
         data-testid="executionEnvironment-registryKeyId"
         @update:model-value="onKeyChosen"
