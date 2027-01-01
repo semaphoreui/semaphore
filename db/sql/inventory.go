@@ -67,6 +67,30 @@ func (d *SqlDb) GetInventoryRefs(projectID int, inventoryID int) (refs db.Object
 		}
 	}
 
+	schedules, err := d.getInventoryOverrideRefs(projectID, db.ScheduleProps, inventoryID)
+	if err != nil {
+		return
+	}
+	refs.Schedules = append(refs.Schedules, schedules...)
+
+	integrations, err := d.getInventoryOverrideRefs(projectID, db.IntegrationProps, inventoryID)
+	if err != nil {
+		return
+	}
+	refs.Integrations = append(refs.Integrations, integrations...)
+
+	return
+}
+
+// getInventoryOverrideRefs lists the schedules or integrations whose task
+// params override the inventory of their template with this one.
+func (d *SqlDb) getInventoryOverrideRefs(projectID int, props db.ObjectProps, inventoryID int) (refs []db.ObjectReferrer, err error) {
+	_, err = d.selectAll(&refs,
+		"select o.id, o.name from "+props.TableName+" o "+
+			"join project__task_params tp on tp.id = o.task_params_id "+
+			"where o.project_id = ? and tp.inventory_id = ? "+
+			"order by o.name, o.id",
+		projectID, inventoryID)
 	return
 }
 
