@@ -411,7 +411,7 @@ export default {
       return this.$vuetify.theme.current.dark ? { background: '#8585850f' } : undefined;
     },
 
-    // The outputs document of a workflow task: {values, skipped}. A document
+    // The outputs document of a task: {values, skipped}. A document
     // written before that shape existed is a flat map and is shown as values.
     outputs() {
       const raw = this.item?.artifacts;

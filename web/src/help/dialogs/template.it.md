@@ -161,6 +161,10 @@ Le risposte arrivano al codice come le variabili di un gruppo di variabili, o co
 ambiente, a seconda di come è impostata ciascuna variabile. Prevalgono su un gruppo di variabili che
 imposta lo stesso nome.
 
+## Outputs {#templateForm-outputs}
+
+Premi Invio dopo ogni nome. Usa le chiavi dell’oggetto JSON in `SEMAPHORE_OUTPUTS_FILE`, di `set_stats` o degli output Terraform. Se il task riesce, i valori selezionati appaiono nei dettagli e possono passare al task successivo. Una lista vuota acquisisce tutti gli output solo nei workflow. Non pubblicare segreti.
+
 ## Allow parallel tasks {#templateForm-allowParallelTasks}
 
 Consente ai compiti di questo modello di essere eseguiti contemporaneamente. Senza di esso un

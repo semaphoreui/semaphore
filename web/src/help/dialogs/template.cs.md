@@ -156,6 +156,10 @@ nastavíte pořadí, ve kterém se otázky kladou.
 Odpovědi se ke kódu dostanou jako proměnné skupiny proměnných, nebo jako proměnné prostředí,
 podle nastavení každé proměnné. Vyhrávají nad skupinou proměnných, která nastavuje stejný název.
 
+## Outputs {#templateForm-outputs}
+
+Po každém názvu stiskněte Enter. Zadejte klíče z objektu JSON v souboru `SEMAPHORE_OUTPUTS_FILE`, z `set_stats` nebo z výstupů Terraformu. Po úspěchu se vybrané hodnoty zobrazí v podrobnostech a lze je předat další úloze. Prázdný seznam zachytí všechny výstupy pouze ve workflow. Neuvádějte tajné údaje.
+
 ## Povolit paralelní úlohy {#templateForm-allowParallelTasks}
 
 Dovolí úlohám této šablony běžet současně. Bez toho úloha šablony čeká ve frontě, dokud běžící

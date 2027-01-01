@@ -165,6 +165,10 @@ Les réponses parviennent au code comme les variables d'un groupe de variables, 
 d'environnement, selon ce que chaque variable définit. Elles l'emportent sur un groupe de
 variables qui définit le même nom.
 
+## Outputs {#templateForm-outputs}
+
+Appuyez sur Entrée après chaque nom. Utilisez les clés de l’objet JSON dans `SEMAPHORE_OUTPUTS_FILE`, de `set_stats` ou des sorties Terraform. En cas de réussite, les valeurs choisies figurent dans les détails et peuvent alimenter la tâche suivante. Une liste vide capture toutes les sorties uniquement dans les workflows. Ne publiez aucun secret.
+
 ## Allow parallel tasks {#templateForm-allowParallelTasks}
 
 Permet aux tâches de ce modèle de s'exécuter en même temps. Sans cette option, une tâche du modèle

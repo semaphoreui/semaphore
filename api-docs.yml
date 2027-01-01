@@ -2010,7 +2010,7 @@ definitions:
       artifacts:
         type: string
         description: >
-          Outputs of a workflow task, as a JSON document in a string:
+          Outputs of a workflow task or a standalone task with declared outputs, as a JSON document in a string:
           {"values": {"<name>": <any JSON value>}, "skipped": {"<name>": "<reason>"}}.
           Set by the server after the task succeeded with outputs; reasons are sensitive, too_large,
           invalid_name and limit. Ignored on create.
@@ -2089,6 +2089,21 @@ definitions:
       output:
         type: string
 
+  TemplateOutputs:
+    type: array
+    description: >-
+      Names to publish in task artifacts and offer as workflow inputs.
+      With a nonempty list, successful standalone and workflow runs publish only
+      these names. If omitted or empty, workflow runs publish all outputs and
+      standalone runs publish none. Requires workflow support and a local executor.
+      Values are visible in task details. Never publish secrets.
+    maxItems: 100
+    uniqueItems: true
+    items:
+      type: string
+      pattern: '^[A-Za-z_][A-Za-z0-9_-]*$'
+    example: ["image_tag", "replicas"]
+
   TemplateRequest:
     type: object
     properties:
@@ -2153,6 +2168,8 @@ definitions:
       git_branch:
         type: string
         example: main
+      outputs:
+        $ref: "#/definitions/TemplateOutputs"
       survey_vars:
         type: array
         items:
@@ -2232,6 +2249,8 @@ definitions:
         type: integer
       autorun:
         type: boolean
+      outputs:
+        $ref: "#/definitions/TemplateOutputs"
       survey_vars:
         type: array
         items:

@@ -112,6 +112,10 @@ Ansible、Terraform、OpenTofu、Terragrunt のテンプレートで表示され
 
 回答は、各変数の設定に応じて、変数グループの変数と同じように、または環境変数としてコードに渡されます。回答は、同じ名前を設定している変数グループより優先されます。
 
+## Outputs {#templateForm-outputs}
+
+名前ごとに Enter キーを押します。`SEMAPHORE_OUTPUTS_FILE` の JSON オブジェクト、`set_stats`、Terraform 出力のキーを指定します。成功すると選択した値が詳細に表示され、次のタスクに渡せます。空欄の場合はワークフローでのみすべての出力を保存します。機密情報は公開しないでください。
+
 ## Allow parallel tasks {#templateForm-allowParallelTasks}
 
 このテンプレートのタスクを同時に実行できるようにします。これがない場合、テンプレートのタスクは実行中のタスクが終了するまでキューで待機します。いずれの場合も、プロジェクトとサーバーの並列タスク数の上限が適用されます。

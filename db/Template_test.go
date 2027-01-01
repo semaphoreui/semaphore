@@ -216,3 +216,28 @@ func TestTemplateValidate_GalaxyArgs(t *testing.T) {
 	tpl = newTemplate(MapStringAnyField{"galaxy_collection_args": "--pre"})
 	assert.ErrorContains(t, tpl.Validate(), "invalid task params")
 }
+
+func TestTemplateValidateOutputs(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		names   StringArrayField
+		wantErr string
+	}{
+		{"default", nil, ""},
+		{"valid", StringArrayField{"image_tag", "region-1", "_id"}, ""},
+		{"empty", StringArrayField{""}, "invalid output name"},
+		{"invalid", StringArrayField{"2bad"}, "invalid output name"},
+		{"duplicate", StringArrayField{"tag", "tag"}, "duplicate output name"},
+		{"too many", make(StringArrayField, 101), "at most 100"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			tpl := Template{Name: "produce", Playbook: "script.sh", Outputs: tt.names}
+			err := tpl.Validate()
+			if tt.wantErr == "" {
+				assert.NoError(t, err)
+			} else {
+				assert.ErrorContains(t, err, tt.wantErr)
+			}
+		})
+	}
+}

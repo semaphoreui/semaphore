@@ -164,6 +164,10 @@ Las respuestas llegan al código como las variables de un grupo de variables, o 
 entorno, según lo que defina cada variable. Ganan sobre un grupo de variables que define el mismo
 nombre.
 
+## Outputs {#templateForm-outputs}
+
+Pulsa Intro tras cada nombre. Usa claves del objeto JSON en `SEMAPHORE_OUTPUTS_FILE`, de `set_stats` o de Terraform. Si la tarea tiene éxito, los valores seleccionados aparecen en los detalles y pueden pasar a la siguiente tarea. Una lista vacía captura todas las salidas solo en flujos de trabajo. No publiques secretos.
+
 ## Allow parallel tasks {#templateForm-allowParallelTasks}
 
 Permite que las tareas de esta plantilla se ejecuten al mismo tiempo. Sin esta opción, una tarea de

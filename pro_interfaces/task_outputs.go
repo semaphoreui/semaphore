@@ -1,8 +1,7 @@
 package pro_interfaces
 
-// TaskOutputsCollector captures the outputs a workflow task hands to downstream
-// nodes: a JSON object the task process writes to the file named by the
-// SEMAPHORE_OUTPUTS_FILE environment variable. Workflows are a Pro feature —
+// TaskOutputsCollector captures the outputs a task publishes as a JSON object
+// in the file named by SEMAPHORE_OUTPUTS_FILE. Workflows are a Pro feature —
 // the open-source build wires nil (pro/services/tasks), so callers must
 // nil-check; the licensed build provides the implementation
 // (pro_impl/services/tasks/artifacts).

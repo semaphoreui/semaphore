@@ -126,6 +126,10 @@ skip: surveyVarDialog-name, surveyVarDialog-title, surveyVarDialog-description, 
 
 答案会像变量组的变量一样，或者作为环境变量（取决于每个变量的设置）传递给代码。它们优先于设置了相同名称的变量组。
 
+## Outputs {#templateForm-outputs}
+
+每输入一个名称就按 Enter。使用 `SEMAPHORE_OUTPUTS_FILE` 中的 JSON 对象、`set_stats` 或 Terraform 输出的键。任务成功后，选定的值会显示在详情中，也可以传给下一个任务。列表为空时，仅在工作流中保存所有输出。请勿发布机密信息。
+
 ## Allow parallel tasks {#templateForm-allowParallelTasks}
 
 允许此模板的任务同时运行。不勾选时，模板的任务会在队列中等待，直到正在运行的任务结束。无论哪种情况，项目和服务器的并行任务上限都适用。

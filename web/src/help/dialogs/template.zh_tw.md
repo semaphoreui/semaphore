@@ -122,6 +122,10 @@ skip: surveyVarDialog-name, surveyVarDialog-title, surveyVarDialog-description, 
 
 答案會依各變數的設定，以與變數群組中之變數相同的方式傳給程式碼，或作為環境變數傳遞。它們優先於設定了相同名稱的變數群組。
 
+## Outputs {#templateForm-outputs}
+
+每輸入一個名稱就按 Enter。使用 `SEMAPHORE_OUTPUTS_FILE` 中的 JSON 物件、`set_stats` 或 Terraform 輸出的鍵。任務成功後，選取的值會顯示在詳細資料中，也可以傳給下一個任務。清單空白時，僅在工作流程中儲存所有輸出。請勿發布機密資訊。
+
 ## 允許平行任務 {#templateForm-allowParallelTasks}
 
 讓此範本的任務可以同時執行。若未勾選，範本的任務會在佇列中等候，直到執行中的任務結束。無論哪種情況，專案和伺服器的平行任務上限都會適用。

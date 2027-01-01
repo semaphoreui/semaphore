@@ -1,3 +1,7 @@
+// Output names: letters, digits, _ and -, not starting with a digit — the same
+// pattern the server validates (db.IsValidWorkflowOutputName).
+export const OUTPUT_KEY_PATTERN = /^[A-Za-z_][A-Za-z0-9_-]*$/;
+
 export const TEMPLATE_TYPE_ICONS = {
   '': 'mdi-cog',
   build: 'mdi-wrench',

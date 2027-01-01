@@ -156,6 +156,16 @@ order the questions are asked in.
 The answers reach the code like the variables of a variable group, or as environment variables,
 as each variable sets. They win over a variable group that sets the same name.
 
+## Outputs {#templateForm-outputs}
+
+Press Enter after each output name. For example, add `image_tag` and have a Bash script write
+`{"image_tag":"1.4.2"}` to `SEMAPHORE_OUTPUTS_FILE`. Ansible can use `set_stats`, and Semaphore
+reads Terraform outputs automatically.
+
+Successful tasks show only the selected values in **Details**. A workflow can pass them to
+survey variables of the next task. Leave the list empty to capture all outputs in workflows
+and none in standalone runs. Outputs are visible in plain text. Never publish secrets.
+
 ## Allow parallel tasks {#templateForm-allowParallelTasks}
 
 Lets tasks of this template run at the same time. Without it a task of the template waits in the

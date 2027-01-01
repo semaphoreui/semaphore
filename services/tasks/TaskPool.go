@@ -85,7 +85,7 @@ type TaskPool struct {
 	// after construction via SetWorkflowService; the pool only calls back into it
 	// when a workflow task finishes. nil in tests / before wiring.
 	workflowService pro_interfaces.WorkflowService
-	// outputsCollector captures the outputs of workflow tasks run on this node.
+	// outputsCollector captures the outputs of tasks run on this node.
 	// Injected via SetTaskOutputsCollector; nil in the open-source build.
 	outputsCollector pro_interfaces.TaskOutputsCollector
 	// workflowRepo resolves the workflow run a task belongs to, so the task can
@@ -148,7 +148,7 @@ func (p *TaskPool) StateStore() TaskStateStore {
 }
 
 // SetTaskOutputsCollector injects the collector that captures the outputs of
-// workflow tasks run on this node. Nil (the open-source build) disables it.
+// tasks run on this node. Nil (the open-source build) disables it.
 func (p *TaskPool) SetTaskOutputsCollector(collector pro_interfaces.TaskOutputsCollector) {
 	p.outputsCollector = collector
 }
@@ -614,22 +614,26 @@ func applyDBPersistedTaskSnapshot(dst *db.Task, src db.Task) {
 }
 
 // StoreRemoteTaskOutputs validates and persists the outputs document a runner
-// reported for a workflow task. The runner is not trusted, so the document goes
+// reported for a task. The runner is not trusted, so the document goes
 // through the same rules as a file written by a task process; an invalid one is
 // an error the caller turns into a failed task. It must run before the success
 // status is persisted: in HA any node may progress the workflow run as soon as
-// it sees the terminal status in the database. Tasks outside a workflow run
-// have no outputs, and their document is dropped.
+// it sees the terminal status in the database. Standalone tasks only publish
+// outputs when the template declares them.
 func (p *TaskPool) StoreRemoteTaskOutputs(tsk *TaskRunner, document string) error {
-	if tsk.Task.WorkflowRunID == nil {
+	if !tsk.Template.CapturesOutputs(tsk.Task) {
 		return nil
 	}
 
 	if p.outputsCollector == nil {
-		return errors.New("workflow task outputs are not supported by this server")
+		return errors.New("task outputs are not supported by this server")
 	}
 
 	normalized, err := p.outputsCollector.Validate(document)
+	if err != nil {
+		return err
+	}
+	normalized, err = selectTaskOutputs(normalized, tsk.Template.Outputs)
 	if err != nil {
 		return err
 	}

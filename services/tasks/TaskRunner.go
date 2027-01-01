@@ -126,6 +126,7 @@ func (t *TaskRunner) saveStatus() {
 			"template_id": t.Task.TemplateID,
 			"project_id":  t.Task.ProjectID,
 			"version":     t.Task.Version,
+			"has_outputs": t.Task.Artifacts != nil,
 		})
 
 		util.LogPanic(err)
@@ -405,7 +406,7 @@ func (t *TaskRunner) RecordInventory() {
 	t.Task.EffectiveInventoryID = inventoryID
 }
 
-// saveOutputs stores the outputs of a locally run workflow task on its row.
+// saveOutputs stores the outputs of a locally run task on its row.
 // It runs before the task is marked successful: in HA mode any node may
 // progress the workflow run as soon as it sees the terminal status in the
 // database, and a downstream node must find the outputs there by then.

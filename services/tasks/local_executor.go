@@ -62,7 +62,7 @@ type LocalExecutor struct {
 	// (runner). Must be non-nil when Prepare is called for a git repository.
 	RepoLock *KeyLock
 
-	// OutputsCollector captures the outputs of a workflow task. Nil in the
+	// OutputsCollector captures the outputs of a task. Nil in the
 	// open-source build and for callers that do not capture outputs.
 	OutputsCollector pro_interfaces.TaskOutputsCollector
 	outputsCapture   pro_interfaces.TaskOutputsCapture
@@ -922,11 +922,10 @@ func (t *LocalExecutor) collectHosts() {
 	t.hosts = document
 }
 
-// beginOutputs creates the outputs file of a workflow task and returns the
-// environment variables that tell the task process about it. Tasks outside a
-// workflow run have no outputs.
+// beginOutputs creates the outputs file and returns the
+// environment variables that tell the task process about it.
 func (t *LocalExecutor) beginOutputs(env []string) (res []string, err error) {
-	if t.OutputsCollector == nil || t.Task.WorkflowRunID == nil {
+	if t.OutputsCollector == nil || !t.Template.CapturesOutputs(t.Task) {
 		return
 	}
 
@@ -1030,6 +1029,9 @@ func (t *LocalExecutor) collectOutputs() error {
 	}
 
 	document, notes, err := t.outputsCapture.Collect(terraformOutputs)
+	if err == nil {
+		document, err = selectTaskOutputs(document, t.Template.Outputs)
+	}
 	if err != nil {
 		t.Log("Invalid task outputs: " + err.Error())
 		return fmt.Errorf("task outputs: %w", err)
