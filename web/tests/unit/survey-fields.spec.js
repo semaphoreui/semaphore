@@ -56,6 +56,21 @@ describe('SurveyFields.vue', () => {
       expect(w.find('.masked-secret-input').exists()).to.equal(true);
     });
 
+    [
+      ['42', true],
+      ['-5', true],
+      ['-', false],
+      ['1.5', false],
+      ['abc', false],
+    ].forEach(([value, accepted]) => {
+      it(`${accepted ? 'accepts' : 'rejects'} "${value}" as an integer`, async () => {
+        const w = mountFields({ value: { replicas: value } });
+        const field = w.findComponent('[data-testid="surveyFields-var-replicas"]');
+        const errors = await field.vm.validate();
+        expect(errors).to.deep.equal(accepted ? [] : ['Replicas mustBeInteger']);
+      });
+    });
+
     it('edits the given objects in place', async () => {
       const value = { image_tag: 'static', subnets: [] };
       const secretValue = {};

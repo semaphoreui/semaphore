@@ -101,7 +101,7 @@
         :rules="[
           (val) => !v.required || !!val || v.title + ' ' + $t('isRequired'),
           (val) =>
-            !val || v.type !== 'int' || /^\d+$/.test(val) || v.title + ' ' + $t('mustBeInteger'),
+            !val || v.type !== 'int' || /^-?\d+$/.test(val) || v.title + ' ' + $t('mustBeInteger'),
         ]"
         :data-testid="`surveyFields-var-${v.name}`"
       >
