@@ -29,7 +29,8 @@ wurde.
 ## Pull policy {#executionEnvironment-pullPolicy}
 
 Wann der Runner das Image lädt: **Always** vor jedem Task, **If not present** auf dem Runner oder
-**Never**. **As set on the runner** überlässt die Wahl der Konfiguration des Runners.
+**Never**. **As set on the runner** überlässt die Wahl der Konfiguration des Runners. Bei Docker hat
+`always` oder `never` in dieser Konfiguration Vorrang vor diesem Feld.
 
 Eine Kopie eines privaten Images, die schon auf einem gemeinsamen Runner liegt, können andere
 Projekte unabhängig von dieser Auswahl verwenden. Um das bei Docker zu verhindern, setzen Sie in der

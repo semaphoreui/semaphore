@@ -27,7 +27,8 @@ Změna platí jen pro nové úlohy: úloha si ponechá image, se kterým byla vy
 ## Pull policy {#executionEnvironment-pullPolicy}
 
 Kdy runner image stahuje: **Always** před každou úlohou, **If not present** na runneru, nebo
-**Never**. **As set on the runner** ponechá volbu na konfiguraci runneru.
+**Never**. **As set on the runner** ponechá volbu na konfiguraci runneru. U Dockeru má `always` nebo
+`never` v této konfiguraci přednost před tímto polem.
 
 Kopii soukromého image, která už je na sdíleném runneru, mohou použít i jiné projekty bez ohledu na
 volbu zde. Chcete-li tomu v Dockeru zabránit, nastavte v konfiguraci runneru zásadu `always`.

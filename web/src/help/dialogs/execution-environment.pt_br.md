@@ -27,7 +27,8 @@ alteração vale apenas para novas tarefas: uma tarefa mantém a imagem com que 
 ## Pull policy {#executionEnvironment-pullPolicy}
 
 Quando o executor baixa a imagem: **Always** antes de cada tarefa, **If not present** no executor,
-ou **Never**. **As set on the runner** deixa a escolha para a configuração do executor.
+ou **Never**. **As set on the runner** deixa a escolha para a configuração do executor. No Docker,
+`always` ou `never` nessa configuração prevalece sobre este campo.
 
 A cópia de uma imagem privada já existente em um executor compartilhado pode ser usada por outros
 projetos, seja qual for a escolha feita aqui. Para impedir isso no Docker, defina a política

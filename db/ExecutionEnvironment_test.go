@@ -26,6 +26,7 @@ func TestExecutionEnvironment_Validate(t *testing.T) {
 		{"no image", ExecutionEnvironment{Name: "a", Image: " "}, "image can not be empty"},
 		{"a long image", ExecutionEnvironment{Name: "a", Image: strings.Repeat("a", 256)}, "longer than 255"},
 		{"an image of a template before the upgrade", ExecutionEnvironment{Name: "a", Image: "Not An Image"}, ""},
+		{"a long image outside ASCII", ExecutionEnvironment{Name: "a", Image: strings.Repeat("é", 255)}, ""},
 		{"an unknown policy", ExecutionEnvironment{Name: "a", Image: "alpine", PullPolicy: &unknown}, "pull policy"},
 	}
 	for _, tt := range tests {
@@ -41,10 +42,25 @@ func TestExecutionEnvironment_Validate(t *testing.T) {
 }
 
 func TestExecutionEnvironment_ValidateImage(t *testing.T) {
-	valid := ExecutionEnvironment{Image: "alpine:3"}
-	assert.NoError(t, valid.ValidateImage())
-	invalid := ExecutionEnvironment{Image: "Not An Image"}
-	assert.ErrorContains(t, invalid.ValidateImage(), "container image reference")
+	tests := []struct {
+		name    string
+		image   string
+		wantErr string
+	}{
+		{"a reference", "alpine:3", ""},
+		{"not a reference", "Not An Image", "container image reference"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			env := ExecutionEnvironment{Image: tt.image}
+			err := env.ValidateImage()
+			if tt.wantErr == "" {
+				assert.NoError(t, err)
+				return
+			}
+			assert.ErrorContains(t, err, tt.wantErr)
+		})
+	}
 }
 
 func TestExecutionEnvironment_Normalize(t *testing.T) {

@@ -22,7 +22,7 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 ## Pull policy {#executionEnvironment-pullPolicy}
 
-러너가 이미지를 가져오는 시점입니다. **Always**: 작업마다, **If not present**: 러너에 없을 때만, **Never**: 가져오지 않음. **As set on the runner**: 러너 구성을 따릅니다.
+러너가 이미지를 가져오는 시점입니다. **Always**: 작업마다, **If not present**: 러너에 없을 때만, **Never**: 가져오지 않음. **As set on the runner**: 러너 구성을 따릅니다. Docker에서는 해당 구성의 `always` 또는 `never` 값이 이 필드보다 우선합니다.
 
 공유 러너에 이미 있는 비공개 이미지 사본은 여기서 무엇을 선택하든 다른 프로젝트도 사용할 수 있습니다. Docker에서 이를 막으려면 러너 구성에서 정책을 `always` 값으로 설정하세요.
 

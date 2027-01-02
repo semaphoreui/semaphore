@@ -28,7 +28,8 @@ utworzono.
 ## Pull policy {#executionEnvironment-pullPolicy}
 
 Kiedy uruchamiacz pobiera obraz: **Always** przed każdym zadaniem, **If not present** na
-uruchamiaczu albo **Never**. **As set on the runner** pozostawia wybór konfiguracji uruchamiacza.
+uruchamiaczu albo **Never**. **As set on the runner** pozostawia wybór konfiguracji uruchamiacza. W
+Dockerze wartość `always` lub `never` w tej konfiguracji ma pierwszeństwo przed tym polem.
 
 Kopii prywatnego obrazu, która jest już na współdzielonym uruchamiaczu, mogą użyć inne projekty
 niezależnie od wyboru tutaj. Aby temu zapobiec w Dockerze, ustaw zasadę `always` w konfiguracji

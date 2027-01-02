@@ -22,7 +22,7 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 ## Pull policy {#executionEnvironment-pullPolicy}
 
-运行器何时拉取镜像：**Always** 表示每次任务之前，**If not present** 表示仅当运行器上没有时，**Never** 表示从不拉取。**As set on the runner** 表示由运行器的配置决定。
+运行器何时拉取镜像：**Always** 表示每次任务之前，**If not present** 表示仅当运行器上没有时，**Never** 表示从不拉取。**As set on the runner** 表示由运行器的配置决定。在 Docker 上，该配置中的 `always` 或 `never` 优先于此字段。
 
 无论此处如何选择，其他项目都可以使用共享运行器上已有的私有镜像副本。要在 Docker 上防止这种情况，请在运行器的配置中将策略设为 `always`。
 

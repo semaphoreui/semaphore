@@ -22,7 +22,7 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 ## Pull policy {#executionEnvironment-pullPolicy}
 
-ランナーがイメージを取得するタイミングです。**Always** はタスクごと、**If not present** はランナーにない場合のみ、**Never** は取得しません。**As set on the runner** はランナーの設定に従います。
+ランナーがイメージを取得するタイミングです。**Always** はタスクごと、**If not present** はランナーにない場合のみ、**Never** は取得しません。**As set on the runner** はランナーの設定に従います。Docker では、その設定の `always` または `never` がこの項目より優先されます。
 
 共有ランナーにすでにある非公開イメージのコピーは、ここでの選択にかかわらず他のプロジェクトも使えます。Docker でこれを防ぐには、ランナーの設定でポリシーを `always` にしてください。
 

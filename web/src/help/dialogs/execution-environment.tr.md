@@ -27,7 +27,8 @@ korur.
 ## Pull policy {#executionEnvironment-pullPolicy}
 
 Runner'ın imajı ne zaman çektiği: her görevden önce **Always**, runner'da yoksa **If not present**
-veya **Never**. **As set on the runner** seçimi runner yapılandırmasına bırakır.
+veya **Never**. **As set on the runner** seçimi runner yapılandırmasına bırakır. Docker'da bu
+yapılandırmadaki `always` veya `never` bu alandan önceliklidir.
 
 Paylaşılan bir runner'da zaten bulunan özel imaj kopyasını, burada ne seçilirse seçilsin başka
 projeler de kullanabilir. Docker'da bunu önlemek için runner yapılandırmasında `always` ilkesini

@@ -28,7 +28,7 @@ Una modifica vale solo per i nuovi compiti: un compito conserva l'immagine con c
 
 Quando l'esecutore scarica l'immagine: **Always** prima di ogni compito, **If not present**
 sull'esecutore, oppure **Never**. **As set on the runner** lascia la scelta alla configurazione
-dell'esecutore.
+dell'esecutore. Con Docker, `always` o `never` in quella configurazione prevale su questo campo.
 
 La copia di un'immagine privata già presente su un esecutore condiviso può essere usata da altri
 progetti, qualunque sia la scelta fatta qui. Per impedirlo con Docker, imposta la politica `always`

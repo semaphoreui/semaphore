@@ -27,7 +27,8 @@ version. A change applies to new tasks only: a task keeps the image it was creat
 ## Pull policy {#executionEnvironment-pullPolicy}
 
 When the runner pulls the image: **Always** before every task, **If not present** on the runner, or
-**Never**. **As set on the runner** leaves the choice to the configuration of the runner.
+**Never**. **As set on the runner** leaves the choice to the configuration of the runner. With
+Docker, `always` or `never` in that configuration wins over this field.
 
 A copy of a private image that is already on a shared runner can be used by other projects whatever
 is chosen here. To prevent that on Docker, set the policy `always` in the configuration of the

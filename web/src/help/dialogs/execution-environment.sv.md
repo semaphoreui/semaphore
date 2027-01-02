@@ -27,7 +27,8 @@ version. En ändring gäller bara nya uppgifter: en uppgift behåller den avbild
 ## Pull policy {#executionEnvironment-pullPolicy}
 
 När runnern hämtar avbildningen: **Always** före varje uppgift, **If not present** på runnern, eller
-**Never**. **As set on the runner** överlåter valet till runnerns konfiguration.
+**Never**. **As set on the runner** överlåter valet till runnerns konfiguration. Med Docker gäller
+`always` eller `never` i den konfigurationen före det här fältet.
 
 En kopia av en privat avbildning som redan finns på en delad runner kan användas av andra projekt,
 oavsett vad som väljs här. För att förhindra det med Docker anger du policyn `always` i runnerns

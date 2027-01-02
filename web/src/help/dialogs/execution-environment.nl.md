@@ -28,7 +28,8 @@ aangemaakt.
 ## Pull policy {#executionEnvironment-pullPolicy}
 
 Wanneer de runner het image ophaalt: **Always** voor elke taak, **If not present** op de runner, of
-**Never**. **As set on the runner** laat de keuze aan de configuratie van de runner.
+**Never**. **As set on the runner** laat de keuze aan de configuratie van de runner. Bij Docker gaat
+`always` of `never` in die configuratie voor op dit veld.
 
 Een kopie van een privé-image die al op een gedeelde runner staat, kunnen andere projecten
 gebruiken, wat hier ook is gekozen. Stel om dat bij Docker te voorkomen het beleid `always` in de

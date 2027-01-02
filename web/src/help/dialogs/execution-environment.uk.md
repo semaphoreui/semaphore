@@ -27,7 +27,8 @@ form: src/components/ExecutionEnvironmentForm.vue
 ## Pull policy {#executionEnvironment-pullPolicy}
 
 Коли виконавець завантажує образ: **Always** перед кожним завданням, **If not present** на виконавці
-або **Never**. **As set on the runner** залишає вибір конфігурації виконавця.
+або **Never**. **As set on the runner** залишає вибір конфігурації виконавця. У Docker значення
+`always` або `never` у цій конфігурації важливіше за вибір тут.
 
 Копію приватного образу, яка вже є на спільному виконавці, можуть використати й інші проєкти, хоч що
 обрано тут. Щоб цього не було в Docker, задайте політику `always` у конфігурації виконавця.

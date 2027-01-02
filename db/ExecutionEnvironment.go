@@ -138,7 +138,7 @@ func (e *ExecutionEnvironment) Validate() error {
 		return common_errors.NewValidationError("execution environment name is longer than 255 characters")
 	case e.Image == "":
 		return common_errors.NewValidationError("execution environment image can not be empty")
-	case len(e.Image) > executionEnvironmentTextMax:
+	case len([]rune(e.Image)) > executionEnvironmentTextMax:
 		return common_errors.NewValidationError("execution environment image is longer than 255 characters")
 	case e.PullPolicy != nil && !e.PullPolicy.IsValid():
 		return common_errors.NewValidationError("pull policy must be always, if-not-present or never")

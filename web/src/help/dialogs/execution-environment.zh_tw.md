@@ -22,7 +22,7 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 ## Pull policy {#executionEnvironment-pullPolicy}
 
-執行器何時拉取映像檔：**Always** 表示每次任務之前，**If not present** 表示僅當執行器上沒有時，**Never** 表示從不拉取。**As set on the runner** 表示由執行器的設定決定。
+執行器何時拉取映像檔：**Always** 表示每次任務之前，**If not present** 表示僅當執行器上沒有時，**Never** 表示從不拉取。**As set on the runner** 表示由執行器的設定決定。在 Docker 上，該設定中的 `always` 或 `never` 優先於此欄位。
 
 無論此處如何選擇，其他專案都可以使用共用執行器上已有的私人映像檔副本。要在 Docker 上防止這種情況，請在執行器的設定中將原則設為 `always`。
 

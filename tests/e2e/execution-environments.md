@@ -123,7 +123,7 @@ and the environment keeps its image.
 
 ## 7. Cleanup
 
-1. Stop the runner and delete it on **Runners**.
+1. Sign in as the administrator again. Stop the runner and delete it on **Runners**.
 2. Stop and remove the registry container, and remove the images `127.0.0.1:5000/acme/job:1` and
    `acme/runner-default:1`.
 3. Delete the project and the user of case 6. The project is no longer in the list.

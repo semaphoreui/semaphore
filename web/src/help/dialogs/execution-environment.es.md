@@ -29,6 +29,7 @@ versión. Un cambio solo afecta a las tareas nuevas: una tarea conserva la image
 
 Cuándo descarga el ejecutor la imagen: **Always** antes de cada tarea, **If not present** en el
 ejecutor, o **Never**. **As set on the runner** deja la elección a la configuración del ejecutor.
+Con Docker, `always` o `never` en esa configuración prevalece sobre este campo.
 
 Otros proyectos pueden usar la copia de una imagen privada que ya está en un ejecutor compartido,
 sea cual sea la opción elegida aquí. Para evitarlo en Docker, establezca la política `always` en la

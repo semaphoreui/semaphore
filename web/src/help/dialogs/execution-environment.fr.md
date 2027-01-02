@@ -30,7 +30,7 @@ laquelle elle a été créée.
 
 Quand l'exécuteur télécharge l'image : **Always** avant chaque tâche, **If not present** sur
 l'exécuteur, ou **Never**. **As set on the runner** laisse le choix à la configuration de
-l'exécuteur.
+l'exécuteur. Avec Docker, `always` ou `never` dans cette configuration l'emporte sur ce champ.
 
 La copie d'une image privée déjà présente sur un exécuteur partagé peut servir à d'autres projets,
 quel que soit le choix fait ici. Pour l'empêcher avec Docker, définissez la politique `always` dans
