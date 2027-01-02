@@ -130,7 +130,7 @@
       data-testid="integrationForm-templateId"
     ></v-autocomplete>
 
-    <HighlightedCard
+    <Callout
       v-if="target === 'template' && item.template_id"
       text-class=""
       data-testid="integrationForm-taskParamsCard"
@@ -140,7 +140,7 @@
         :template="templates.find((t) => t.id === item.template_id)"
         v-model="item.task_params"
       />
-    </HighlightedCard>
+    </Callout>
   </v-form>
 </template>
 <style lang="scss">
@@ -178,10 +178,10 @@
 import ItemFormBase from '@/components/ItemFormBase';
 import axios from 'axios';
 import TaskParamsForm from '@/components/TaskParamsForm.vue';
-import HighlightedCard from '@/components/HighlightedCard.vue';
+import Callout from '@/design-system/components/Callout.vue';
 
 export default {
-  components: { TaskParamsForm, HighlightedCard },
+  components: { TaskParamsForm, Callout },
   mixins: [ItemFormBase],
   props: {
     /**

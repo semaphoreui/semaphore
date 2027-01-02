@@ -4,15 +4,7 @@
     data-testid="history-page"
     :data-state="loading ? 'loading' : (items.length === 0 ? 'empty' : 'ready')"
   >
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="history-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title data-testid="history-title">
-        {{ $t('dashboard2') }}
-      </v-toolbar-title>
-    </v-toolbar>
+    <PageHeader test-id="history" :title="$t('dashboard2')" />
 
     <DashboardMenu
       :project-id="projectId"
@@ -96,7 +88,7 @@
       </template>
 
       <template v-slot:item.status="{ item }">
-        <TaskStatus :status="item.status" data-testid="history-rowStatus"/>
+        <StatusChip :status="item.status" data-testid="history-rowStatus"/>
       </template>
 
       <template v-slot:item.start="{ item }">
@@ -128,30 +120,26 @@
         data-testid="history-perPage"
       ></v-select>
 
-      <v-btn
+      <IconButton
+        icon="mdi-chevron-left"
+        :label="$t('previousPage')"
         :disabled="loading || pageIndex === 0"
-        icon
-        variant="text"
         @click="goPrev()"
         data-testid="history-prevPage"
-      >
-        <v-icon>mdi-chevron-left</v-icon>
-      </v-btn>
+      />
 
       <span
         class="mx-2 text-medium-emphasis"
         data-testid="history-range"
       >{{ rangeStart }} - {{ rangeEnd }}</span>
 
-      <v-btn
+      <IconButton
+        icon="mdi-chevron-right"
+        :label="$t('nextPage')"
         :disabled="loading || !hasNext"
-        icon
-        variant="text"
         @click="goNext()"
         data-testid="history-nextPage"
-      >
-        <v-icon>mdi-chevron-right</v-icon>
-      </v-btn>
+      />
     </div>
   </div>
 </template>
@@ -193,14 +181,16 @@
 
 <script>
 import axios from 'axios';
-import ItemListPageBase from '@/components/ItemListPageBase';
 import EventBus from '@/event-bus';
-import TaskStatus from '@/components/TaskStatus.vue';
+import ItemListPageBase from '@/components/ItemListPageBase';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import TaskLink from '@/components/TaskLink.vue';
 import socket from '@/socket';
 import { TEMPLATE_TYPE_ICONS } from '@/lib/constants';
 import AppsMixin from '@/components/AppsMixin';
 import DashboardMenu from '@/components/DashboardMenu.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
   mixins: [ItemListPageBase, AppsMixin],
@@ -220,7 +210,9 @@ export default {
     };
   },
 
-  components: { DashboardMenu, TaskStatus, TaskLink },
+  components: {
+    DashboardMenu, StatusChip, TaskLink, PageHeader, IconButton,
+  },
 
   computed: {
     // Positional range of the current page relative to the start of navigation

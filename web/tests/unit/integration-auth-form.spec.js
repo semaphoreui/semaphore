@@ -51,7 +51,7 @@ describe('IntegrationAuthForm.vue', () => {
   it('offers only login/password keys for BasicAuth and string keys too for the rest', async () => {
     const wrapper = mount(IntegrationAuthForm, mountOptions(
       { projectId: 7, modelValue: { auth_method: 'token', auth_secret_id: null } },
-      { HighlightedCard: true },
+      { Callout: true },
     ));
     await flush();
 
@@ -64,7 +64,7 @@ describe('IntegrationAuthForm.vue', () => {
   it('drops a secret that no longer fits the method and emits the change', async () => {
     const wrapper = mount(IntegrationAuthForm, mountOptions(
       { projectId: 7, modelValue: { auth_method: 'token', auth_secret_id: 2 } },
-      { HighlightedCard: true },
+      { Callout: true },
     ));
     await flush();
     expect(wrapper.emitted('update:modelValue')).to.equal(undefined);

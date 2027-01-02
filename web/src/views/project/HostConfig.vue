@@ -33,16 +33,7 @@
       @yes="deleteItem(itemId)"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="hostConfig-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title
-        class="flex-0-1"
-        data-testid="hostConfig-title"
-      >{{ $t('hostConfig') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader test-id="hostConfig" :title="$t('hostConfig')">
       <v-btn
         color="primary"
         variant="elevated"
@@ -50,7 +41,7 @@
         v-if="can(USER_PERMISSIONS.manageProjectResources)"
         data-testid="hostConfig-new"
       >{{ $t('addMapping') }}</v-btn>
-    </v-toolbar>
+    </PageHeader>
 
     <v-divider />
 
@@ -119,10 +110,11 @@
 import axios from 'axios';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import HostConfigForm from '@/components/HostConfigForm.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 export default {
   mixins: [ItemListPageBase],
-  components: { HostConfigForm },
+  components: { HostConfigForm, PageHeader },
 
   data() {
     return {

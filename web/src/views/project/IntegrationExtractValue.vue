@@ -90,25 +90,21 @@
       </template>
       <template v-slot:item.actions="{ item }">
         <div style="white-space: nowrap" data-testid="integrationValue-rowActions">
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-delete"
+            :label="$t('delete')"
             class="mr-1"
             @click="askDeleteItem(item.id)"
             data-testid="integrationValue-rowDelete"
-          >
-            <v-icon>mdi-delete</v-icon>
-          </v-btn>
+          />
 
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-pencil"
+            :label="$t('edit')"
             class="mr-1"
             @click="editItem(item.id)"
             data-testid="integrationValue-rowEdit"
-          >
-            <v-icon>mdi-pencil</v-icon>
-          </v-btn>
+          />
         </div>
       </template>
     </v-data-table>
@@ -118,10 +114,11 @@
 import ItemListPageBase from '@/components/ItemListPageBase';
 
 import IntegrationExtractValueForm from '@/components/IntegrationExtractValueForm.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
   mixins: [ItemListPageBase],
-  components: { IntegrationExtractValueForm },
+  components: { IntegrationExtractValueForm, IconButton },
 
   computed: {
     integrationId() {

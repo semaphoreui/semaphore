@@ -7,6 +7,7 @@ web/public/css/*.*
 web/public/html/**/*.*
 web/public/fonts/*.*
 web/public/swagger/api-docs.yml
+web/storybook-static/
 web/.nyc_output
 api/public/**/*
 !api/public/.gitkeep

@@ -63,15 +63,14 @@
         :disabled="disabled"
         :data-testid="`inventorySourceNetbox-filterValue-${i}`"
       ></v-text-field>
-      <v-btn
+      <IconButton
         icon="mdi-close"
-        variant="text"
+        :label="$t('inventory_sources_netbox_remove')"
         density="comfortable"
-        :aria-label="$t('inventory_sources_netbox_remove')"
         :disabled="disabled"
         :data-testid="`inventorySourceNetbox-filterRemove-${i}`"
         @click="item.params.filters.splice(i, 1)"
-      ></v-btn>
+      />
     </div>
     <v-btn
       variant="text"
@@ -233,15 +232,14 @@
               :disabled="disabled"
               :data-testid="`inventorySourceNetbox-variablePath-${i}`"
             ></v-text-field>
-            <v-btn
+            <IconButton
               icon="mdi-close"
-              variant="text"
+              :label="$t('inventory_sources_netbox_remove')"
               density="comfortable"
-              :aria-label="$t('inventory_sources_netbox_remove')"
               :disabled="disabled"
               :data-testid="`inventorySourceNetbox-variableRemove-${i}`"
               @click="item.params.variables.splice(i, 1)"
-            ></v-btn>
+            />
           </div>
           <v-btn
             variant="text"
@@ -258,8 +256,11 @@
 <script>
 import ProjectMixin from '@/components/ProjectMixin';
 import { getErrorMessage } from '@/lib/error';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
+  components: { IconButton },
+
   mixins: [ProjectMixin],
 
   emits: ['error'],

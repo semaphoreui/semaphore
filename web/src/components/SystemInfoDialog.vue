@@ -9,9 +9,12 @@
         data-testid="systemInfoDialog-title">
         {{ $t('systemInfo') }}
         <v-spacer />
-        <v-btn icon variant="text" @click="dialog = false" data-testid="systemInfoDialog-close">
-          <v-icon>mdi-close</v-icon>
-        </v-btn>
+        <IconButton
+          icon="mdi-close"
+          :label="$t('close')"
+          @click="dialog = false"
+          data-testid="systemInfoDialog-close"
+        />
       </v-card-title>
 
       <v-card-text v-if="loading" class="text-center py-8" data-testid="systemInfo-loading">
@@ -362,8 +365,11 @@
 <script>
 import axios from 'axios';
 import EventBus from '@/event-bus';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
+  components: { IconButton },
+
   props: {
     modelValue: Boolean,
     // Whether the build has a "What's new" entry to show: the version then gets a button

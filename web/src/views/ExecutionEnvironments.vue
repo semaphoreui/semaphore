@@ -42,16 +42,7 @@
       @yes="deleteItem(itemId)"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="executionEnvironments-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title
-        class="flex-0-1"
-        data-testid="executionEnvironments-title"
-      >{{ $t('executionEnvironments') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader test-id="executionEnvironments" :title="$t('executionEnvironments')">
       <v-btn
         v-if="!locked && canManage"
         color="primary"
@@ -59,7 +50,7 @@
         @click="editItem('new')"
         data-testid="executionEnvironments-new"
       >{{ $t('executionEnvironment_new') }}</v-btn>
-    </v-toolbar>
+    </PageHeader>
 
     <v-divider />
 
@@ -168,12 +159,13 @@
 <script>
 import ItemListPageBase from '@/components/ItemListPageBase';
 import PageMixin from '@/components/PageMixin';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
 import ExecutionEnvironmentForm from '@/components/ExecutionEnvironmentForm.vue';
 import { pullPolicyKey } from '@/lib/executionEnvironments';
 
 export default {
-  components: { ExecutionEnvironmentForm, ProFeatureEmpty },
+  components: { ExecutionEnvironmentForm, PageHeader, ProFeatureEmpty },
 
   mixins: [ItemListPageBase, PageMixin],
 

@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import { reactive } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import EventBus from '@/event-bus';
 // Vitest has run the setup ahead of the spec already (`test.setupFiles`).
 import createTestVuetify from './setup';

@@ -36,8 +36,8 @@
 </template>
 <script>
 import { TEMPLATE_TYPE_ACTION_TITLES, TEMPLATE_TYPE_ICONS } from '@/lib/constants';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import TaskForm from './TaskForm.vue';
-import EditDialog from './EditDialog.vue';
 
 import EventBus from '../event-bus';
 

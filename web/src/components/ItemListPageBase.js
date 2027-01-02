@@ -1,7 +1,7 @@
 import axios from 'axios';
 import EventBus from '@/event-bus';
-import EditDialog from '@/components/EditDialog.vue';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import ObjectRefsDialog from '@/components/ObjectRefsDialog.vue';
 
 import { getErrorMessage } from '@/lib/error';
@@ -77,10 +77,6 @@ export default {
 
     getEventName() {
       throw new Error('Not implemented');
-    },
-
-    showDrawer() {
-      EventBus.$emit('i-show-drawer');
     },
 
     async onItemSave() {

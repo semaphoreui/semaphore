@@ -26,16 +26,7 @@
       @run="startRun(runDialogWorkflow, $event)"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="workflows-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title class="flex-0-1" data-testid="workflows-title">
-        {{ $t('workflows') }}
-      </v-toolbar-title>
-      <v-spacer></v-spacer>
-
+    <PageHeader test-id="workflows" :title="$t('workflows')">
       <v-btn
         variant="elevated"
         color="primary"
@@ -47,15 +38,13 @@
         {{ $t('newWorkflow') }}
       </v-btn>
 
-      <v-btn
-        icon
-        variant="text"
+      <IconButton
+        icon="mdi-cog"
+        :label="$t('settings')"
         @click="settingsSheet = true"
         data-testid="workflows-tableSettings"
-      >
-        <v-icon>mdi-cog</v-icon>
-      </v-btn>
-    </v-toolbar>
+      />
+    </PageHeader>
 
     <v-divider style="margin-top: -1px;"/>
 
@@ -90,13 +79,11 @@
 
       <template v-slot:item.status="{ item }">
         <div class="mt-2 mb-2 d-flex" v-if="item.last_run != null">
-          <v-chip
-            :color="statusColor(item.last_run.status)"
-            size="small"
+          <StatusChip
+            kind="workflow"
+            :status="item.last_run.status"
             :data-testid="`workflows-rowStatus-${item.last_run.status}`"
-          >
-            {{ item.last_run.status }}
-          </v-chip>
+          />
         </div>
         <div
           v-else
@@ -161,11 +148,11 @@
                 </router-link>
               </template>
               <template v-slot:item.status="{ item: run }">
-                <v-chip
-                  :color="statusColor(run.status)"
-                  size="small"
+                <StatusChip
+                  kind="workflow"
+                  :status="run.status"
                   :data-testid="`workflows-runsRowStatus-${run.status}`"
-                >{{ run.status }}</v-chip>
+                />
               </template>
               <template v-slot:item.version="{ item: run }">
                 {{ run.version || '—' }}
@@ -216,13 +203,19 @@ import TableSettingsSheet from '@/components/TableSettingsSheet.vue';
 import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import WorkflowRunDialog from '@/components/WorkflowRunDialog.vue';
 import { workflowRunLocation } from '@/lib/workflowRunQuery';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
   components: {
+    StatusChip,
     TableSettingsSheet,
     WorkflowRunDialog,
+    PageHeader,
+    IconButton,
   },
   mixins: [ItemListPageBase],
 
@@ -292,26 +285,6 @@ export default {
     // The row holds the play button, which has its own rule.
     allowActions() {
       return true;
-    },
-
-    statusColor(status) {
-      switch (status) {
-        case 'success':
-        case 'approved':
-          return 'success';
-        case 'failed':
-        case 'error':
-        case 'stopped':
-        case 'rejected':
-          return 'error';
-        case 'running':
-        case 'pending':
-          return 'primary';
-        case 'approval':
-          return 'warning';
-        default:
-          return 'grey';
-      }
     },
 
     openEditor(id) {

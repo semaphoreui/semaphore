@@ -23,40 +23,37 @@
       @keypress="handleKeypress"
     >{{ modelValue }}</span>
 
-    <v-btn
-      icon
-      variant="text" @click="edit()"
-      size="small"
+    <IconButton
       v-if="canEdit && !editable"
+      icon="mdi-pencil"
+      :label="$t('edit')"
+      @click="edit()"
+      size="small"
       class="ml-1 SingleLineEditable__button"
       data-testid="singleLineEditable-edit"
-    >
-      <v-icon>mdi-pencil</v-icon>
-    </v-btn>
+    />
 
-    <v-btn
-      icon
-      variant="text"
-      @click="save()"
+    <IconButton
       v-if="editable"
+      :label="$t('save')"
+      @click="save()"
       class="ml-2 SingleLineEditable__button"
       size="small"
       data-testid="singleLineEditable-save"
     >
       <v-icon color="green">mdi-check</v-icon>
-    </v-btn>
+    </IconButton>
 
-    <v-btn
-      icon
-      variant="text"
-      @click="cancel()"
+    <IconButton
       v-if="editable"
+      :label="$t('cancel')"
+      @click="cancel()"
       class="SingleLineEditable__button"
       size="small"
       data-testid="singleLineEditable-cancel"
     >
       <v-icon color="red">mdi-close</v-icon>
-    </v-btn>
+    </IconButton>
   </div>
 </template>
 <style lang="scss" scoped>
@@ -96,7 +93,11 @@
   }
 </style>
 <script>
+import IconButton from '@/design-system/components/IconButton.vue';
+
 export default {
+  components: { IconButton },
+
   props: {
     modelValue: String,
     placeholder: String,
