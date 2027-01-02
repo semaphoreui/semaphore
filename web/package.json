@@ -64,7 +64,7 @@
     "prettier": "^3.4.2",
     "sass": "1.106.1",
     "storybook": "11.1.2",
-    "through2": "^4.0.2",
+    "through2": "^5.0.0",
     "typescript": "6.0.3",
     "vite": "8.3.5",
     "vite-plugin-vuetify": "2.1.3",
