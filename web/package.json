@@ -62,7 +62,7 @@
     "openai": "^7.0.0",
     "plugin-error": "^2.0.1",
     "prettier": "^3.4.2",
-    "sass": "1.106.1",
+    "sass": "1.109.0",
     "storybook": "11.1.2",
     "through2": "^4.0.2",
     "typescript": "6.0.3",
