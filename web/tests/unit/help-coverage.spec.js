@@ -16,9 +16,9 @@ const EDIT_DIALOGS_WITHOUT_HELP = [
 
 // Files with a plain `v-dialog` (not EditDialog, not HelpDialog), and why it needs no help.
 const PLAIN_DIALOGS_WITHOUT_HELP = {
-  'components/EditDialog.vue': 'the dialog every form dialog is built on',
+  'design-system/components/EditDialog.vue': 'the dialog every form dialog is built on',
   'components/HelpDialog.vue': 'the plain dialog with help',
-  'components/YesNoDialog.vue': 'a confirmation',
+  'design-system/components/YesNoDialog.vue': 'a confirmation',
   'components/ObjectRefsDialog.vue': 'lists what uses an object',
   'components/SystemInfoDialog.vue': 'shows information about the server',
   'components/SystemSettingsDialog.vue': 'shows the settings of the server',

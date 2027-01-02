@@ -15,6 +15,8 @@
     >{{ formError }}</v-alert>
 
     <v-text-field
+      variant="underlined"
+      density="default"
       v-model="projectName"
       :label="$t('projectName')"
       :rules="[v => !!v || $t('project_name_required')]"
@@ -24,6 +26,8 @@
     ></v-text-field>
 
     <v-file-input
+      variant="underlined"
+      density="default"
       show-size
       truncate-length="15"
       :placeholder="$t('Backup file')"

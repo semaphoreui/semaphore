@@ -32,21 +32,7 @@
         @yes="deleteItem(itemId)"
     />
 
-    <v-toolbar flat>
-      <v-btn
-          icon
-          variant="text"
-          class="mr-4"
-          @click="returnToProjects()"
-          data-testid="apps-back"
-      >
-        <v-icon>mdi-arrow-left</v-icon>
-      </v-btn>
-      <v-toolbar-title
-        class="flex-0-1"
-        data-testid="apps-title"
-      >{{ $t('Applications') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader test-id="apps" back :title="$t('Applications')">
       <v-btn
           :disabled="!canManageSystem"
           color="primary"
@@ -54,12 +40,12 @@
           @click="editItem('')"
           data-testid="apps-new"
       >{{ $t('New App') }}</v-btn>
-    </v-toolbar>
+    </PageHeader>
 
     <v-data-table
         :headers="headers"
         :items="items"
-        class="mt-4 FixedPageSizeTable AppsTable"
+        class="mt-4 FixedPageSizeTable MobileFlexTable MobileFlexTable--right CellIconsTable"
         :items-per-page-options="[20]"
         :items-per-page="20"
         :page-text="items.length === 0 ? '–' : undefined"
@@ -94,97 +80,37 @@
 
       <template v-slot:item.actions="{ item }">
         <div style="white-space: nowrap" data-testid="apps-rowActions">
-          <v-btn
-              v-if="!isDefaultApp(item.id)"
-              icon
-              variant="text"
-              class="mr-1"
-              @click="askDeleteItem(item.id)"
-              :disabled="item.id === userId"
-              data-testid="apps-rowDelete"
-          >
-            <v-icon>mdi-delete</v-icon>
-          </v-btn>
+          <IconButton
+            v-if="!isDefaultApp(item.id)"
+            icon="mdi-delete"
+            :label="$t('delete')"
+            class="mr-1"
+            @click="askDeleteItem(item.id)"
+            :disabled="item.id === userId"
+            data-testid="apps-rowDelete"
+          />
 
-          <v-btn
-              icon
-              variant="text"
-              class="mr-1"
-              @click="editItem(item.id)"
-              data-testid="apps-rowEdit"
-          >
-            <v-icon>mdi-pencil</v-icon>
-          </v-btn>
+          <IconButton
+            icon="mdi-pencil"
+            :label="$t('edit')"
+            class="mr-1"
+            @click="editItem(item.id)"
+            data-testid="apps-rowEdit"
+          />
         </div>
       </template>
     </v-data-table>
   </div>
 </template>
-<style lang="scss">
-// The applications table as Vuetify 2 drew it.
-.AppsTable {
-  // The inset switch of Vuetify 2 (`.v-input--switch--inset`): the control 48 × 24 px and 8 px
-  // after it, the track (48 × 28) 4 px out to the left at .32, a white thumb when off. Vuetify 4
-  // makes the control 40 px high (a row 16 px higher) and starts the track at the control.
-  // The column of the switch keeps its width: a Vuetify 4 `v-input` may shrink to 0 px beside the
-  // 100 % wide ID column (the switch then covered the names on a tablet).
-  .v-switch--inset {
-    min-width: max-content;
-
-    .v-selection-control__wrapper {
-      height: 24px;
-      margin-inline: -4px 12px;
-    }
-
-    .v-switch__track {
-      opacity: .32;
-    }
-  }
-
-  .v-switch--inset.v-theme--light
-    .v-selection-control:not(.v-selection-control--dirty) .v-switch__thumb {
-    background-color: #fff;
-  }
-
-  // The icon in front of the name is an icon of the theme (`.theme--light.v-icon`: .54, white in
-  // the dark theme), not the text colour.
-  > .v-table__wrapper > table > tbody > tr > td > .v-icon,
-  > .v-table__wrapper > table > tbody > tr > td > .v-data-table__td-value > .v-icon {
-    &.v-theme--light {
-      color: rgba(0, 0, 0, .54);
-    }
-
-    &.v-theme--dark {
-      color: #fff;
-    }
-  }
-
-  // Mobile rows: a flex row of Vuetify 2 (`.v-data-table__mobile-row`: space-between, the header
-  // 16 px from the value, the value at the right end), not the two equal grid columns of
-  // Vuetify 4.
-  .v-data-table__tr--mobile > td {
-    display: flex;
-    justify-content: space-between;
-    column-gap: 0;
-
-    > .v-data-table__td-title {
-      padding-right: 16px;
-    }
-
-    > .v-data-table__td-value {
-      text-align: right;
-    }
-  }
-}
-</style>
 <script>
 import axios from 'axios';
-import EventBus from '@/event-bus';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import ItemListPageBase from '@/components/ItemListPageBase';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import PermissionsCheck from '@/components/PermissionsCheck';
 import { hasGlobalPermission } from '@/lib/role-permissions';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 import AppForm from '../components/AppForm.vue';
 import { DEFAULT_APPS, GLOBAL_PERMISSIONS } from '../lib/constants';
 import AppsMixin from '../components/AppsMixin';
@@ -197,6 +123,8 @@ export default {
     AppForm,
     YesNoDialog,
     EditDialog,
+    PageHeader,
+    IconButton,
   },
 
   computed: {
@@ -235,10 +163,6 @@ export default {
       }
 
       return this.items;
-    },
-
-    async returnToProjects() {
-      EventBus.$emit('i-open-last-project');
     },
 
     getItemsUrl() {

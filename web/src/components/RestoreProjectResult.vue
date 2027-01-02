@@ -56,8 +56,6 @@
           item-value="slug"
           item-title="name"
           :label="$t('assignToRole')"
-          variant="outlined"
-          density="compact"
           hide-details
           class="mt-2"
           :disabled="assigning || locked(row)"
@@ -79,8 +77,6 @@
           v-model="newSlugs[row.slug]"
           :label="$t('slug')"
           :rules="[v => isValidSlug(v) || $t('invalidSlugFormat')]"
-          variant="outlined"
-          density="compact"
           class="mt-2"
           :disabled="assigning"
           :data-testid="`appRestoreResultDialog-rowSlug-${row.slug}`"

@@ -35,6 +35,16 @@
                     </RouterLink>
                   </td>
                 </tr>
+                <tr v-if="item.params?.retry_failed_task_id">
+                  <td><b>{{ $t('retryOfTask') }}</b></td>
+                  <td>
+                    <TaskLink
+                      :task-id="item.params.retry_failed_task_id"
+                      :label="`#${item.params.retry_failed_task_id}`"
+                      data-testid="taskDetails-retryOf"
+                    />
+                  </td>
+                </tr>
                 </tbody>
               </template>
             </v-table>
@@ -302,7 +312,6 @@
 
 <style lang="scss">
 .TaskDetails__table {
-  background-color: transparent !important;
   .v-table__wrapper {
     padding-left: 0 !important;
     padding-right: 0 !important;
@@ -356,8 +365,11 @@
 
 import ProjectMixin from '@/components/ProjectMixin';
 import AppsMixin from '@/components/AppsMixin';
+import TaskLink from '@/components/TaskLink.vue';
 
 export default {
+  components: { TaskLink },
+
   props: {
     item: Object,
     user: Object,

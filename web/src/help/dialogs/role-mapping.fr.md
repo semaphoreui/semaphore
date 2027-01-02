@@ -8,8 +8,12 @@ Une correspondance attribue un rôle dans un projet à chaque utilisateur qui se
 fournisseur LDAP ou OpenID Connect et qui y appartient à un groupe. Semaphore lit les groupes de
 l'utilisateur à chaque connexion via le fournisseur et attribue ou retire les rôles correspondants
 en conséquence, de sorte qu'un utilisateur qui quitte le groupe perd le rôle à sa connexion
-suivante. Un rôle attribué par correspondance fait de l'utilisateur un membre du projet. Une
-correspondance ne peut pas être modifiée : supprimez-la et ajoutez-en une nouvelle.
+suivante. Un rôle attribué par correspondance fait de l'utilisateur un membre du projet.
+
+Une nouvelle correspondance s'applique immédiatement aux utilisateurs dont la dernière connexion
+via le fournisseur indiquait le groupe : ils reçoivent le rôle sans se reconnecter. Seul le rôle
+d'une correspondance peut être modifié, et la modification s'applique immédiatement. Pour changer
+le fournisseur, le groupe ou le projet, supprimez la correspondance et ajoutez-en une nouvelle.
 
 ## Provider {#roleMapping-provider}
 
@@ -31,6 +35,9 @@ Le nom du groupe tel que le fournisseur le transmet. Le champ est obligatoire.
   `cn`.
 - OpenID Connect : l'une des valeurs de la revendication des groupes, telle que le fournisseur
   l'envoie.
+
+Le champ propose les groupes que le fournisseur a indiqués lors des connexions de ses
+utilisateurs. Un nom absent de la liste peut tout de même être saisi.
 
 ## Project {#roleMapping-projectId}
 

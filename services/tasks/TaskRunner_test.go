@@ -1021,3 +1021,16 @@ func TestPopulateDetails_InvalidManagedInventoryReturnsError(t *testing.T) {
 	})
 	assert.ErrorContains(t, err, "inventory variables: ")
 }
+
+func TestTaskRunnerRun_ARetryReachesTheExecutorWithTheFailedHosts(t *testing.T) {
+	fixture, source := newRetryFixture(t)
+	fixture.task.Params = db.MapStringAnyField{"retry_failed_task_id": source.ID}
+	taskRunner := TaskRunner{Task: fixture.task, Template: fixture.template, pool: &fixture.pool, keyInstaller: fixture.keyInstaller}
+	executor := &LocalExecutor{Task: taskRunner.Task, Template: taskRunner.Template, Logger: &taskRunner, App: &outputsApp{}, prepared: true}
+	taskRunner.job = executor
+
+	taskRunner.run()
+
+	assert.Equal(t, []string{"web-02", "web-03"}, executor.Task.Params["limit"])
+	assert.NotContains(t, taskRunner.Task.Params, "limit")
+}

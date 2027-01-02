@@ -44,8 +44,6 @@
             :label="$t('tokenType')"
             :hint="mcpUnavailable"
             :persistent-hint="!!mcpUnavailable"
-            variant="outlined"
-            density="compact"
             class="mb-4"
             data-testid="token-type"
           >
@@ -57,7 +55,7 @@
                 <template v-if="item.value === 'mcp' && mcpNeedsPro" v-slot:append>
                   <v-chip
                     size="small"
-                    color="hsl(348deg, 86%, 61%)"
+                    color="pro"
                     variant="flat"
                     class="text-white"
                     data-testid="token-type-mcp-pro"
@@ -70,8 +68,6 @@
           <v-text-field
             v-model="newTokenName"
             :label="$t('tokenName')"
-            variant="outlined"
-            density="compact"
             data-testid="token-name"
           />
 
@@ -80,8 +76,6 @@
             :items="expiryOptions"
             item-title="text"
             :label="$t('tokenExpires')"
-            variant="outlined"
-            density="compact"
             data-testid="token-expires"
           />
           <v-text-field
@@ -89,8 +83,6 @@
             v-model="customExpiresAt"
             type="datetime-local"
             :label="$t('tokenExpiresAt')"
-            variant="outlined"
-            density="compact"
             data-testid="token-expiresAt"
           />
         </v-card-text>
@@ -122,7 +114,7 @@
       :headers="headers"
       :items="items"
       item-value="key"
-      class="mt-4 FixedPageSizeTable TokensTable"
+      class="mt-4 FixedPageSizeTable MobileFlexTable MobileFlexTable--right"
       :items-per-page-options="[20]"
       :items-per-page="20"
       :page-text="items.length === 0 ? '–' : undefined"
@@ -137,15 +129,13 @@
         >{{ item.token_id }}</code>
         <code v-else class="mr-2" data-testid="tokens-rowId">{{ item.id }}***</code>
 
-        <v-btn
-          icon
-          variant="text"
+        <IconButton
           v-if="item.token_id && !item.show_token_id"
+          icon="mdi-eye"
+          :label="$t('showToken')"
           @click="showToken(item.id)"
           data-testid="tokens-rowShow"
-        >
-          <v-icon>mdi-eye</v-icon>
-        </v-btn>
+        />
 
         <CopyClipboardButton
           v-if="item.token_id"
@@ -213,15 +203,13 @@
 
       <template v-slot:item.actions="{ item }">
         <div style="white-space: nowrap" data-testid="tokens-rowActions">
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-delete"
+            :label="$t('delete')"
             class="mr-1"
             @click="deleteToken(item)"
             data-testid="tokens-rowDelete"
-          >
-            <v-icon>mdi-delete</v-icon>
-          </v-btn>
+          />
         </div>
       </template>
     </v-data-table>
@@ -235,34 +223,15 @@
   display: block;
   line-height: 20px;
 }
-
-// The tokens table as Vuetify 2 drew it.
-.TokensTable {
-  // Mobile rows: a flex row of Vuetify 2 (`.v-data-table__mobile-row`: space-between, the header
-  // 16 px from the value, the value at the right end), not the two equal grid columns of
-  // Vuetify 4 (a long token then stood 6 px closer to its header).
-  .v-data-table__tr--mobile > td {
-    display: flex;
-    justify-content: space-between;
-    column-gap: 0;
-
-    > .v-data-table__td-title {
-      padding-right: 16px;
-    }
-
-    > .v-data-table__td-value {
-      text-align: right;
-    }
-  }
-}
 </style>
 <script>
 import ItemListPageBase from '@/components/ItemListPageBase';
 import axios from 'axios';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import HelpButton from '@/components/HelpButton.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
 import { getErrorMessage } from '@/lib/error';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 // The kinds of user tokens; one set of routes lists, issues and revokes both, and every token
 // says its type. The REST API takes both, the MCP endpoints only MCP tokens.
@@ -280,6 +249,7 @@ export default {
     CopyClipboardButton,
     HelpButton,
     HelpDialog,
+    IconButton,
   },
 
   props: {

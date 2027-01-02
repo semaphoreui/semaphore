@@ -16,7 +16,7 @@
       :items-per-page="-1"
       :loading="loading"
       hide-default-footer
-      class="mt-0 TaskListTable"
+      class="mt-0 TallRowsTable"
       data-testid="taskList-table"
       :data-state="loading ? 'loading' : (tasks.length === 0 ? 'empty' : 'ready')"
     >
@@ -69,7 +69,7 @@
       </template>
 
       <template v-slot:item.status="{ item }">
-        <TaskStatus :status="item.status"/>
+        <StatusChip :status="item.status"/>
       </template>
 
       <template v-slot:item.start="{ item }">
@@ -104,45 +104,36 @@
         :disabled="loading"
         :items="perPageOptions"
         class="TaskListPerPage mr-4"
-        density="compact"
         variant="underlined"
         hide-details
         style="max-width: 72px;"
         data-testid="taskList-perPage"
       ></v-select>
 
-      <v-btn
+      <IconButton
+        icon="mdi-chevron-left"
+        :label="$t('previousPage')"
         :disabled="loading || pageIndex === 0"
-        icon
-        variant="text"
         @click="goPrev()"
         data-testid="taskList-prevPage"
-      >
-        <v-icon>mdi-chevron-left</v-icon>
-      </v-btn>
+      />
 
       <span
         class="mx-2 text-medium-emphasis"
         data-testid="taskList-range"
       >{{ rangeStart }} - {{ rangeEnd }}</span>
 
-      <v-btn
+      <IconButton
+        icon="mdi-chevron-right"
+        :label="$t('nextPage')"
         :disabled="loading || !hasNext"
-        icon
-        variant="text"
         @click="goNext()"
         data-testid="taskList-nextPage"
-      >
-        <v-icon>mdi-chevron-right</v-icon>
-      </v-btn>
+      />
     </div>
   </div>
 </template>
 <style lang="scss">
-.TaskListTable td {
-  height: 60px !important;
-}
-
 // The message and commit icons of a row are icons of the theme (`.theme--light.v-icon`: .54,
 // white in the dark one); Vuetify 4 draws them in the text colour.
 .TaskList__rowIcon.v-theme--light {
@@ -167,17 +158,19 @@
 </style>
 <script>
 import axios from 'axios';
-import TaskStatus from '@/components/TaskStatus.vue';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import TaskLink from '@/components/TaskLink.vue';
 import socket from '@/socket';
 import { TEMPLATE_TYPE_ACTION_TITLES, TEMPLATE_TYPE_ICONS } from '@/lib/constants';
 import NewTaskDialog from '@/components/NewTaskDialog.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
   components: {
     NewTaskDialog,
-    TaskStatus,
+    StatusChip,
     TaskLink,
+    IconButton,
   },
   props: {
     template: Object,

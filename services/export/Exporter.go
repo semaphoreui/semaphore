@@ -39,6 +39,7 @@ const (
 	TaskStage               = "TaskStage"
 	TaskStageResult         = "TaskStageResult"
 	TaskOutput              = "TaskOutput"
+	TaskAnsibleHost         = "TaskAnsibleHost"
 	ProjectUser             = "ProjectUser"
 	Option                  = "Option"
 	Event                   = "Event"
@@ -447,6 +448,7 @@ func InitProjectExporters(mapper KeyMapper, skipTaskOutput bool, mergeExistingUs
 		IntegrationMatcher:      &IntegrationMatcherExporter{},
 		IntegrationCall:         &IntegrationCallExporter{},
 		Task:                    &TaskExporter{},
+		TaskAnsibleHost:         &TaskAnsibleHostExporter{},
 		//TaskStage:               &TaskStageExporter{},
 		Option: &OptionExporter{},
 		Event:  &EventExporter{},

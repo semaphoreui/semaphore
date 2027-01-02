@@ -26,16 +26,7 @@
       @run="startRun(runDialogWorkflow, $event)"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="workflows-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title class="flex-0-1" data-testid="workflows-title">
-        {{ $t('workflows') }}
-      </v-toolbar-title>
-      <v-spacer></v-spacer>
-
+    <PageHeader test-id="workflows" :title="$t('workflows')">
       <v-btn
         variant="elevated"
         color="primary"
@@ -47,21 +38,19 @@
         {{ $t('newWorkflow') }}
       </v-btn>
 
-      <v-btn
-        icon
-        variant="text"
+      <IconButton
+        icon="mdi-cog"
+        :label="$t('settings')"
         @click="settingsSheet = true"
         data-testid="workflows-tableSettings"
-      >
-        <v-icon>mdi-cog</v-icon>
-      </v-btn>
-    </v-toolbar>
+      />
+    </PageHeader>
 
     <v-divider style="margin-top: -1px;"/>
 
     <v-data-table
       hide-default-footer
-      class="mt-4 workflows-table"
+      class="mt-4 workflows-table ExpandableTable MobileEndTable SmallChipsTable"
       show-expand
       :headers="tableHeaders"
       :items="items"
@@ -90,13 +79,11 @@
 
       <template v-slot:item.status="{ item }">
         <div class="mt-2 mb-2 d-flex" v-if="item.last_run != null">
-          <v-chip
-            :color="statusColor(item.last_run.status)"
-            size="small"
+          <StatusChip
+            kind="workflow"
+            :status="item.last_run.status"
             :data-testid="`workflows-rowStatus-${item.last_run.status}`"
-          >
-            {{ item.last_run.status }}
-          </v-chip>
+          />
         </div>
         <div
           v-else
@@ -161,11 +148,11 @@
                 </router-link>
               </template>
               <template v-slot:item.status="{ item: run }">
-                <v-chip
-                  :color="statusColor(run.status)"
-                  size="small"
+                <StatusChip
+                  kind="workflow"
+                  :status="run.status"
                   :data-testid="`workflows-runsRowStatus-${run.status}`"
-                >{{ run.status }}</v-chip>
+                />
               </template>
               <template v-slot:item.version="{ item: run }">
                 {{ run.version || '—' }}
@@ -192,22 +179,7 @@
   </div>
 </template>
 <style lang="scss">
-@use 'sass:map';
-@use '@/scss/variables' as settings;
-
-// The expand column, first (Vuetify 3 adds it last unless the headers place it).
-.workflows-table thead th:first-child,
-.workflows-table .v-data-table__td--expanded-row {
-  padding-right: 0 !important;
-}
-
-// The expand toggle: the 24 px chevron icon of Vuetify 2 (`.v-data-table__expand-icon`), not a
-// small icon button of 28 px, so the column is 26 px wide. Focused (after a click) it keeps the
-// circle of a focused link icon (`.v-icon--link:focus::after`: currentColor at .12, scale 1.3).
 .workflows-table .v-data-table__td--expanded-row > .v-btn {
-  width: 24px;
-  height: 24px;
-
   &:focus {
     overflow: visible;
 
@@ -219,29 +191,10 @@
   }
 }
 
-// Status chips: a small chip of Vuetify 2 is 24 px high (`$chip-sizes`), Vuetify 4 makes it 26 px.
-.workflows-table .v-chip.v-chip--size-small {
-  --v-chip-height: 24px;
-}
-
 // The loading line of the runs table in the disabled text colour, as the no-data line (both are
 // `.v-data-table__empty-wrapper` of Vuetify 2).
 .workflows-table .v-data-table-rows-loading {
   color: rgba(var(--v-theme-on-surface), var(--v-disabled-opacity));
-}
-
-// Mobile rows: the value sits at the right end of the row (`.v-data-table__mobile-row__cell`, a
-// shrink-to-fit flex item); Vuetify 4 stretches it over the second grid column, so a block value
-// (the status chip, the last run) started at the middle of the row.
-.workflows-table .v-data-table__tr--mobile > td > .v-data-table__td-value {
-  justify-self: end;
-}
-
-// Mobile rows: no expand cell (Vuetify 2 hid the first mobile row, the same cell).
-@media #{map.get(settings.$display-breakpoints, 'sm-and-down')} {
-  .workflows-table .v-data-table__tr--mobile > .v-data-table__td--expanded-row {
-    display: none !important;
-  }
 }
 </style>
 <script>
@@ -250,13 +203,19 @@ import TableSettingsSheet from '@/components/TableSettingsSheet.vue';
 import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import WorkflowRunDialog from '@/components/WorkflowRunDialog.vue';
 import { workflowRunLocation } from '@/lib/workflowRunQuery';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
   components: {
+    StatusChip,
     TableSettingsSheet,
     WorkflowRunDialog,
+    PageHeader,
+    IconButton,
   },
   mixins: [ItemListPageBase],
 
@@ -326,26 +285,6 @@ export default {
     // The row holds the play button, which has its own rule.
     allowActions() {
       return true;
-    },
-
-    statusColor(status) {
-      switch (status) {
-        case 'success':
-        case 'approved':
-          return 'success';
-        case 'failed':
-        case 'error':
-        case 'stopped':
-        case 'rejected':
-          return 'error';
-        case 'running':
-        case 'pending':
-          return 'primary';
-        case 'approval':
-          return 'warning';
-        default:
-          return 'grey';
-      }
     },
 
     openEditor(id) {

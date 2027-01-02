@@ -19,8 +19,6 @@
       :rules="[(v) => !!v || $t('name_required')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="integrationForm-name"
     ></v-text-field>
 
@@ -33,8 +31,6 @@
       :rules="[(v) => !!v || $t('groupRequired')]"
       :disabled="formSaving"
       :no-data-text="$t('noIntegrationGroups')"
-      variant="outlined"
-      density="compact"
       class="IntegrationForm__group"
       :menu-props="{ maxHeight: 304, offset: 1 }"
       data-testid="integrationForm-groupId"
@@ -100,8 +96,6 @@
         item-title="name"
         :rules="[(v) => !!v || $t('integrationTargetRequired')]"
         :disabled="formSaving || !workflowIntegrationsAvailable"
-        variant="outlined"
-        density="compact"
         class="IntegrationForm__workflow"
         :menu-props="{ maxHeight: 304, offset: 1 }"
         data-testid="integrationForm-workflowId"
@@ -109,7 +103,7 @@
 
       <v-chip
         v-if="!workflowIntegrationsAvailable"
-        color="hsl(348deg, 86%, 61%)"
+        color="pro"
         variant="flat"
         size="small"
         label
@@ -132,13 +126,11 @@
       item-title="name"
       :rules="[(v) => !!v || $t('integrationTargetRequired')]"
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       :menu-props="{ maxHeight: 304, offset: 1 }"
       data-testid="integrationForm-templateId"
     ></v-autocomplete>
 
-    <HighlightedCard
+    <Callout
       v-if="target === 'template' && item.template_id"
       text-class=""
       data-testid="integrationForm-taskParamsCard"
@@ -148,7 +140,7 @@
         :template="templates.find((t) => t.id === item.template_id)"
         v-model="item.task_params"
       />
-    </HighlightedCard>
+    </Callout>
   </v-form>
 </template>
 <style lang="scss">
@@ -186,10 +178,10 @@
 import ItemFormBase from '@/components/ItemFormBase';
 import axios from 'axios';
 import TaskParamsForm from '@/components/TaskParamsForm.vue';
-import HighlightedCard from '@/components/HighlightedCard.vue';
+import Callout from '@/design-system/components/Callout.vue';
 
 export default {
-  components: { TaskParamsForm, HighlightedCard },
+  components: { TaskParamsForm, Callout },
   mixins: [ItemFormBase],
   props: {
     /**

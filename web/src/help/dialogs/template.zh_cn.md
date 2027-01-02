@@ -71,15 +71,15 @@ skip: surveyVarDialog-name, surveyVarDialog-title, surveyVarDialog-description, 
   输入 `/` 可以列出目录中的内容。
 - **Bash**、**Python**、**PowerShell** 和其他应用：**Script Filename**，即要运行的脚本。此项为必填。脚本在仓库的根目录中运行。
 
-## Different working directory {#templateForm-workingDirectoryToggle}
+## 使用不同的工作目录 {#templateForm-workingDirectoryToggle}
 
 对于 Ansible 模板显示。
 
 在仓库根目录以外的目录中运行 `ansible-playbook`。勾选它即可显示 **Working directory** 字段。取消勾选则重新在根目录中运行。
 
-## Working directory {#templateForm-workingDirectory}
+## 工作目录 {#templateForm-workingDirectory}
 
-当勾选了 **Different working directory** 时显示。必填。
+当勾选了 **使用不同的工作目录** 时显示。必填。
 
 `ansible-playbook` 和 `ansible-galaxy` 运行所在的目录，以从仓库根目录开始的路径表示，例如 `ansible`。当项目的
 `ansible.cfg` 位于子目录中时使用它，因为 Ansible 从当前目录读取该文件。剧本路径仍然相对于仓库的根目录。该路径不能是绝对路径，
@@ -114,7 +114,7 @@ skip: surveyVarDialog-name, surveyVarDialog-title, surveyVarDialog-description, 
 此模板的任务只在带有此标签的运行器上运行，即使服务器本身可以运行它们。此标签会覆盖库存的运行器标签。将此字段留空则使用库存的标签，
 或者不使用标签。
 
-## Executor image {#templateForm-executorImage}
+## 执行器镜像 {#templateForm-executorImage}
 
 运行器为此模板的任务启动的容器镜像，例如 `semaphoreui/job:latest`。将此字段留空则使用运行器配置中的镜像。
 
@@ -138,16 +138,16 @@ skip: surveyVarDialog-name, surveyVarDialog-title, surveyVarDialog-description, 
 以证明自己是哪个任务：令牌中包含任务、项目、模板以及启动任务的用户。该服务使用 Semaphore 服务器
 `/.well-known/jwks.json` 中的公钥检查签名。
 
-## JWT audience {#templateForm-jwtAudience}
+## JWT 受众 {#templateForm-jwtAudience}
 
-当勾选了 **Issue JWT to task runner** 时显示。可选。
+当勾选了 **向任务运行器签发 JWT** 时显示。可选。
 
 令牌所面向的服务，写入其 `aud` 声明，例如 `https://vault.example.com`。每输入一个值后按 Enter。最多 32
 个值；将此字段留空则生成不带受众的令牌。
 
 ## JWT TTL {#templateForm-jwtTtl}
 
-当勾选了 **Issue JWT to task runner** 时显示。可选。
+当勾选了 **向任务运行器签发 JWT** 时显示。可选。
 
 令牌从任务开始起保持有效的时长，以 `30s`、`15m` 或 `1h` 这样的时长表示。将此字段留空则使用服务器的默认值，除非管理员设置了其他值，
 否则为一小时。该值不能超过服务器的最大值，除非另行设置，否则为 24 小时。
@@ -239,7 +239,7 @@ Terragrunt 任务也会在模板的工作区中运行。
 
 不经询问就应用 plan。不勾选时，任务会在 plan 之后停止，并等待用户确认或拒绝；没有更改的 plan 会直接结束任务，没有可应用的内容。
 
-## Override backend settings {#templateForm-overrideBackend}
+## 覆盖后端设置 {#templateForm-overrideBackend}
 
 在 Terraform 和 OpenTofu 模板中显示。带有 **PRO** 标记时，您可以查看已保存的设置，但需要 Pro 席位或 Enterprise 许可证才能修改。
 
@@ -254,12 +254,12 @@ terraform {
 
 ## Backend filename {#templateForm-backendFilename}
 
-有权访问后端时才会显示此可选字段。勾选 **Override backend settings** 即可编辑。
+有权访问后端时才会显示此可选字段。勾选 **覆盖后端设置** 即可编辑。
 
 Semaphore 写入后端设置的文件名，例如 `semaphore_backend.tf`。默认值为 `backend.tf`。名称必须以 `.tf`
 结尾，并且只能包含字母、数字、`_`、`-` 和 `.`。请选择一个您的代码中没有的文件名：Semaphore 会覆盖该文件，并在任务结束后删除它。
 
-## Skip Galaxy install {#templateForm-skipGalaxyInstall}
+## 跳过 Galaxy 安装 {#templateForm-skipGalaxyInstall}
 
 位于 **Ansible 选项** 下。跳过 Galaxy 安装：剧本使用之前安装的角色和集合运行。当依赖以其他方式安装，或者安装很慢且不需要时使用它。
 
@@ -275,7 +275,7 @@ Semaphore 写入后端设置的文件名，例如 `semaphore_backend.tf`。默�
 ## Collection install args {#templateForm-galaxyCollectionArgs}
 
 位于 **Ansible 选项** 下。添加到 `ansible-galaxy collection install` 中的参数，每个标签一个，例如
-`--pre` 或 `--upgrade`。适用与 **Role install args** 相同的规则：不接受 `--token`、`--api-key`、`-p` 和
+`--pre` 或 `--upgrade`。适用与 **角色安装参数** 相同的规则：不接受 `--token`、`--api-key`、`-p` 和
 `--collections-path`。
 
 ## 提示词 {#templateForm-agentPrompt}
@@ -335,7 +335,7 @@ plan 之后等待确认。
 
 勾选此框时，模板的提示词可以留空；此时没有自己提示词的任务会被拒绝。不勾选时，带有自己提示词的任务会被拒绝。
 
-## Skip Galaxy install {#templateForm-allowOverrideSkipGalaxyInstall}
+## 跳过 Galaxy 安装 {#templateForm-allowOverrideSkipGalaxyInstall}
 
 位于 **Ansible 提示**下。允许用户在启动任务时选择是否跳过 Galaxy 安装。任务的选择优先于模板的
-**Skip Galaxy install**。
+**跳过 Galaxy 安装**。

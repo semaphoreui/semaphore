@@ -32,8 +32,6 @@
         :readonly="imported"
         :append-inner-icon="imported ? 'mdi-lock' : undefined"
         :disabled="formSaving"
-        variant="outlined"
-        density="compact"
         class="mb-2"
         data-testid="inventoryGroupForm-name"
       ></v-text-field>
@@ -44,8 +42,6 @@
         :readonly="imported"
         :append-inner-icon="imported ? 'mdi-lock' : undefined"
         :disabled="formSaving"
-        variant="outlined"
-        density="compact"
         data-testid="inventoryGroupForm-description"
       ></v-text-field>
 
@@ -60,8 +56,6 @@
         :closable-chips="!imported"
         :readonly="imported"
         :disabled="formSaving"
-        variant="outlined"
-        density="compact"
         data-testid="inventoryGroupForm-children"
       ></v-autocomplete>
 

@@ -23,6 +23,9 @@ const LABELS = {
   'project-settings': {
     'newProject-name': { key: 'projectName' },
   },
+  'task-new': {
+    'newTask-retryFailed': { key: 'retryFailedHosts' },
+  },
   template: {
     'templateForm-agentPrompt': { key: 'agentPrompt' },
     'templateForm-allowOverridePrompt': { key: 'agentPrompt' },

@@ -222,6 +222,13 @@ func (c *RunnerController) prepareRemoteJob(tsk *tasks.TaskRunner, runner *db.Ru
 		HostConfigs:         tsk.HostConfigs,
 	}
 
+	if err = c.taskPool.ApplyRetry(&jobData.Task, &jobData.Template); err != nil {
+		tsk.Log("Cannot retry the failed hosts: " + err.Error())
+		tsk.FailDispatch()
+		c.taskPool.FinalizeRemoteTask(tsk, runner)
+		return
+	}
+
 	// Always overwrite: the dispatched Secret must be exactly the
 	// DB-derived value, never whatever the in-memory task carries
 	jobData.Task.Secret = surveySecrets

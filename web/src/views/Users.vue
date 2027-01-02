@@ -42,12 +42,7 @@
       @yes="deleteItem(itemId)"
     />
 
-    <v-toolbar flat>
-      <v-btn icon variant="text" class="mr-4" @click="returnToProjects()" data-testid="users-back">
-        <v-icon>mdi-arrow-left</v-icon>
-      </v-btn>
-      <v-toolbar-title data-testid="users-title">{{ $t('users') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader test-id="users" back :title="$t('users')">
       <v-btn
         variant="elevated"
         v-if="tab === 'users' && canManageUsers"
@@ -68,7 +63,7 @@
       >
         {{ $t('newGlobalRole') }}
       </v-btn>
-    </v-toolbar>
+    </PageHeader>
 
     <v-tabs v-if="canManageGlobalRoles" v-model="tab" class="px-4" data-testid="users-tabs">
       <v-tab key="users" value="users" data-testid="users-tab-users">{{ $t('users') }}</v-tab>
@@ -91,7 +86,7 @@
       v-else
       :headers="headers"
       :items="items"
-      class="mt-4 FixedPageSizeTable UsersTable"
+      class="mt-4 FixedPageSizeTable MobileFlexTable CellIconsTable"
       :items-per-page-options="[20]"
       :items-per-page="20"
       data-testid="users-table"
@@ -117,71 +112,37 @@
 
       <template v-slot:item.actions="{ item }">
         <div style="white-space: nowrap" data-testid="users-rowActions">
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-delete"
+            :label="$t('delete')"
             class="mr-1"
             @click="askDeleteItem(item.id)"
             data-testid="users-rowDelete"
-          >
-            <v-icon>mdi-delete</v-icon>
-          </v-btn>
+          />
 
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-pencil"
+            :label="$t('edit')"
             class="mr-1"
             @click="editItem(item.id)"
             data-testid="users-rowEdit"
-          >
-            <v-icon>mdi-pencil</v-icon>
-          </v-btn>
+          />
         </div>
       </template>
     </v-data-table>
   </div>
 </template>
-<style lang="scss">
-// The tables of the Users screen (users and global roles, GlobalRolesList.vue) as Vuetify 2 drew
-// them.
-.UsersTable {
-  // Rows as cards on a phone (`.v-data-table__mobile-row`): the name and the value pushed to the
-  // two sides, the name 16 px from the value (Vuetify 4 splits the row in two equal columns, so
-  // the chips of a role start in the middle).
-  .v-data-table__tr--mobile > td {
-    display: flex;
-    justify-content: space-between;
-    column-gap: 0;
-
-    > .v-data-table__td-title {
-      padding-inline-end: 16px;
-    }
-  }
-
-  // An icon in a cell (the check boxes of Alert, Admin, External; in the value of a mobile row
-  // too) is an icon of the theme (`.theme--light.v-icon`: .54, white in the dark theme), not the
-  // text colour.
-  > .v-table__wrapper > table > tbody > tr > td > .v-icon,
-  > .v-table__wrapper > table > tbody > tr > td > .v-data-table__td-value > .v-icon {
-    &.v-theme--light {
-      color: rgba(0, 0, 0, .54);
-    }
-
-    &.v-theme--dark {
-      color: #fff;
-    }
-  }
-}
-</style>
 <script>
 import EventBus from '@/event-bus';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import ItemListPageBase from '@/components/ItemListPageBase';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import UserForm from '@/components/UserForm.vue';
 import GlobalRolesList from '@/components/GlobalRolesList.vue';
 import { GLOBAL_PERMISSIONS } from '@/lib/constants';
 import { hasGlobalPermission } from '@/lib/role-permissions';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 const USERS_PATH = '/users';
 const GLOBAL_ROLES_PATH = '/users/roles';
@@ -233,6 +194,8 @@ export default {
     UserForm,
     EditDialog,
     GlobalRolesList,
+    PageHeader,
+    IconButton,
   },
 
   data() {
@@ -297,10 +260,6 @@ export default {
           sortable: false,
         },
       ];
-    },
-
-    async returnToProjects() {
-      EventBus.$emit('i-open-last-project');
     },
 
     getItemsUrl() {

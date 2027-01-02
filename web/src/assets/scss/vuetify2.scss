@@ -48,7 +48,7 @@
   --v2-switch-track: rgba(255, 255, 255, .3);
 }
 
-// VToolbar: 56 px high below md (`$vuetify.breakpoint.smAndDown`); App.vue keeps the content
+// VToolbar: 56 px high below md (`$vuetify.breakpoint.smAndDown`); Page.scss keeps the content
 // 64 px, as it did over the 56 px toolbar of Vuetify 2.
 @media (max-width: 959.98px) {
   .v-toolbar:not(.v-toolbar--density-compact):not(.v-toolbar--density-prominent) {
@@ -389,8 +389,12 @@
 
 // An alert with a `color` and no `type` (the error alerts of the forms) is not dark in Vuetify 2:
 // its text is in the text colour of the light theme, not in the colour on the background
-// (`v-alert` is dark only with a `type`). A typed alert has the icon in front.
-.v-alert.v-theme--light.v-alert--variant-flat:not(:has(> .v-alert__prepend)) > .v-alert__content {
+// (`v-alert` is dark only with a `type`). A typed alert has the icon in front. An alert in a colour
+// of the tokens (design-system/tokens/colors.js) is too dark for that text in the light theme: it
+// keeps the colour Vuetify picks for the background (white).
+.v-alert.v-theme--light.v-alert--variant-flat:not(:has(> .v-alert__prepend)):not(
+    .bg-error, .bg-success, .bg-warning, .bg-info, .bg-pro
+  ) > .v-alert__content {
   color: rgba(0, 0, 0, .87);
 }
 

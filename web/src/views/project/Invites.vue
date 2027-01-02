@@ -22,17 +22,7 @@
       @yes="deleteItem(itemId)"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="invites-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title class="flex-0-1" data-testid="invites-title">
-        {{ $t('Invites') }}
-      </v-toolbar-title>
-
-      <v-spacer></v-spacer>
-
+    <PageHeader test-id="invites" :title="$t('Invites')">
       <v-btn
         color="primary"
         variant="elevated"
@@ -41,7 +31,7 @@
         data-testid="invites-new"
       >{{ $t('newTeamMember') }}
       </v-btn>
-    </v-toolbar>
+    </PageHeader>
 
     <TeamMenu :project-id="projectId" :system-info="systemInfo" />
 
@@ -53,7 +43,7 @@
       :headers="headers"
       :items="items"
       hide-default-footer
-      class="mt-4 InvitesTable"
+      class="mt-4 CenteredTable"
       :items-per-page="-1"
     >
       <template v-slot:item.name="{ item }">
@@ -82,22 +72,16 @@
   </div>
 
 </template>
-<style lang="scss">
-// Not an inline style: the utility `mt-4` of Vuetify 4 has no `!important` and would lose to it.
-.InvitesTable {
-  max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
-  margin: auto;
-}
-</style>
 <script>
 import ItemListPageBase from '@/components/ItemListPageBase';
 import axios from 'axios';
 import { USER_PERMISSIONS, USER_ROLES } from '@/lib/constants';
 import EditTeamMemberDialog from '@/components/EditTeamMemberDialog.vue';
 import TeamMenu from '@/components/TeamMenu.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 export default {
-  components: { TeamMenu, EditTeamMemberDialog },
+  components: { TeamMenu, EditTeamMemberDialog, PageHeader },
   mixins: [ItemListPageBase],
 
   props: {

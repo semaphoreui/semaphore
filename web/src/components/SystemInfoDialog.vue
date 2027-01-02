@@ -9,9 +9,12 @@
         data-testid="systemInfoDialog-title">
         {{ $t('systemInfo') }}
         <v-spacer />
-        <v-btn icon variant="text" @click="dialog = false" data-testid="systemInfoDialog-close">
-          <v-icon>mdi-close</v-icon>
-        </v-btn>
+        <IconButton
+          icon="mdi-close"
+          :label="$t('close')"
+          @click="dialog = false"
+          data-testid="systemInfoDialog-close"
+        />
       </v-card-title>
 
       <v-card-text v-if="loading" class="text-center py-8" data-testid="systemInfo-loading">
@@ -32,7 +35,7 @@
           style="background: var(--highlighted-card-bg-color)"
         >
           <v-card-text class="px-0 py-2">
-            <v-table density="compact" style="background: transparent">
+            <v-table density="compact">
               <tbody>
                 <tr>
                   <td class="font-weight-medium" style="width: 200px">
@@ -112,7 +115,7 @@
           style="background: var(--highlighted-card-bg-color)"
         >
           <v-card-text class="px-0 py-2">
-            <v-table density="compact" style="background: transparent">
+            <v-table density="compact">
               <tbody>
                 <tr>
                   <td class="font-weight-medium" style="width: 200px">
@@ -132,7 +135,7 @@
           style="background: var(--highlighted-card-bg-color)"
         >
           <v-card-text class="px-0 py-2">
-            <v-table density="compact" style="background: transparent">
+            <v-table density="compact">
               <tbody>
                 <tr>
                   <td class="font-weight-medium" style="width: 200px">
@@ -196,7 +199,7 @@
           style="background: var(--highlighted-card-bg-color)"
         >
           <v-card-text class="px-0 py-2">
-            <v-table density="compact" style="background: transparent">
+            <v-table density="compact">
               <tbody>
                 <tr
                   v-for="(enabled, name) in info.notifications"
@@ -223,7 +226,7 @@
           style="background: var(--highlighted-card-bg-color)"
         >
           <v-card-text class="px-0 py-2">
-            <v-table density="compact" style="background: transparent">
+            <v-table density="compact">
               <tbody>
                 <tr>
                   <td class="font-weight-medium" style="width: 200px">
@@ -251,7 +254,7 @@
           style="background: var(--highlighted-card-bg-color)"
         >
           <v-card-text class="px-0 py-2">
-            <v-table density="compact" style="background: transparent">
+            <v-table density="compact">
               <tbody>
                 <tr>
                   <td class="font-weight-medium" style="width: 200px">
@@ -284,7 +287,7 @@
           style="background: var(--highlighted-card-bg-color)"
         >
           <v-card-text class="px-0 py-2">
-            <v-table density="compact" style="background: transparent">
+            <v-table density="compact">
               <tbody>
                 <tr>
                   <td class="font-weight-medium" style="width: 200px">
@@ -322,7 +325,7 @@
           style="background: var(--highlighted-card-bg-color)"
         >
           <v-card-text class="px-0 py-2">
-            <v-table density="compact" style="background: transparent">
+            <v-table density="compact">
               <tbody>
                 <tr>
                   <td class="font-weight-medium" style="width: 200px">
@@ -362,8 +365,11 @@
 <script>
 import axios from 'axios';
 import EventBus from '@/event-bus';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
+  components: { IconButton },
+
   props: {
     modelValue: Boolean,
     // Whether the build has a "What's new" entry to show: the version then gets a button

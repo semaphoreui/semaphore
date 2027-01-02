@@ -170,7 +170,7 @@
 
     <v-navigation-drawer
       theme="dark"
-      :color="darkMode ? '#003236' : '#005057'"
+      :color="(darkMode ? themeColors.dark : themeColors.light).brand"
       width="260"
       v-model="drawer"
       :mobile-breakpoint="960"
@@ -336,15 +336,13 @@
 
           <template v-slot:append>
             <div class="nav-pin-wrap" v-if="navEditMode && navItems.length > 1">
-              <v-btn
-                icon
-                variant="text"
+              <IconButton
+                :label="$t('unpin')"
                 @click.stop.prevent="togglePin(item.key)"
-                :title="$t('unpin')"
                 data-testid="sidebar-unpin"
               >
                 <v-icon size="small">mdi-pin-off-outline</v-icon>
-              </v-btn>
+              </IconButton>
             </div>
           </template>
         </v-list-item>
@@ -385,15 +383,13 @@
 
               <template v-slot:append>
                 <div class="nav-pin-wrap" v-if="navEditMode">
-                  <v-btn
-                    icon
-                    variant="text"
+                  <IconButton
+                    :label="$t('pin')"
                     @click.stop.prevent="togglePin(item.key)"
-                    :title="$t('pin')"
                     data-testid="sidebar-pin"
                   >
                     <v-icon size="small">mdi-pin-outline</v-icon>
-                  </v-btn>
+                  </IconButton>
                 </div>
               </template>
             </v-list-item>
@@ -421,20 +417,18 @@
 
             <v-spacer />
 
-            <v-btn
-              icon
-              variant="text"
+            <IconButton
+              :label="navEditMode ? $t('finishEditingMenu') : $t('editMenu')"
               style="margin-left: -15px"
               class="mr-1"
               :color="navEditMode ? 'primary' : undefined"
-              :title="navEditMode ? $t('finishEditingMenu') : $t('editMenu')"
               @click="navEditMode = !navEditMode"
               data-testid="sidebar-editMenu"
             >
               <v-icon style="transform: scale(1.3)">
                 {{ navEditMode ? 'mdi-check' : 'mdi-playlist-edit' }}
               </v-icon>
-            </v-btn>
+            </IconButton>
 
             <v-spacer />
 
@@ -447,13 +441,17 @@
               max-width="235"
             >
               <template v-slot:activator="{ props }">
-                <v-btn icon variant="text" v-bind="props" data-testid="sidebar-langMenu">
+                <IconButton
+                  v-bind="props"
+                  :label="$t('language')"
+                  data-testid="sidebar-langMenu"
+                >
                   <img
                     style="border-radius: 30px; max-width: 100%"
                     :src="`flags/${lang.flag}.svg`"
                     alt=""
                   />
-                </v-btn>
+                </IconButton>
               </template>
 
               <v-theme-provider :theme="menuTheme">
@@ -492,7 +490,7 @@
               <v-list-item key="project" v-bind="props" data-testid="sidebar-userMenu">
                 <template v-slot:prepend>
                   <v-icon
-                    color="#f14668"
+                    color="pro"
                     v-if="user.pro"
                     data-testid="sidebar-userPro"
                   > mdi-professional-hexagon</v-icon>
@@ -564,7 +562,7 @@
                   data-testid="sidebar-userMenu-subscription"
                 >
                   <template v-slot:prepend>
-                    <v-icon color="#f14668" class="opacity-100" style="transform: scale(1.4)">
+                    <v-icon color="pro" class="opacity-100" style="transform: scale(1.4)">
                       mdi-professional-hexagon
                     </v-icon>
                   </template>
@@ -990,7 +988,7 @@ html.WorkflowEditor-html body {
 }
 
 .ActivatePremiumSubscriptionButton {
-  background: hsl(348deg, 86%, 61%);
+  background: rgb(var(--v-theme-pro));
   //transform: scale(0.9);
   //border-radius: 6px;
   //transition: 0.2s transform;
@@ -1011,7 +1009,7 @@ html.WorkflowEditor-html body {
 }
 
 .v-theme--dark {
-  --highlighted-card-bg-color: #262626;
+  --highlighted-card-bg-color: rgb(var(--v-theme-surface-raised));
 
   // Dialogs opened above another dialog have no overlay; the default Vuetify
   // shadow is too faint on a dark background, so use a wider, denser one.
@@ -1022,7 +1020,7 @@ html.WorkflowEditor-html body {
 }
 
 .v-theme--light {
-  --highlighted-card-bg-color: #f8f8f8;
+  --highlighted-card-bg-color: rgb(var(--v-theme-surface-raised));
 }
 
 .DarkModeSwitchWrap {
@@ -1138,10 +1136,6 @@ html.WorkflowEditor-html body {
   width: var(--v-list-prepend-gap, 16px) !important;
 }
 
-.v-toolbar__content {
-  height: 64px !important;
-}
-
 // Tables: `.v-table` is the root of both v-data-table and v-table (v-simple-table in Vuetify 2,
 // which drew `.v-data-table` too).
 .v-data-table .v-data-table-footer {
@@ -1197,29 +1191,8 @@ html.WorkflowEditor-html body {
   font-size: 1rem !important;
 }
 
-.v-toolbar-title {
-  font-weight: bold !important;
-}
-
-.v-toolbar-title:not(:first-child) {
-  margin-left: 10px !important;
-}
-
 .v-slide-group__prev--disabled {
   display: none !important;
-}
-
-@media (min-width: 960px) {
-  .v-app-bar-nav-icon {
-    display: none !important;
-  }
-
-  // With the nav icon hidden the title starts the toolbar, at the content padding
-  // (assets/scss/vuetify2.scss).
-  .v-toolbar-title:not(:first-child) {
-    padding-left: 0 !important;
-    margin-left: 0 !important;
-  }
 }
 
 // Outlined fields (the `fieldset` of Vuetify 2): the box, then focused and error states.
@@ -1243,10 +1216,10 @@ html.WorkflowEditor-html body {
   // this one): the colour goes on its parts, which draw their borders in the current colour.
   &.v-field--focused .v-field__outline {
     --v-field-border-width: 2px !important;
-    color: #2196f3;
+    color: rgb(var(--v-theme-primary));
 
     > * {
-      color: #2196f3;
+      color: rgb(var(--v-theme-primary));
     }
   }
 
@@ -1255,10 +1228,10 @@ html.WorkflowEditor-html body {
   // stays grey, as the outline of Vuetify 4 itself (`.v-field--error:not(.v-field--disabled)`).
   &.v-field--error:not(.v-field--disabled) .v-field__outline {
     --v-field-border-width: 2px !important;
-    color: #ff5252;
+    color: rgb(var(--v-theme-error));
 
     > * {
-      color: #ff5252;
+      color: rgb(var(--v-theme-error));
     }
   }
 }
@@ -1297,7 +1270,7 @@ import { parseQuery } from 'vue-router';
 import { getErrorMessage } from '@/lib/error';
 import { GLOBAL_PERMISSIONS, USER_PERMISSIONS } from '@/lib/constants';
 import { hasGlobalPermission } from '@/lib/role-permissions';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import ProjectForm from '@/components/ProjectForm.vue';
 import UserForm from '@/components/UserForm.vue';
 import EventBus from '@/event-bus';
@@ -1308,7 +1281,7 @@ import socket from '@/socket';
 import SubscriptionForm from '@/components/SubscriptionForm.vue';
 import RestoreProjectForm from '@/components/RestoreProjectForm.vue';
 import RestoreProjectResult from '@/components/RestoreProjectResult.vue';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import TaskLogDialog from '@/components/TaskLogDialog.vue';
 import WorkflowRunPanel from '@/components/WorkflowRunPanel.vue';
 import SystemInfoDialog from '@/components/SystemInfoDialog.vue';
@@ -1323,6 +1296,8 @@ import {
   shownReleases,
 } from '@/lib/whatsNew';
 import delay from '@/lib/delay';
+import themeColors from '@/design-system/tokens/colors';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 const PROJECT_COLORS = ['red', 'blue', 'orange', 'green'];
 
@@ -1414,6 +1389,7 @@ export default {
     ProjectForm,
     SystemInfoDialog,
     WhatsNewDialog,
+    IconButton,
   },
   data() {
     return {
@@ -1459,6 +1435,7 @@ export default {
       taskId: null,
       template: null,
       darkMode: false,
+      themeColors,
       unpinnedNavKeys: [],
       showMoreToggle: false,
       navEditMode: false,

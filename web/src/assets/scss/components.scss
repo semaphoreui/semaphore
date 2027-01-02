@@ -1,20 +1,5 @@
 @use "Page";
-
-.FieldTable {
-  .v-table__wrapper {
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-    td {
-      border-bottom: 0 !important;
-    }
-    td:last-child {
-      padding-right: 15px !important;
-    }
-    td:first-child {
-      padding-left: 5px !important;
-    }
-  }
-}
+@use "Table";
 
 .vue-codemirror {
   border-radius: 6px !important;
@@ -110,11 +95,6 @@
 .v-btn-group--density-compact > .v-btn {
   min-width: 48px;
   padding: 0 8px;
-}
-
-// A table with one rows-per-page option: Vuetify 2 showed no rows-per-page select.
-.FixedPageSizeTable .v-data-table-footer__items-per-page {
-  display: none;
 }
 
 // The hints and messages of the text-field family 1 px in from the left and 2 px lower, on a 1.2

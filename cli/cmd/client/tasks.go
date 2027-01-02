@@ -681,6 +681,8 @@ the copied values. --wait and --follow work as for 'template run'.`,
 				Params:      src.Params,
 				Message:     src.Message,
 			}
+			// A rerun of a retry runs on every host again, not on the hosts of the task that one retried
+			delete(task.Params, "retry_failed_task_id")
 			if err := f.apply(cmd, r, api, projectID, &task); err != nil {
 				return err
 			}

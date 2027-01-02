@@ -7,7 +7,7 @@ import { createRouter, createMemoryHistory } from 'vue-router';
 import i18n from '@/plugins/i18';
 import EventBus from '@/event-bus';
 import AuditLog from '@/views/AuditLog.vue';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import createTestVuetify from './setup';
 import mockAxios from './helpers/axiosMock';
 

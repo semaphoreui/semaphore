@@ -69,8 +69,6 @@
             :rules="[(v) => !!v || $t('name_required')]"
             required
             :disabled="formSaving"
-            variant="outlined"
-            density="compact"
           ></v-text-field>
 
           <v-text-field
@@ -80,8 +78,6 @@
             :rules="[(v) => !!v || $t('user_name_required')]"
             required
             :disabled="formSaving"
-            variant="outlined"
-            density="compact"
           ></v-text-field>
 
           <v-text-field
@@ -91,8 +87,6 @@
             :rules="[(v) => !!v || $t('email_required')]"
             required
             :disabled="(!isNew && item.external) || formSaving"
-            variant="outlined"
-            density="compact"
           >
             <template v-slot:append-inner>
               <v-chip
@@ -115,8 +109,6 @@
             :required="isNew && !item.external"
             :rules="isNew && !item.external ? [(v) => !!v || $t('password_required')] : []"
             :disabled="item.external || formSaving"
-            variant="outlined"
-            density="compact"
           ></v-text-field>
 
           <v-row class="pb-5 pt-2 UserForm__checks">
@@ -189,7 +181,7 @@
             data-testid="user-totp"
           ></v-switch>
 
-          <HighlightedCard
+          <Callout
             class="pt-2 mt-1 mb-0"
             text-class=""
             v-if="totpQrUrl"
@@ -236,7 +228,7 @@
                 />
               </div>
             </div>
-          </HighlightedCard>
+          </Callout>
         </div>
 
         <div
@@ -273,6 +265,17 @@
                 {{ identity.provider }}
               </v-chip>
             </div>
+
+            <template v-for="identity in identities" :key="`groups-${identity.id}`">
+              <div
+                v-if="identity.groups && identity.groups.length > 0"
+                class="text-body-small text-medium-emphasis mt-2"
+                :data-testid="`user-identityGroups-${identity.type}-${identity.provider}`"
+              >
+                {{ $t('identityGroups') }} ({{ identity.provider }}):
+                {{ identity.groups.join(', ') }}
+              </div>
+            </template>
           </template>
 
           <div
@@ -321,8 +324,6 @@
                     v-model="ldapUsername"
                     label="LDAP username"
                     data-testid="user-ldapUsername"
-                    variant="outlined"
-                    density="compact"
                   ></v-text-field>
 
                   <v-text-field
@@ -331,8 +332,6 @@
                     data-testid="user-ldapPassword"
                     type="password"
                     autocomplete="new-password"
-                    variant="outlined"
-                    density="compact"
                   ></v-text-field>
 
                   <v-btn
@@ -381,15 +380,15 @@
 <script>
 import ItemFormBase from '@/components/ItemFormBase';
 import axios from 'axios';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import ChangePasswordForm from '@/components/ChangePasswordForm.vue';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import GlobalRoleAssignments from '@/components/GlobalRoleAssignments.vue';
-import HighlightedCard from '@/components/HighlightedCard.vue';
+import Callout from '@/design-system/components/Callout.vue';
 
 export default {
   components: {
-    CopyClipboardButton, ChangePasswordForm, EditDialog, GlobalRoleAssignments, HighlightedCard,
+    CopyClipboardButton, ChangePasswordForm, EditDialog, GlobalRoleAssignments, Callout,
   },
   props: {
     isAdmin: Boolean,

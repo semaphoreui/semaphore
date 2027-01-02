@@ -42,8 +42,6 @@
               v-model.trim="editedVar.name"
               :rules="[(v) => !!v || $t('name_required')]"
               required
-              density="compact"
-              variant="outlined"
               data-testid="surveyVarDialog-name"
             />
 
@@ -52,8 +50,6 @@
               v-model="editedVar.title"
               :rules="[(v) => !!v || $t('title_required')]"
               required
-              density="compact"
-              variant="outlined"
               data-testid="surveyVarDialog-title"
             />
 
@@ -61,8 +57,6 @@
               :label="$t('description')"
               v-model="editedVar.description"
               required
-              density="compact"
-              variant="outlined"
               data-testid="surveyVarDialog-description"
             />
 
@@ -74,8 +68,6 @@
                   :items="availableVarTypes"
                   item-value="id"
                   item-title="name"
-                  density="compact"
-                  variant="outlined"
                   data-testid="surveyVarDialog-type"
                 ></v-select>
               </v-col>
@@ -86,14 +78,12 @@
                   :items="varTargets"
                   item-value="id"
                   item-title="name"
-                  density="compact"
-                  variant="outlined"
                   data-testid="surveyVarDialog-target"
                 ></v-select>
               </v-col>
             </v-row>
 
-            <HighlightedCard
+            <Callout
               v-if="editedVar.type === 'enum' || editedVar.type === 'select'"
               class="mb-4"
               tick-left="60px"
@@ -167,8 +157,6 @@
                 item-value="value"
                 item-title="name"
                 clearable
-                density="compact"
-                variant="outlined"
                 hide-details
                 :multiple="editedVar.type === 'select'"
                 :chips="editedVar.type === 'select'"
@@ -188,15 +176,13 @@
                   </v-chip>
                 </template>
               </v-select>
-            </HighlightedCard>
+            </Callout>
 
             <v-text-field
               type="number"
               v-else-if="editedVar.type === 'int'"
               :label="$t('default_value')"
               v-model="editedVar.default_value"
-              density="compact"
-              variant="outlined"
               data-testid="surveyVarDialog-defaultValue"
             />
 
@@ -206,8 +192,6 @@
               v-model="editedVar.default_value"
               rows="3"
               auto-grow
-              density="compact"
-              variant="outlined"
               class="SurveyVars__defaultText"
               data-testid="surveyVarDialog-defaultValue"
             />
@@ -216,8 +200,6 @@
               v-else-if="editedVar.type !== 'secret'"
               :label="$t('default_value')"
               v-model="editedVar.default_value"
-              density="compact"
-              variant="outlined"
               data-testid="surveyVarDialog-defaultValue"
             />
           </v-form>
@@ -393,14 +375,14 @@
 import { VueDraggable as draggable } from 'vue-draggable-plus';
 import HelpButton from '@/components/HelpButton.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
-import HighlightedCard from '@/components/HighlightedCard.vue';
+import Callout from '@/design-system/components/Callout.vue';
 
 export default {
   components: {
     draggable,
     HelpButton,
     HelpDialog,
-    HighlightedCard,
+    Callout,
   },
   props: {
     vars: Array,

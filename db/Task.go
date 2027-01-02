@@ -42,6 +42,8 @@ type AnsibleTaskParams struct {
 	Tags              []string `json:"tags"`
 	SkipTags          []string `json:"skip_tags"`
 	SkipGalaxyInstall bool     `json:"skip_galaxy_install"`
+	// RetryFailedTaskID names an earlier task of the template, the task runs only on the hosts that failed in it.
+	RetryFailedTaskID int `json:"retry_failed_task_id,omitempty"`
 }
 
 // TaskParamGitBranch is the reserved task parameter an integration may fill

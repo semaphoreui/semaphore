@@ -16,9 +16,8 @@
     ></v-progress-linear>
   </div>
   <div v-else data-testid="inventoryView-page" data-state="ready">
-    <v-toolbar flat>
-      <v-app-bar-nav-icon @click="showDrawer()" data-testid="inventoryView-drawerToggle"/>
-      <v-toolbar-title class="breadcrumbs flex-0-1" data-testid="inventoryView-title">
+    <PageHeader test-id="inventoryView" title-class="breadcrumbs">
+      <template v-slot:title>
         <router-link
           class="breadcrumbs__item breadcrumbs__item--link"
           :to="listPath"
@@ -26,8 +25,8 @@
         >{{ $t('inventory') }}</router-link>
         <v-icon>mdi-chevron-right</v-icon>
         <span class="breadcrumbs__item" data-testid="inventoryView-name">{{ inventory.name }}</span>
-      </v-toolbar-title>
-    </v-toolbar>
+      </template>
+    </PageHeader>
 
     <!-- A workspace has one page, its state: no tabs to choose from -->
     <v-tabs v-if="!isWorkspace" data-testid="inventoryView-tabs">
@@ -92,8 +91,11 @@ import { getErrorMessage } from '@/lib/error';
 import ProjectMixin from '@/components/ProjectMixin';
 import PageMixin from '@/components/PageMixin';
 import { WORKSPACE_INVENTORY_TYPES } from '@/lib/constants';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 export default {
+  components: { PageHeader },
+
   mixins: [ProjectMixin, PageMixin],
 
   props: {
@@ -183,10 +185,6 @@ export default {
       this.hostCount = Number.isFinite(hostCount) ? hostCount : null;
       this.groupCount = groups.status === 'fulfilled' ? groups.value.data.length : null;
       this.sourceCount = sources.status === 'fulfilled' ? sources.value.data.length : null;
-    },
-
-    showDrawer() {
-      EventBus.$emit('i-show-drawer');
     },
 
     // A workspace has the state page only and a managed inventory every other one. An address

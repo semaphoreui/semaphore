@@ -35,7 +35,7 @@ Microsoft Teams、DingTalk 或 Gotify。
 
 在新项目中填入用于试用 Semaphore 的示例：公共仓库
 `https://github.com/semaphoreui/semaphore-demo.git`、库存、一个保管库密码密钥，以及适用于 Ansible、OpenTofu、
-Terragrunt、Bash 和 PowerShell 的任务模板，这些模板分布在 **Build**、**Deploy** 和 **Tools** 视图中。
+Terragrunt、Bash 和 PowerShell 的任务模板，这些模板分布在 **构建**、**部署** 和 **工具** 视图中。
 
-如果不需要示例，请关闭此开关：项目只会获得密钥 **None** 和视图 **All**。这些示例是项目中的普通条目：
+如果不需要示例，请关闭此开关：项目只会获得密钥 **无** 和视图 **All**。这些示例是项目中的普通条目：
 可以随意编辑或删除它们。

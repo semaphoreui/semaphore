@@ -19,8 +19,6 @@
       data-testid="globalRole-name"
       :label="$t('name')"
       :rules="[v => !!v || $t('name_required')]"
-      variant="outlined"
-      density="compact"
       required
       :disabled="formSaving"
     ></v-text-field>
@@ -31,8 +29,6 @@
       :label="$t('slug')"
       @update:model-value="slugTouched = true"
       :rules="slugRules"
-      variant="outlined"
-      density="compact"
       required
       :disabled="formSaving || !isNew"
       :hint="$t('slugHint')"

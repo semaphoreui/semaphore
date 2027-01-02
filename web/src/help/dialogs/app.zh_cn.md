@@ -14,7 +14,7 @@ form: src/components/AppForm.vue
 
 必填。保存应用所使用的键；任务模板通过此键引用其应用。内置应用为 `ansible`、`terraform`、`tofu`、`terragrunt`、
 `pulumi`、`bash`、`python` 和 `powershell`。任何其他 ID 都会添加一个您自己的应用：Semaphore 会像运行脚本一样运行它，
-使用 **Path** 中指定的命令，或者在 **Path** 为空时使用与 ID 同名的命令。
+使用 **路径** 中指定的命令，或者在 **路径** 为空时使用与 ID 同名的命令。
 
 请使用不含点号的 ID。更改已有应用的 ID 不会重命名它：设置会以新 ID 保存为一个新应用，而旧应用仍然保留。
 

@@ -26,14 +26,14 @@ Semaphore 如何检查请求是否来自您所期望的服务。未通过检查�
 - **GitHub Webhooks**：`X-Hub-Signature-256` 标头必须包含使用秘密值生成的正文 HMAC-SHA256 签名，与 GitHub
   发送的一致。
 - **Bitbucket Webhooks**：对 `X-Hub-Signature` 标头进行相同的检查，与 Bitbucket 发送的一致。
-- **Token**：**认证头** 中指定的标头必须包含秘密值本身。
+- **令牌**：**认证头** 中指定的标头必须包含秘密值本身。
 - **HMAC** 和 **HMAC (SHA-512)**：**认证头** 中指定的标头必须包含使用秘密值生成的正文 HMAC-SHA256 或
   HMAC-SHA512，采用小写十六进制，且不带 `sha256=` 之类的前缀。
 - **BasicAuth**：请求必须在其 `Authorization` 标头中携带**认证密钥**中密钥的登录名和密码。
 
 ## 认证头 {#integrationAuthForm-authHeader}
 
-当 **认证方式** 为 **Token**、**HMAC** 或 **HMAC (SHA-512)** 时显示。
+当 **认证方式** 为 **令牌**、**HMAC** 或 **HMAC (SHA-512)** 时显示。
 
 携带令牌或签名的请求标头的名称，例如 `X-Webhook-Token`。名称不区分大小写。不带该标头的请求会被拒绝。
 

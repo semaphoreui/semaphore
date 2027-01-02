@@ -43,15 +43,7 @@
       @yes="deleteItem(itemId, true)"
     />
 
-    <v-toolbar flat>
-      <v-btn icon variant="text" class="mr-4" @click="returnToProjects()" data-testid="roles-back">
-        <v-icon>mdi-arrow-left</v-icon>
-      </v-btn>
-      <v-toolbar-title
-        class="flex-0-1"
-        data-testid="roles-title"
-      >{{ $t('Roles') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader test-id="roles" back :title="$t('Roles')">
       <v-btn
         v-if="canManageRoles"
         :disabled="!features.custom_roles_management"
@@ -61,7 +53,7 @@
         data-testid="roles-new"
         >{{ $t('newRole') }}</v-btn
       >
-    </v-toolbar>
+    </PageHeader>
 
     <TeamMenu v-if="projectId" :project-id="projectId" :system-info="systemInfo" />
 
@@ -102,7 +94,7 @@
       :headers="headers"
       :items="items"
       item-value="slug"
-      class="mt-4 FixedPageSizeTable RolesTable"
+      class="mt-4 FixedPageSizeTable MobileFlexTable SmallChipsTable"
       :items-per-page-options="[20]"
       :items-per-page="20"
       :page-text="items.length === 0 ? '–' : undefined"
@@ -130,64 +122,41 @@
       </template>
       <template v-slot:item.actions="{ item }">
         <div style="white-space: nowrap" data-testid="roles-rowActions">
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-delete"
+            :label="$t('delete')"
             class="mr-1"
             @click="askDeleteItem(item.slug)"
             data-testid="roles-rowDelete"
-          >
-            <v-icon>mdi-delete</v-icon>
-          </v-btn>
+          />
 
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-pencil"
+            :label="$t('edit')"
             class="mr-1"
             @click="editItem(item.slug)"
             data-testid="roles-rowEdit"
-          >
-            <v-icon>mdi-pencil</v-icon>
-          </v-btn>
+          />
         </div>
       </template>
     </v-data-table>
   </div>
 </template>
-<style lang="scss">
-.RolesTable {
-  // The small scope chip of Vuetify 2 is 24 px high (`.v-size--small`); Vuetify 4 makes it 26 px.
-  .v-chip.v-chip--size-small {
-    --v-chip-height: 24px;
-  }
-
-  // Mobile rows: a flex row of Vuetify 2 (`.v-data-table__mobile-row`: space-between, the header
-  // 16 px from the value), not the two grid columns of Vuetify 4; wrapping permission chips start
-  // right after the header.
-  .v-data-table__tr--mobile > td {
-    display: flex;
-    justify-content: space-between;
-    column-gap: 0;
-
-    > .v-data-table__td-title {
-      padding-right: 16px;
-    }
-  }
-}
-</style>
 <script>
 import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import ItemListPageBase from '@/components/ItemListPageBase';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import RoleForm from '@/components/EditRoleForm.vue';
 import TeamMenu from '@/components/TeamMenu.vue';
 import TemplatePermissionsChips from '@/components/TemplatePermissionsChips.vue';
 import { roleScope } from '@/lib/roles';
 import { GLOBAL_PERMISSIONS, USER_PERMISSIONS } from '@/lib/constants';
 import { hasGlobalPermission } from '@/lib/role-permissions';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 /**
  * Project roles. Inside a project it lists the project's own roles; on the instance it lists the
@@ -208,6 +177,8 @@ export default {
     RoleForm,
     EditDialog,
     TemplatePermissionsChips,
+    PageHeader,
+    IconButton,
   },
 
   data() {
@@ -266,10 +237,6 @@ export default {
           sortable: false,
         },
       ];
-    },
-
-    async returnToProjects() {
-      EventBus.$emit('i-open-last-project');
     },
 
     roleScope,

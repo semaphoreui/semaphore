@@ -46,15 +46,7 @@
       @yes="deleteItem(itemId)"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="varGroup-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title class="flex-0-1" data-testid="varGroup-title">
-        {{ $t('environment') }}
-      </v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader test-id="varGroup" :title="$t('environment')">
       <v-btn
         variant="elevated"
         color="primary"
@@ -63,7 +55,7 @@
         data-testid="varGroup-new"
         >{{ $t('newEnvironment') }}
       </v-btn>
-    </v-toolbar>
+    </PageHeader>
 
     <v-divider />
 
@@ -71,7 +63,7 @@
       :headers="headers"
       :items="items"
       hide-default-footer
-      class="mt-4 CenterToScreen EnvironmentTable"
+      class="mt-4 CenterToScreen CenteredTable CenteredTable--compact"
       :items-per-page="-1"
       data-testid="varGroup-table"
       :data-state="items.length === 0 ? 'empty' : 'ready'"
@@ -103,13 +95,6 @@
     </v-data-table>
   </div>
 </template>
-<style lang="scss">
-// Not an inline style: the utility `mt-4` of Vuetify 4 has no `!important` and would lose to it.
-.EnvironmentTable {
-  max-width: calc(var(--breakpoint-lg) - var(--nav-drawer-width) - 200px);
-  margin: auto;
-}
-</style>
 <script>
 import ItemListPageBase from '@/components/ItemListPageBase';
 import EnvironmentForm from '@/components/EnvironmentForm.vue';
@@ -117,9 +102,10 @@ import PageMixin from '@/components/PageMixin';
 import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 export default {
-  components: { EnvironmentForm },
+  components: { EnvironmentForm, PageHeader },
   mixins: [ItemListPageBase, PageMixin],
   data() {
     return {

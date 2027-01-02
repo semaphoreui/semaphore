@@ -3,18 +3,18 @@ The button that opens the built-in help of a dialog or a page (HelpDocsHost). Th
 `data-testid` and the click handler given to it go to the button itself.
 -->
 <template>
-  <v-btn
-    icon
-    variant="text"
-    :title="label"
-    :aria-label="label"
+  <IconButton
+    icon="mdi-help-circle-outline"
+    :label="label"
     :aria-pressed="open ? 'true' : 'false'"
-  >
-    <v-icon>mdi-help-circle-outline</v-icon>
-  </v-btn>
+  />
 </template>
 <script>
+import IconButton from '@/design-system/components/IconButton.vue';
+
 export default {
+  components: { IconButton },
+
   props: {
     // Whether the help panel is open.
     open: Boolean,

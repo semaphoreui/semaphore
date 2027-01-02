@@ -38,6 +38,7 @@ export default [
   'iam.mapped_role/add',
   'iam.mapped_role/remove',
   'iam.role_mapping/create',
+  'iam.role_mapping/update',
   'iam.role_mapping/delete',
   'iam.template_permission/create',
   'iam.template_permission/update',

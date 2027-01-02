@@ -57,9 +57,10 @@
       @tidy="tidyUp"
     />
 
-    <v-btn
+    <IconButton
       v-if="editable"
-      icon
+      icon="mdi-plus"
+      :label="$t('workflowQuickAdd')"
       size="small"
       variant="flat"
       color="primary"
@@ -67,11 +68,8 @@
       height="40"
       class="WorkflowGraph__fab"
       data-testid="workflowCanvas-quickAdd"
-      :title="$t('workflowQuickAdd')"
       @click="openQuickAddAtCenter()"
-    >
-      <v-icon>mdi-plus</v-icon>
-    </v-btn>
+    />
 
     <div v-if="editable && isEmpty" class="WorkflowGraph__empty" data-testid="workflowCanvas-empty">
       <v-icon size="40" class="WorkflowGraph__emptyIcon">mdi-sitemap-outline</v-icon>
@@ -121,6 +119,7 @@ import {
   graphBounds, fitViewport, zoomAt, snapToGrid, clampZoom, wheelZoomFactor,
   ZOOM_MIN, ZOOM_MAX, ZOOM_STEP,
 } from '@/lib/workflowViewport';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 const CONDITIONS = ['on_success', 'on_failure', 'always'];
 const CONDITION_DEFAULT = 'on_success';
@@ -135,7 +134,9 @@ const KEY_PAN_STEP = 40;
 const KEY_PAN_STEP_FAST = 200;
 
 export default {
-  components: { WorkflowEdgeLabel, WorkflowCanvasControls, WorkflowQuickAddMenu },
+  components: {
+    WorkflowEdgeLabel, WorkflowCanvasControls, WorkflowQuickAddMenu, IconButton,
+  },
   mixins: [AppsMixin],
 
   props: {

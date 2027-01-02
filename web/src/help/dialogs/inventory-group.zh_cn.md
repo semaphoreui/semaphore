@@ -16,7 +16,7 @@ Ansible 用来识别组的名称，例如 Playbook 中的 `hosts: web`。此字�
 
 可选。给人看的备注，显示在组列表中。Ansible 不会收到它。
 
-## Child groups {#inventoryGroupForm-children}
+## 子分组 {#inventoryGroupForm-children}
 
 可选。位于此组内的组。子组的主机也属于此组。组不能成为它自己的祖先。
 

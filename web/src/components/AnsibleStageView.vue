@@ -5,26 +5,15 @@
     data-testid="taskSummary-panel"
     :data-state="hosts == null ? 'loading' : (hosts.length === 0 ? 'empty' : 'ready')"
   >
-    <v-alert
-      variant="tonal"
-      color="hsl(348deg, 86%, 61%)"
-      class="AnsibleStageView__demo PageAlert"
+    <ProNotice
       v-if="!features.task_summary"
+      feature="task_summary"
+      can-upgrade
+      test-id="taskSummary"
       data-testid="taskSummary-demoAlert"
     >
-      <span class="mr-2">
-        This is <b>DEMO</b> data. Task summary available only in <b>PRO</b> version.
-      </span>
-
-      <v-btn
-        class="ml-2"
-        color="hsl(348deg, 86%, 61%)"
-        @click="upgradeToPro('task_summary')"
-        data-testid="taskSummary-upgrade"
-      >
-        {{ $t('upgrade_to_pro') }}
-      </v-btn>
-    </v-alert>
+      This is <b>DEMO</b> data. Task summary available only in <b>PRO</b> version.
+    </ProNotice>
 
     <div class="pl-5 pt-5 d-flex" style="column-gap: 10px">
       <div class="AnsibleServerStatus AnsibleServerStatus--ok">
@@ -81,7 +70,8 @@
       </template>
       <template v-slot:item.error="{ item }">
         <div
-          style="overflow: hidden; color: #ff5252; max-width: 400px; text-overflow: ellipsis"
+          class="text-error"
+          style="overflow: hidden; max-width: 400px; text-overflow: ellipsis"
           data-testid="taskSummary-errorText"
         >
           {{ item.error }}
@@ -221,12 +211,6 @@
   opacity: calc(.18 * var(--v-theme-overlay-multiplier));
 }
 
-// The shadow of the Upgrade button is not cut by the alert content (Vuetify 4 clips
-// `.v-alert__content`, Vuetify 2 did not).
-.AnsibleStageView__demo > .v-alert__content {
-  overflow: visible;
-}
-
 // The expand column of Vuetify 2: a 24 px icon (`.v-data-table__expand-icon`), 16 px to the next
 // column; Vuetify 4 has a 28 px button and 8 px. A focused icon (the one just clicked) has the
 // circle of `.v-icon--link:focus::after`: the icon colour at .12, 1.3 times the icon.
@@ -292,11 +276,11 @@
 }
 
 .AnsibleServerStatus--ok {
-  background-color: #4caf50;
+  background-color: rgb(var(--v-theme-success));
 }
 
 .AnsibleServerStatus--bad {
-  background-color: #ff5252;
+  background-color: rgb(var(--v-theme-error));
 }
 
 .AnsibleServerStatus__title {
@@ -306,11 +290,14 @@
 
 <script>
 import ProjectMixin from '@/components/ProjectMixin';
+import ProNotice from '@/design-system/components/ProNotice.vue';
 
 // The Semaphore machine itself, the registry does not keep it.
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1'];
 
 export default {
+  components: { ProNotice },
+
   props: {
     projectId: Number,
     taskId: Number,

@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/semaphoreui/semaphore/db"
@@ -100,9 +101,11 @@ func TestTerraformApp_RunAutoApprove(t *testing.T) {
 				dir := t.TempDir()
 				binary := filepath.Join(dir, "terraform")
 				require.NoError(t, os.WriteFile(binary, []byte("#!/bin/sh\nexit 0\n"), 0700))
-				util.Config = &util.ConfigType{Apps: map[string]util.App{
+				tmpDir := t.TempDir()
+				util.Config = &util.ConfigType{TmpPath: tmpDir, Apps: map[string]util.App{
 					string(app): {AppPath: binary},
 				}}
+				require.NoError(t, os.Mkdir(util.Config.GetProjectTmpDir(0), 0755))
 
 				// Workflow nodes create tasks through TaskParams.CreateTask; the
 				// executor extracts the same params for standalone tasks.
@@ -124,9 +127,17 @@ func TestTerraformApp_RunAutoApprove(t *testing.T) {
 				})
 				require.NoError(t, err)
 
-				wantCommands := [][]string{append([]string{"plan", "-lock=false"}, args...)}
+				wantPlan := append([]string{"plan", TerraformLockTimeoutArg}, args...)
+				planFile := terraformPlanOut(logger.commands[0])
+				if params.Plan {
+					assert.Empty(t, planFile, "a plan-only task has nothing to apply")
+				} else {
+					assert.True(t, strings.HasPrefix(planFile, tmpDir), "the plan must be saved outside the repository, got %q", planFile)
+					wantPlan = append(wantPlan, "-out="+planFile)
+				}
+				wantCommands := [][]string{wantPlan}
 				if tt.wantApply {
-					wantCommands = append(wantCommands, append([]string{"apply", "-auto-approve", "-lock=false"}, args...))
+					wantCommands = append(wantCommands, []string{"apply", "-auto-approve", TerraformLockTimeoutArg, planFile})
 				}
 				if app == db.AppTerragrunt {
 					for i := range wantCommands {
@@ -147,4 +158,19 @@ func TestTerraformApp_RunAutoApprove(t *testing.T) {
 			})
 		}
 	}
+}
+
+func TestTerraformHTTPBackendEnv(t *testing.T) {
+	original := util.Config
+	t.Cleanup(func() { util.Config = original })
+	util.Config = &util.ConfigType{WebHost: "https://semaphore.example.com"}
+	address := "https://semaphore.example.com/api/terraform/abc"
+
+	assert.Empty(t, TerraformHTTPBackendEnv("", true))
+	assert.Equal(t, []string{"TF_HTTP_ADDRESS=" + address}, TerraformHTTPBackendEnv("abc", false))
+	assert.Equal(t, []string{
+		"TF_HTTP_ADDRESS=" + address,
+		"TF_HTTP_LOCK_ADDRESS=" + address,
+		"TF_HTTP_UNLOCK_ADDRESS=" + address,
+	}, TerraformHTTPBackendEnv("abc", true))
 }

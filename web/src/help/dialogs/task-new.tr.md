@@ -66,6 +66,17 @@ Görevin üzerinde çalışacağı envanter. Alanda başlangıçta şablonun env
 projenin şablonun uygulaması için oluşturulmuş envanterlerini listeler. Seçilen envanter görev
 başladığında artık yoksa görev şablonun envanteri üzerinde çalışır.
 
+## Yalnızca başarısız sunucularda {#newTask-retryFailed}
+
+Önceki bir Ansible görevini yeniden çalıştırdığınızda ve bu görev bazı sunucularda başarısız
+olduğunda ya da onlara ulaşamadığında gösterilir. Parantez içindeki sayı, görevin bu tür kaç
+sunucusu olduğunu gösterir.
+
+Görev, şablonun tüm sunucuları yerine yalnızca bu sunucularda çalışır; şablonun limiti geçersiz
+kılmaya izin verip vermemesi fark etmez. Kutu işaretliyken **Limit** gizlenir. Görevin CLI
+argümanlarındaki `--limit` de yok sayılır. Yalnızca önceki görevin ulaşamadığı play'lerde yer alan
+sunucular bunlara dahil değildir.
+
 ## Limit {#taskParams-limit}
 
 Limitin geçersiz kılınmasına izin veren bir Ansible şablonunda gösterilir.

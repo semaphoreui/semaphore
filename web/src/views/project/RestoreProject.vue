@@ -1,16 +1,7 @@
 <template>
   <NoProjects v-if="user && !user.can_create_project" :user="user"/>
   <div v-else data-testid="restoreProject-page">
-    <v-toolbar flat >
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="restoreProject-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title
-        data-testid="restoreProject-title"
-      >{{ $t('restoreProject') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
-    </v-toolbar>
+    <PageHeader test-id="restoreProject" :title="$t('restoreProject')" />
 
     <v-divider />
 
@@ -42,9 +33,10 @@
 import EventBus from '@/event-bus';
 import RestoreProjectForm from '@/components/RestoreProjectForm.vue';
 import NoProjects from '@/components/NoProjects.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 export default {
-  components: { RestoreProjectForm, NoProjects },
+  components: { RestoreProjectForm, NoProjects, PageHeader },
   props: {
     user: Object,
   },
@@ -59,10 +51,6 @@ export default {
         action: 'restore',
         item: e.item,
       });
-    },
-
-    showDrawer() {
-      EventBus.$emit('i-show-drawer');
     },
 
     async restoreProject() {

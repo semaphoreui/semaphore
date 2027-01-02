@@ -103,18 +103,7 @@
       </v-card>
     </HelpDialog>
 
-    <v-toolbar flat>
-      <v-btn
-        icon
-        variant="text"
-        class="mr-4"
-        @click="returnToProjects()"
-        data-testid="cluster-back"
-      >
-        <v-icon>mdi-arrow-left</v-icon>
-      </v-btn>
-      <v-toolbar-title data-testid="cluster-title">{{ $t('clusterDashboard') }}</v-toolbar-title>
-      <v-spacer />
+    <PageHeader test-id="cluster" back :title="$t('clusterDashboard')">
       <v-btn
         color="error"
         variant="elevated"
@@ -125,7 +114,7 @@
         <v-icon start>mdi-delete-sweep</v-icon>
         {{ $t('clearTasksFromRedis') }}
       </v-btn>
-    </v-toolbar>
+    </PageHeader>
 
     <v-divider />
 
@@ -363,11 +352,14 @@ import HelpButton from '@/components/HelpButton.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
 import { GLOBAL_PERMISSIONS } from '@/lib/constants';
 import { hasGlobalPermission } from '@/lib/role-permissions';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 const MEMORY_WINDOW_MS = 60 * 60 * 1000;
 
 export default {
-  components: { RedisMemoryChart, HelpButton, HelpDialog },
+  components: {
+    RedisMemoryChart, HelpButton, HelpDialog, PageHeader,
+  },
 
   props: {
     features: Object,
@@ -484,10 +476,6 @@ export default {
   },
 
   methods: {
-    async returnToProjects() {
-      EventBus.$emit('i-open-last-project');
-    },
-
     formatTime(value) {
       if (!value || value.startsWith('0001-01-01')) {
         return '—';
