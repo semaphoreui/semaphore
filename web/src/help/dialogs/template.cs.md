@@ -147,14 +147,6 @@ projektu. **Do not use** ho ignoruje.
 Úloha s prostředím běží jen na runneru s executorem Docker nebo Kubernetes a nikdy přímo na
 hostiteli. Prostředí se spravují na stránce **Execution Environments**.
 
-## Executor image {#templateForm-executorImage}
-
-Image kontejneru, který runner spouští pro úlohy této šablony, například
-`semaphoreui/job:latest`. Ponechte pole prázdné, chcete-li použít image z konfigurace runneru.
-
-Úlohy v kontejneru spouštějí pouze executory Docker a Kubernetes, takže pole je aktivní jen
-tehdy, když je jeden z nich k dispozici. Úloha, která běží bez kontejneru, ho ignoruje.
-
 ## Vstupní proměnné {#surveyVars}
 
 Hodnoty, na které se uživatel ptá při spuštění úlohy této šablony. Kliknutím na **+** přidáte

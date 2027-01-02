@@ -116,12 +116,6 @@ skip: surveyVarDialog-name, surveyVarDialog-title, surveyVarDialog-description, 
 
 帶有環境的任務只在使用 Docker 或 Kubernetes 的執行器上執行，絕不會直接在主機上執行。環境在 **Execution Environments** 頁面中管理。
 
-## Executor image {#templateForm-executorImage}
-
-執行器為此範本的任務所啟動的容器映像檔，例如 `semaphoreui/job:latest`。將此欄位留空即使用執行器設定中的映像檔。
-
-只有 Docker 和 Kubernetes 執行環境會在容器中執行任務，因此只有在其中之一可用時，此欄位才會啟用。不使用容器執行的任務會忽略它。
-
 ## 調查變數 {#surveyVars}
 
 此範本的任務啟動時要求使用者提供的值。點選 **+** 新增變數，點選標籤以修改變數，點選標籤上的叉號以移除變數；拖曳標籤即可設定提問的順序。

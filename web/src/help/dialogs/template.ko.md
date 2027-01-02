@@ -132,14 +132,6 @@ Ansible, Terraform, OpenTofu, Terragrunt 템플릿에 표시됩니다.
 
 환경이 있는 작업은 Docker 또는 Kubernetes 실행기를 쓰는 러너에서만 실행되며 호스트에서 직접 실행되지 않습니다. 환경은 **Execution Environments** 페이지에서 관리합니다.
 
-## Executor image {#templateForm-executorImage}
-
-러너가 이 템플릿의 작업을 위해 시작하는 컨테이너 이미지입니다. 예: `semaphoreui/job:latest`. 러너 구성의
-이미지를 사용하려면 비워 두세요.
-
-Docker 및 Kubernetes 실행기만 컨테이너에서 작업을 실행하므로, 이 필드는 둘 중 하나를 사용할 수 있을 때만
-활성화됩니다. 컨테이너 없이 실행되는 작업은 이 필드를 무시합니다.
-
 ## 설문 변수 {#surveyVars}
 
 이 템플릿의 작업이 시작될 때 사용자에게 요청하는 값입니다. 변수를 추가하려면 **+**를, 변경하려면 칩을, 제거하려면

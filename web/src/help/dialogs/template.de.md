@@ -157,16 +157,6 @@ Projekts. **Do not use** ignoriert ihn.
 Ein Task mit einer Umgebung läuft nur auf einem Runner mit dem Docker- oder Kubernetes-Executor und
 nie direkt auf einem Host. Umgebungen werden auf der Seite **Execution Environments** verwaltet.
 
-## Executor image {#templateForm-executorImage}
-
-Das Container-Image, das der Runner für die Tasks dieser Vorlage startet, zum Beispiel
-`semaphoreui/job:latest`. Lassen Sie das Feld leer, um das Image aus der Runner-Konfiguration zu
-verwenden.
-
-Nur die Executors Docker und Kubernetes führen Tasks in einem Container aus, daher ist das Feld
-nur aktiviert, wenn einer von ihnen verfügbar ist. Ein Task, der ohne Container läuft, ignoriert
-es.
-
 ## Survey-Variablen {#surveyVars}
 
 Die Werte, nach denen ein Benutzer gefragt wird, wenn ein Task dieser Vorlage startet. Klicken Sie

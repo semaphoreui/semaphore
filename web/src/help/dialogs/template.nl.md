@@ -150,16 +150,6 @@ het project. **Do not use** negeert die.
 Een taak met een omgeving draait alleen op een runner met de Docker- of Kubernetes-executor en
 nooit rechtstreeks op een host. Omgevingen beheert u op de pagina **Execution Environments**.
 
-## Executor image {#templateForm-executorImage}
-
-Het container-image dat de runner start voor de taken van dit sjabloon, bijvoorbeeld
-`semaphoreui/job:latest`. Laat het veld leeg om het image uit de configuratie van de runner te
-gebruiken.
-
-Alleen de executors Docker en Kubernetes voeren taken in een container uit, dus het veld is alleen
-ingeschakeld wanneer een van beide beschikbaar is. Een taak die zonder container draait, negeert
-het.
-
 ## Enquête Variabelen {#surveyVars}
 
 De waarden waarnaar een gebruiker wordt gevraagd wanneer een taak van dit sjabloon start. Klik op

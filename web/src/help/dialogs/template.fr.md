@@ -154,15 +154,6 @@ l'environnement par défaut du projet. **Do not use** l'ignore.
 Une tâche avec un environnement ne s'exécute que sur un exécuteur Docker ou Kubernetes et jamais
 directement sur un hôte. Les environnements se gèrent sur la page **Execution Environments**.
 
-## Executor image {#templateForm-executorImage}
-
-L'image de conteneur que l'exécuteur démarre pour les tâches de ce modèle, par exemple
-`semaphoreui/job:latest`. Laissez le champ vide pour utiliser l'image de la configuration de
-l'exécuteur.
-
-Seuls les exécuteurs Docker et Kubernetes exécutent les tâches dans un conteneur ; le champ n'est
-donc activé que lorsque l'un d'eux est disponible. Une tâche qui s'exécute sans conteneur l'ignore.
-
 ## Variables d'enquête {#surveyVars}
 
 Les valeurs demandées à l'utilisateur au lancement d'une tâche de ce modèle. Cliquez sur **+**

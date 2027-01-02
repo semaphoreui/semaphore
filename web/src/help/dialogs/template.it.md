@@ -150,15 +150,6 @@ predefinito del progetto. **Do not use** lo ignora.
 Un compito con un ambiente gira solo su un esecutore con Docker o Kubernetes e mai direttamente su
 un host. Gli ambienti si gestiscono nella pagina **Execution Environments**.
 
-## Executor image {#templateForm-executorImage}
-
-L'immagine del container che l'esecutore avvia per i compiti di questo modello, ad esempio
-`semaphoreui/job:latest`. Lascia il campo vuoto per usare l'immagine della configurazione
-dell'esecutore.
-
-Solo gli executor Docker e Kubernetes eseguono i compiti in un container, quindi il campo è attivo
-solo quando uno di essi è disponibile. Un compito eseguito senza container lo ignora.
-
 ## Variabili del sondaggio {#surveyVars}
 
 I valori che vengono chiesti a un utente quando parte un compito di questo modello. Fai clic su

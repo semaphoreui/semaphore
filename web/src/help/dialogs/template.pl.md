@@ -149,14 +149,6 @@ Obraz kontenera, w którym działają zadania tego szablonu. **Default** przyjmu
 Zadanie ze środowiskiem działa tylko na uruchamiaczu z Docker lub Kubernetes i nigdy bezpośrednio
 na hoście. Środowiskami zarządza się na stronie **Execution Environments**.
 
-## Executor image {#templateForm-executorImage}
-
-Obraz kontenera, który uruchamiacz uruchamia dla zadań tego szablonu, na przykład
-`semaphoreui/job:latest`. Pozostaw pole puste, aby użyć obrazu z konfiguracji uruchamiacza.
-
-Tylko wykonawcy (executors) Docker i Kubernetes uruchamiają zadania w kontenerze, więc pole jest
-włączone tylko wtedy, gdy jeden z nich jest dostępny. Zadanie wykonywane bez kontenera je ignoruje.
-
 ## Zmienne ankiety {#surveyVars}
 
 Wartości, o które użytkownik jest pytany przy uruchamianiu zadania tego szablonu. Kliknij **+**,

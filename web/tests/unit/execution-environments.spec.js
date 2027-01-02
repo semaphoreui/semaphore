@@ -180,7 +180,6 @@ describe('Execution environments', () => {
 
   describe('the template form', () => {
     const select = id('templateForm-executionEnvironment');
-    const oldField = id('templateForm-executorImage');
     let buildType;
 
     beforeEach(() => {
@@ -220,12 +219,10 @@ describe('Execution environments', () => {
       return wrapper.getComponent(TemplateForm).vm;
     }
 
-    it('chooses an environment in place of the image', async () => {
+    it('chooses an environment', async () => {
       const form = await template(LICENSED);
       expect(wrapper.find(select).isVisible()).to.equal(true);
-      expect(wrapper.find(oldField).exists()).to.equal(false);
       expect(form.executionEnvironmentChoice).to.equal(2);
-      expect(form.item).to.not.have.property('executor_image');
 
       form.executionEnvironmentChoice = 'none';
       expect(form.item).to.include({
@@ -233,17 +230,15 @@ describe('Execution environments', () => {
       });
     });
 
-    it('keeps the image for a server without environments and asks it for none', async () => {
+    it('asks a server without environments for none', async () => {
       await template({ docker_executor: true });
       expect(wrapper.find(select).exists()).to.equal(false);
-      expect(wrapper.find(oldField).exists()).to.equal(true);
       expect(http.requests.some((r) => r.url.includes('execution_environments'))).to.equal(false);
     });
 
     it('is not offered to an AI agent, which containers do not run', async () => {
       await template(LICENSED, 'claude');
       expect(wrapper.find(select).isVisible()).to.equal(false);
-      expect(wrapper.find(oldField).exists()).to.equal(false);
     });
   });
 });

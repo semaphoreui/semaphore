@@ -788,7 +788,6 @@ export default {
   limit: 'Begränsning',
 
   runner_tag: 'Runner-tagg',
-  executor_image: 'Körningsavbildning',
   allow_parallel_tasks: 'Tillåt parallella uppgifter',
   jwt_enabled: 'Utfärda JWT till uppgiftsrunner',
   jwt_audience: 'JWT-målgrupp',
@@ -1284,6 +1283,9 @@ export default {
   audit_kind_resource_host_config_create: 'Värdkonfiguration skapad',
   audit_kind_resource_host_config_update: 'Värdkonfiguration uppdaterad',
   audit_kind_resource_host_config_delete: 'Värdkonfiguration borttagen',
+  audit_kind_resource_execution_environment_create: 'Körningsmiljö skapad',
+  audit_kind_resource_execution_environment_update: 'Körningsmiljö uppdaterad',
+  audit_kind_resource_execution_environment_delete: 'Körningsmiljö borttagen',
   audit_kind_resource_workflow_create: 'Arbetsflöde skapat',
   audit_kind_resource_workflow_update: 'Arbetsflöde uppdaterat',
   audit_kind_resource_workflow_delete: 'Arbetsflöde borttaget',

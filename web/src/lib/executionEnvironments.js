@@ -1,6 +1,6 @@
 // Execution environments: a container image the tasks run in, with its pull policy and the
 // credential of its registry. What the interface expects of the server is written down in
-// AGENTS/work/runners-and-execution/execution-environments-ui.md.
+// AGENTS/work/runners-and-execution/execution-environments.md.
 
 // An empty policy (null) leaves the choice to the configuration of the runner.
 export const PULL_POLICIES = Object.freeze(['always', 'if-not-present', 'never']);

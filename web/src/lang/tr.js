@@ -744,7 +744,6 @@ export default {
   limit: 'Limit',
 
   runner_tag: 'Runner etiketi',
-  executor_image: 'Yürütücü imajı',
   allow_parallel_tasks: 'Paralel görevlere izin ver',
   jwt_enabled: "Görev runner'ına JWT ver",
   jwt_audience: 'JWT hedef kitlesi',
@@ -1232,6 +1231,9 @@ export default {
   audit_kind_resource_host_config_create: 'Sunucu yapılandırması oluşturuldu',
   audit_kind_resource_host_config_update: 'Sunucu yapılandırması güncellendi',
   audit_kind_resource_host_config_delete: 'Sunucu yapılandırması silindi',
+  audit_kind_resource_execution_environment_create: 'Yürütme ortamı oluşturuldu',
+  audit_kind_resource_execution_environment_update: 'Yürütme ortamı güncellendi',
+  audit_kind_resource_execution_environment_delete: 'Yürütme ortamı silindi',
   audit_kind_resource_workflow_create: 'İş akışı oluşturuldu',
   audit_kind_resource_workflow_update: 'İş akışı güncellendi',
   audit_kind_resource_workflow_delete: 'İş akışı silindi',

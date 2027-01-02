@@ -431,35 +431,6 @@
             </v-chip>
           </div>
 
-          <!-- A server without execution environments; goes away together with executor_image. -->
-          <div v-else style="position: relative">
-            <v-text-field
-              v-if="isPro"
-              v-model="item.executor_image"
-              :label="$t('executor_image')"
-              persistent-hint
-              placeholder="semaphoreui/job:latest"
-              clearable
-              class="mb-4"
-              :disabled="formSaving || !isExecutorImageAvailable"
-              data-testid="templateForm-executorImage"
-            ></v-text-field>
-
-            <v-chip
-              v-if="isPro && !isExecutorImageAvailable"
-              color="pro"
-              variant="flat"
-              class="text-white TemplateForm__smallChip"
-              size="small"
-              label
-              style="position: absolute; top: -10px; right: 15px"
-              @click="upgradeToPro('docker_executor')"
-              data-testid="templateForm-executorImageUpgrade"
-            >
-              Upgrade to PRO
-            </v-chip>
-          </div>
-
           <SurveyVars :vars="surveyVars" @change="setSurveyVars" />
 
           <v-checkbox
@@ -1199,12 +1170,6 @@ export default {
       },
     },
 
-    // The image override is only honoured by the container-based executors, which
-    // are themselves paid features: Docker in PRO, Kubernetes in Enterprise.
-    isExecutorImageAvailable() {
-      return !!(this.features?.docker_executor || this.features?.k8s_executor);
-    },
-
     hasExecutionEnvironments() {
       return this.isPro && hasExecutionEnvironments(this.features);
     },
@@ -1618,8 +1583,8 @@ export default {
         this.item.task_params = {};
       }
 
-      // Same reactivity concern as executor_image: keys absent in the API response
-      // must be declared, otherwise galaxyCustomizedCount never updates.
+      // Keys absent in the API response must be declared, otherwise galaxyCustomizedCount never
+      // updates.
       if (this.needField('skip_galaxy_install')) {
         const galaxyDefaults = {
           skip_galaxy_install: false,
@@ -1632,12 +1597,6 @@ export default {
             this.item.task_params[key] = galaxyDefaults[key];
           }
         });
-      }
-
-      // The API omits executor_image when it is not set; declare it explicitly so
-      // the text field stays reactive for templates without an override.
-      if (!this.hasExecutionEnvironments && this.item.executor_image === undefined) {
-        this.item.executor_image = null;
       }
 
       if (!this.item.jwt_params) {

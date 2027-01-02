@@ -152,14 +152,6 @@ predefinido do projeto. **Do not use** ignora-o.
 Uma tarefa com ambiente só é executada num executor com Docker ou Kubernetes e nunca diretamente
 num anfitrião. Os ambientes são geridos na página **Execution Environments**.
 
-## Executor image {#templateForm-executorImage}
-
-A imagem de contentor que o executor inicia para as tarefas deste modelo, por exemplo
-`semaphoreui/job:latest`. Deixe o campo vazio para utilizar a imagem da configuração do executor.
-
-Apenas os executores Docker e Kubernetes executam tarefas num contentor, pelo que o campo só fica
-ativo quando um deles está disponível. Uma tarefa executada sem contentor ignora-o.
-
 ## Variáveis de Pesquisa {#surveyVars}
 
 Os valores pedidos a um utilizador quando uma tarefa deste modelo é iniciada. Clique em **+** para

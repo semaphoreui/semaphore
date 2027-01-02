@@ -170,9 +170,6 @@ export default defineConfig(({ mode }) => ({
 
   define: {
     'process.env.VUE_APP_BUILD_TYPE': JSON.stringify(buildType),
-    // Temporary: src/mocks/executionEnvironments.js stands in for the server (see main.js).
-    'process.env.VUE_APP_MOCK_EXECUTION_ENVIRONMENTS':
-      JSON.stringify(process.env.VUE_APP_MOCK_EXECUTION_ENVIRONMENTS || ''),
     // Compile-time flags of the Vue 3 and vue-i18n bundler builds.
     __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
     __VUE_I18N_FULL_INSTALL__: 'true',

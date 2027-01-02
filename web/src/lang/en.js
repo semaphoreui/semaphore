@@ -788,7 +788,6 @@ export default {
   limit: 'Limit',
 
   runner_tag: 'Runner tag',
-  executor_image: 'Executor image',
   allow_parallel_tasks: 'Allow parallel tasks',
   jwt_enabled: 'Issue JWT to task runner',
   jwt_audience: 'JWT audience',
@@ -1284,6 +1283,9 @@ export default {
   audit_kind_resource_host_config_create: 'Host config created',
   audit_kind_resource_host_config_update: 'Host config updated',
   audit_kind_resource_host_config_delete: 'Host config deleted',
+  audit_kind_resource_execution_environment_create: 'Execution environment created',
+  audit_kind_resource_execution_environment_update: 'Execution environment updated',
+  audit_kind_resource_execution_environment_delete: 'Execution environment deleted',
   audit_kind_resource_workflow_create: 'Workflow created',
   audit_kind_resource_workflow_update: 'Workflow updated',
   audit_kind_resource_workflow_delete: 'Workflow deleted',

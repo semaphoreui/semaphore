@@ -150,15 +150,6 @@ ortamını alır. **Do not use** bunu yok sayar.
 Ortamı olan bir görev yalnızca Docker veya Kubernetes yürütücüsü olan bir runner'da çalışır, asla
 doğrudan bir ana makinede çalışmaz. Ortamlar **Execution Environments** sayfasında yönetilir.
 
-## Yürütücü imajı {#templateForm-executorImage}
-
-Runner'ın bu şablonun görevleri için başlattığı konteyner imajı, örneğin
-`semaphoreui/job:latest`. Runner yapılandırmasındaki imajı kullanmak için alanı boş bırakın.
-
-Görevleri bir konteynerde yalnızca Docker ve Kubernetes yürütücüleri çalıştırır; bu nedenle alan
-yalnızca bunlardan biri kullanılabilir olduğunda etkindir. Konteyner olmadan çalışan bir görev
-bu alanı yok sayar.
-
 ## Anket değişkenleri {#surveyVars}
 
 Bu şablonun bir görevi başlarken kullanıcıdan istenen değerler. Bir değişken eklemek için **+**

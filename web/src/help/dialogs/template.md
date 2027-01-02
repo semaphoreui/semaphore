@@ -147,14 +147,6 @@ environment of the project. **Do not use** ignores it.
 A task with an environment runs only on a runner with the Docker or Kubernetes executor and never
 directly on a host. Environments are managed on the **Execution Environments** page.
 
-## Executor image {#templateForm-executorImage}
-
-The container image the runner starts for the tasks of this template, for example
-`semaphoreui/job:latest`. Leave the field empty to use the image of the runner configuration.
-
-Only the Docker and Kubernetes executors run tasks in a container, so the field is enabled only
-when one of them is available. A task that runs without a container ignores it.
-
 ## Survey Variables {#surveyVars}
 
 The values a user is asked for when a task of this template starts. Click **+** to add a

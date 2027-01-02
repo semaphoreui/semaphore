@@ -153,15 +153,6 @@ entorno predeterminado del proyecto. **Do not use** lo ignora.
 Una tarea con entorno se ejecuta solo en un ejecutor con Docker o Kubernetes y nunca directamente
 en un host. Los entornos se gestionan en la página **Execution Environments**.
 
-## Executor image {#templateForm-executorImage}
-
-La imagen de contenedor que el ejecutor inicia para las tareas de esta plantilla, por ejemplo
-`semaphoreui/job:latest`. Deje el campo vacío para usar la imagen de la configuración del ejecutor.
-
-Solo los ejecutores Docker y Kubernetes ejecutan las tareas en un contenedor, por lo que el campo
-solo está habilitado cuando uno de ellos está disponible. Una tarea que se ejecuta sin contenedor lo
-ignora.
-
 ## Variables de Encuesta {#surveyVars}
 
 Los valores que se piden a un usuario cuando se inicia una tarea de esta plantilla. Haga clic en

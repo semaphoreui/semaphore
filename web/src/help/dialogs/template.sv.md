@@ -145,14 +145,6 @@ standardmiljö. **Do not use** bortser från den.
 En uppgift med en miljö körs bara på en runner med exekveraren för Docker eller Kubernetes och
 aldrig direkt på en värd. Miljöer hanteras på sidan **Execution Environments**.
 
-## Körningsavbildning {#templateForm-executorImage}
-
-Containeravbildningen som runnern startar för uppgifter från den här mallen, till exempel
-`semaphoreui/job:latest`. Lämna fältet tomt för att använda avbildningen i runnerns konfiguration.
-
-Endast exekverarna för Docker och Kubernetes kör uppgifter i en container, så fältet är bara
-aktiverat när en av dem är tillgänglig. En uppgift som körs utan container ignorerar det.
-
 ## Formulärvariabler {#surveyVars}
 
 Värdena som en användare ombeds ange när en uppgift från den här mallen startas. Klicka på **+**

@@ -30,11 +30,5 @@ app.config.globalProperties.$filters = filters;
 app.component('LineChartGenerator', Line);
 app.component('BarChartGenerator', Bar);
 
-// Until the server has execution environments: answers their requests in the browser. The condition
-// is a constant of the build, so without the variable the file is left out of it.
-const mocks = process.env.VUE_APP_MOCK_EXECUTION_ENVIRONMENTS === '1'
-  ? import('./mocks/executionEnvironments').then((m) => m.default())
-  : Promise.resolve();
-
 // Mount after the initial navigation: App.vue reads the real `$route` in data() and created().
-Promise.all([router.isReady(), mocks]).then(() => app.mount('#app'));
+router.isReady().then(() => app.mount('#app'));
