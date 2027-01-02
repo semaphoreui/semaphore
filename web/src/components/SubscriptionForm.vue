@@ -82,17 +82,17 @@
 
       <v-menu location="bottom" v-if="item.state === 'active' || item.state === 'expired'">
         <template v-slot:activator="{ props }">
-          <v-btn
-            color="primary"
+          <IconButton
             v-bind="props"
-            icon
+            icon="mdi-dots-horizontal"
+            :label="$t('keyActions')"
+            color="primary"
             data-testid="subscription-actionsMenu"
             size="40"
             class="SubscriptionForm__fab"
             style="position: absolute; top: 15px; right: -15px"
-          >
-            <v-icon>mdi-dots-horizontal</v-icon>
-          </v-btn>
+            variant="elevated"
+          />
         </template>
 
         <v-list>
@@ -117,18 +117,18 @@
         </v-list>
       </v-menu>
 
-      <v-btn
+      <IconButton
         v-else
+        icon="mdi-upload"
+        :label="$t('uploadKeyFile')"
         color="primary"
-        icon
         size="40"
         class="SubscriptionForm__fab"
         style="position: absolute; top: 30px; right: -15px"
         @click="uploadKeyFile()"
         data-testid="subscription-upload"
-      >
-        <v-icon>mdi-upload</v-icon>
-      </v-btn>
+        variant="elevated"
+      />
 
       <v-row>
         <v-col>
@@ -360,8 +360,11 @@
 import ItemFormBase from '@/components/ItemFormBase';
 import { getErrorMessage } from '@/lib/error';
 import axios from 'axios';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
+  components: { IconButton },
+
   mixins: [ItemFormBase],
 
   props: {

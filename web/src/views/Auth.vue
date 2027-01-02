@@ -10,14 +10,12 @@
         <v-card-title>
           {{ $t('howToFixSigninIssues') }}
           <v-spacer></v-spacer>
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-close"
+            :label="$t('close')"
             @click="loginHelpDialog = false"
             data-testid="authHelpDialog-closeIcon"
-          >
-            <v-icon>mdi-close</v-icon>
-          </v-btn>
+          />
         </v-card-title>
         <v-card-text>
           <p class="text-body-large">
@@ -386,8 +384,11 @@
 import axios from 'axios';
 import { getErrorMessage } from '@/lib/error';
 import EventBus from '@/event-bus';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
+  components: { IconButton },
+
   data() {
     return {
       signInFormValid: false,

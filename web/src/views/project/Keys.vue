@@ -77,15 +77,7 @@
       @yes="deleteItem(itemId)"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="keystore-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title class="flex-0-1" data-testid="keystore-title">
-        {{ $t('keyStore') }}
-      </v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader test-id="keystore" :title="$t('keyStore')">
       <v-btn
         color="primary"
         variant="elevated"
@@ -93,7 +85,7 @@
         v-if="can(USER_PERMISSIONS.manageProjectResources)"
         data-testid="keystore-new"
       >{{ $t('newKey') }}</v-btn>
-    </v-toolbar>
+    </PageHeader>
 
     <KeyStoreMenu v-if="isPro" :project-id="projectId" />
     <v-divider v-else />
@@ -161,13 +153,15 @@ import ItemListPageBase from '@/components/ItemListPageBase';
 import KeyForm from '@/components/KeyForm.vue';
 import PageMixin from '@/components/PageMixin';
 import KeyStoreMenu from '@/components/KeyStoreMenu.vue';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 export default {
   components: {
     CopyClipboardButton,
     KeyStoreMenu,
     KeyForm,
+    PageHeader,
   },
 
   mixins: [ItemListPageBase, PageMixin],

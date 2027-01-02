@@ -9,7 +9,7 @@
 
 </style>
 <script>
-import PageTabs from '@/components/PageTabs.vue';
+import PageTabs from '@/design-system/components/PageTabs.vue';
 
 export default {
   components: { PageTabs },

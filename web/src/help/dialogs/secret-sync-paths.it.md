@@ -55,7 +55,7 @@ Visibile in ogni riga dell'elenco. Opzionale.
 Un prefisso che l'importazione di questo percorso usa. Lascialo vuoto quando i segreti importati non
 ne hanno bisogno.
 
-## Remove path {#secretStorageSync-removePath}
+## Rimuovi percorso {#secretStorageSync-removePath}
 
 Visibile in ogni riga dell'elenco.
 

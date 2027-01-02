@@ -5,13 +5,8 @@
     data-testid="workflowRun-page"
     :data-state="state"
   >
-    <v-toolbar flat class="WorkflowRunView__toolbar">
-      <v-app-bar-nav-icon
-        v-if="!panel"
-        @click="showDrawer()"
-        data-testid="workflowRun-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title class="flex-0-1" data-testid="workflowRun-title">
+    <PageHeader class="WorkflowRunView__toolbar" test-id="workflowRun" :no-menu="panel">
+      <template v-slot:title>
         <router-link
           v-if="!panel"
           :to="`/project/${projectId}/workflows`"
@@ -62,17 +57,14 @@
             >{{ $t('workflowRerunOf', { id: details.run.rerun_of_run_id }) }}</router-link>
           </span>
         </span>
-      </v-toolbar-title>
-
-      <v-spacer></v-spacer>
-
-      <v-chip
+      </template>
+      <StatusChip
         v-if="details"
-        :color="statusColor(details.run.status)"
-        size="small"
+        kind="workflow"
+        :status="details.run.status"
         class="WorkflowRun__status mr-3"
         :data-testid="`workflowRun-status-${details.run.status}`"
-      >{{ details.run.status }}</v-chip>
+      />
 
       <v-btn
         v-if="canStopRun"
@@ -126,27 +118,21 @@
         </v-list>
       </v-menu>
 
-      <v-btn
-        icon
-        variant="text"
+      <IconButton
+        icon="mdi-refresh"
+        :label="$t('refresh')"
         @click="loadData()"
-        :title="$t('refresh')"
         data-testid="workflowRun-refresh"
-      >
-        <v-icon>mdi-refresh</v-icon>
-      </v-btn>
+      />
 
-      <v-btn
+      <IconButton
         v-if="panel"
-        icon
-        variant="text"
+        icon="mdi-close"
+        :label="$t('close')"
         @click="$emit('close')"
-        :title="$t('close')"
         data-testid="workflowRun-close"
-      >
-        <v-icon>mdi-close</v-icon>
-      </v-btn>
-    </v-toolbar>
+      />
+    </PageHeader>
 
     <v-divider />
 
@@ -364,10 +350,13 @@
 import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import PermissionsCheck from '@/components/PermissionsCheck';
 import WorkflowGraph from '@/components/WorkflowGraph.vue';
 import { USER_PERMISSIONS } from '@/lib/constants';
 import { workflowRunLocation } from '@/lib/workflowRunQuery';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 // Number of output values a task stored (task.artifacts is the
 // {values, skipped} document, as a JSON string or already parsed).
@@ -386,7 +375,9 @@ function countOutputs(raw) {
 // every node, the variables of the run, Stop, Re-run and the approvals. It is the body of the run
 // page and of the run panel (`panel`); either names the run by its workflow and its own id.
 export default {
-  components: { WorkflowGraph },
+  components: {
+    StatusChip, WorkflowGraph, PageHeader, IconButton,
+  },
   mixins: [PermissionsCheck],
   props: {
     projectId: Number,
@@ -543,9 +534,6 @@ export default {
       }
       return `/project/${this.projectId}/workflows/${this.workflowId}/runs/${runId}`;
     },
-    showDrawer() {
-      EventBus.$emit('i-show-drawer');
-    },
     // Clicking a node that has a task (running or finished) opens its task log,
     // a failed sync node opens its whole error.
     onNodeClicked(nodeId) {
@@ -563,25 +551,6 @@ export default {
     },
     onResolveApproval({ nodeId, status }) {
       this.resolveApproval(nodeId, status);
-    },
-    statusColor(status) {
-      switch (status) {
-        case 'success':
-        case 'approved':
-          return 'success';
-        case 'failed':
-        case 'error':
-        case 'stopped':
-        case 'rejected':
-          return 'error';
-        case 'running':
-        case 'pending':
-          return 'primary';
-        case 'approval':
-          return 'warning';
-        default:
-          return 'grey';
-      }
     },
     async stopRun() {
       this.stopping = true;

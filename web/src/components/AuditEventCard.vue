@@ -14,15 +14,12 @@
         data-testid="audit-copy-json"
         test-id="audit-cardCopyJson"
       />
-      <v-btn
-        icon
-        variant="text"
-        :aria-label="$t('close')"
+      <IconButton
+        icon="mdi-close"
+        :label="$t('close')"
         data-testid="audit-cardClose"
         @click="$emit('close')"
-      >
-        <v-icon>mdi-close</v-icon>
-      </v-btn>
+      />
     </div>
 
     <v-alert
@@ -73,16 +70,17 @@
 <script>
 import dayjs from 'dayjs';
 import i18n from '@/plugins/i18';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import utc from 'dayjs/plugin/utc';
 import {
   eventKind, eventTitle, reasonLabel, targetTypeLabel, actorLabel, metadataRows,
 } from '@/lib/auditEvent';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 dayjs.extend(utc);
 
 export default {
-  components: { CopyClipboardButton },
+  components: { CopyClipboardButton, IconButton },
 
   props: {
     event: Object,

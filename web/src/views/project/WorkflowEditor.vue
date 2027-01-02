@@ -14,15 +14,12 @@
       test-id="workflowEditorLeaveDialog"
     />
 
-    <v-toolbar flat class="WorkflowEditor__toolbar">
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="workflowEditor-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title
-        class="WorkflowEditor__title d-flex align-center"
-        data-testid="workflowEditor-title"
-      >
+    <PageHeader
+      class="WorkflowEditor__toolbar"
+      test-id="workflowEditor"
+      title-class="WorkflowEditor__title d-flex align-center"
+    >
+      <template v-slot:title>
         <router-link
           :to="`/project/${projectId}/workflows`"
           data-testid="workflowEditor-backToList"
@@ -74,31 +71,22 @@
             data-testid="workflowEditor-activeRunsHint"
           >{{ $t('workflowActiveRunsHint') }}</span>
         </v-tooltip>
-      </v-toolbar-title>
-
-      <v-spacer></v-spacer>
-
-      <v-btn
-        icon
-        variant="text"
+      </template>
+      <IconButton
+        icon="mdi-undo"
+        :label="$t('workflowUndo')"
         :disabled="!canUndo"
-        :title="$t('workflowUndo')"
         @click="undo()"
         data-testid="workflowEditor-undo"
-      >
-        <v-icon>mdi-undo</v-icon>
-      </v-btn>
-      <v-btn
-        icon
-        variant="text"
+      />
+      <IconButton
+        icon="mdi-redo"
+        :label="$t('workflowRedo')"
         :disabled="!canRedo"
-        :title="$t('workflowRedo')"
         class="mr-2"
         @click="redo()"
         data-testid="workflowEditor-redo"
-      >
-        <v-icon>mdi-redo</v-icon>
-      </v-btn>
+      />
 
       <!-- Vuetify 2 opened the menu under the chip and pushed it in to 12 px from the right edge
            of the window (always so next to Save); Vuetify 4 flips it to end at the chip instead.
@@ -174,7 +162,7 @@
           data-testid="workflowEditor-save"
         >{{ $t('save') }}</v-btn>
       </v-badge>
-    </v-toolbar>
+    </PageHeader>
 
     <v-divider />
 
@@ -326,13 +314,15 @@ import WorkflowGraph from '@/components/WorkflowGraph.vue';
 import WorkflowNodeProperties from '@/components/workflow/WorkflowNodeProperties.vue';
 import SurveyVars from '@/components/SurveyVars.vue';
 import WorkflowEdgeProperties from '@/components/workflow/WorkflowEdgeProperties.vue';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import ProjectMixin from '@/components/ProjectMixin';
 import PermissionsCheck from '@/components/PermissionsCheck';
 import { USER_PERMISSIONS } from '@/lib/constants';
 import { layoutWorkflowNodes, needsAutoLayout } from '@/lib/workflowLayout';
 import WorkflowHistory from '@/lib/workflowHistory';
 import { readSideCollapsed, writeSideCollapsed } from '@/lib/workflowEditorPrefs';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 function isTypingTarget(target) {
   if (!target) return false;
@@ -342,7 +332,13 @@ function isTypingTarget(target) {
 
 export default {
   components: {
-    WorkflowGraph, WorkflowNodeProperties, WorkflowEdgeProperties, YesNoDialog, SurveyVars,
+    WorkflowGraph,
+    WorkflowNodeProperties,
+    WorkflowEdgeProperties,
+    YesNoDialog,
+    SurveyVars,
+    PageHeader,
+    IconButton,
   },
   mixins: [ProjectMixin, PermissionsCheck],
   props: {
@@ -553,9 +549,6 @@ export default {
     this.setNavMini(false);
   },
   methods: {
-    showDrawer() {
-      EventBus.$emit('i-show-drawer');
-    },
     toggleSide() {
       this.sideCollapsed = !this.sideCollapsed;
     },
@@ -885,7 +878,8 @@ $worklow_pallete_width_collapsed: 60px;
 
 .WorkflowEditor {
   // Inline, borderless name editor in the toolbar title.
-  &__title {
+  // The title is inside PageHeader, out of reach of a scoped rule.
+  &__toolbar :deep(.WorkflowEditor__title) {
     overflow: visible;
     // Vuetify 3 lets the title shrink to nothing (flex: 1 1, min-width: 0); as in
     // Vuetify 2 it keeps the width of its content.
@@ -894,7 +888,7 @@ $worklow_pallete_width_collapsed: 60px;
 
     // Vuetify 3 wraps the title slot in a placeholder that clips (ellipsis) and is not
     // a flex box: keep the link, the name editor and the chips in one centred row.
-    :deep(.v-toolbar-title__placeholder) {
+    .v-toolbar-title__placeholder {
       display: flex;
       align-items: center;
       overflow: visible;

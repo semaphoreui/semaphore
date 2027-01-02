@@ -46,17 +46,13 @@
 
       <v-spacer />
 
-      <v-btn
-        icon
-        variant="text"
-        :title="$t('mcpAddServer')"
-        :aria-label="$t('mcpAddServer')"
+      <IconButton
+        icon="mdi-plus"
+        :label="$t('mcpAddServer')"
         :disabled="formSaving"
         @click="addServer()"
         data-testid="mcpInventoryForm-addServer"
-      >
-        <v-icon> mdi-plus </v-icon>
-      </v-btn>
+      />
     </div>
 
     <v-data-table
@@ -316,11 +312,14 @@ import {
   mcpServersRequest,
   newMcpServerRow,
 } from '@/lib/mcp';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 // The form of an mcp inventory: its name and the list of remote MCP servers of the AI agents,
 // saved in one request with the inventory (`mcp_servers`). The token of a server is a secret of
 // type "string" from the Key Store, the form knows only its id and name.
 export default {
+  components: { IconButton },
+
   mixins: [ItemFormBase],
 
   props: {

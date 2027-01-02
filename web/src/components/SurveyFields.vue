@@ -14,17 +14,15 @@
         :data-testid="`surveyFields-bound-${v.name}`"
       >
         <template v-slot:append>
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            :label="$t('workflowNodeSurveyInputsUnbind')"
             size="small"
-            :title="$t('workflowNodeSurveyInputsUnbind')"
             class="SurveyFields__unbind"
             :data-testid="`surveyFields-unbind-${v.name}`"
             @click="$emit('unbind', v.name)"
           >
             <v-icon size="small">mdi-close</v-icon>
-          </v-btn>
+          </IconButton>
         </template>
       </v-text-field>
 
@@ -121,6 +119,7 @@
 
 <script>
 import WorkflowVarAssign from '@/components/workflow/WorkflowVarAssign.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 // The survey of a template (or of a workflow) as form fields, one per
 // variable by its type. The fields edit `value` (non-secret answers) and
@@ -133,7 +132,7 @@ import WorkflowVarAssign from '@/components/workflow/WorkflowVarAssign.vue';
 // variable, an unbound one has an "assign" button. The component emits
 // `bind(var, workflow_var)` and `unbind(var)`; the owner stores them.
 export default {
-  components: { WorkflowVarAssign },
+  components: { WorkflowVarAssign, IconButton },
 
   props: {
     vars: { type: Array, default: () => [] },

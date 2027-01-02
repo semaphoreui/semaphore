@@ -8,9 +8,7 @@
         </div>
       </div>
       <CopyClipboardButton :text="json" :success-message="$t('integrationCallCopied')" />
-      <v-btn icon variant="text" :aria-label="$t('close')" @click="$emit('close')">
-        <v-icon>mdi-close</v-icon>
-      </v-btn>
+      <IconButton icon="mdi-close" :label="$t('close')" @click="$emit('close')" />
     </div>
 
     <v-alert
@@ -65,13 +63,14 @@
 <script>
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import TaskLink from '@/components/TaskLink.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 dayjs.extend(utc);
 
 export default {
-  components: { CopyClipboardButton, TaskLink },
+  components: { CopyClipboardButton, TaskLink, IconButton },
 
   emits: ['close'],
 

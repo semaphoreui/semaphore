@@ -129,15 +129,13 @@
         >{{ item.token_id }}</code>
         <code v-else class="mr-2" data-testid="tokens-rowId">{{ item.id }}***</code>
 
-        <v-btn
-          icon
-          variant="text"
+        <IconButton
           v-if="item.token_id && !item.show_token_id"
+          icon="mdi-eye"
+          :label="$t('showToken')"
           @click="showToken(item.id)"
           data-testid="tokens-rowShow"
-        >
-          <v-icon>mdi-eye</v-icon>
-        </v-btn>
+        />
 
         <CopyClipboardButton
           v-if="item.token_id"
@@ -205,15 +203,13 @@
 
       <template v-slot:item.actions="{ item }">
         <div style="white-space: nowrap" data-testid="tokens-rowActions">
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-delete"
+            :label="$t('delete')"
             class="mr-1"
             @click="deleteToken(item)"
             data-testid="tokens-rowDelete"
-          >
-            <v-icon>mdi-delete</v-icon>
-          </v-btn>
+          />
         </div>
       </template>
     </v-data-table>
@@ -231,10 +227,11 @@
 <script>
 import ItemListPageBase from '@/components/ItemListPageBase';
 import axios from 'axios';
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 import HelpButton from '@/components/HelpButton.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
 import { getErrorMessage } from '@/lib/error';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 // The kinds of user tokens; one set of routes lists, issues and revokes both, and every token
 // says its type. The REST API takes both, the MCP endpoints only MCP tokens.
@@ -252,6 +249,7 @@ export default {
     CopyClipboardButton,
     HelpButton,
     HelpDialog,
+    IconButton,
   },
 
   props: {

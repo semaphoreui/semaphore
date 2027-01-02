@@ -38,54 +38,48 @@
             data-testid="viewsForm-title"
           />
 
-          <v-btn
+          <IconButton
+            v-if="view.active"
+            :label="$t('save')"
             class="mt-1"
             size="small"
-            icon
-            variant="text"
             @click="saveView(view.id)"
-            v-if="view.active"
             :disabled="view.disabled"
             data-testid="viewsForm-viewSave"
           >
             <v-icon size="small" color="green">mdi-check</v-icon>
-          </v-btn>
-          <v-btn
+          </IconButton>
+          <IconButton
+            v-if="view.active && view.id > 0"
+            :label="$t('cancel')"
             class="mt-1"
             size="small"
-            icon
-            variant="text"
             @click="resetView(view.id)"
-            v-if="view.active && view.id > 0"
             :disabled="view.disabled"
             data-testid="viewsForm-viewReset"
           >
             <v-icon size="small" color="red">mdi-close</v-icon>
-          </v-btn>
+          </IconButton>
 
-          <v-btn
+          <IconButton
+            icon="mdi-cog"
+            :label="$t('settings')"
             class="ml-4"
-            icon
-            variant="text"
             @click="activeViewId = (activeViewId === view.id ? null : view.id)"
             data-testid="viewsForm-viewSettings"
-          >
-            <v-icon>mdi-cog</v-icon>
-          </v-btn>
+          />
 
-          <v-btn
+          <IconButton
+            icon="mdi-delete"
+            :label="$t('delete')"
             class="ml-1"
-            icon
-            variant="text"
             @click="removeView(view.id)"
             data-testid="viewsForm-viewDelete"
-          >
-            <v-icon>mdi-delete</v-icon>
-          </v-btn>
+          />
         </div>
 
         <!-- The corner points at ⚙ -->
-        <HighlightedCard
+        <Callout
           v-if="view.id === activeViewId"
           class="mt-5"
           tick-left="calc(100% - 73px)"
@@ -144,7 +138,7 @@
             @update:model-value="saveView(view.id)"
             data-testid="viewsForm-showTemplateStats"
           />
-        </HighlightedCard>
+        </Callout>
 
       </div>
 
@@ -176,7 +170,8 @@
 <script>
 import { VueDraggable as draggable } from 'vue-draggable-plus';
 import axios from 'axios';
-import HighlightedCard from '@/components/HighlightedCard.vue';
+import Callout from '@/design-system/components/Callout.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 // import ArgsPicker from '@/components/ArgsPicker.vue';
 
 export default {
@@ -187,7 +182,8 @@ export default {
   components: {
     // ArgsPicker,
     draggable,
-    HighlightedCard,
+    Callout,
+    IconButton,
   },
 
   async created() {
