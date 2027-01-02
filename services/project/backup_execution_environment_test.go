@@ -127,7 +127,7 @@ func TestVerify_ExecutionEnvironments(t *testing.T) {
 		want string
 	}{
 		{"an invalid image", BackupFormat{ExecutionEnvironments: []BackupExecutionEnvironment{environment("a", "A B", nil)}}, "container image reference"},
-		{"a duplicate name", BackupFormat{ExecutionEnvironments: []BackupExecutionEnvironment{environment("a", "alpine", nil), environment("A", "alpine", nil)}}, "duplicate"},
+		{"a duplicate name", BackupFormat{ExecutionEnvironments: []BackupExecutionEnvironment{environment("a", "alpine", nil), environment("a ", "alpine", nil)}}, "duplicate"},
 		{"an unknown key", BackupFormat{Keys: keys, ExecutionEnvironments: []BackupExecutionEnvironment{environment("a", "alpine", new("none"))}}, "registry_key does not exist"},
 		{"a key of another type", BackupFormat{Keys: keys, ExecutionEnvironments: []BackupExecutionEnvironment{environment("a", "alpine", new("ssh"))}}, "login with password"},
 		{"an unknown default", BackupFormat{Meta: BackupMeta{DefaultExecutionEnvironment: new("none")}}, "default_execution_environment does not exist"},

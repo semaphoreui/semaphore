@@ -620,7 +620,7 @@ func (e BackupExecutionEnvironment) Verify(backup *BackupFormat) error {
 	// The store refuses a second name too, but only after the project is created.
 	duplicates := 0
 	for _, other := range backup.ExecutionEnvironments {
-		if strings.EqualFold(strings.TrimSpace(other.Name), e.Name) {
+		if strings.TrimSpace(other.Name) == strings.TrimSpace(e.Name) {
 			duplicates++
 		}
 	}

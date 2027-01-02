@@ -49,7 +49,9 @@ environment has moved to another registry since, so a password never goes to a f
   be deleted; `/refs` names the users.
 - `project.default_execution_environment_id`: a `PUT` without the field keeps the value, `null`
   clears it. A template `PUT` without `execution_environment_id` clears it, like its other fields.
-- Backup format version 9 holds the environments and refers to keys by name.
+- Names are compared exactly, as the unique index does.
+- Backup format version 9 holds the environments and refers to keys by name. In a Pro build a file
+  with environments, or with an `executor_image` of an older version, is restored only with the feature.
 
 ## Web interface
 

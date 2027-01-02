@@ -2,7 +2,6 @@ package sql
 
 import (
 	"errors"
-	"strings"
 
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/pkg/common_errors"
@@ -56,6 +55,8 @@ func (d *SqlDb) verifyExecutionEnvironment(env *db.ExecutionEnvironment) error {
 	return env.ValidateRegistryKey(key)
 }
 
+// The name is compared exactly, like the unique index does: a looser rule here could be broken by two
+// requests at the same moment, and the backup of such a project would be refused.
 func (d *SqlDb) verifyExecutionEnvironmentName(env db.ExecutionEnvironment) error {
 	existing, err := d.GetExecutionEnvironments(env.ProjectID)
 	if err != nil {
@@ -63,7 +64,7 @@ func (d *SqlDb) verifyExecutionEnvironmentName(env db.ExecutionEnvironment) erro
 	}
 
 	for _, other := range existing {
-		if other.ID != env.ID && strings.EqualFold(other.Name, env.Name) {
+		if other.ID != env.ID && other.Name == env.Name {
 			return common_errors.NewValidationError("execution environment with name " + env.Name + " already exists")
 		}
 	}
