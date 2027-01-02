@@ -42,8 +42,6 @@
       :rules="[v => !!v || $t('hostConfigHostRequired')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="hostConfigForm-host"
     ></v-text-field>
 
@@ -58,8 +56,6 @@
       :hint="isHost ? $t('hostConfigCredentialHostHint') : $t('hostConfigCredentialUrlHint')"
       persistent-hint
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       class="mt-4"
       data-testid="hostConfigForm-sshKeyId"
     ></v-autocomplete>

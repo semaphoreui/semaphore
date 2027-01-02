@@ -130,14 +130,13 @@
 
           <v-menu v-if="canManage" location="bottom end">
             <template v-slot:activator="{ props }">
-              <v-btn
+              <IconButton
                 v-bind="props"
                 icon="mdi-dots-vertical"
-                variant="text"
+                :label="$t('inventory_sources_menu', { name: source.name })"
                 density="comfortable"
-                :aria-label="$t('inventory_sources_menu', { name: source.name })"
                 :data-testid="`inventorySources-menu-${source.id}`"
-              ></v-btn>
+              />
             </template>
             <v-list>
               <v-list-item
@@ -161,12 +160,11 @@
           class="mt-2"
           :data-testid="`inventorySources-status-${source.id}`"
         >
-          <v-chip
-            v-if="source.status"
-            size="small"
+          <StatusChip
+            kind="inventorySource"
+            :status="source.status"
             class="font-weight-bold"
-            :color="statusColor(source.status)"
-          >{{ $t(`inventory_sources_status_${source.status}`) }}</v-chip>
+          >{{ $t(`inventory_sources_status_${source.status}`) }}</StatusChip>
           <span
             v-if="source.status !== 'syncing' && source.last_sync"
             class="text-medium-emphasis ml-1"
@@ -246,13 +244,15 @@ import { toRaw } from 'vue';
 import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import { USER_PERMISSIONS } from '@/lib/constants';
 import PermissionsCheck from '@/components/PermissionsCheck';
 import ProjectMixin from '@/components/ProjectMixin';
 import PageMixin from '@/components/PageMixin';
-import EditDialog from '@/components/EditDialog.vue';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import InventorySourceForm from '@/components/InventorySourceForm.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 const POLL_MS = 2000;
 
@@ -262,7 +262,9 @@ const SCHEDULE_POLL_MS = 30000;
 export default {
   mixins: [PermissionsCheck, ProjectMixin, PageMixin],
 
-  components: { EditDialog, YesNoDialog, InventorySourceForm },
+  components: {
+    EditDialog, InventorySourceForm, StatusChip, YesNoDialog, IconButton,
+  },
 
   props: {
     inventoryId: Number,
@@ -353,10 +355,6 @@ export default {
 
     typeName(type) {
       return this.typeNames[type] ? this.$t(this.typeNames[type]) : type;
-    },
-
-    statusColor(status) {
-      return { success: 'success', failed: 'error', syncing: 'primary' }[status];
     },
 
     // Git: repository, branch, path (empty = root). A directory: first controller, folders

@@ -7,7 +7,7 @@ form: src/components/ChangePasswordForm.vue
 为使用用户名和密码登录 Semaphore 设置新密码。新密码在点击**保存**后生效。通过 LDAP 或 OpenID Connect
 登录的外部用户在此没有可更改的密码。
 
-## Current password {#changePassword-currentPassword}
+## 当前密码 {#changePassword-currentPassword}
 
 在更改自己的密码时显示。
 

@@ -12,21 +12,7 @@
       @yes="deleteItem(itemId)"
     />
 
-    <v-toolbar flat>
-      <v-btn
-        icon
-        variant="text"
-        class="mr-4"
-        @click="returnToProjects()"
-        data-testid="galaxyServer-back"
-      >
-        <v-icon>mdi-arrow-left</v-icon>
-      </v-btn>
-      <v-toolbar-title
-        class="flex-0-1"
-        data-testid="galaxyServer-title"
-      >{{ $t('galaxyServer') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader test-id="galaxyServer" back :title="$t('galaxyServer')">
       <v-btn
         v-if="usable"
         color="primary"
@@ -44,7 +30,7 @@
         data-testid="galaxyServer-file"
         @change="upload($event)"
       />
-    </v-toolbar>
+    </PageHeader>
 
     <v-divider />
 
@@ -67,8 +53,6 @@
           v-model="search"
           :label="$t('search')"
           prepend-inner-icon="mdi-magnify"
-          variant="outlined"
-          density="compact"
           hide-details
           clearable
           style="max-width: 360px"
@@ -90,7 +74,7 @@
         :headers="headers"
         :items="rows"
         :search="search || ''"
-        class="mt-4 FixedPageSizeTable"
+        class="mt-4 FixedPageSizeTable MobileFlexTable MobileFlexTable--right"
         :items-per-page-options="[20]"
         :items-per-page="20"
         :page-text="items.length === 0 ? '–' : undefined"
@@ -107,14 +91,12 @@
         <template v-slot:item.size="{ item }">{{ formatSize(item.size) }}</template>
         <template v-slot:item.created="{ item }">{{ $filters.formatDate(item.created) }}</template>
         <template v-slot:item.actions="{ item }">
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-delete"
+            :label="$t('delete')"
             @click="askDelete(item.id)"
             data-testid="galaxyServer-rowDelete"
-          >
-            <v-icon>mdi-delete</v-icon>
-          </v-btn>
+          />
         </template>
       </v-data-table>
     </template>
@@ -126,12 +108,16 @@ import EventBus from '@/event-bus';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import GalaxyServerDisabled from '@/components/GalaxyServerDisabled.vue';
 import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 import { getErrorMessage } from '@/lib/error';
 
 export default {
   mixins: [ItemListPageBase],
 
-  components: { GalaxyServerDisabled, ProFeatureEmpty },
+  components: {
+    GalaxyServerDisabled, IconButton, PageHeader, ProFeatureEmpty,
+  },
 
   props: {
     systemInfo: Object,
@@ -252,10 +238,6 @@ export default {
 
     showError(err) {
       EventBus.$emit('i-snackbar', { color: 'error', text: getErrorMessage(err) });
-    },
-
-    returnToProjects() {
-      EventBus.$emit('i-open-last-project');
     },
 
     getItemsUrl() {

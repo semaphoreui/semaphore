@@ -32,21 +32,7 @@
       @yes="deleteItem(itemId)"
     />
 
-    <v-toolbar flat>
-      <v-btn
-        icon
-        variant="text"
-        class="mr-4"
-        @click="returnToProjects()"
-        data-testid="roleMappings-back"
-      >
-        <v-icon>mdi-arrow-left</v-icon>
-      </v-btn>
-      <v-toolbar-title
-        class="flex-0-1"
-        data-testid="roleMappings-title"
-      >{{ $t('roleMappings') }}</v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader test-id="roleMappings" back :title="$t('roleMappings')">
       <v-btn
         :disabled="!features.custom_roles_management"
         color="primary"
@@ -55,7 +41,7 @@
         data-testid="roleMappings-new"
         >{{ $t('newRoleMapping') }}</v-btn
       >
-    </v-toolbar>
+    </PageHeader>
 
     <v-divider />
 
@@ -86,7 +72,7 @@
     <v-data-table
       :headers="headers"
       :items="items"
-      class="mt-4 FixedPageSizeTable RoleMappingsTable"
+      class="mt-4 FixedPageSizeTable SmallChipsTable"
       :items-per-page-options="[20]"
       :items-per-page="20"
       :page-text="items.length === 0 ? '–' : undefined"
@@ -113,41 +99,28 @@
         >{{ item.role }}</div>
       </template>
       <template v-slot:item.actions="{ item }">
-        <v-btn
-          icon
-          variant="text"
+        <IconButton
+          icon="mdi-pencil"
+          :label="$t('edit')"
           @click="editItem(item.id)"
           data-testid="roleMappings-rowEdit"
-        >
-          <v-icon>mdi-pencil</v-icon>
-        </v-btn>
-        <v-btn
-          icon
-          variant="text"
+        />
+        <IconButton
+          icon="mdi-delete"
+          :label="$t('delete')"
           @click="askDeleteItem(item.id)"
           data-testid="roleMappings-rowDelete"
-        >
-          <v-icon>mdi-delete</v-icon>
-        </v-btn>
+        />
       </template>
     </v-data-table>
   </div>
 </template>
-<style lang="scss">
-// The mappings table as Vuetify 2 drew it.
-.RoleMappingsTable {
-  // The small "Provider not configured" chip of Vuetify 2 is 24 px high (`.v-size--small`);
-  // Vuetify 4 makes it 26 px.
-  .v-chip.v-chip--size-small {
-    --v-chip-height: 24px;
-  }
-}
-</style>
 <script>
 import axios from 'axios';
-import EventBus from '@/event-bus';
 import ItemListPageBase from '@/components/ItemListPageBase';
 import RoleMappingForm from '@/components/RoleMappingForm.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
   mixins: [ItemListPageBase],
@@ -157,7 +130,7 @@ export default {
   },
 
   components: {
-    RoleMappingForm,
+    RoleMappingForm, PageHeader, IconButton,
   },
 
   data() {
@@ -201,10 +174,6 @@ export default {
           sortable: false,
         },
       ];
-    },
-
-    async returnToProjects() {
-      EventBus.$emit('i-open-last-project');
     },
 
     getItemsUrl() {

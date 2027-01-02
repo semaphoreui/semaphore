@@ -83,15 +83,8 @@
       test-id="templateForceStopAllDialog"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="template-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title
-        class="breadcrumbs flex-0-1 TemplateView__title"
-        data-testid="template-title"
-      >
+    <PageHeader test-id="template" title-class="breadcrumbs TemplateView__title">
+      <template v-slot:title>
         <router-link
           class="breadcrumbs__item breadcrumbs__item--link"
           data-testid="template-breadcrumbTemplates"
@@ -105,10 +98,7 @@
         </router-link>
         <v-icon class="TemplateView__crumbIcon">mdi-chevron-right</v-icon>
         <span class="breadcrumbs__item" data-testid="template-name">{{ item.name }}</span>
-      </v-toolbar-title>
-
-      <v-spacer></v-spacer>
-
+      </template>
       <v-menu location="bottom" v-if="canStop">
         <template v-slot:activator="{ props }">
           <v-btn
@@ -155,37 +145,31 @@
         {{ $t(TEMPLATE_TYPE_ACTION_TITLES[item.type]) }}
       </v-btn>
 
-      <v-btn
-        icon
-        variant="text"
+      <IconButton
+        v-if="canUpdate"
+        icon="mdi-delete"
+        :label="$t('delete')"
         color="error"
         @click="askDelete()"
-        v-if="canUpdate"
         data-testid="template-delete"
-      >
-        <v-icon>mdi-delete</v-icon>
-      </v-btn>
+      />
 
-      <v-btn
-        icon
-        variant="text"
+      <IconButton
+        v-if="canUpdate"
+        icon="mdi-content-copy"
+        :label="$t('copy')"
         @click="copyDialog = true"
-        v-if="canUpdate"
         data-testid="template-copy"
-      >
-        <v-icon>mdi-content-copy</v-icon>
-      </v-btn>
+      />
 
-      <v-btn
-        icon
-        variant="text"
-        @click="editDialog = true"
+      <IconButton
         v-if="canUpdate"
+        icon="mdi-pencil"
+        :label="$t('edit')"
+        @click="editDialog = true"
         data-testid="template-edit"
-      >
-        <v-icon>mdi-pencil</v-icon>
-      </v-btn>
-    </v-toolbar>
+      />
+    </PageHeader>
 
     <SingleLineEditable
       class="mx-4 TemplateView__description"
@@ -287,7 +271,7 @@
 import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import {
   TEMPLATE_TYPE_ACTION_TITLES,
   TEMPLATE_TYPE_ICONS,
@@ -300,6 +284,8 @@ import EditTemplateDialog from '@/components/EditTemplateDialog.vue';
 import PermissionsCheck from '@/components/PermissionsCheck';
 import SingleLineEditable from '@/components/SingleLineEditable.vue';
 import ProjectMixin from '@/components/ProjectMixin';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
   components: {
@@ -308,6 +294,8 @@ export default {
     ObjectRefsDialog,
     NewTaskDialog,
     EditTemplateDialog,
+    PageHeader,
+    IconButton,
   },
 
   props: {
@@ -402,10 +390,6 @@ export default {
   },
 
   methods: {
-    showDrawer() {
-      EventBus.$emit('i-show-drawer');
-    },
-
     async stopAllTasks(force) {
       try {
         this.stopAllTasksProgress = true;
@@ -533,7 +517,6 @@ export default {
         });
       }
     },
-
   },
 };
 </script>

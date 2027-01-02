@@ -37,8 +37,6 @@
       :rules="[v => !!v || $t('name_required')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="scheduleForm-name"
     ></v-text-field>
     <div
@@ -100,8 +98,6 @@
         :rules="[v => !!v || $t('scheduleTargetRequired')]"
         required
         :disabled="formSaving || !workflowSchedulesAvailable"
-        variant="outlined"
-        density="compact"
         class="ScheduleForm__workflow"
         :menu-props="{ maxHeight: 304 }"
         data-testid="scheduleForm-workflowId"
@@ -109,7 +105,7 @@
 
       <v-chip
         v-if="!workflowSchedulesAvailable"
-        color="hsl(348deg, 86%, 61%)"
+        color="pro"
         variant="flat"
         size="small"
         label
@@ -132,13 +128,11 @@
       :rules="[v => !!v || $t('template_required')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       :menu-props="{ maxHeight: 304 }"
       data-testid="scheduleForm-templateId"
     />
 
-    <HighlightedCard
+    <Callout
       v-if="target === 'template' && item.template_id"
       class="mb-8"
       text-class=""
@@ -149,7 +143,7 @@
         :template="templates.find(t => t.id === item.template_id)"
         v-model="item.task_params"
       />
-    </HighlightedCard>
+    </Callout>
 
     <div v-if="type === 'run_at'">
       <v-text-field
@@ -160,8 +154,6 @@
         :rules="runAtRules"
         :disabled="formSaving"
         :suffix="timezone + ' time'"
-        variant="outlined"
-        density="compact"
         data-testid="scheduleForm-runAt"
       ></v-text-field>
 
@@ -197,10 +189,8 @@
         :disabled="formSaving"
         @update:model-value="refreshCheckboxes()"
         :suffix="timezone + ' time'"
-        variant="outlined"
         :error="cronFormatError != null"
         :error-messages="cronFormatError"
-        density="compact"
         data-testid="scheduleForm-cronFormat"
       ></v-text-field>
 
@@ -215,9 +205,7 @@
           required
           :disabled="formSaving"
           @update:model-value="refreshCron()"
-          variant="outlined"
           hide-details
-          density="compact"
           data-testid="scheduleForm-timing"
         />
 
@@ -499,7 +487,7 @@ import {
 } from '@/lib/cronPresets';
 import { getErrorMessage } from '@/lib/error';
 import TaskParamsForm from '@/components/TaskParamsForm.vue';
-import HighlightedCard from '@/components/HighlightedCard.vue';
+import Callout from '@/design-system/components/Callout.vue';
 
 dayjs.extend(utc);
 dayjs.extend(timezonePlugin);
@@ -642,7 +630,7 @@ function formatTimeInTZ(date, tz) {
 }
 
 export default {
-  components: { TaskParamsForm, HighlightedCard },
+  components: { TaskParamsForm, Callout },
   mixins: [ItemFormBase],
 
   data() {

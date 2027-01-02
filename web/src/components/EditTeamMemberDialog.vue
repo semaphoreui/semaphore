@@ -32,7 +32,7 @@
 </style>
 
 <script>
-import EditDialog from './EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import TeamMemberForm from './TeamMemberForm.vue';
 
 export default {

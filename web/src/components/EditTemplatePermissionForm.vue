@@ -22,8 +22,6 @@
       :label="$t('role')"
       :rules="[v => !!v || $t('role_required')]"
       required
-      variant="outlined"
-      density="compact"
       :disabled="formSaving"
       :menu-props="{ location: 'top', origin: 'top', maxHeight: 304 }"
       :list-props="{ class: 'template-perm-form__roles' }"

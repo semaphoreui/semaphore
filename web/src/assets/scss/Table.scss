@@ -1,0 +1,123 @@
+@use 'sass:map';
+@use '@/scss/variables' as settings;
+
+// Both v-table and v-data-table render this root class.
+.v-table {
+  background: transparent;
+
+  // Keep the switch column wide enough beside a full-width name column.
+  .v-switch--inset {
+    min-width: max-content;
+
+    .v-selection-control__wrapper {
+      height: 24px;
+      margin-inline: -4px 12px;
+    }
+
+    .v-switch__track {
+      opacity: .32;
+    }
+
+    &.v-theme--light .v-selection-control:not(.v-selection-control--dirty) .v-switch__thumb {
+      background-color: #fff;
+    }
+  }
+}
+
+.CenteredTable {
+  margin: auto;
+  max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
+
+  &--wide {
+    max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 100px);
+  }
+
+  &--narrow {
+    max-width: calc(var(--breakpoint-lg) - var(--nav-drawer-width));
+  }
+
+  &--compact {
+    max-width: calc(var(--breakpoint-lg) - var(--nav-drawer-width) - 200px);
+  }
+}
+
+.TallRowsTable td {
+  height: 60px !important;
+}
+
+.SmallChipsTable .v-chip.v-chip--size-small {
+  --v-chip-height: 24px;
+}
+
+// Icons directly in a cell, including the value wrapper on mobile.
+.CellIconsTable > .v-table__wrapper > table > tbody > tr > td {
+  > .v-icon,
+  > .v-data-table__td-value > .v-icon {
+    &.v-theme--light {
+      color: rgba(0, 0, 0, .54);
+    }
+
+    &.v-theme--dark {
+      color: #fff;
+    }
+  }
+}
+
+// Let the label and value share the available width according to their content.
+.MobileFlexTable .v-data-table__tr--mobile > td {
+  display: flex;
+  justify-content: space-between;
+  column-gap: 0;
+
+  > .v-data-table__td-title {
+    padding-inline-end: 16px;
+  }
+}
+
+.MobileFlexTable--right .v-data-table__tr--mobile > td > .v-data-table__td-value {
+  text-align: right;
+}
+
+.MobileEndTable .v-data-table__tr--mobile > td > .v-data-table__td-value {
+  justify-self: end;
+}
+
+// Templates and workflows use the first column for the expand toggle.
+.ExpandableTable {
+  thead th:first-child,
+  .v-data-table__td--expanded-row {
+    padding-right: 0 !important;
+  }
+
+  .v-data-table__td--expanded-row > .v-btn {
+    width: 24px;
+    height: 24px;
+  }
+
+  @media #{map.get(settings.$display-breakpoints, 'sm-and-down')} {
+    .v-data-table__tr--mobile > .v-data-table__td--expanded-row {
+      display: none !important;
+    }
+  }
+}
+
+.FieldTable {
+  .v-table__wrapper {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    td {
+      border-bottom: 0 !important;
+    }
+    td:last-child {
+      padding-right: 15px !important;
+    }
+    td:first-child {
+      padding-left: 5px !important;
+    }
+  }
+}
+
+// A table with one rows-per-page option: Vuetify 2 showed no rows-per-page select.
+.FixedPageSizeTable .v-data-table-footer__items-per-page {
+  display: none;
+}

@@ -62,7 +62,7 @@ When creating a pull-request you should:
 
 Open [localhost:3000](http://localhost:3000)
 
-Note: for Windows, you may need [Cygwin](https://www.cygwin.com/) to run certain commands because the [reflex](github.com/cespare/reflex) package probably doesn't work on Windows.
+Note: for Windows, you may need [Cygwin](https://www.cygwin.com/) to run certain commands because the [reflex](https://github.com/cespare/reflex) package probably doesn't work on Windows.
 You may encounter issues when running `task watch`, but running `task build` etc... will still be OK.
 
 ## Integration tests

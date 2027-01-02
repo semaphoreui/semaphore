@@ -20,14 +20,14 @@ Il campo è di sola lettura quando la chiave è impostata nella configurazione d
 (`subscription.key` o `subscription.key_file`, o le variabili `SEMAPHORE_SUBSCRIPTION_KEY`
 e `SEMAPHORE_SUBSCRIPTION_KEY_FILE`): la chiave può allora essere cambiata solo lì.
 
-## Upload key file {#subscription-upload}
+## Carica file della chiave {#subscription-upload}
 
 Visibile quando non è ancora stato attivato alcun abbonamento.
 
 Legge la chiave da un file sul tuo computer (`.txt`, `.key`, `.pem` o `.lic`) nel campo sopra. La
 chiave non viene attivata finché non premi **Activate New Key**.
 
-## Key actions {#subscription-actionsMenu}
+## Azioni della chiave {#subscription-actionsMenu}
 
 Visibile quando un abbonamento è attivo o è scaduto.
 

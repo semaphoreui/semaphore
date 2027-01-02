@@ -108,7 +108,7 @@
 }
 </style>
 <script>
-import CopyClipboardButton from '@/components/CopyClipboardButton.vue';
+import CopyClipboardButton from '@/design-system/components/CopyClipboardButton.vue';
 
 export default {
   components: { CopyClipboardButton },

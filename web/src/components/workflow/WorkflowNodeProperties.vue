@@ -18,16 +18,14 @@
           data-testid="workflowNodeProps-nodeId"
         >{{ $t('workflowNodeId') }} #{{ node.id }}</div>
       </div>
-      <v-btn
-        icon
-        variant="text"
+      <IconButton
+        :label="$t('close')"
         size="small"
-        :title="$t('close')"
         @click="$emit('close')"
         data-testid="workflowNodeProps-close"
       >
         <v-icon size="small">mdi-close</v-icon>
-      </v-btn>
+      </IconButton>
     </div>
 
     <v-divider />
@@ -39,8 +37,6 @@
         :label="$t('workflowNoteText')"
         :placeholder="$t('workflowNotePlaceholder')"
         :disabled="!canManage"
-        variant="outlined"
-        density="compact"
         auto-grow
         rows="4"
         hide-details="auto"
@@ -54,8 +50,6 @@
           :label="$t('name')"
           :disabled="!canManage"
           maxlength="255"
-          variant="outlined"
-          density="compact"
           hide-details="auto"
           class="mb-5"
           @update:model-value="emitChange"
@@ -70,8 +64,6 @@
           item-title="name"
           :label="$t('taskTemplate')"
           :disabled="!canManage"
-          variant="outlined"
-          density="compact"
           hide-details="auto"
           class="mb-5"
           @update:model-value="onTemplateChanged"
@@ -79,7 +71,7 @@
           data-testid="workflowNodeProps-templateId"
         />
 
-        <HighlightedCard
+        <Callout
             v-if="kind === 'task' && template"
             :key="`task-params-${node.id}-${node.template_id}`"
         >
@@ -93,7 +85,7 @@
               @unbind="setBinding($event, null)"
               data-testid="workflowNodeProps-taskParams"
           />
-        </HighlightedCard>
+        </Callout>
 
         <template v-if="kind === 'approval'">
           <v-text-field
@@ -102,8 +94,6 @@
             min="1"
             :label="$t('workflowApprovalTimeout')"
             :disabled="!canManage"
-            variant="outlined"
-            density="compact"
             hide-details="auto"
             class="mb-5"
             @update:model-value="emitChange"
@@ -113,8 +103,6 @@
             v-model="node.approval_message"
             :label="$t('workflowApprovalMessage')"
             :disabled="!canManage"
-            variant="outlined"
-            density="compact"
             hide-details="auto"
             class="mb-5"
             @update:model-value="emitChange"
@@ -131,8 +119,6 @@
           :hint="$t('workflowDelayHint')"
           persistent-hint
           :disabled="!canManage"
-          variant="outlined"
-          density="compact"
           hide-details="auto"
           class="mb-5"
           @update:model-value="emitChange"
@@ -147,8 +133,6 @@
           item-title="name"
           :label="$t('inventory')"
           :disabled="!canManage"
-          variant="outlined"
-          density="compact"
           hide-details="auto"
           class="mb-5"
           @update:model-value="emitChange"
@@ -212,13 +196,14 @@
 <script>
 import TaskParamsForm from '@/components/TaskParamsForm.vue';
 import { APP_ICONS } from '@/lib/constants';
-import HighlightedCard from "@/components/HighlightedCard.vue";
+import Callout from '@/design-system/components/Callout.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 // Right-hand panel of the editor. `modelValue` is the editor's working copy of the
 // node; the fields edit it in place and every change emits `update:modelValue` so the
 // canvas can repaint the card.
 export default {
-  components: {HighlightedCard, TaskParamsForm },
+  components: { Callout, TaskParamsForm, IconButton },
 
   props: {
     modelValue: { type: Object, required: true },

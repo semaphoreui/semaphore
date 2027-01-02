@@ -1,9 +1,6 @@
 <template>
   <div v-if="items != null">
-    <v-toolbar flat>
-      <v-app-bar-nav-icon @click="showDrawer()"></v-app-bar-nav-icon>
-      <v-toolbar-title>{{ $t('integrations') }}</v-toolbar-title>
-    </v-toolbar>
+    <PageHeader test-id="integrationCalls" :title="$t('integrations')" />
 
     <IntegrationsMenu :project-id="projectId" />
 
@@ -30,8 +27,6 @@
             :items="integrationOptions"
             :label="$t('integration')"
             class="mr-4"
-            density="compact"
-            variant="outlined"
             hide-details
             style="max-width: 260px"
             @update:model-value="applyIntegration"
@@ -42,8 +37,6 @@
             :label="$t('alias')"
             append-inner-icon="mdi-magnify"
             clearable
-            density="compact"
-            variant="outlined"
             hide-details
             style="max-width: 260px"
             @keyup.enter="applyAlias(alias)"
@@ -62,7 +55,7 @@
         :loading="loading"
         :no-data-text="$t('noIntegrationCalls')"
         hide-default-footer
-        class="IntegrationCallsTable"
+        class="TallRowsTable IntegrationCallsTable"
         @click:row="(e, { item }) => openCall(item)"
       >
         <template v-slot:item.created="{ item }">
@@ -123,21 +116,26 @@
           :disabled="loading"
           :items="perPageOptions"
           class="mr-4"
-          density="compact"
           variant="underlined"
           hide-details
           style="max-width: 72px"
         ></v-select>
 
-        <v-btn :disabled="loading || pageIndex === 0" icon variant="text" @click="goPrev()">
-          <v-icon>mdi-chevron-left</v-icon>
-        </v-btn>
+        <IconButton
+          icon="mdi-chevron-left"
+          :label="$t('previousPage')"
+          :disabled="loading || pageIndex === 0"
+          @click="goPrev()"
+        />
 
         <span class="mx-2 text-medium-emphasis">{{ rangeStart }} - {{ rangeEnd }}</span>
 
-        <v-btn :disabled="loading || !hasNext" icon variant="text" @click="goNext()">
-          <v-icon>mdi-chevron-right</v-icon>
-        </v-btn>
+        <IconButton
+          icon="mdi-chevron-right"
+          :label="$t('nextPage')"
+          :disabled="loading || !hasNext"
+          @click="goNext()"
+        />
       </div>
 
       <v-navigation-drawer
@@ -160,10 +158,6 @@
 </template>
 
 <style lang="scss">
-.IntegrationCallsTable td {
-  height: 60px !important;
-}
-
 .IntegrationCallsTable tbody tr {
   cursor: pointer;
 }
@@ -176,6 +170,8 @@ import TaskLink from '@/components/TaskLink.vue';
 import IntegrationCallCard from '@/components/IntegrationCallCard.vue';
 import IntegrationsMenu from '@/components/IntegrationsMenu.vue';
 import ProFeatureEmpty from '@/components/ProFeatureEmpty.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 const OUTCOME_COLORS = {
   ok: 'success',
@@ -188,7 +184,7 @@ export default {
   mixins: [ItemListPageBase],
 
   components: {
-    TaskLink, IntegrationCallCard, IntegrationsMenu, ProFeatureEmpty,
+    TaskLink, IntegrationCallCard, IntegrationsMenu, ProFeatureEmpty, PageHeader, IconButton,
   },
 
   props: {

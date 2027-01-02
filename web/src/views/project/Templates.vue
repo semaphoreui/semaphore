@@ -32,14 +32,12 @@
             data-testid="templatesViewsDialog-docs"
             @click="docs.toggle()"
           />
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-close"
+            :label="$t('close')"
             @click="closeEditViewDialog()"
             data-testid="templatesViewsDialog-close"
-          >
-            <v-icon>mdi-close</v-icon>
-          </v-btn>
+          />
         </v-card-title>
         <v-card-text class="pt-3">
           <EditViewsForm :project-id="projectId"/>
@@ -71,16 +69,7 @@
       test-id="newTaskDialog"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="templates-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title data-testid="templates-title">
-        {{ $t('taskTemplates2') }}
-      </v-toolbar-title>
-      <v-spacer></v-spacer>
-
+    <PageHeader test-id="templates" :title="$t('taskTemplates2')">
       <v-menu location="bottom">
         <template v-slot:activator="{ props }">
           <v-btn
@@ -131,15 +120,13 @@
         </v-list>
       </v-menu>
 
-      <v-btn
-        icon
-        variant="text"
+      <IconButton
+        icon="mdi-cog"
+        :label="$t('settings')"
         @click="settingsSheet = true"
         data-testid="templates-tableSettings"
-      >
-        <v-icon>mdi-cog</v-icon>
-      </v-btn>
-    </v-toolbar>
+      />
+    </PageHeader>
 
     <!-- The active tab follows the route, as in Vuetify 2. Vuetify 3/4 select a link tab only when
          its link becomes active, and a group ignores the selection of a disabled tab: the tabs are
@@ -165,23 +152,21 @@
         <ViewTemplateStats v-if="view.show_template_stats" :stats="view.template_stats"/>
       </v-tab>
 
-      <v-btn
-        icon
-        variant="text"
+      <IconButton
+        v-if="can(USER_PERMISSIONS.manageProjectResources)"
+        icon="mdi-pencil"
+        :label="$t('edit')"
         class="mt-2 ml-4"
         @click="editViewsDialog = true"
-        v-if="can(USER_PERMISSIONS.manageProjectResources)"
         data-testid="templates-editViews"
-      >
-        <v-icon>mdi-pencil</v-icon>
-      </v-btn>
+      />
     </v-tabs>
 
     <v-divider style="margin-top: -1px;"/>
 
     <v-data-table
       hide-default-footer
-      class="mt-4 templates-table"
+      class="mt-4 templates-table ExpandableTable MobileEndTable"
       show-expand
       :headers="tableHeaders"
       :items="items"
@@ -240,7 +225,7 @@
 
       <template v-slot:item.status="{ item }">
         <div class="mt-2 mb-2 d-flex" v-if="item.last_task != null">
-          <TaskStatus :status="item.last_task.status" data-testid="templates-rowStatus"/>
+          <StatusChip :status="item.last_task.status" data-testid="templates-rowStatus"/>
         </div>
         <div
           v-else
@@ -320,22 +305,6 @@
   </div>
 </template>
 <style lang="scss">
-@use 'sass:map';
-@use '@/scss/variables' as settings;
-
-// The expand column, first (Vuetify 3 adds it last unless the headers place it).
-.templates-table thead th:first-child,
-.templates-table .v-data-table__td--expanded-row {
-  padding-right: 0 !important;
-}
-
-// The expand toggle: the 24 px chevron icon of Vuetify 2 (`.v-data-table__expand-icon`), not a
-// small icon button of 28 px, so the column is 26 px wide.
-.templates-table .v-data-table__td--expanded-row > .v-btn {
-  width: 24px;
-  height: 24px;
-}
-
 // The app icon in front of the name: an icon without a colour is grey (.54) in the light theme and
 // white in the dark one (`.theme--light.v-icon`), not the text colour of the cell.
 .templates-table__app-icon.v-theme--light {
@@ -345,30 +314,16 @@
 .templates-table__app-icon.v-theme--dark {
   color: #fff;
 }
-
-// Mobile rows: the value sits at the right end of the row (`.v-data-table__mobile-row__cell`, a
-// shrink-to-fit flex item); Vuetify 4 stretches it over the second grid column, so a block value
-// (the "Not launched" line, the status chip) started at the middle of the row.
-.templates-table .v-data-table__tr--mobile > td > .v-data-table__td-value {
-  justify-self: end;
-}
-
-// Mobile rows: no expand cell (Vuetify 2 hid the first mobile row, the same cell).
-@media #{map.get(settings.$display-breakpoints, 'sm-and-down')} {
-  .templates-table .v-data-table__tr--mobile > .v-data-table__td--expanded-row {
-    display: none !important;
-  }
-}
 </style>
 <script>
 import ItemListPageBase from '@/components/ItemListPageBase';
 import TaskLink from '@/components/TaskLink.vue';
 import axios from 'axios';
+import EventBus from '@/event-bus';
 import EditViewsForm from '@/components/EditViewsForm.vue';
 import TableSettingsSheet from '@/components/TableSettingsSheet.vue';
 import TaskList from '@/components/TaskList.vue';
-import EventBus from '@/event-bus';
-import TaskStatus from '@/components/TaskStatus.vue';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import socket from '@/socket';
 import NewTaskDialog from '@/components/NewTaskDialog.vue';
 
@@ -378,6 +333,8 @@ import AppsMixin from '@/components/AppsMixin';
 import HelpButton from '@/components/HelpButton.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
 import ViewTemplateStats from '@/components/ViewTemplateStats.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 // Task events of a burst (a workflow, a schedule firing many templates) share one re-read of the
 // view counts.
@@ -389,12 +346,14 @@ export default {
     HelpButton,
     HelpDialog,
     TableSettingsSheet,
-    TaskStatus,
+    StatusChip,
     TaskLink,
     TaskList,
     EditViewsForm,
     NewTaskDialog,
     ViewTemplateStats,
+    PageHeader,
+    IconButton,
   },
   props: {
     features: Object,

@@ -42,33 +42,15 @@
       @yes="deleteItem(itemId, true)"
     />
 
-    <v-alert
+    <ProNotice
       v-if="!features.global_roles_management"
-      variant="tonal"
-      color="hsl(348deg, 86%, 61%)"
-      class="PageAlert"
+      feature="global_roles_management"
+      :can-upgrade="isAdmin"
+      test-id="globalRoles"
       data-testid="globalRoles-licenseAlert"
     >
-      <span
-        class="mr-1"
-        v-html="$t('global_roles_only_pro')"
-        data-testid="globalRoles-licenseAlertText"
-      ></span>
-
-      <v-btn
-        variant="flat"
-        v-if="isAdmin"
-        color="hsl(348deg, 86%, 61%)"
-        @click="upgradeToPro('global_roles_management')"
-        data-testid="globalRoles-upgrade"
-      >
-        {{ $t('upgrade_to_pro') }}
-      </v-btn>
-
-      <span v-else style="font-weight: bold" data-testid="globalRoles-contactAdmin">
-        {{ $t('contact_admin_to_upgrade') }}
-      </span>
-    </v-alert>
+      <span v-html="$t('global_roles_only_pro')" data-testid="globalRoles-licenseAlertText"></span>
+    </ProNotice>
 
     <v-alert
       variant="tonal"
@@ -84,7 +66,7 @@
       :headers="headers"
       :items="items"
       item-value="id"
-      class="mt-4 FixedPageSizeTable UsersTable"
+      class="mt-4 FixedPageSizeTable MobileFlexTable CellIconsTable"
       :items-per-page-options="[20]"
       :items-per-page="20"
       :page-text="items.length === 0 ? '–' : undefined"
@@ -108,25 +90,21 @@
       </template>
       <template v-slot:item.actions="{ item }">
         <div style="white-space: nowrap" data-testid="globalRoles-rowActions">
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-delete"
+            :label="$t('delete')"
             class="mr-1"
             @click="askDeleteItem(item.id)"
             data-testid="globalRoles-rowDelete"
-          >
-            <v-icon>mdi-delete</v-icon>
-          </v-btn>
+          />
 
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-pencil"
+            :label="$t('edit')"
             class="mr-1"
             @click="editItem(item.id)"
             data-testid="globalRoles-rowEdit"
-          >
-            <v-icon>mdi-pencil</v-icon>
-          </v-btn>
+          />
         </div>
       </template>
     </v-data-table>
@@ -136,13 +114,15 @@
 import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import ItemListPageBase from '@/components/ItemListPageBase';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import GlobalRoleForm from '@/components/EditGlobalRoleForm.vue';
 import TemplatePermissionsChips from '@/components/TemplatePermissionsChips.vue';
 import { GLOBAL_PERMISSIONS } from '@/lib/constants';
 import { hasGlobalPermission } from '@/lib/role-permissions';
+import ProNotice from '@/design-system/components/ProNotice.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 /**
  * The global roles of the instance: roles that grant instance-wide permissions to the users
@@ -157,10 +137,12 @@ export default {
   },
 
   components: {
+    ProNotice,
     YesNoDialog,
     GlobalRoleForm,
     EditDialog,
     TemplatePermissionsChips,
+    IconButton,
   },
 
   data() {

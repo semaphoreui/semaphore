@@ -98,7 +98,7 @@
       :headers="headers"
       :items="inventories"
       hide-default-footer
-      class="mt-4 TemplateWorkspacesTable"
+      class="mt-4 CenteredTable MobileEndTable"
       :items-per-page="-1"
       data-testid="templateState-table"
       :data-state="inventories.length === 0 ? 'empty' : 'ready'"
@@ -157,48 +157,13 @@
 
   </div>
 </template>
-<style lang="scss">
-.TemplateWorkspacesTable {
-  max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
-  margin: auto;
-
-  // The inset switch of Vuetify 2 (`.v-input--switch--inset`): the control 48 × 24 px and 8 px
-  // after it, the track (48 × 28) 4 px out to the left at .32, a white thumb when off. Vuetify 4
-  // makes the control 40 px high (a row 16 px higher) and starts the track at the control.
-  // The column of the switch keeps its width: a Vuetify 4 `v-input` may shrink to 0 px beside
-  // the wide name column.
-  .v-switch--inset {
-    min-width: max-content;
-
-    .v-selection-control__wrapper {
-      height: 24px;
-      margin-inline: -4px 12px;
-    }
-
-    .v-switch__track {
-      opacity: .32;
-    }
-  }
-
-  .v-switch--inset.v-theme--light
-    .v-selection-control:not(.v-selection-control--dirty) .v-switch__thumb {
-    background-color: #fff;
-  }
-
-  // Mobile rows: the value at the right end of the row (`.v-data-table__mobile-row__cell`, a
-  // shrink-to-fit flex item); Vuetify 4 stretches it over the second grid column.
-  .v-data-table__tr--mobile > td > .v-data-table__td-value {
-    justify-self: end;
-  }
-}
-</style>
 <script>
 
 import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
 import TerraformInventoryForm from '@/components/TerraformInventoryForm.vue';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import { APP_INVENTORY_TITLE } from '@/lib/constants';
 import AppsMixin from '@/components/AppsMixin';
 import ProjectMixin from '@/components/ProjectMixin';

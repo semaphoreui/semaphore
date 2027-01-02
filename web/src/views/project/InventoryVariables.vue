@@ -93,7 +93,7 @@ import { USER_PERMISSIONS } from '@/lib/constants';
 import codeEditorExtensions, { CODEMIRROR5_LOOK } from '@/lib/codeEditor';
 import PermissionsCheck from '@/components/PermissionsCheck';
 import ProjectMixin from '@/components/ProjectMixin';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 
 export default {
   mixins: [PermissionsCheck, ProjectMixin],

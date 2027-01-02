@@ -19,8 +19,6 @@
         :rules="[v => !!v || $t('name_required')]"
         required
         :disabled="formSaving"
-        variant="outlined"
-        density="compact"
         class="mb-2"
         data-testid="inventorySourceForm-name"
       ></v-text-field>
@@ -93,8 +91,6 @@
         :suffix="$t('inventory_sources_minutes')"
         :rules="[v => validInterval(v) || $t('inventory_sources_sync_interval_invalid')]"
         :disabled="formSaving"
-        variant="outlined"
-        density="compact"
         class="mt-2"
         style="width: 200px"
         data-testid="inventorySourceForm-syncInterval"

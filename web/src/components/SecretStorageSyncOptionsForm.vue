@@ -19,8 +19,6 @@
           class="mb-2"
           v-model="p.path"
           :label="$t('path')"
-          variant="outlined"
-          density="compact"
           @update:model-value="emitPaths"
           hide-details
           data-testid="secretStorageSync-path"
@@ -30,8 +28,6 @@
           <v-text-field
             v-model="p.separator"
             :label="$t('separator')"
-            variant="outlined"
-            density="compact"
             style="flex: 1"
             @update:model-value="emitPaths"
             hide-details
@@ -40,8 +36,6 @@
           <v-text-field
             v-model="p.prefix"
             :label="$t('prefix')"
-            variant="outlined"
-            density="compact"
             style="flex: 1"
             @update:model-value="emitPaths"
             hide-details
@@ -50,15 +44,13 @@
         </div>
       </div>
 
-      <v-btn
-        icon
-        variant="text"
+      <IconButton
+        icon="mdi-delete"
+        :label="$t('removePath')"
         class="ml-1 mt-1"
         @click="removePath(i)"
         data-testid="secretStorageSync-removePath"
-      >
-        <v-icon>mdi-delete</v-icon>
-      </v-btn>
+      />
     </div>
 
     <v-btn
@@ -75,7 +67,11 @@
 </template>
 
 <script>
+import IconButton from '@/design-system/components/IconButton.vue';
+
 export default {
+  components: { IconButton },
+
   props: {
     modelValue: {
       type: Array,

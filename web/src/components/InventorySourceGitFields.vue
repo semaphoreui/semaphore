@@ -10,8 +10,6 @@
       :rules="[v => !!v || $t('repository_required')]"
       required
       :disabled="disabled"
-      variant="outlined"
-      density="compact"
       class="mb-2"
       data-testid="inventorySourceForm-repository"
     ></v-select>
@@ -24,8 +22,6 @@
       placeholder="inventory/prod.yml"
       persistent-placeholder
       :disabled="disabled"
-      variant="outlined"
-      density="compact"
       data-testid="inventorySourceForm-path"
     ></v-text-field>
   </div>

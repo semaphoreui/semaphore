@@ -1,4 +1,3 @@
-
 <template>
   <div
     v-if="items != null && workflows != null"
@@ -45,15 +44,7 @@
       @yes="deleteItem(itemId)"
     />
 
-    <v-toolbar flat>
-      <v-app-bar-nav-icon
-        @click="showDrawer()"
-        data-testid="schedule-drawerToggle"
-      ></v-app-bar-nav-icon>
-      <v-toolbar-title class="flex-0-1" data-testid="schedule-title">
-        {{ $t('schedule') }}
-      </v-toolbar-title>
-      <v-spacer></v-spacer>
+    <PageHeader test-id="schedule" :title="$t('schedule')">
       <v-menu location="bottom">
         <template v-slot:activator="{ props }">
           <v-btn
@@ -91,8 +82,7 @@
           </v-list-item>
         </v-list>
       </v-menu>
-
-    </v-toolbar>
+    </PageHeader>
 
     <v-divider />
 
@@ -100,7 +90,7 @@
       :headers="headers"
       :items="items"
       hide-default-footer
-      class="mt-4 ScheduleTable"
+      class="mt-4 CenteredTable MobileEndTable ScheduleTable"
       :items-per-page="-1"
       data-testid="schedule-table"
       :data-state="items.length === 0 ? 'empty' : 'ready'"
@@ -113,7 +103,6 @@
           :disabled="!can(USER_PERMISSIONS.manageProjectResources)"
           v-model="item.active"
           inset
-          style="min-width: max-content"
           @update:model-value="setActive(item.id, $event)"
           data-testid="schedule-rowActive"
         ></v-switch>
@@ -191,30 +180,7 @@
 
 </template>
 <style lang="scss">
-// Not an inline style: the utility `mt-4` of Vuetify 4 has no `!important` and would lose to it.
 .ScheduleTable {
-  max-width: calc(var(--breakpoint-xl) - var(--nav-drawer-width) - 200px);
-  margin: auto;
-
-  // The inset switch of Vuetify 2 (`.v-input--switch--inset`): the control 48 × 24 px and 8 px
-  // after it, the track (48 × 28) 4 px out to the left at .32, a white thumb when off. Vuetify 4
-  // makes the control 40 px high (a row 16 px higher) and starts the track at the control.
-  .v-switch--inset {
-    .v-selection-control__wrapper {
-      height: 24px;
-      margin-inline: -4px 12px;
-    }
-
-    .v-switch__track {
-      opacity: .32;
-    }
-  }
-
-  .v-switch--inset.v-theme--light
-    .v-selection-control:not(.v-selection-control--dirty) .v-switch__thumb {
-    background-color: #fff;
-  }
-
   // Disabled (no right to manage, `.v-input--is-disabled`): an inactive switch is a faint track and
   // a light thumb, an active one is in the primary colour at .6; not the whole control at .38.
   .v-switch--inset .v-selection-control--disabled {
@@ -251,13 +217,6 @@
       background-color: #424242;
     }
   }
-
-  // Mobile rows: the value at the right end of the row (`.v-data-table__mobile-row__cell`, a
-  // shrink-to-fit flex item); Vuetify 4 stretches it over the second grid column, so the switch
-  // and the template link sat in the middle of the row.
-  .v-data-table__tr--mobile > td > .v-data-table__td-value {
-    justify-self: end;
-  }
 }
 </style>
 <script>
@@ -268,12 +227,13 @@ import axios from 'axios';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezonePlugin from 'dayjs/plugin/timezone';
+import PageHeader from '@/design-system/components/PageHeader.vue';
 
 dayjs.extend(utc);
 dayjs.extend(timezonePlugin);
 
 export default {
-  components: { TaskList, ScheduleForm },
+  components: { TaskList, ScheduleForm, PageHeader },
   mixins: [ItemListPageBase],
   props: {
     systemInfo: Object,

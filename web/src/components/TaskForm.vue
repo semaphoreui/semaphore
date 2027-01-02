@@ -53,8 +53,6 @@
       :rules="[v => !!v || $t('build_version_required')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="newTask-buildTaskId"
     />
 
@@ -71,8 +69,6 @@
       v-model="item.message"
       :label="$t('messageOptional')"
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="newTask-message"
     />
 
@@ -89,8 +85,6 @@
         :rules="[
             val => !v.required || !!val || v.title + $t('isRequired'),
           ]"
-        variant="outlined"
-        density="compact"
       />
 
       <v-select
@@ -107,8 +101,6 @@
         :items="v.values"
         item-title="name"
         item-value="value"
-        variant="outlined"
-        density="compact"
         :multiple="v.type === 'select'"
         :chips="v.type === 'select'"
         class="TaskForm__select"
@@ -137,8 +129,6 @@
         ]"
         rows="3"
         auto-grow
-        variant="outlined"
-        density="compact"
         class="TaskForm__text"
         :data-testid="`newTask-survey-${v.name}`"
       />
@@ -154,8 +144,6 @@
           val => !val || v.type !== 'int' || /^\d+$/.test(val) ||
           v.title + ' ' + $t('mustBeInteger'),
         ]"
-        variant="outlined"
-        density="compact"
         :data-testid="`newTask-survey-${v.name}`"
       />
     </div>
@@ -163,8 +151,6 @@
     <v-text-field
       v-model="git_branch"
       :label="fieldLabel('branch')"
-      variant="outlined"
-      density="compact"
       required
       :disabled="formSaving"
       v-if="canOverrideBranch"
@@ -177,8 +163,6 @@
       :items="inventory"
       item-value="id"
       item-title="name"
-      variant="outlined"
-      density="compact"
       required
       :disabled="formSaving"
       v-if="inventory != null && needInventory"
