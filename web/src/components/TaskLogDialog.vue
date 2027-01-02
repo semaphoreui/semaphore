@@ -150,7 +150,7 @@
 </style>
 <script>
 import TaskLogView from '@/components/TaskLogView.vue';
-import EditDialog from '@/components/EditDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
 import ProjectMixin from '@/components/ProjectMixin';
 
 export default {

@@ -30,8 +30,6 @@
         :readonly="imported"
         :append-inner-icon="imported ? 'mdi-lock' : undefined"
         :disabled="formSaving"
-        variant="outlined"
-        density="compact"
         data-testid="inventoryHostForm-name"
       ></v-text-field>
 
@@ -39,8 +37,6 @@
         v-model="item.description"
         :label="$t('description')"
         :disabled="formSaving"
-        variant="outlined"
-        density="compact"
         data-testid="inventoryHostForm-description"
       ></v-text-field>
 
@@ -54,8 +50,6 @@
         multiple
         chips
         :disabled="formSaving"
-        variant="outlined"
-        density="compact"
         data-testid="inventoryHostForm-groups"
       >
         <template v-slot:chip="{ props, item: option }">

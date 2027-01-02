@@ -49,8 +49,6 @@
       :label="$t('email')"
       v-model="item.email"
       data-testid="teamMember-email"
-      variant="outlined"
-      density="compact"
     />
 
     <v-autocomplete
@@ -64,8 +62,6 @@
       :rules="[v => !!v || $t('user_required')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       :menu-props="{ contentClass: 'TeamAutocompleteMenu' }"
     ></v-autocomplete>
 
@@ -79,8 +75,6 @@
       :rules="[v => !!v || $t('role_required')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       :menu-props="{ location: 'top', origin: 'top', contentClass: 'TeamRoleMenu', maxHeight: 304 }"
     >
       <template v-slot:item="{ props, item: role }">

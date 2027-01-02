@@ -21,8 +21,6 @@
         :rules="[v => !!v || $t('name_required')]"
         required
         :disabled="formSaving"
-        variant="outlined"
-        density="compact"
         data-testid="repository-name"
     ></v-text-field>
 
@@ -36,8 +34,6 @@
         required
         :disabled="formSaving"
         :hide-details="true"
-        variant="outlined"
-        density="compact"
         data-testid="repository-gitUrl"
     ></v-text-field>
 
@@ -75,8 +71,6 @@
         :rules="[v => !!v || $t('key_required')]"
         required
         :disabled="formSaving"
-        variant="outlined"
-        density="compact"
         class="RepositoryForm__key"
         data-testid="repository-sshKeyId"
     >
@@ -119,8 +113,6 @@
       :hide-no-data="!canTest"
       :no-data-text="refsText"
       :return-object="false"
-      variant="outlined"
-      density="compact"
       data-testid="repository-gitBranch"
       @update:menu="$event && loadRefs()"
     ></v-combobox>

@@ -38,8 +38,6 @@
             v-model="searchText"
             :label="$t('inventory_groups_search')"
             prepend-inner-icon="mdi-magnify"
-            density="compact"
-            variant="outlined"
             hide-details
             clearable
             style="max-width: 320px"
@@ -50,8 +48,6 @@
           v-model="sourceFilter"
           :items="sourceFilterItems"
           :label="$t('inventory_source_filter')"
-          density="compact"
-          variant="outlined"
           hide-details
           style="max-width: 240px"
           data-testid="inventoryGroups-sourceFilter"
@@ -194,8 +190,8 @@ import { getErrorMessage } from '@/lib/error';
 import { USER_PERMISSIONS } from '@/lib/constants';
 import PermissionsCheck from '@/components/PermissionsCheck';
 import ProjectMixin from '@/components/ProjectMixin';
-import EditDialog from '@/components/EditDialog.vue';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import InventoryGroupForm from '@/components/InventoryGroupForm.vue';
 
 export default {

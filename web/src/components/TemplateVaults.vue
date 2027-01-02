@@ -35,6 +35,8 @@
             </v-alert>
 
             <v-text-field
+              variant="underlined"
+              density="default"
               :label="$t('vaultName')"
               placeholder="default"
               v-model.trim="editedVault.name"
@@ -43,6 +45,8 @@
             />
 
             <v-select
+              variant="underlined"
+              density="default"
               v-model="editedVault.type"
               :label="$t('type')"
               :items="vaultTypes"
@@ -56,6 +60,8 @@
             />
 
             <v-select
+              variant="underlined"
+              density="default"
               v-model="editedVault.vault_key_id"
               v-if="editedVault.type === 'password'"
               :label="$t('vaultPassword2')"
@@ -70,6 +76,8 @@
             ></v-select>
 
             <v-text-field
+              variant="underlined"
+              density="default"
               v-model="editedVault.script"
               v-if="editedVault.type === 'script'"
               :label="$t('vaultScript')"

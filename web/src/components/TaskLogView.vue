@@ -28,7 +28,7 @@
       class="overflow-auto text-no-wrap px-5 task-log-view__status"
       data-testid="taskLog-statusBar"
     >
-      <TaskStatus :status="item.status" data-testid="task-status" />
+      <StatusChip :status="item.status" data-testid="task-status" />
 
       <span class="ml-3 hidden-xs task-log-view__status_part" data-testid="taskLog-started">
 
@@ -287,7 +287,7 @@ $task-log-status-tab-height:
 </style>
 <script>
 import axios from 'axios';
-import TaskStatus from '@/components/TaskStatus.vue';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import socket from '@/socket';
 import { computed, ref } from 'vue';
 import { useVirtualizer } from '@tanstack/vue-virtual';
@@ -302,7 +302,7 @@ const LOG_BUFFER = Math.round(LOG_KEEPS / 3);
 
 export default {
   components: {
-    TaskDetails, AnsibleStageView, TaskStatus, TaskLogViewRecord,
+    TaskDetails, AnsibleStageView, StatusChip, TaskLogViewRecord,
   },
 
   mixins: [ProjectMixin],

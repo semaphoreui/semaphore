@@ -19,8 +19,6 @@
       :rules="[(v) => !!v || $t('name_required')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="integrationGroupForm-name"
     ></v-text-field>
 
@@ -34,8 +32,6 @@
       :rules="[(v) => !!v || $t('endpointRequired')]"
       :disabled="formSaving"
       :no-data-text="$t('noEndpoints')"
-      variant="outlined"
-      density="compact"
       class="IntegrationGroupForm__endpoint"
       :menu-props="{ maxHeight: 304, offset: 1 }"
       data-testid="integrationGroupForm-endpointId"

@@ -141,7 +141,7 @@
 <script>
 import ItemListPageBase from '@/components/ItemListPageBase';
 import EditTemplatePermissionDialog from '@/components/EditTemplatePermissionDialog.vue';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import TemplatePermissionsChips from '@/components/TemplatePermissionsChips.vue';
 import axios from 'axios';
 import { USER_PERMISSIONS } from '@/lib/constants';

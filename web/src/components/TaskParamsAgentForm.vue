@@ -9,8 +9,6 @@
     persistent-hint
     rows="4"
     auto-grow
-    variant="outlined"
-    density="compact"
     :data-testid="testId"
   ></v-textarea>
 </template>

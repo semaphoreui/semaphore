@@ -13,16 +13,14 @@
           #{{ edge.source_node_id }} → #{{ edge.destination_node_id }}
         </div>
       </div>
-      <v-btn
-        icon
-        variant="text"
+      <IconButton
+        :label="$t('close')"
         size="small"
-        :title="$t('close')"
         @click="$emit('close')"
         data-testid="workflowEdgeProps-close"
       >
         <v-icon size="small">mdi-close</v-icon>
-      </v-btn>
+      </IconButton>
     </div>
 
     <v-divider />
@@ -34,8 +32,6 @@
         item-value="value"
         item-title="text"
         :disabled="!canManage"
-        variant="outlined"
-        density="compact"
         hide-details="auto"
         @update:model-value="emitChange"
         :menu-props="conditionMenuProps"
@@ -164,8 +160,6 @@
                 :error-messages="keyErrors(v.name)"
                 :hint="keyHint(v.name)"
                 persistent-hint
-                variant="outlined"
-                density="compact"
                 clearable
                 hide-details="auto"
                 class="WorkflowEdgeProperties__key"
@@ -214,11 +208,15 @@
 </template>
 
 <script>
+import IconButton from '@/design-system/components/IconButton.vue';
+
 // Output names: letters, digits, _ and -, not starting with a digit — the same
 // pattern the server validates (db.IsValidWorkflowOutputName).
 const OUTPUT_KEY_PATTERN = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 
 export default {
+  components: { IconButton },
+
   props: {
     // { source_node_id, destination_node_id, condition, input_mode?, input_mappings? }
     modelValue: { type: Object, required: true },

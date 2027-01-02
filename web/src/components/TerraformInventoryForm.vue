@@ -15,6 +15,8 @@
     >{{ formError }}</v-alert>
 
     <v-text-field
+      variant="underlined"
+      density="default"
       v-model="item.inventory"
       label="Workspace name"
       :rules="[v => !!v || $t('path_required')]"
@@ -27,6 +29,8 @@
     <!-- Follows the workspace name until it is typed over; left empty, it is that name again,
       shown as the placeholder -->
     <v-text-field
+      variant="underlined"
+      density="default"
       v-model="item.name"
       label="Display name"
       :placeholder="defaultName"
@@ -37,10 +41,10 @@
     ></v-text-field>
 
     <v-select
+      variant="underlined"
       v-model="item.ssh_key_id"
       label="SSH key for private modules *"
       :rules="[v => !!v || 'Key is required']"
-      density="compact"
       required
       :items="sshKeys"
       item-value="id"

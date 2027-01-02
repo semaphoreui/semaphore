@@ -15,8 +15,8 @@
       Task Status
       <v-spacer />
       <v-select
+        variant="underlined"
         hide-details
-        density="compact"
         :items="dateRanges"
         item-title="text"
         class="mr-6"
@@ -27,9 +27,9 @@
       />
 
       <v-select
+        variant="underlined"
         v-if="canRead"
         hide-details
-        density="compact"
         :items="users"
         item-title="text"
         style="width: 200px; max-width: 200px"

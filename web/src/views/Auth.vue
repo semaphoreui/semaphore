@@ -10,14 +10,12 @@
         <v-card-title>
           {{ $t('howToFixSigninIssues') }}
           <v-spacer></v-spacer>
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-close"
+            :label="$t('close')"
             @click="loginHelpDialog = false"
             data-testid="authHelpDialog-closeIcon"
-          >
-            <v-icon>mdi-close</v-icon>
-          </v-btn>
+          />
         </v-card-title>
         <v-card-text>
           <p class="text-body-large">
@@ -174,8 +172,8 @@
               </div>
 
               <v-text-field
+                density="default"
                 class="mt-6"
-                variant="outlined"
                 v-model="recoveryCode"
                 @keyup.enter="signIn"
                 :label="$t('Recovery code')"
@@ -233,10 +231,8 @@
                   v-bind:label="$t('username')"
                   :rules="[(v) => !!v || $t('username_required')]"
                   required
-                  variant="outlined"
                   :disabled="signInProcess"
                   id="auth-username"
-                  density="compact"
                   data-testid="auth-username"
                 ></v-text-field>
 
@@ -246,8 +242,6 @@
                   :rules="[(v) => !!v || $t('password_required')]"
                   type="password"
                   required
-                  variant="outlined"
-                  density="compact"
                   :disabled="signInProcess"
                   @keyup.enter="signIn"
                   id="auth-password"
@@ -390,8 +384,11 @@
 import axios from 'axios';
 import { getErrorMessage } from '@/lib/error';
 import EventBus from '@/event-bus';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
+  components: { IconButton },
+
   data() {
     return {
       signInFormValid: false,

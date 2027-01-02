@@ -102,25 +102,21 @@
 
       <template v-slot:item.actions="{ item }">
         <div style="white-space: nowrap" data-testid="integrationMatcher-rowActions">
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-delete"
+            :label="$t('delete')"
             class="mr-1"
             @click="askDeleteItem(item.id)"
             data-testid="integrationMatcher-rowDelete"
-          >
-            <v-icon>mdi-delete</v-icon>
-          </v-btn>
+          />
 
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-pencil"
+            :label="$t('edit')"
             class="mr-1"
             @click="editItem(item.id)"
             data-testid="integrationMatcher-rowEdit"
-          >
-            <v-icon>mdi-pencil</v-icon>
-          </v-btn>
+          />
         </div>
       </template>
     </v-data-table>
@@ -130,10 +126,11 @@
 import ItemListPageBase from '@/components/ItemListPageBase';
 
 import IntegrationMatcherForm from '@/components/IntegrationMatcherForm.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
   mixins: [ItemListPageBase],
-  components: { IntegrationMatcherForm },
+  components: { IntegrationMatcherForm, IconButton },
   computed: {
     // projectId() {
     //   if (/^-?\d+$/.test(this.$route.params.projectId)) {

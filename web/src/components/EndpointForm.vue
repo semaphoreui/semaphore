@@ -19,8 +19,6 @@
       :rules="[(v) => !!v || $t('name_required')]"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="endpointForm-name"
     ></v-text-field>
 
@@ -28,8 +26,6 @@
       v-model="item.description"
       :label="$t('description')"
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
       data-testid="endpointForm-description"
     ></v-text-field>
 

@@ -4,18 +4,7 @@
     data-testid="activeTasks-page"
     :data-state="items.length === 0 ? 'empty' : 'ready'"
   >
-    <v-toolbar flat>
-      <v-btn
-        icon
-        variant="text"
-        class="mr-4"
-        @click="returnToProjects()"
-        data-testid="activeTasks-back"
-      >
-        <v-icon>mdi-arrow-left</v-icon>
-      </v-btn>
-      <v-toolbar-title data-testid="activeTasks-title">{{ $t('activeTasks') }}</v-toolbar-title>
-    </v-toolbar>
+    <PageHeader test-id="activeTasks" back :title="$t('activeTasks')" />
 
     <v-divider />
 
@@ -49,7 +38,7 @@
 
       <template v-slot:item.status="{item}">
         <div class="pr-4">
-          <TaskStatus :status="item.status" data-testid="activeTasks-rowStatus"/>
+          <StatusChip :status="item.status" data-testid="activeTasks-rowStatus"/>
         </div>
       </template>
 
@@ -69,30 +58,29 @@
 
       <template v-slot:item.actions="{ item }">
         <div style="white-space: nowrap">
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            icon="mdi-stop"
+            :label="$t('stop')"
             class="mr-1"
             @click="deleteItem(item.task_id)"
             data-testid="activeTasks-rowStop"
-          >
-            <v-icon>mdi-stop</v-icon>
-          </v-btn>
+          />
         </div>
       </template>
     </v-data-table>
   </div>
 </template>
 <script>
-import EventBus from '@/event-bus';
 import ItemListPageBase from '@/components/ItemListPageBase';
-import TaskStatus from '@/components/TaskStatus.vue';
+import StatusChip from '@/design-system/components/StatusChip.vue';
+import PageHeader from '@/design-system/components/PageHeader.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
   mixins: [ItemListPageBase],
 
   components: {
-    TaskStatus,
+    StatusChip, PageHeader, IconButton,
   },
 
   props: {
@@ -120,7 +108,6 @@ export default {
   },
 
   methods: {
-
     getHeaders() {
       return [{
         title: this.$t('task', {}),
@@ -143,10 +130,6 @@ export default {
         sortable: false,
         width: 70,
       }];
-    },
-
-    async returnToProjects() {
-      EventBus.$emit('i-open-last-project');
     },
 
     getItemsUrl() {

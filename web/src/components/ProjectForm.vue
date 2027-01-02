@@ -21,8 +21,6 @@
       required
       :disabled="formSaving"
       data-testid="newProject-name"
-      variant="outlined"
-      density="compact"
     ></v-text-field>
 
     <v-text-field
@@ -37,8 +35,6 @@
       type="number"
       :step="1"
       data-testid="newProject-maxParallelTasks"
-      variant="outlined"
-      density="compact"
     ></v-text-field>
 
     <v-text-field
@@ -46,8 +42,6 @@
       :label="$t('telegramChatIdOptional')"
       :disabled="formSaving"
       data-testid="newProject-tg"
-      variant="outlined"
-      density="compact"
     ></v-text-field>
 
     <v-checkbox

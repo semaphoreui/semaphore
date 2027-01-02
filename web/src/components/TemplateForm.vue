@@ -141,6 +141,8 @@
 
           <div class="ml-4 mr-4 mt-6 TemplateForm__typeFields" v-if="item.type">
             <v-text-field
+              variant="underlined"
+              density="default"
               v-if="item.type === 'build'"
               v-model="item.start_version"
               :label="$t('startVersion')"
@@ -154,6 +156,8 @@
             ></v-text-field>
 
             <v-autocomplete
+              variant="underlined"
+              density="default"
               v-if="item.type === 'deploy'"
               v-model="item.build_template_id"
               :label="$t('buildTemplate')"
@@ -182,8 +186,6 @@
           v-model="item.name"
           :label="$t('name2')"
           :rules="[(v) => !!v || $t('name_required')]"
-          variant="outlined"
-          density="compact"
           required
           :disabled="formSaving"
           data-testid="templateForm-name"
@@ -197,8 +199,6 @@
             item-value="id"
             item-title="name"
             :rules="isFieldRequired('repository') ? [(v) => !!v || $t('repository_required')] : []"
-            variant="outlined"
-            density="compact"
             :required="isFieldRequired('repository')"
             :disabled="formSaving"
             v-if="canRead && needField('repository')"
@@ -237,7 +237,7 @@
           </v-tooltip>
         </div>
 
-        <HighlightedCard
+        <Callout
           v-if="setBranch"
           tick-left="calc(100% - 83px)"
           data-testid="templateForm-branchCard"
@@ -249,8 +249,6 @@
               data-testid="templateForm-gitBranch"
               v-model="item.git_branch"
               :label="fieldLabel('branch')"
-              variant="outlined"
-              density="compact"
               :disabled="formSaving || isMonorepo"
               :placeholder="$t('branch')"
               :hint="isMonorepo ? $t('monorepoBranchHint') : ''"
@@ -263,15 +261,13 @@
               data-testid="templateForm-gitBranch"
               v-model="item.git_branch"
               :label="fieldLabel('branch')"
-              variant="outlined"
-              density="compact"
               :disabled="formSaving || isMonorepo"
               :placeholder="$t('branch')"
               :hint="isMonorepo ? $t('monorepoBranchHint') : ''"
               :persistent-hint="isMonorepo"
             ></v-text-field>
           </div>
-        </HighlightedCard>
+        </Callout>
 
         <div v-if="needField('playbook')">
           <!-- A combobox, not an autocomplete: a path which is not in the list
@@ -284,8 +280,6 @@
             :rules="
               isFieldRequired('playbook') ? [(v) => !!v || $t('playbook_filename_required')] : []
             "
-            variant="outlined"
-            density="compact"
             clearable
             :required="isFieldRequired('playbook')"
             :disabled="formSaving"
@@ -329,8 +323,6 @@
               v-model="item.working_directory"
               :label="$t('workingDirectory')"
               :rules="[(v) => !!(v && v.trim()) || $t('working_directory_required')]"
-              variant="outlined"
-              density="compact"
               required
               :disabled="formSaving"
               data-testid="templateForm-workingDirectory"
@@ -344,8 +336,6 @@
           :items="inventory"
           item-value="id"
           item-title="name"
-          variant="outlined"
-          density="compact"
           required
           :disabled="formSaving"
           v-if="canRead && needField('inventory')"
@@ -353,6 +343,7 @@
         ></v-autocomplete>
 
         <v-autocomplete
+          density="default"
           v-model="item.environment_ids"
           :label="fieldLabel('environment')"
           :items="environment"
@@ -367,7 +358,6 @@
           multiple
           chips
           closable-chips
-          variant="outlined"
           :required="isFieldRequired('environment')"
           :disabled="formSaving"
           v-if="canRead && needField('environment')"
@@ -385,8 +375,6 @@
           item-value="id"
           item-title="title"
           :disabled="formSaving"
-          variant="outlined"
-          density="compact"
           data-testid="templateForm-viewId"
         ></v-autocomplete>
       </v-col>
@@ -404,8 +392,6 @@
             :label="fieldLabel('runner_tag')"
             item-value="tag"
             item-title="tag"
-            variant="outlined"
-            density="compact"
             :disabled="formSaving"
             :placeholder="$t('runner_tag')"
             clearable
@@ -419,8 +405,6 @@
               :label="$t('executor_image')"
               persistent-hint
               placeholder="semaphoreui/job:latest"
-              variant="outlined"
-              density="compact"
               clearable
               class="mb-4"
               :disabled="formSaving || !isExecutorImageAvailable"
@@ -429,7 +413,7 @@
 
             <v-chip
               v-if="isPro && !isExecutorImageAvailable"
-              color="hsl(348deg, 86%, 61%)"
+              color="pro"
               variant="flat"
               class="text-white TemplateForm__smallChip"
               size="small"
@@ -471,9 +455,9 @@
               </template>
             </v-checkbox>
 
-            <DropdownCard
+            <Callout
               v-if="item.jwt_params.enabled"
-              no-bottom-padding
+              class="pt-0"
               data-testid="templateForm-jwtCard"
             >
               <v-combobox
@@ -484,8 +468,6 @@
                 multiple
                 chips
                 closable-chips
-                variant="outlined"
-                density="compact"
                 :disabled="formSaving"
                 class="TemplateForm__chips"
                 data-testid="templateForm-jwtAudience"
@@ -503,12 +485,10 @@
                 :hint="jwtTtlHint"
                 persistent-hint
                 placeholder="1h"
-                variant="outlined"
-                density="compact"
                 :disabled="formSaving"
                 data-testid="templateForm-jwtTtl"
               ></v-text-field>
-            </DropdownCard>
+            </Callout>
           </template>
 
           <v-checkbox
@@ -519,7 +499,12 @@
             data-testid="templateForm-cronVisible"
           />
 
-          <DropdownCard v-if="canRead && cronVisible" data-testid="templateForm-cronCard">
+          <Callout
+            v-if="canRead && cronVisible"
+            class="pt-0"
+            text-class=""
+            data-testid="templateForm-cronCard"
+          >
             <v-select
               v-model="cronRepositoryId"
               :label="$t('repository2')"
@@ -530,8 +515,6 @@
               item-title="name"
               clearable
               :disabled="formSaving"
-              variant="outlined"
-              density="compact"
               data-testid="templateForm-cronRepositoryId"
             ></v-select>
 
@@ -543,12 +526,10 @@
               item-title="title"
               :items="cronFormats"
               :disabled="formSaving"
-              variant="outlined"
               hide-details
-              density="compact"
               data-testid="templateForm-cronFormat"
             />
-          </DropdownCard>
+          </Callout>
 
           <v-checkbox
             class="mt-0"
@@ -694,7 +675,7 @@
             <template v-if="!features.terraform_backend" v-slot:append>
               <v-chip
                 size="small"
-                color="hsl(348deg, 86%, 61%)"
+                color="pro"
                 variant="flat"
                 class="text-white"
               >PRO</v-chip>
@@ -704,8 +685,6 @@
           <v-text-field
             v-model="item.task_params.backend_filename"
             :label="fieldLabel('terraform_backend_filename')"
-            variant="outlined"
-            density="compact"
             :disabled="formSaving || !item.task_params.override_backend"
             placeholder="backend.tf"
             :rules="[(v) => validateBackendFilename(v) || $t('terraform_invalid_backend_filename')]"
@@ -750,8 +729,6 @@
                 || $t('agent_prompt_required')]"
               rows="6"
               auto-grow
-              variant="outlined"
-              density="compact"
               :disabled="formSaving"
               :hint="$t('agentPromptHint', { expressions: AGENT_PROMPT_EXPRESSIONS.join(', ') })"
               persistent-hint
@@ -1014,16 +991,14 @@ import {
 import AppFieldsMixin from '@/components/AppFieldsMixin';
 import AppsMixin from '@/components/AppsMixin';
 import RichEditor from '@/components/RichEditor.vue';
-import DropdownCard from '@/components/DropdownCard.vue';
-import HighlightedCard from '@/components/HighlightedCard.vue';
+import Callout from '@/design-system/components/Callout.vue';
 import SurveyVars from './SurveyVars';
 
 export default {
   mixins: [ItemFormBase, AppFieldsMixin, AppsMixin],
 
   components: {
-    DropdownCard,
-    HighlightedCard,
+    Callout,
     RichEditor,
     TemplateVaults,
     ArgsPicker,
