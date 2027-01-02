@@ -21,12 +21,11 @@
       required
       data-testid="runner-name"
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
     ></v-text-field>
 
     <div style="position: relative">
       <v-combobox
+        density="default"
         v-model="item.tags"
         :label="$t('Tags')"
         :items="tagSuggestions || []"
@@ -43,13 +42,12 @@
         chips
         closable-chips
         hide-selected
-        variant="outlined"
         hide-details
       />
 
       <v-chip
         v-if="!isTagsAvailable"
-        color="hsl(348deg, 86%, 61%)"
+        color="pro"
         class="text-white"
         variant="flat"
         size="small"
@@ -107,8 +105,6 @@
       required
       data-testid="runner-webhook"
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
     ></v-text-field>
 
     <v-text-field
@@ -118,8 +114,6 @@
       required
       data-testid="runner-maxParallelTasks"
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
     ></v-text-field>
 
     <v-checkbox

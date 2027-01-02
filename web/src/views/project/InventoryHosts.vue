@@ -59,8 +59,6 @@
             multiple
             chips
             :disabled="applying"
-            variant="outlined"
-            density="compact"
             hide-details
             data-testid="inventoryHosts-groupsDialogGroups"
           />
@@ -102,8 +100,6 @@
           v-model="searchText"
           :label="$t('inventory_hosts_search')"
           prepend-inner-icon="mdi-magnify"
-          density="compact"
-          variant="outlined"
           hide-details
           clearable
           style="max-width: 320px"
@@ -113,8 +109,6 @@
           :model-value="groupFilter"
           :items="groupFilterItems"
           :label="$t('inventory_hosts_group_filter')"
-          density="compact"
-          variant="outlined"
           hide-details
           style="max-width: 240px"
           data-testid="inventoryHosts-groupFilter"
@@ -125,8 +119,6 @@
           :model-value="sourceFilter"
           :items="sourceFilterItems"
           :label="$t('inventory_source_filter')"
-          density="compact"
-          variant="outlined"
           hide-details
           style="max-width: 240px"
           data-testid="inventoryHosts-sourceFilter"
@@ -166,17 +158,14 @@
           @click="openGroupsDialog(false)"
         >{{ $t('inventory_hosts_remove_from_groups') }}</v-btn>
 
-        <v-btn
+        <IconButton
+          icon="mdi-close"
+          :label="$t('inventory_hosts_clear_selection')"
           color="white"
-          icon
-          variant="text"
           density="compact"
-          :aria-label="$t('inventory_hosts_clear_selection')"
           data-testid="inventoryHosts-clearSelection"
           @click="selected = []"
-        >
-          <v-icon>mdi-close</v-icon>
-        </v-btn>
+        />
       </div>
     </div>
 
@@ -232,7 +221,7 @@
       </template>
       <template v-slot:item.last_run="{ item }">
         <span v-if="item.last_status" data-testid="inventoryHosts-lastRun">
-          <HostStatus :status="item.last_status" />
+          <StatusChip kind="host" :status="item.last_status" />
           <TaskLink
             :task-id="item.last_task_id"
             :label="$filters.formatDate(item.last_run)"
@@ -311,31 +300,25 @@
       class="d-flex align-center justify-end mt-2 mr-2 mb-4"
       data-testid="inventoryHosts-pagination"
     >
-      <v-btn
+      <IconButton
+        icon="mdi-chevron-left"
+        :label="$t('inventory_hosts_prev_page')"
         :disabled="loading || offset === 0"
-        icon
-        variant="text"
-        :aria-label="$t('inventory_hosts_prev_page')"
         data-testid="inventoryHosts-prevPage"
         @click="setOffset(Math.max(0, offset - count))"
-      >
-        <v-icon>mdi-chevron-left</v-icon>
-      </v-btn>
+      />
 
       <span class="mx-2 text-medium-emphasis" data-testid="inventoryHosts-range">
         {{ rangeStart }}&ndash;{{ rangeEnd }} {{ $t('inventory_hosts_range_of') }} {{ total }}
       </span>
 
-      <v-btn
+      <IconButton
+        icon="mdi-chevron-right"
+        :label="$t('inventory_hosts_next_page')"
         :disabled="loading || offset + count >= total"
-        icon
-        variant="text"
-        :aria-label="$t('inventory_hosts_next_page')"
         data-testid="inventoryHosts-nextPage"
         @click="setOffset(offset + count)"
-      >
-        <v-icon>mdi-chevron-right</v-icon>
-      </v-btn>
+      />
     </div>
   </div>
 </template>
@@ -360,17 +343,18 @@ import { USER_PERMISSIONS } from '@/lib/constants';
 import PermissionsCheck from '@/components/PermissionsCheck';
 import ProjectMixin from '@/components/ProjectMixin';
 import PageMixin from '@/components/PageMixin';
-import HostStatus from '@/components/HostStatus.vue';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import TaskLink from '@/components/TaskLink.vue';
-import EditDialog from '@/components/EditDialog.vue';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import EditDialog from '@/design-system/components/EditDialog.vue';
+import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import InventoryHostForm from '@/components/InventoryHostForm.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
   mixins: [PermissionsCheck, ProjectMixin, PageMixin],
 
   components: {
-    EditDialog, YesNoDialog, InventoryHostForm, HostStatus, TaskLink,
+    EditDialog, YesNoDialog, InventoryHostForm, StatusChip, TaskLink, IconButton,
   },
 
   props: {

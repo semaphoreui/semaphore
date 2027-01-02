@@ -160,8 +160,8 @@ func TestTerraformApp_RunPlansAgainWhenPlanCannotBeSaved(t *testing.T) {
 		}))
 
 		require.Len(t, logger.commands, 3)
-		assert.Equal(t, []string{"plan", "-lock=false", "-var", "a=1"}, logger.commands[1])
-		assert.Equal(t, []string{"apply", "-auto-approve", "-lock=false", "-var", "a=1"}, logger.commands[2])
+		assert.Equal(t, []string{"plan", TerraformLockTimeoutArg, "-var", "a=1"}, logger.commands[1])
+		assert.Equal(t, []string{"apply", "-auto-approve", TerraformLockTimeoutArg, "-var", "a=1"}, logger.commands[2])
 		require.Len(t, logger.messages, 1)
 		assert.Contains(t, logger.messages[0], "apply will plan again")
 	})
@@ -177,8 +177,8 @@ func TestTerraformApp_RunPlansAgainWhenPlanCannotBeSaved(t *testing.T) {
 		}))
 
 		require.Len(t, logger.commands, 3)
-		assert.Equal(t, []string{"plan", "-lock=false", "-var", "a=1"}, logger.commands[1])
-		assert.Equal(t, []string{"apply", "-auto-approve", "-lock=false", "-var", "a=1"}, logger.commands[2])
+		assert.Equal(t, []string{"plan", TerraformLockTimeoutArg, "-var", "a=1"}, logger.commands[1])
+		assert.Equal(t, []string{"apply", "-auto-approve", TerraformLockTimeoutArg, "-var", "a=1"}, logger.commands[2])
 		require.Len(t, logger.messages, 1)
 		assert.Contains(t, logger.messages[0], "apply will plan again")
 	})
@@ -192,8 +192,8 @@ func TestTerraformApp_RunPlansAgainWhenPlanCannotBeSaved(t *testing.T) {
 		}))
 
 		assert.Equal(t, [][]string{
-			{"plan", "-lock=false", "--all", "--tf-path=terraform"},
-			{"apply", "-auto-approve", "-lock=false", "--all", "--tf-path=terraform"},
+			{"plan", TerraformLockTimeoutArg, "--all", "--tf-path=terraform"},
+			{"apply", "-auto-approve", TerraformLockTimeoutArg, "--all", "--tf-path=terraform"},
 		}, logger.commands)
 		require.Len(t, logger.messages, 1)
 		assert.Contains(t, logger.messages[0], "apply will plan again")
@@ -296,8 +296,8 @@ func TestTerraformApp_RunStageArgs(t *testing.T) {
 					}
 				}
 			}
-			assert.Equal(t, append([]string{"plan", "-lock=false"}, tt.wantPlan...), logger.commands[0])
-			assert.Equal(t, append([]string{"apply", "-auto-approve", "-lock=false"}, tt.wantApply...), logger.commands[1])
+			assert.Equal(t, append([]string{"plan", TerraformLockTimeoutArg}, tt.wantPlan...), logger.commands[0])
+			assert.Equal(t, append([]string{"apply", "-auto-approve", TerraformLockTimeoutArg}, tt.wantApply...), logger.commands[1])
 		})
 	}
 }

@@ -30,11 +30,11 @@
         </span>
       </template>
       <template v-slot:item.status="{ item: run }">
-        <v-chip
-          :color="statusColor(run.status)"
-          size="small"
+        <StatusChip
+          kind="workflow"
+          :status="run.status"
           :data-testid="`workflowRuns-rowStatus-${run.status}`"
-        >{{ run.status }}</v-chip>
+        />
       </template>
       <template v-slot:item.version="{ item: run }">
         {{ run.version || '—' }}
@@ -61,9 +61,12 @@
 import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import { workflowRunLocation } from '@/lib/workflowRunQuery';
 
 export default {
+  components: { StatusChip },
+
   props: {
     projectId: Number,
     workflow: Object,
@@ -111,26 +114,6 @@ export default {
     async onWorkflowRunChanged(e) {
       if (e && e.workflowId === this.workflow.id) {
         await this.loadData();
-      }
-    },
-
-    statusColor(status) {
-      switch (status) {
-        case 'success':
-        case 'approved':
-          return 'success';
-        case 'failed':
-        case 'error':
-        case 'stopped':
-        case 'rejected':
-          return 'error';
-        case 'running':
-        case 'pending':
-          return 'primary';
-        case 'approval':
-          return 'warning';
-        default:
-          return 'grey';
       }
     },
 

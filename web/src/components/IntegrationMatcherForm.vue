@@ -20,8 +20,6 @@
       :rules="[v => !!v || 'Name is required']"
       required
       :disabled="formSaving"
-      variant="outlined"
-      density="compact"
     ></v-text-field>
 
     <v-divider class="mb-5" />
@@ -35,8 +33,6 @@
         item-value="id"
         item-title="text"
         :rules="[v => !!v || 'Match source is required']"
-        variant="outlined"
-        density="compact"
         required
         :disabled="formSaving"
       ></v-select>
@@ -49,8 +45,6 @@
         item-value="id"
         item-title="text"
         :rules="[v => !!v || 'Body Data Format is required']"
-        variant="outlined"
-        density="compact"
         required
         :disabled="formSaving"
       ></v-select>
@@ -60,8 +54,6 @@
         v-if="item.match_type !== 'always'"
         label="Key *"
         :rules="[v => !!v || 'Key is required']"
-        variant="outlined"
-        density="compact"
         required
         :disabled="formSaving"
       ></v-text-field>
@@ -74,8 +66,6 @@
         item-value="id"
         item-title="text"
         :rules="[v => !!v || 'Comparison Method is required']"
-        variant="outlined"
-        density="compact"
         required
         :disabled="formSaving"
       ></v-select>
@@ -85,8 +75,6 @@
         v-if="item.match_type !== 'always'"
         label="Value *"
         :rules="[v => !!v || 'Value is required']"
-        variant="outlined"
-        density="compact"
         required
         :disabled="formSaving"
       ></v-text-field>

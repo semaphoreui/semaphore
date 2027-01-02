@@ -18,8 +18,6 @@
       v-model="item.name"
       :label="$t('name')"
       :rules="[v => !!v || $t('name_required')]"
-      variant="outlined"
-      density="compact"
       required
       :disabled="formSaving"
       data-testid="role-name"
@@ -30,8 +28,6 @@
       :label="$t('slug')"
       @update:model-value="slugTouched = true"
       :rules="slugRules"
-      variant="outlined"
-      density="compact"
       required
       :disabled="formSaving || !isNew"
       :hint="$t('slugHint')"

@@ -69,7 +69,7 @@
       </template>
 
       <template v-slot:item.status="{ item }">
-        <TaskStatus :status="item.status"/>
+        <StatusChip :status="item.status"/>
       </template>
 
       <template v-slot:item.start="{ item }">
@@ -104,37 +104,32 @@
         :disabled="loading"
         :items="perPageOptions"
         class="TaskListPerPage mr-4"
-        density="compact"
         variant="underlined"
         hide-details
         style="max-width: 72px;"
         data-testid="taskList-perPage"
       ></v-select>
 
-      <v-btn
+      <IconButton
+        icon="mdi-chevron-left"
+        :label="$t('previousPage')"
         :disabled="loading || pageIndex === 0"
-        icon
-        variant="text"
         @click="goPrev()"
         data-testid="taskList-prevPage"
-      >
-        <v-icon>mdi-chevron-left</v-icon>
-      </v-btn>
+      />
 
       <span
         class="mx-2 text-medium-emphasis"
         data-testid="taskList-range"
       >{{ rangeStart }} - {{ rangeEnd }}</span>
 
-      <v-btn
+      <IconButton
+        icon="mdi-chevron-right"
+        :label="$t('nextPage')"
         :disabled="loading || !hasNext"
-        icon
-        variant="text"
         @click="goNext()"
         data-testid="taskList-nextPage"
-      >
-        <v-icon>mdi-chevron-right</v-icon>
-      </v-btn>
+      />
     </div>
   </div>
 </template>
@@ -163,17 +158,19 @@
 </style>
 <script>
 import axios from 'axios';
-import TaskStatus from '@/components/TaskStatus.vue';
+import StatusChip from '@/design-system/components/StatusChip.vue';
 import TaskLink from '@/components/TaskLink.vue';
 import socket from '@/socket';
 import { TEMPLATE_TYPE_ACTION_TITLES, TEMPLATE_TYPE_ICONS } from '@/lib/constants';
 import NewTaskDialog from '@/components/NewTaskDialog.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 export default {
   components: {
     NewTaskDialog,
-    TaskStatus,
+    StatusChip,
     TaskLink,
+    IconButton,
   },
   props: {
     template: Object,

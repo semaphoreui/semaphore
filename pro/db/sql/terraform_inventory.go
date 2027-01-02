@@ -50,3 +50,21 @@ func (d *TerraformStoreImpl) GetTerraformInventoryState(projectID int, inventory
 func (d *TerraformStoreImpl) GetTerraformStateCount() (n int, err error) {
 	return
 }
+
+func (d *TerraformStoreImpl) LockTerraformInventoryState(lock db.TerraformInventoryLock) (holder db.TerraformInventoryLock, acquired bool, err error) {
+	return
+}
+
+func (d *TerraformStoreImpl) GetTerraformInventoryLock(projectID, inventoryID int) (res db.TerraformInventoryLock, err error) {
+	err = db.ErrNotFound
+	return
+}
+
+func (d *TerraformStoreImpl) GetTerraformInventoryLockByAliasHash(aliasHash string) (res db.TerraformInventoryLock, err error) {
+	err = db.ErrNotFound
+	return
+}
+
+func (d *TerraformStoreImpl) UnlockTerraformInventoryState(projectID, inventoryID int, lockID string) (err error) {
+	return
+}

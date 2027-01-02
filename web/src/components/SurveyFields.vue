@@ -10,23 +10,19 @@
         persistent-hint
         readonly
         prepend-inner-icon="mdi-link-variant"
-        variant="outlined"
-        density="compact"
         class="SurveyFields__bound"
         :data-testid="`surveyFields-bound-${v.name}`"
       >
         <template v-slot:append>
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            :label="$t('workflowNodeSurveyInputsUnbind')"
             size="small"
-            :title="$t('workflowNodeSurveyInputsUnbind')"
             class="SurveyFields__unbind"
             :data-testid="`surveyFields-unbind-${v.name}`"
             @click="$emit('unbind', v.name)"
           >
             <v-icon size="small">mdi-close</v-icon>
-          </v-btn>
+          </IconButton>
         </template>
       </v-text-field>
 
@@ -39,8 +35,6 @@
         class="masked-secret-input"
         :data-testid="`surveyFields-var-${v.name}`"
         :rules="[(val) => !v.required || !!val || v.title + $t('isRequired')]"
-        variant="outlined"
-        density="compact"
       />
 
       <v-select
@@ -57,8 +51,6 @@
         item-value="value"
         :multiple="v.type === 'select'"
         :chips="v.type === 'select'"
-        variant="outlined"
-        density="compact"
         :data-testid="`surveyFields-var-${v.name}`"
       >
         <template v-if="v.type === 'select'" v-slot:chip="{ item, index }">
@@ -89,8 +81,6 @@
         :rules="[(val) => !v.required || !!val || v.title + ' ' + $t('isRequired')]"
         rows="3"
         auto-grow
-        variant="outlined"
-        density="compact"
         :data-testid="`surveyFields-var-${v.name}`"
       >
         <template v-if="canBind(v)" v-slot:append>
@@ -113,8 +103,6 @@
           (val) =>
             !val || v.type !== 'int' || /^\d+$/.test(val) || v.title + ' ' + $t('mustBeInteger'),
         ]"
-        variant="outlined"
-        density="compact"
         :data-testid="`surveyFields-var-${v.name}`"
       >
         <template v-if="canBind(v)" v-slot:append>
@@ -131,6 +119,7 @@
 
 <script>
 import WorkflowVarAssign from '@/components/workflow/WorkflowVarAssign.vue';
+import IconButton from '@/design-system/components/IconButton.vue';
 
 // The survey of a template (or of a workflow) as form fields, one per
 // variable by its type. The fields edit `value` (non-secret answers) and
@@ -143,7 +132,7 @@ import WorkflowVarAssign from '@/components/workflow/WorkflowVarAssign.vue';
 // variable, an unbound one has an "assign" button. The component emits
 // `bind(var, workflow_var)` and `unbind(var)`; the owner stores them.
 export default {
-  components: { WorkflowVarAssign },
+  components: { WorkflowVarAssign, IconButton },
 
   props: {
     vars: { type: Array, default: () => [] },

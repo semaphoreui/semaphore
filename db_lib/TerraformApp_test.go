@@ -127,7 +127,7 @@ func TestTerraformApp_RunAutoApprove(t *testing.T) {
 				})
 				require.NoError(t, err)
 
-				wantPlan := append([]string{"plan", "-lock=false"}, args...)
+				wantPlan := append([]string{"plan", TerraformLockTimeoutArg}, args...)
 				planFile := terraformPlanOut(logger.commands[0])
 				if params.Plan {
 					assert.Empty(t, planFile, "a plan-only task has nothing to apply")
@@ -137,7 +137,7 @@ func TestTerraformApp_RunAutoApprove(t *testing.T) {
 				}
 				wantCommands := [][]string{wantPlan}
 				if tt.wantApply {
-					wantCommands = append(wantCommands, []string{"apply", "-auto-approve", "-lock=false", planFile})
+					wantCommands = append(wantCommands, []string{"apply", "-auto-approve", TerraformLockTimeoutArg, planFile})
 				}
 				if app == db.AppTerragrunt {
 					for i := range wantCommands {
@@ -158,4 +158,19 @@ func TestTerraformApp_RunAutoApprove(t *testing.T) {
 			})
 		}
 	}
+}
+
+func TestTerraformHTTPBackendEnv(t *testing.T) {
+	original := util.Config
+	t.Cleanup(func() { util.Config = original })
+	util.Config = &util.ConfigType{WebHost: "https://semaphore.example.com"}
+	address := "https://semaphore.example.com/api/terraform/abc"
+
+	assert.Empty(t, TerraformHTTPBackendEnv("", true))
+	assert.Equal(t, []string{"TF_HTTP_ADDRESS=" + address}, TerraformHTTPBackendEnv("abc", false))
+	assert.Equal(t, []string{
+		"TF_HTTP_ADDRESS=" + address,
+		"TF_HTTP_LOCK_ADDRESS=" + address,
+		"TF_HTTP_UNLOCK_ADDRESS=" + address,
+	}, TerraformHTTPBackendEnv("abc", true))
 }

@@ -7,20 +7,16 @@
       item-value="id"
       item-title="title"
       :disabled="disabled"
-      variant="outlined"
-      density="compact"
       class="IntegrationAuthForm__method"
       data-testid="integrationAuthForm-authMethod"
     ></v-select>
 
-    <HighlightedCard v-if="authMethod" data-testid="integrationAuthForm-auth">
+    <Callout v-if="authMethod" data-testid="integrationAuthForm-auth">
       <v-text-field
         v-if="HEADER_AUTH_METHODS.includes(authMethod)"
         v-model="authHeader"
         :label="$t('authHeader')"
         :disabled="disabled"
-        variant="outlined"
-        density="compact"
         class="IntegrationAuthForm__header"
         data-testid="integrationAuthForm-authHeader"
       ></v-text-field>
@@ -34,17 +30,15 @@
         item-value="id"
         item-title="name"
         :disabled="disabled"
-        variant="outlined"
-        density="compact"
         class="IntegrationAuthForm__secret"
         data-testid="integrationAuthForm-authSecretId"
       ></v-select>
-    </HighlightedCard>
+    </Callout>
   </div>
 </template>
 <script>
 import axios from 'axios';
-import HighlightedCard from '@/components/HighlightedCard.vue';
+import Callout from '@/design-system/components/Callout.vue';
 import { authMethods, allowedSecretKeyTypes, HEADER_AUTH_METHODS } from '@/lib/integrationAuth';
 
 /**
@@ -53,7 +47,7 @@ import { authMethods, allowedSecretKeyTypes, HEADER_AUTH_METHODS } from '@/lib/i
  * `auth_header` or `auth_secret_id` changed.
  */
 export default {
-  components: { HighlightedCard },
+  components: { Callout },
   props: {
     modelValue: { type: Object, required: true },
     projectId: [Number, String],

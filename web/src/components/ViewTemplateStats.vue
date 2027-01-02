@@ -52,7 +52,7 @@
 </style>
 <script>
 // The counts of a view in the order they are shown, with the colour of the task status they
-// stand for (TaskStatus.vue): no colour is the grey chip of a stopped task.
+// stand for (design-system/status.js): no colour is the grey chip of a stopped task.
 const SEGMENTS = [
   { key: 'success', color: 'success', title: (vm) => vm.$t('status_success') },
   { key: 'failed', color: 'error', title: (vm) => vm.$t('status_failed') },

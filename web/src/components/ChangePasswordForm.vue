@@ -22,8 +22,6 @@
       @click:append-inner="showCurrentPassword = !showCurrentPassword"
       :rules="[(v) => !!v || $t('password_required')]"
       required
-      density="compact"
-      variant="outlined"
       :disabled="formSaving"
     ></v-text-field>
 
@@ -36,8 +34,6 @@
       @click:append-inner="showPassword = !showPassword"
       :rules="[(v) => !!v || $t('password_required')]"
       required
-      density="compact"
-      variant="outlined"
       :disabled="formSaving"
     ></v-text-field>
   </v-form>

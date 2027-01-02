@@ -20,40 +20,40 @@
         />
 
         <!-- `fab small` of Vuetify 2: a round button of 40 px (shadow: .rich-editor-fab) -->
-        <v-btn
-            v-if="validatable"
-            icon
-            size="40"
-            class="rich-editor-fab"
-            color="success"
-            style="
+        <IconButton
+          v-if="validatable"
+          icon="mdi-spellcheck"
+          :label="$t('checkSyntax')"
+          size="40"
+          class="rich-editor-fab"
+          color="success"
+          style="
             position: absolute;
             right: 70px;
             top: 0;
             margin: 10px;
           "
-            @click="spellcheck()"
-            :data-testid="`${testId}-validate`"
-        >
-          <v-icon>mdi-spellcheck</v-icon>
-        </v-btn>
+          @click="spellcheck()"
+          :data-testid="`${testId}-validate`"
+          variant="elevated"
+        />
 
-        <v-btn
-            icon
-            size="40"
-            class="rich-editor-fab"
-            color="blue-grey"
-            style="
+        <IconButton
+          icon="mdi-arrow-collapse"
+          :label="$t('collapse')"
+          size="40"
+          class="rich-editor-fab"
+          color="blue-grey"
+          style="
             position: absolute;
             right: 20px;
             top: 0;
             margin: 10px;
           "
-            @click="save()"
-            :data-testid="`${testId}-collapse`"
-        >
-          <v-icon>mdi-arrow-collapse</v-icon>
-        </v-btn>
+          @click="save()"
+          :data-testid="`${testId}-collapse`"
+          variant="elevated"
+        />
 
         <v-alert
             v-model="showAlert"
@@ -73,16 +73,16 @@
       </div>
     </v-dialog>
 
-    <v-btn
-        icon
-        size="40"
-        class="rich-editor-fab"
-        color="blue-grey"
-        @click="envEditorDialog = true"
-        :data-testid="`${testId}-expand`"
-    >
-      <v-icon>mdi-arrow-expand</v-icon>
-    </v-btn>
+    <IconButton
+      icon="mdi-arrow-expand"
+      :label="$t('expand')"
+      size="40"
+      class="rich-editor-fab"
+      color="blue-grey"
+      @click="envEditorDialog = true"
+      :data-testid="`${testId}-expand`"
+      variant="elevated"
+    />
 
   </div>
 </template>
@@ -93,6 +93,7 @@ import CodeMirror from 'vue-codemirror6';
 import { load as loadYaml } from 'js-yaml';
 import codeEditorExtensions from '@/lib/codeEditor';
 import { getErrorMessage } from '@/lib/error';
+import IconButton from '@/design-system/components/IconButton.vue';
 // import { getErrorMessage } from '@/lib/error';
 
 export default {
@@ -106,7 +107,7 @@ export default {
   },
 
   components: {
-    CodeMirror,
+    CodeMirror, IconButton,
   },
 
   emits: ['maximize', 'update:modelValue'],
@@ -226,21 +227,18 @@ export default {
   }
 }
 
-// The verdict of Vuetify 2 (`v-alert` with a colour and no type is in the light theme): the text
-// in the primary text colour, the close button a grey icon button pulled 8 px into the padding
-// (`.v-alert__dismissible`: margin -16px -8px -16px 8px). Vuetify 4 writes on a coloured alert in
-// its `on-` colour (white) and puts the close button 16 px from the text.
+// The verdict of Vuetify 2 (`v-alert` with a colour and no type is in the light theme): the close
+// button an icon button pulled 8 px into the padding (`.v-alert__dismissible`: margin
+// -16px -8px -16px 8px; Vuetify 4 puts it 16 px from the text), in the dark theme the text in the
+// primary text colour. In the light theme the text and the button keep the `on-` colour of the
+// alert (white): its background is too dark for the grey ones.
 .rich-editor-result {
-  .v-alert__content {
+  &.v-theme--dark .v-alert__content {
     color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
   }
 
   .v-alert__close {
     margin-inline: 8px -8px;
-  }
-
-  &.v-theme--light .v-alert__close > .v-btn {
-    color: rgba(0, 0, 0, .54);
   }
 }
 

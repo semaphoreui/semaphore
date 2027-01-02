@@ -1,6 +1,7 @@
 import { defineComponent, h } from 'vue';
 import { createVuetify } from 'vuetify';
 import { aliases, mdi } from 'vuetify/iconsets/mdi';
+import themeColors from '@/design-system/tokens/colors';
 import OpenTofuIcon from '@/components/OpenTofuIcon.vue';
 import PulumiIcon from '@/components/PulumiIcon.vue';
 import TerragruntIcon from '@/components/TerragruntIcon.vue';
@@ -44,35 +45,6 @@ const semaphoreAliases = Object.fromEntries(
   Object.keys(SEMAPHORE_ICONS).map((name) => [name, `semaphore:${name}`]),
 );
 
-// Default palette of Vuetify 2.
-const colors = {
-  light: {
-    primary: '#1976D2',
-    secondary: '#424242',
-    accent: '#82B1FF',
-    error: '#FF5252',
-    info: '#2196F3',
-    success: '#4CAF50',
-    warning: '#FB8C00',
-    // `amber darken-3` of the palette with white text: Vuetify 2 drew coloured buttons and alerts
-    // dark (white text), Vuetify 4 picks black for this colour.
-    'amber-darken-3': '#FF8F00',
-    'on-amber-darken-3': '#FFFFFF',
-  },
-  dark: {
-    background: '#1E1E1E',
-    primary: '#2196F3',
-    secondary: '#424242',
-    accent: '#FF4081',
-    error: '#FF5252',
-    info: '#2196F3',
-    success: '#4CAF50',
-    warning: '#FB8C00',
-    'amber-darken-3': '#FF8F00',
-    'on-amber-darken-3': '#FFFFFF',
-  },
-};
-
 export default createVuetify({
   icons: {
     defaultSet: 'mdi',
@@ -105,14 +77,14 @@ export default createVuetify({
       // has twice the opacities of the light one; Vuetify 4 uses the light ones for both.
       light: {
         dark: false,
-        colors: colors.light,
+        colors: themeColors.light,
         variables: {
           'pressed-opacity': 0.16,
         },
       },
       dark: {
         dark: true,
-        colors: colors.dark,
+        colors: themeColors.dark,
         variables: {
           'hover-opacity': 0.08,
           'focus-opacity': 0.24,
@@ -141,11 +113,15 @@ export default createVuetify({
     VSwitch: { color: 'primary', thumbColor: 'primary' },
     VRadioGroup: { color: 'primary' },
     VRadio: { color: 'primary' },
-    // A field without a variant is underlined, as in Vuetify 2 (Vuetify 4: filled). `glow`: the
+    // A field is outlined and compact; the few that look otherwise say so themselves. `glow`: the
     // icons of a focused field (clear, menu arrow, inner icons) take its colour, as the
     // `validationState` colour of Vuetify 2 did (Vuetify 4: grey).
-    VTextField: { color: 'primary', variant: 'underlined', glow: true },
-    VTextarea: { color: 'primary', variant: 'underlined', glow: true },
+    VTextField: {
+      color: 'primary', variant: 'outlined', density: 'compact', glow: true,
+    },
+    VTextarea: {
+      color: 'primary', variant: 'outlined', density: 'compact', glow: true,
+    },
     // The list of a select opens over the field, from its top edge (Vuetify 2 `v-select` menu
     // without `offset-y`; autocomplete and combobox open below, as there); at most 304 px high
     // (`menuProps.maxHeight` of Vuetify 2; Vuetify 4: 310). A field with its own `menu-props`
@@ -154,17 +130,20 @@ export default createVuetify({
     // it up to 12 px from the edge — no option of Vuetify 4 turns the flip off.
     VSelect: {
       color: 'primary',
-      variant: 'underlined',
+      variant: 'outlined',
+      density: 'compact',
       glow: true,
       menuProps: { location: 'top', origin: 'top', maxHeight: 304 },
     },
     VAutocomplete: {
-      color: 'primary', variant: 'underlined', glow: true, menuProps: { maxHeight: 304 },
+      color: 'primary', variant: 'outlined', density: 'compact', glow: true, menuProps: { maxHeight: 304 },
     },
     VCombobox: {
-      color: 'primary', variant: 'underlined', glow: true, menuProps: { maxHeight: 304 },
+      color: 'primary', variant: 'outlined', density: 'compact', glow: true, menuProps: { maxHeight: 304 },
     },
-    VFileInput: { color: 'primary', variant: 'underlined', glow: true },
+    VFileInput: {
+      color: 'primary', variant: 'outlined', density: 'compact', glow: true,
+    },
     // Progress bars (and the loading bars of tables and fields) in the primary colour, the track
     // at .3 of it (`.v-progress-linear__background` of Vuetify 2; Vuetify 4: .12).
     VProgressLinear: { color: 'primary', bgOpacity: 0.3 },

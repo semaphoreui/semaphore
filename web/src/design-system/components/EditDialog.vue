@@ -53,32 +53,32 @@ Can use used in tandem with ItemFormBase.js. See KeyForm.vue for example.
             @click="toggleDocs()"
           />
 
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            v-if="helpButton"
+            icon="mdi-help-box"
+            :label="$t('helpPanelOpen')"
             @click="toggleHelp()"
             class="mr-3"
             :style="{opacity: needHelp ? 1 : 0.3}"
-            v-if="helpButton"
             data-testid="editDialog-help"
-          >
-            <v-icon>mdi-help-box</v-icon>
-          </v-btn>
+          />
 
-          <v-btn
-            icon
-            variant="text"
+          <IconButton
+            v-if="expandable"
+            :label="$t(fullscreen ? 'collapse' : 'expand')"
             @click="toggleFullscreen()"
             class="mr-3"
-            v-if="expandable"
             data-testid="editDialog-fullscreen"
           >
             <v-icon>mdi-arrow-{{ fullscreen ? 'collapse' : 'expand' }}</v-icon>
-          </v-btn>
+          </IconButton>
 
-          <v-btn icon variant="text" @click="close()" data-testid="editDialog-close">
-            <v-icon>mdi-close</v-icon>
-          </v-btn>
+          <IconButton
+            icon="mdi-close"
+            :label="$t('close')"
+            @click="close()"
+            data-testid="editDialog-close"
+          />
         </div>
 
       </v-card-title>
@@ -154,6 +154,8 @@ Can use used in tandem with ItemFormBase.js. See KeyForm.vue for example.
   .item-dialog__title-actions {
     position: absolute;
     right: 12px;
+    // Covers the end of a long title.
+    background: rgb(var(--v-theme-surface));
   }
 
   // The edges a resizable dialog is dragged by. They lie outside the card but for 2 px, so that
@@ -186,18 +188,6 @@ Can use used in tandem with ItemFormBase.js. See KeyForm.vue for example.
       padding-bottom: 20px !important;
     }
   }
-
-  .v-theme--dark {
-    .item-dialog__title-actions {
-        background: #1E1E1E;
-    }
-  }
-
-  .v-theme--light {
-    .item-dialog__title-actions {
-      background: white;
-    }
-  }
 </style>
 <script>
 
@@ -205,13 +195,16 @@ import EventBus from '@/event-bus';
 import HelpButton from '@/components/HelpButton.vue';
 import HelpDocsHost, { DIALOG_MIN_WIDTH } from '@/components/HelpDocsHost';
 import HelpPanel from '@/components/HelpPanel.vue';
-import YesNoDialog from '@/components/YesNoDialog.vue';
+import YesNoDialog from './YesNoDialog.vue';
+import IconButton from './IconButton.vue';
 
 // The narrowest a dialog can be dragged to: the default width of a dialog.
 const MIN_WIDTH = DIALOG_MIN_WIDTH;
 
 export default {
-  components: { HelpButton, HelpPanel, YesNoDialog },
+  components: {
+    HelpButton, HelpPanel, YesNoDialog, IconButton,
+  },
 
   // The help panel of the dialog: its state and its tie to the fields of the form.
   mixins: [HelpDocsHost],
