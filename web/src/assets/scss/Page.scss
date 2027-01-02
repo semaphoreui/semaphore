@@ -34,3 +34,28 @@
 .v-toolbar {
   background: transparent !important;
 }
+
+.v-toolbar__content {
+  height: 64px !important;
+}
+
+.v-toolbar-title {
+  font-weight: bold !important;
+}
+
+.v-toolbar-title:not(:first-child) {
+  margin-left: 10px !important;
+}
+
+@media (min-width: 960px) {
+  .v-app-bar-nav-icon {
+    display: none !important;
+  }
+
+  // With the nav icon hidden the title starts the toolbar, at the content padding
+  // (vuetify2.scss).
+  .v-toolbar-title:not(:first-child) {
+    padding-left: 0 !important;
+    margin-left: 0 !important;
+  }
+}
