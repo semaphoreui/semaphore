@@ -86,6 +86,10 @@ type LocalAppInstallingArgs struct {
 	TplParams       any
 	Params          any
 	Installer       AccessKeyInstaller
+	// InitArgs are the template and task args of terraform init; other apps ignore them.
+	InitArgs []string
+	// StopCh is closed when the task is stopped.
+	StopCh <-chan struct{}
 }
 
 type LocalApp interface {
