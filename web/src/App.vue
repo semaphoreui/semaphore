@@ -603,6 +603,20 @@
                 </v-list-item>
 
                 <v-list-item
+                  key="galaxy"
+                  to="/galaxy"
+                  :active="isRouteActive('/galaxy')"
+                  v-if="isPro && canManageSystem"
+                  data-testid="sidebar-userMenu-galaxy"
+                >
+                  <template v-slot:prepend>
+                    <v-icon>mdi-package-variant-closed</v-icon>
+                  </template>
+
+                  {{ $t('galaxyServer') }}
+                </v-list-item>
+
+                <v-list-item
                   key="cluster"
                   to="/cluster"
                   :active="isRouteActive('/cluster')"
@@ -739,6 +753,7 @@
         :user="user"
         :features="(systemInfo || { features: {} }).features"
         :jwt="(systemInfo || {}).jwt"
+        :galaxy="(systemInfo || {}).galaxy"
         :authMethods="(systemInfo || { auth_methods: {} }).auth_methods"
         :systemInfo="systemInfo"
       ></router-view>

@@ -11,12 +11,14 @@ import (
 func TestApiPing(t *testing.T) {
 	util.Config = &util.ConfigType{
 		Debugging: &util.DebuggingConfig{},
+		Galaxy:    &util.GalaxyConfig{},
 	}
 
 	req, _ := http.NewRequest("GET", "/api/ping", nil)
 	rr := httptest.NewRecorder()
 
 	r := Route(
+		nil,
 		nil,
 		nil,
 		nil,

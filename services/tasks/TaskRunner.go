@@ -322,6 +322,17 @@ func (t *TaskRunner) run() {
 
 			localJob.JWT = token
 		}
+
+		localJob.GalaxyToken, err = t.pool.GalaxyToken(t.Task, t.Template)
+		if err != nil {
+			log.WithError(err).WithFields(log.Fields{
+				"task_id": t.Task.ID,
+				"context": "galaxy",
+			}).Error("failed to issue a Galaxy server token")
+			t.Log("Cannot use the built-in Galaxy server: " + err.Error())
+			t.SetStatus(task_logger.TaskFailStatus)
+			return
+		}
 	}
 
 	t.RecordInventory()

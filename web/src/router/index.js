@@ -41,6 +41,7 @@ import Runners from '../views/Runners.vue';
 import Cluster from '../views/Cluster.vue';
 import Stats from '../views/project/Stats.vue';
 import ApiAndMcp from '../views/ApiAndMcp.vue';
+import GalaxyServer from '../views/GalaxyServer.vue';
 import AcceptInvite from '../views/AcceptInvite.vue';
 import SecretStorage from '../views/project/SecretStorages.vue';
 import Workflows from '../views/project/Workflows.vue';
@@ -296,6 +297,10 @@ const routes = [
   {
     path: '/role-mappings',
     component: RoleMappings,
+  },
+  {
+    path: '/galaxy',
+    component: GalaxyServer,
   },
   {
     path: '/runners',

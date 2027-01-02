@@ -329,6 +329,14 @@ repozitář požaduje. Hledá `requirements.yml`, `roles/requirements.yml`
 a `collections/requirements.yml` vedle playbooku a v kořeni repozitáře a instalaci spustí pouze
 tehdy, když se některý soubor od poslední úlohy změnil.
 
+## Use the Semaphore Galaxy server {#templateForm-useGalaxyServer}
+
+V části **Možnosti aplikace Ansible** zvolte, aby se kolekce instalovaly pouze ze serveru Galaxy vestavěného v Semaphore. Poskytuje kolekce nahrané administrátorem a ukládá kopii každé stažené veřejné kolekce, takže dříve použitá kolekce se nainstaluje, i když veřejný server nefunguje.
+
+Nahrazuje servery Galaxy z vašeho `ansible.cfg`. Role se dál instalují ze svého obvyklého serveru. Volba se zobrazí, pokud váš plán server Galaxy zahrnuje. Server musí být zapnutý v konfiguraci Semaphore.
+
+Požadavek s vlastním `source` nebo adresou Git se dál instaluje odtud. Nahraná kolekce skryje všechny veřejné verze stejného názvu. Nejprve aktualizujte vzdálené runnery: starší tuto volbu ignorují.
+
 ## Role install args {#templateForm-galaxyRoleArgs}
 
 V části **Možnosti aplikace Ansible**. Argumenty přidané k `ansible-galaxy role install`, jeden na

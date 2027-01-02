@@ -123,6 +123,14 @@ type RoleMappingMetadata struct {
 	OldRole RoleRef `json:"old_role,omitzero"`
 }
 
+// GalaxyCollectionMetadata describes a collection of the built-in Galaxy server.
+type GalaxyCollectionMetadata struct {
+	Collection string `json:"collection"`
+	Version    string `json:"version"`
+	Source     string `json:"source"`
+	SHA256     string `json:"sha256"`
+}
+
 type TemplatePermissionMetadata struct {
 	TemplateID  int      `json:"template_id"`
 	Role        RoleRef  `json:"role,omitzero"`

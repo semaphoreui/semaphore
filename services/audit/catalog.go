@@ -187,6 +187,8 @@ func Catalog() []Entry {
 
 		{Kind: SystemSettingsUpdate, Type: TypeChange, Metadata: SettingsMetadata{}},
 		{Kind: SystemLicenseActivate, Type: TypeChange, Reasons: []Reason{ReasonActivationFailed}, Pro: true},
+		{Kind: SystemGalaxyCollectionCreate, Type: TypeCreation, Metadata: GalaxyCollectionMetadata{}, Pro: true},
+		{Kind: SystemGalaxyCollectionDelete, Type: TypeDeletion, Metadata: GalaxyCollectionMetadata{}, Pro: true},
 
 		{Kind: AuditLifecycleStart, Type: TypeStart, Metadata: LifecycleMetadata{}},
 		{Kind: AuditRetentionDelete, Type: TypeDeletion, Metadata: RetentionMetadata{}},

@@ -342,6 +342,14 @@ waar de repository om vraagt. Het zoekt naar `requirements.yml`, `roles/requirem
 `collections/requirements.yml` naast het playbook en in de hoofdmap van de repository, en voert de
 installatie alleen uit wanneer een bestand sinds de vorige taak is gewijzigd.
 
+## Use the Semaphore Galaxy server {#templateForm-useGalaxyServer}
+
+Selecteer dit onder **Ansible opties** om collections alleen te installeren vanaf de Galaxy-server die in Semaphore is ingebouwd. Deze levert de collections die een beheerder heeft geüpload en bewaart een kopie van elke gedownloade openbare collection. Een eerder gebruikte collection wordt dus ook geïnstalleerd als de openbare server niet werkt.
+
+Dit vervangt de Galaxy-servers in uw `ansible.cfg`. Rollen komen nog steeds van hun gebruikelijke server. De optie verschijnt als uw abonnement de Galaxy-server bevat. De server moet zijn ingeschakeld in de configuratie van Semaphore.
+
+Een vereiste met een eigen `source` of een Git-adres komt nog steeds daarvandaan. Een geüploade collection verbergt alle openbare versies met dezelfde naam. Werk eerst externe runners bij: oudere negeren deze optie.
+
 ## Role install args {#templateForm-galaxyRoleArgs}
 
 Onder **Ansible opties**. Argumenten die aan `ansible-galaxy role install` worden

@@ -53,6 +53,7 @@
       @save="loadItems()"
       :features="features"
       :jwt="jwt"
+      :galaxy="galaxy"
       :can-read="can(USER_PERMISSIONS.readProject)"
       test-id="templateDialog"
     ></EditTemplateDialog>
@@ -357,6 +358,7 @@ export default {
   props: {
     features: Object,
     jwt: Object,
+    galaxy: Object,
   },
   mixins: [ItemListPageBase, AppsMixin],
 

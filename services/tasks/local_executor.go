@@ -30,6 +30,7 @@ type LocalExecutor struct {
 	Secret      string             // Secret contains secrets received from Survey variables
 	Logger      task_logger.Logger // Logger allows to send logs and status to the server
 	JWT         string             // server-signed JWT
+	GalaxyToken string             // token of the built-in Galaxy server, empty when it is not used
 
 	App db_lib.LocalApp
 
@@ -1314,6 +1315,14 @@ func (t *LocalExecutor) prepareRun(installingArgs db_lib.LocalAppInstallingArgs)
 	}
 
 	installingArgs.EnvironmentVars = append(installingArgs.EnvironmentVars, t.hostConfigEnv()...)
+
+	if t.GalaxyToken != "" {
+		installingArgs.GalaxyServer = &db_lib.GalaxyServer{
+			URL:        util.Config.GalaxyServerURL(),
+			Token:      t.GalaxyToken,
+			CACertFile: util.Config.GalaxyServerCACertFile(),
+		}
+	}
 
 	if err := t.App.InstallRequirements(installingArgs); err != nil {
 		t.Log("Failed to install requirements: " + err.Error())

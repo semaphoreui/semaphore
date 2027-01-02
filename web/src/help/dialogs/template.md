@@ -324,6 +324,19 @@ By default, Semaphore checks for `requirements.yml`, `roles/requirements.yml` an
 `collections/requirements.yml` next to the playbook and in the repository root. If a file has
 changed since the last task, Semaphore runs `ansible-galaxy` before starting the playbook.
 
+## Use the Semaphore Galaxy server {#templateForm-useGalaxyServer}
+
+Under **Ansible options**, select this to install collections only from the Galaxy server built into
+Semaphore. It serves the collections an administrator uploaded and keeps a copy of every public one
+it downloads, so a collection that was used before installs even when the public server is down.
+
+This replaces the Galaxy servers of your `ansible.cfg`. Roles are still installed from their usual
+server. The option appears when your plan includes the Galaxy server. The server must be turned on in
+the Semaphore configuration.
+
+A requirement with its own `source` or a Git address still comes from there. An uploaded collection
+hides every public version of the same name. Update remote runners first: older ones ignore this option.
+
 ## Role install args {#templateForm-galaxyRoleArgs}
 
 Under **Ansible options**, enter one argument per chip for `ansible-galaxy role install`,

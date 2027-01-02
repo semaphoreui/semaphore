@@ -82,6 +82,7 @@ func Route(
 	terraformStore db.TerraformStore,
 	workflowStore db.WorkflowManager,
 	roleMappingStore db.RoleMappingStore,
+	galaxyStore db.GalaxyStore,
 	ansibleTaskRepo db.AnsibleTaskRepository,
 	hostRepo db.HostRepository,
 	taskPool *taskServices.TaskPool,
@@ -129,6 +130,8 @@ func Route(
 	rolesController := proApi.NewRolesController(store)
 	globalRolesController := proApi.NewGlobalRolesController(globalRoleStore, store, subscriptionService)
 	roleMappingsController := proApi.NewRoleMappingsController(roleMappingStore, store)
+	galaxyController := proApi.NewGalaxyController(galaxyStore, subscriptionService,
+		util.Config.Galaxy.UpstreamURL, util.Config.Galaxy.CacheMaxBytes)
 	auditController := proApi.NewAuditController(store, subscriptionService)
 	templateController := projects.NewTemplateController(store, store)
 	workflowPermController := projects.NewWorkflowPermController(store, subscriptionService)
@@ -196,6 +199,17 @@ func Route(
 	runnersAPI.Path("").HandlerFunc(runnerController.GetRunner).Methods("GET", "HEAD")
 	runnersAPI.Path("").HandlerFunc(runnerController.UpdateRunner).Methods("PUT")
 	runnersAPI.Path("").HandlerFunc(runners.UnregisterRunner).Methods("DELETE")
+
+	// The built-in Galaxy server for ansible-galaxy. It accepts only the token of a running task.
+	galaxyAPI := publicAPIRouter.PathPrefix("/galaxy").Subrouter()
+	galaxyAPI.Use(galaxyController.TaskTokenMiddleware)
+	// ansible-galaxy ends its addresses with a slash, and the server crops it before the router.
+	galaxyAPI.Path("").HandlerFunc(galaxyController.GetAPIRoot).Methods("GET")
+	galaxyAPI.Path("/").HandlerFunc(galaxyController.GetAPIRoot).Methods("GET")
+	galaxyAPI.Path("/v3/collections/{namespace}/{name}{slash:/?}").HandlerFunc(galaxyController.GetCollection).Methods("GET")
+	galaxyAPI.Path("/v3/collections/{namespace}/{name}/versions{slash:/?}").HandlerFunc(galaxyController.GetCollectionVersions).Methods("GET")
+	galaxyAPI.Path("/v3/collections/{namespace}/{name}/versions/{version}{slash:/?}").HandlerFunc(galaxyController.GetCollectionVersion).Methods("GET")
+	galaxyAPI.Path("/v3/artifacts/{filename}").HandlerFunc(galaxyController.DownloadCollection).Methods("GET")
 
 	publicWebHookRouter := r.PathPrefix(webPath + "api").Subrouter()
 	publicWebHookRouter.Use(StoreMiddleware, JSONMiddleware)
@@ -290,6 +304,10 @@ func Route(
 	systemAPI.Path("/role_mappings/{mapping_id}").HandlerFunc(roleMappingsController.GetMapping).Methods("GET", "HEAD")
 	systemAPI.Path("/role_mappings/{mapping_id}").HandlerFunc(roleMappingsController.UpdateMapping).Methods("PUT")
 	systemAPI.Path("/role_mappings/{mapping_id}").HandlerFunc(roleMappingsController.DeleteMapping).Methods("DELETE")
+
+	systemAPI.Path("/galaxy_collections").HandlerFunc(galaxyController.GetCollections).Methods("GET", "HEAD")
+	systemAPI.Path("/galaxy_collections").HandlerFunc(galaxyController.UploadCollection).Methods("POST")
+	systemAPI.Path("/galaxy_collections/{collection_id}").HandlerFunc(galaxyController.DeleteCollection).Methods("DELETE")
 
 	appsAPI := systemAPI.PathPrefix("/apps").Subrouter()
 	appsAPI.Use(appMiddleware)

@@ -231,6 +231,7 @@ func runService() {
 	workflowStore := proFactory.NewWorkflowStore(store)
 	globalRoleStore := proFactory.NewGlobalRoleStore(store)
 	roleMappingStore := proFactory.NewRoleMappingStore(store)
+	galaxyStore := proFactory.NewGalaxyStore(store)
 
 	projectService := server.NewProjectService(store, store)
 	encryptionService := server.NewAccessKeyEncryptionService(store, store, store, store)
@@ -268,6 +269,7 @@ func runService() {
 	)
 	taskPool.SetAuditRecorder(auditService.Recorder())
 	taskPool.SetWorkflowRepo(workflowStore)
+	taskPool.SetGalaxyService(proServer.NewGalaxyService(galaxyStore, subscriptionService))
 
 	// The workflow service orchestrates workflow runs and launches each node's
 	// task through the pool; the pool calls back into it when a workflow task
@@ -387,6 +389,7 @@ func runService() {
 		terraformStore,
 		workflowStore,
 		roleMappingStore,
+		galaxyStore,
 		ansibleTaskRepo,
 		hostRepo,
 		&taskPool,

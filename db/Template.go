@@ -273,6 +273,10 @@ type AnsibleTemplateParams struct {
 	// launching a task.
 	AllowOverrideSkipGalaxyInstall bool `json:"allow_override_skip_galaxy_install"`
 
+	// UseGalaxyServer installs collections from the built-in Galaxy server (Pro) and from nowhere else.
+	// It replaces the servers of ansible.cfg, so it is off by default.
+	UseGalaxyServer bool `json:"use_galaxy_server"`
+
 	// HideDryRun hides the "Dry Run" checkbox in the task dialog and rejects
 	// --check for tasks launched from this template.
 	HideDryRun bool `json:"hide_dry_run"`

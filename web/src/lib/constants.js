@@ -286,6 +286,9 @@ export const ANSIBLE_FIELDS = {
   skip_galaxy_install: {
     label: 'skipGalaxyInstall',
   },
+  use_galaxy_server: {
+    label: 'useGalaxyServer',
+  },
   galaxy_role_args: {
     label: 'galaxyRoleArgs',
   },

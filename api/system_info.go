@@ -41,6 +41,14 @@ type SystemInfo struct {
 	BoltdbUsed        bool                             `json:"boltdb_used"`
 	JWT               SystemInfoJWT                    `json:"jwt"`
 	MCP               SystemInfoMCP                    `json:"mcp"`
+	Galaxy            SystemInfoGalaxy                 `json:"galaxy"`
+}
+
+// SystemInfoGalaxy tells the WebUI whether the administrator has switched the
+// built-in Galaxy server on. Whether the plan has it is features.galaxy_server.
+type SystemInfoGalaxy struct {
+	Enabled       bool  `json:"enabled"`
+	CacheMaxBytes int64 `json:"cache_max_bytes"`
 }
 
 // SystemInfoMCP tells the WebUI whether the administrator has switched the
@@ -152,6 +160,10 @@ func (c *SystemInfoController) GetSystemInfo(w http.ResponseWriter, r *http.Requ
 		},
 		MCP: SystemInfoMCP{
 			Enabled: util.MCPEnabled(),
+		},
+		Galaxy: SystemInfoGalaxy{
+			Enabled:       util.Config.Galaxy.Enabled,
+			CacheMaxBytes: util.Config.Galaxy.CacheMaxBytes,
 		},
 	}
 

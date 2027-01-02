@@ -546,6 +546,18 @@ type ConfigDirs struct {
 	SSHAgentSockets string `json:"ssh_agent_sockets,omitempty" env:"SEMAPHORE_SSH_AGENT_SOCKETS_DIR" default:"/tmp/semaphore"`
 }
 
+// GalaxyConfig configures the built-in Galaxy server (Pro).
+type GalaxyConfig struct {
+	// Enabled turns the built-in Galaxy server on. It is off by default.
+	Enabled bool `json:"enabled" env:"SEMAPHORE_GALAXY_ENABLED"`
+	// UpstreamURL is the Galaxy server collections are downloaded from when they are neither uploaded
+	// nor cached.
+	UpstreamURL string `json:"upstream_url,omitempty" rule:"^https?://.+$" env:"SEMAPHORE_GALAXY_UPSTREAM_URL" default:"https://galaxy.ansible.com"`
+	// CacheMaxBytes limits the total size of the cached collections in the database. The least recently
+	// used versions are removed first. Uploaded collections do not count and are never removed.
+	CacheMaxBytes int64 `json:"cache_max_bytes,omitempty" rule:"^[1-9][0-9]*$" env:"SEMAPHORE_GALAXY_CACHE_MAX_BYTES" default:"5368709120"`
+}
+
 // JWTConfig issuance for task executions (used by playbooks to authenticate to
 type JWTConfig struct {
 	Enabled    bool   `json:"enabled,omitempty" env:"SEMAPHORE_JWT_ENABLED"`
@@ -804,6 +816,10 @@ type ConfigType struct {
 	RunnerRegistrationToken string `json:"runner_registration_token,omitempty" env:"SEMAPHORE_RUNNER_REGISTRATION_TOKEN"`
 
 	JWT *JWTConfig `json:"jwt,omitempty"`
+
+	// Galaxy is set by the file or the environment only: db:"-" keeps settings
+	// stored in the database from turning the server on or moving its upstream.
+	Galaxy *GalaxyConfig `json:"galaxy,omitempty" db:"-"`
 
 	// PasswordLoginDisable rejects the "password" login method, leaving LDAP and
 	// OpenID Connect as the only ways in. Set it once an identity provider is
@@ -1685,9 +1701,9 @@ func validate(value any) error {
 
 		var strVal string
 
-		if fieldType.Type.Kind() == reflect.Int {
+		if fieldValue.CanInt() {
 			strVal = strconv.FormatInt(fieldValue.Int(), 10)
-		} else if fieldType.Type.Kind() == reflect.Uint {
+		} else if fieldValue.CanUint() {
 			strVal = strconv.FormatUint(fieldValue.Uint(), 10)
 		} else {
 			strVal = fieldValue.String()
@@ -2031,6 +2047,10 @@ func validateConfig() {
 	}
 
 	if err := validate(Config.Auth); err != nil {
+		panic(err)
+	}
+
+	if err := validate(Config.Galaxy); err != nil {
 		panic(err)
 	}
 

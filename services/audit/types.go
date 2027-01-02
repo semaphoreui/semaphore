@@ -99,6 +99,7 @@ const (
 	TargetWorkflowPermission    = "workflow_permission"
 	TargetRoleMapping           = "role_mapping"
 	TargetLicense               = "license"
+	TargetGalaxyCollection      = "galaxy_collection"
 	TargetProject               = "project"
 	TargetInventory             = "inventory"
 	TargetInventoryHost         = "inventory_host"

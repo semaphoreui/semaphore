@@ -28,3 +28,7 @@ func NewRoleMappingStore(store db.Store) db.RoleMappingStore {
 func NewHostRepository(store db.Store) db.HostRepository {
 	return &sql.HostStoreImpl{}
 }
+
+func NewGalaxyStore(store db.Store) db.GalaxyStore {
+	return &sql.GalaxyStoreImpl{}
+}

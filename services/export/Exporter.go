@@ -26,6 +26,7 @@ const (
 	View                    = "View"
 	Role                    = "Role"
 	RoleMapping             = "RoleMapping"
+	GalaxyCollection        = "GalaxyCollection"
 	TaskParams              = "TaskParams"
 	Integration             = "Integration"
 	Endpoint                = "Endpoint"
@@ -438,6 +439,7 @@ func InitProjectExporters(mapper KeyMapper, skipTaskOutput bool, mergeExistingUs
 		View:                    &ViewExporter{},
 		Role:                    &RoleExporter{},
 		RoleMapping:             &RoleMappingExporter{},
+		GalaxyCollection:        &GalaxyCollectionExporter{},
 		Schedule:                &ScheduleExporter{},
 		ProjectUser:             &ProjectUserExporter{},
 		Endpoint:                &EndpointExporter{},

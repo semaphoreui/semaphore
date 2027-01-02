@@ -31,6 +31,7 @@
         :features="features"
         :task-type="taskType"
         :jwt="jwt"
+        :galaxy="galaxy"
         :can-read="canRead"
       />
     </template>
@@ -62,6 +63,7 @@ export default {
     features: Object,
     taskType: String,
     jwt: Object,
+    galaxy: Object,
     canRead: {
       type: Boolean,
       default: true,

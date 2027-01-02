@@ -78,6 +78,9 @@ func globalRoutes() []globalRoute {
 		system(http.MethodGet, "/api/role_mappings/1", ""),
 		system(http.MethodPut, "/api/role_mappings/1", ""),
 		system(http.MethodDelete, "/api/role_mappings/1", ""),
+		hosts(http.MethodGet, "/api/galaxy_collections"),
+		hosts(http.MethodPost, "/api/galaxy_collections"),
+		hosts(http.MethodDelete, "/api/galaxy_collections/1"),
 		system(http.MethodGet, "/api/apps/bash", ""),
 		system(http.MethodPut, "/api/apps/bash", ""),
 		system(http.MethodPost, "/api/apps/bash", ""),
@@ -184,6 +187,7 @@ func newGlobalRoutesFixture(t *testing.T) globalRoutesFixture {
 	t.Helper()
 	store := setupSessionTest(t)
 	util.Config.Debugging = &util.DebuggingConfig{}
+	util.Config.Galaxy = &util.GalaxyConfig{}
 	// The Pro subscription controller reads the key of the config; there is none, so no request leaves the test.
 	util.Config.Subscription = &util.SubscriptionConfig{}
 	util.Config.TmpPath = t.TempDir()
@@ -209,7 +213,7 @@ func newGlobalRoutesFixture(t *testing.T) globalRoutesFixture {
 
 	// noLicense stands in for the subscription service: the Pro controllers then refuse their routes by plan,
 	// which the forbidsWithoutPlan flag of the table accounts for. Hosts need no plan in Pro, hence the fake.
-	f.router = Route(store, f.roles, nil, nil, fakeRoleMappingStore{}, nil, fakeHostRepository{}, f.pool, nil, nil, nil, nil, nil, nil, nil, noLicense{}, nil, nil, nil, nil, nil)
+	f.router = Route(store, f.roles, nil, nil, fakeRoleMappingStore{}, nil, nil, fakeHostRepository{}, f.pool, nil, nil, nil, nil, nil, nil, nil, noLicense{}, nil, nil, nil, nil, nil)
 	return f
 }
 

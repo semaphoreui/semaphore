@@ -2,11 +2,14 @@ package db_lib
 
 import (
 	"crypto/md5"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/url"
 	"os"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/semaphoreui/semaphore/db"
@@ -29,7 +32,9 @@ func getMD5Hash(filepath string) (string, error) {
 	return fmt.Sprintf("%x", hash.Sum(nil)), nil
 }
 
-func hasRequirementsChanges(requirementsFilePath string, requirementsHashFilePath string) bool {
+// hasRequirementsChanges compares the file and the server its content was installed from. The server is ""
+// for the usual ones, so hashes of older versions stay valid.
+func hasRequirementsChanges(requirementsFilePath, requirementsHashFilePath, server string) bool {
 	oldFileMD5HashBytes, err := os.ReadFile(requirementsHashFilePath)
 	if err != nil {
 		return true
@@ -40,16 +45,16 @@ func hasRequirementsChanges(requirementsFilePath string, requirementsHashFilePat
 		return true
 	}
 
-	return string(oldFileMD5HashBytes) != newFileMD5Hash
+	return string(oldFileMD5HashBytes) != newFileMD5Hash+server
 }
 
-func writeMD5Hash(requirementsFile string, requirementsHashFile string) error {
+func writeMD5Hash(requirementsFile, requirementsHashFile, server string) error {
 	newFileMD5Hash, err := getMD5Hash(requirementsFile)
 	if err != nil {
 		return err
 	}
 
-	return os.WriteFile(requirementsHashFile, []byte(newFileMD5Hash), 0o644)
+	return os.WriteFile(requirementsHashFile, []byte(newFileMD5Hash+server), 0o644)
 }
 
 type AnsibleApp struct {
@@ -62,6 +67,7 @@ type AnsibleApp struct {
 	// first galaxy run rather than up front, see galaxyGitEnvForRun.
 	galaxyInstaller AccessKeyInstaller
 	galaxyKey       *ssh.AccessKeyInstallation
+	builtInGalaxy   bool // collections come from the built-in Galaxy server
 }
 
 func (t *AnsibleApp) SetLogger(logger task_logger.Logger) task_logger.Logger {
@@ -101,11 +107,113 @@ func (t *AnsibleApp) InstallRequirements(args LocalAppInstallingArgs) error {
 	t.galaxyInstaller = args.Installer
 	defer t.destroyGalaxyKey()
 
-	err = t.installCollectionsRequirements(args.EnvironmentVars, collectionArgs)
+	t.builtInGalaxy = args.GalaxyServer != nil
+	if t.builtInGalaxy && setsServer(collectionArgs) {
+		return errors.New("the collection install arguments have --server, which can not be used together with the Semaphore Galaxy server")
+	}
+
+	if t.builtInGalaxy && sentInClear(args.GalaxyServer.URL) {
+		t.Log("Warning: the token of the Galaxy server is sent without encryption, use HTTPS for Semaphore.")
+	}
+
+	collectionsVars := collectionsEnv(args)
+	if t.builtInGalaxy && args.GalaxyServer.CACertFile != "" {
+		bundle, bundleErr := caBundle(args.GalaxyServer.CACertFile, collectionsVars, systemCABundles())
+		if bundleErr != nil {
+			return bundleErr
+		}
+		defer os.Remove(bundle) //nolint:errcheck
+		collectionsVars = append(collectionsVars, "SSL_CERT_FILE="+bundle)
+	}
+
+	err = t.installCollectionsRequirements(collectionsVars, collectionArgs)
 	if err != nil {
 		return err
 	}
 	return t.installRolesRequirements(args.EnvironmentVars, roleArgs)
+}
+
+// collectionsEnv is the environment of `ansible-galaxy collection install`. The built-in Galaxy server is
+// the only server of the list: with a second one ansible-galaxy would take the highest version of both, so
+// anybody could publish a newer version of an internal collection. A requirement with its own source, such
+// as a Git address, still comes from there. Roles keep their own server, the built-in
+// one has no roles.
+func collectionsEnv(args LocalAppInstallingArgs) []string {
+	if args.GalaxyServer == nil {
+		return args.EnvironmentVars
+	}
+
+	// Last wins over the variables of the task.
+	return append(slices.Clone(args.EnvironmentVars),
+		"ANSIBLE_GALAXY_SERVER_LIST=semaphore",
+		"ANSIBLE_GALAXY_SERVER_SEMAPHORE_URL="+args.GalaxyServer.URL,
+		"ANSIBLE_GALAXY_SERVER_SEMAPHORE_TOKEN="+args.GalaxyServer.Token,
+	)
+}
+
+// setsServer finds the argument that would win over the server list.
+func setsServer(args []string) bool {
+	return slices.ContainsFunc(args, func(arg string) bool {
+		flag, _, _ := strings.Cut(arg, "=")
+		return flag == "-s" || flag == "--server"
+	})
+}
+
+// sentInClear tells whether the token leaves this host over plain HTTP.
+func sentInClear(serverURL string) bool {
+	u, err := url.Parse(serverURL)
+	if err != nil || u.Scheme != "http" {
+		return false
+	}
+	ip := net.ParseIP(u.Hostname())
+	return u.Hostname() != "localhost" && (ip == nil || !ip.IsLoopback())
+}
+
+func systemCABundles() []string {
+	return []string{
+		"/etc/ssl/certs/ca-certificates.crt",                // Debian, Alpine
+		"/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem", // RHEL
+		"/etc/pki/tls/certs/ca-bundle.crt",
+		"/etc/ssl/ca-bundle.pem", // SUSE
+		"/etc/ssl/cert.pem",      // macOS, BSD
+	}
+}
+
+// caBundle writes a temporary file for SSL_CERT_FILE with the certificate and those trusted so far.
+// ansible-galaxy has no option for a certificate, and the variable replaces the certificates of the
+// system, which collections from other addresses still need.
+func caBundle(certFile string, env, systemBundles []string) (string, error) {
+	own, err := os.ReadFile(certFile)
+	if err != nil {
+		return "", fmt.Errorf("can not read the CA certificate of the server: %w", err)
+	}
+
+	trusted := BaseEnvironmentVar("SSL_CERT_FILE")
+	for _, v := range env {
+		if value, ok := strings.CutPrefix(v, "SSL_CERT_FILE="); ok {
+			trusted = value
+		}
+	}
+	if trusted != "" {
+		systemBundles = []string{trusted}
+	}
+	var bundle []byte
+	for _, file := range systemBundles {
+		if bundle, err = os.ReadFile(file); err == nil {
+			break
+		}
+	}
+
+	file, err := os.CreateTemp("", "semaphore-ca-*.pem")
+	if err != nil {
+		return "", err
+	}
+	_, err = file.Write(slices.Concat(bundle, []byte("\n"), own))
+	if err = errors.Join(err, file.Close()); err != nil {
+		_ = os.Remove(file.Name())
+		return "", err
+	}
+	return file.Name(), nil
 }
 
 // galaxyGitEnvForRun returns the git credentials galaxy's clones need. The
@@ -175,12 +283,18 @@ func (t *AnsibleApp) requirementsHashFilePath(requirementsType GalaxyRequirement
 func (t *AnsibleApp) installGalaxyRequirementsFile(requirementsType GalaxyRequirementsType, requirementsFilePath string, environmentVars, extraArgs []string) error {
 	requirementsHashFilePath := t.requirementsHashFilePath(requirementsType, requirementsFilePath)
 
+	// The other server may have other collections under the same names.
+	server := ""
+	if requirementsType == GalaxyCollection && t.builtInGalaxy {
+		server = " semaphore"
+	}
+
 	if _, err := os.Stat(requirementsFilePath); err != nil {
 		t.Log("No " + requirementsFilePath + " file found. Skip galaxy install process.\n")
 		return nil
 	}
 
-	if hasRequirementsChanges(requirementsFilePath, requirementsHashFilePath) {
+	if hasRequirementsChanges(requirementsFilePath, requirementsHashFilePath, server) {
 		galaxyArgs := append([]string{
 			string(requirementsType),
 			"install",
@@ -195,7 +309,7 @@ func (t *AnsibleApp) installGalaxyRequirementsFile(requirementsType GalaxyRequir
 		if err := os.MkdirAll(t.Repository.GetInternalPath(t.Template.ID), 0o755); err != nil {
 			return err
 		}
-		if err := writeMD5Hash(requirementsFilePath, requirementsHashFilePath); err != nil {
+		if err := writeMD5Hash(requirementsFilePath, requirementsHashFilePath, server); err != nil {
 			return err
 		}
 	} else {

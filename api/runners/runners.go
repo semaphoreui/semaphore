@@ -269,6 +269,18 @@ func (c *RunnerController) prepareRemoteJob(tsk *tasks.TaskRunner, runner *db.Ru
 		jobData.JWT = token
 	}
 
+	jobData.GalaxyToken, err = c.taskPool.GalaxyToken(tsk.Task, tsk.Template)
+	if err != nil {
+		log.WithError(err).WithFields(log.Fields{
+			"task_id": tsk.Task.ID,
+			"context": "galaxy",
+		}).Error("failed to issue a Galaxy server token")
+		tsk.Log("Cannot use the built-in Galaxy server: " + err.Error())
+		tsk.FailDispatch()
+		c.taskPool.FinalizeRemoteTask(tsk, runner)
+		return
+	}
+
 	// Decrypt all keys of the task before publishing anything, so a
 	// task with an undecryptable key fails on its own instead of
 	// aborting the poll for the whole runner, and none of its keys

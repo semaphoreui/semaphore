@@ -263,6 +263,14 @@ Semaphore 寫入後端設定的檔案名稱，例如 `semaphore_backend.tf`。�
 在 Playbook 執行之前，Semaphore 會使用 `ansible-galaxy` 安裝儲存庫所需的角色和集合。它會在 Playbook 旁邊以及儲存庫的根目錄中尋找
 `requirements.yml`、`roles/requirements.yml` 和 `collections/requirements.yml`，並且只在自上次任務以來有檔案變更時才執行安裝。
 
+## Use the Semaphore Galaxy server {#templateForm-useGalaxyServer}
+
+在 **Ansible 選項** 中選取此項後，僅從 Semaphore 內建的 Galaxy 伺服器安裝集合。該伺服器提供管理員上傳的集合，並為其下載的每個公開集合保留一份副本，因此即使公開伺服器停機，先前用過的集合仍可安裝。
+
+此選項會取代 `ansible.cfg` 中的 Galaxy 伺服器。角色仍從原本的伺服器安裝。當您的方案包含 Galaxy 伺服器時，此選項才會顯示。還必須在 Semaphore 設定中啟用該伺服器。
+
+帶有自己的 `source` 或 Git 位址的相依項目仍從該處安裝。上傳的集合會隱藏同名的所有公開版本。請先更新遠端 Runner：舊版本會忽略此選項。
+
 ## Role install args {#templateForm-galaxyRoleArgs}
 
 位於 **Ansible 選項** 之下。加到 `ansible-galaxy role install` 的參數，每個標籤一個，例如

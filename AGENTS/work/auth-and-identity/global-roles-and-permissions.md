@@ -75,7 +75,7 @@ Kept in step with `globalRoutes()` in `api/global_routes_test.go`.
 
 | Routes | Permission |
 | --- | --- |
-| `/options`, `/admin/info`, `/cache`, `/cluster*`, `/runners*`, `/runner_tags`, `/apps/{id}*`, `/tasks*` | manage system (4) |
+| `/options`, `/admin/info`, `/cache`, `/cluster*`, `/runners*`, `/runner_tags`, `/apps/{id}*`, `/tasks*`, `/galaxy_collections*` | manage system (4) |
 | `/roles*`, `/global-roles*`, `/users/{id}/global-roles*`, `/users/{id}/global-permissions` | manage roles (2) |
 | `POST /users`, another user's `PUT/DELETE /users/{id}`, `/users/{id}/password`, full `GET /users` | manage users (1) |
 | `/audit/events*` (`canReadAuditLog`) | read audit (8) |

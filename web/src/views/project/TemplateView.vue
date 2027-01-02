@@ -30,6 +30,7 @@
       @save="loadData()"
       :features="features"
       :jwt="jwt"
+      :galaxy="galaxy"
       :task-type="item.type"
       :can-read="can(USER_PERMISSIONS.readProject, null)"
       test-id="templateDialog"
@@ -44,6 +45,7 @@
       @save="onTemplateCopied"
       :features="features"
       :jwt="jwt"
+      :galaxy="galaxy"
       :task-type="item.type"
       :can-read="can(USER_PERMISSIONS.readProject, null)"
       test-id="templateCopyDialog"
@@ -301,6 +303,7 @@ export default {
     userPermissions: Number,
     features: Object,
     jwt: Object,
+    galaxy: Object,
   },
 
   mixins: [PermissionsCheck, ProjectMixin],
