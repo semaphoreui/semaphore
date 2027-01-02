@@ -52,6 +52,6 @@ describe('IconButton', () => {
       const tags = fs.readFileSync(file, 'utf8').match(/<v-btn\b(?:"[^"]*"|[^">])*>/g) || [];
       return tags.some((tag) => /\s:?icon(?=[\s=/>])/.test(tag.replace(/"[^"]*"/g, '""')));
     }).map((file) => path.relative(SRC, file));
-    expect(own).to.deep.equal(['design-system/components/IconButton.vue']);
+    expect(own).to.deep.equal([path.join('design-system', 'components', 'IconButton.vue')]);
   });
 });

@@ -1136,10 +1136,6 @@ html.WorkflowEditor-html body {
   width: var(--v-list-prepend-gap, 16px) !important;
 }
 
-.v-toolbar__content {
-  height: 64px !important;
-}
-
 // Tables: `.v-table` is the root of both v-data-table and v-table (v-simple-table in Vuetify 2,
 // which drew `.v-data-table` too).
 .v-data-table .v-data-table-footer {
@@ -1195,29 +1191,8 @@ html.WorkflowEditor-html body {
   font-size: 1rem !important;
 }
 
-.v-toolbar-title {
-  font-weight: bold !important;
-}
-
-.v-toolbar-title:not(:first-child) {
-  margin-left: 10px !important;
-}
-
 .v-slide-group__prev--disabled {
   display: none !important;
-}
-
-@media (min-width: 960px) {
-  .v-app-bar-nav-icon {
-    display: none !important;
-  }
-
-  // With the nav icon hidden the title starts the toolbar, at the content padding
-  // (assets/scss/vuetify2.scss).
-  .v-toolbar-title:not(:first-child) {
-    padding-left: 0 !important;
-    margin-left: 0 !important;
-  }
 }
 
 // Outlined fields (the `fieldset` of Vuetify 2): the box, then focused and error states.
