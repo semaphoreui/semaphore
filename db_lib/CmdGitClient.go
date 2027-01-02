@@ -259,38 +259,37 @@ func (c CmdGitClient) GetLastRemoteCommitHash(r GitRepository) (hash string, err
 	return
 }
 
-func (c CmdGitClient) GetRemoteBranches(r GitRepository) ([]string, error) {
-	out, err := c.output(r, GitRepositoryTmpPath, "ls-remote", "--heads", "--end-of-options", r.Repository.GetGitURL(true))
+func (c CmdGitClient) ListRemoteRefs(r GitRepository) (RemoteRefs, error) {
+	keyInstallation, err := c.keyInstaller.Install(r.Repository.SSHKey, db.AccessKeyRoleGit, r.Logger)
 	if err != nil {
-		return nil, err
+		return RemoteRefs{}, fmt.Errorf("%w: %w", ErrAccessKeyUnusable, err)
 	}
 
-	if len(out) == 0 {
-		return []string{}, nil
-	}
+	defer keyInstallation.Destroy() //nolint: errcheck
 
-	branches := strings.Split(out, "\n")
-	branchNames := getRepositoryBranchNames(branches)
-	return branchNames, nil
-}
+	ctx, cancel := r.deadlineContext()
+	defer cancel()
 
-func getRepositoryBranchNames(branches []string) []string {
-	branchNames := make([]string, 0, len(branches))
+	cmd := c.makeCmd(ctx, r, GitRepositoryTmpPath, keyInstallation,
+		"ls-remote", "--heads", "--tags", "--refs", "--end-of-options", r.Repository.GetGitURL(true))
+	// ClassifyRemoteError reads the English messages.
+	cmd.Env = append(cmd.Env, "LC_ALL=C")
 
-	for _, branch := range branches {
-		parts := strings.Split(branch, "\t")
-		if len(parts) < 2 {
-			continue
+	out, err := cmd.Output()
+	if err != nil {
+		// A killed git reports only the signal.
+		if ctx.Err() != nil {
+			return RemoteRefs{}, ctx.Err()
 		}
-
-		refPath := strings.TrimSpace(parts[1])
-
-		const refsHeadsPrefix = "refs/heads/"
-		if strings.HasPrefix(refPath, refsHeadsPrefix) {
-			branchName := strings.TrimPrefix(refPath, refsHeadsPrefix)
-			branchNames = append(branchNames, branchName)
-		}
+		return RemoteRefs{}, err
 	}
 
-	return branchNames
+	lines := strings.Split(string(out), "\n")
+	names := make([]string, 0, len(lines))
+	for _, line := range lines {
+		_, name, _ := strings.Cut(strings.TrimSpace(line), "\t")
+		names = append(names, name)
+	}
+
+	return newRemoteRefs(names), nil
 }

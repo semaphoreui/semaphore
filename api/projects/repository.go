@@ -5,16 +5,20 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
+	"time"
 
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/db_lib"
+	"github.com/semaphoreui/semaphore/pkg/common_errors"
 	"github.com/semaphoreui/semaphore/pkg/git"
 	"github.com/semaphoreui/semaphore/pkg/ssh"
 	"github.com/semaphoreui/semaphore/pkg/task_logger"
 	"github.com/semaphoreui/semaphore/services/audit"
 	"github.com/semaphoreui/semaphore/util"
+	log "github.com/sirupsen/logrus"
 )
 
 // RepositoryMiddleware ensures a repository exists and loads it to the context
@@ -99,6 +103,9 @@ func (c *RepositoryController) decryptKey(w http.ResponseWriter, repo *db.Reposi
 	return true
 }
 
+// remoteRefsTimeout is how long reading the branches and tags of a remote may take.
+const remoteRefsTimeout = 15 * time.Second
+
 func (c *RepositoryController) GetRepositoryBranches(w http.ResponseWriter, r *http.Request) {
 	repo := helpers.GetFromContext(r, "repository").(db.Repository)
 
@@ -106,6 +113,8 @@ func (c *RepositoryController) GetRepositoryBranches(w http.ResponseWriter, r *h
 		helpers.WriteJSON(w, http.StatusBadRequest, "Wrong repository type: "+repo.GetType())
 		return
 	}
+
+	deadline := time.Now().Add(remoteRefsTimeout)
 
 	if !c.decryptKey(w, &repo) {
 		return
@@ -122,16 +131,184 @@ func (c *RepositoryController) GetRepositoryBranches(w http.ResponseWriter, r *h
 		Repository:  repo,
 		Client:      db_lib.CreateDefaultGitClient(c.keyInstaller),
 		HostConfigs: hostConfigs,
+		Context:     r.Context(),
+		Deadline:    deadline,
 	}
 
-	branches, err := git.GetRemoteBranches()
+	refs, err := git.ListRemoteRefs()
 
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
 	}
 
-	helpers.WriteJSON(w, http.StatusOK, branches)
+	helpers.WriteJSON(w, http.StatusOK, refs.Branches)
+}
+
+type repositoryTestRequest struct {
+	GitURL string `json:"git_url"`
+	// GitBranch may be empty, to list the branches before one is chosen.
+	GitBranch string `json:"git_branch"`
+	SSHKeyID  int    `json:"ssh_key_id"`
+}
+
+type repositoryTestResult struct {
+	Status db_lib.RemoteStatus `json:"status"`
+	// Branches and Tags are empty when the connection failed.
+	Branches []string `json:"branches"`
+	Tags     []string `json:"tags"`
+}
+
+// TestRepositoryConnection connects to a git repository with the settings of the
+// request, which need not be saved, and answers whether the branch or the tag is
+// there and which branches and tags there are. A test that failed also answers 200.
+// The text of git goes only to the server log, as it can hold credentials.
+func (c *RepositoryController) TestRepositoryConnection(w http.ResponseWriter, r *http.Request) {
+	project := helpers.GetFromContext(r, "project").(db.Project)
+
+	var request repositoryTestRequest
+	if !helpers.Bind(w, r, &request) {
+		return
+	}
+
+	repo := db.Repository{
+		// Only the form shows the name, which a test does not need.
+		Name:      "test",
+		ProjectID: project.ID,
+		GitURL:    request.GitURL,
+		GitBranch: request.GitBranch,
+		SSHKeyID:  request.SSHKeyID,
+	}
+
+	toValidate := repo
+	if toValidate.GitBranch == "" {
+		toValidate.GitBranch = "main"
+	}
+	if err := toValidate.Validate(); err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+
+	// A local repository lives on the machine which runs the task, maybe a runner,
+	// and the server must not open its own directories for a user.
+	if !isRemoteGitURL(repo) {
+		helpers.WriteErrorStatus(w, "A local repository can not be tested", http.StatusBadRequest)
+		return
+	}
+
+	key, err := helpers.Store(r).GetAccessKey(project.ID, request.SSHKeyID)
+	if err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+	repo.SSHKey = key
+
+	status, refs, err := c.testConnection(r, repo)
+	if err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+
+	// A test sends a stored key to a host without saving anything, so without
+	// this event nothing would tell.
+	helpers.Audit(r).Record(r.Context(), audit.Event{
+		Kind:      audit.ResourceRepositoryTest,
+		Target:    audit.ResourceTarget(audit.TargetCredential, key.ID, key.Name),
+		ProjectID: project.ID,
+		Metadata: audit.RepositoryTestMetadata{
+			GitURL: repo.GetRedactedGitURL(),
+			Status: string(status),
+		},
+	})
+
+	helpers.WriteJSON(w, http.StatusOK, repositoryTestResult{
+		Status:   status,
+		Branches: emptyIfNil(refs.Branches),
+		Tags:     emptyIfNil(refs.Tags),
+	})
+}
+
+// isRemoteGitURL tells whether git would reach the repository over the network.
+func isRemoteGitURL(repo db.Repository) bool {
+	switch repo.GetType() {
+	case db.RepositoryHTTP, db.RepositoryGit:
+		return true
+	case db.RepositorySSH:
+		if strings.HasPrefix(strings.ToLower(repo.GitURL), "ssh://") {
+			return true
+		}
+		// As git does, take "host:path" for an address only when the colon comes
+		// before any slash. "./ops" and "ops" are directories. A double colon after
+		// a word, as in "ext::command", names a program.
+		host, path, found := strings.Cut(repo.GitURL, ":")
+		// A single letter is a drive for git on Windows, "C:ops" too, and the web UI
+		// takes it for one everywhere.
+		if !found || host == "" || (len(host) == 1 && host != "[") || strings.ContainsAny(host, `/\`) {
+			return false
+		}
+		return !strings.HasPrefix(path, ":") || strings.Contains(host, "[")
+	default:
+		return false
+	}
+}
+
+func emptyIfNil(names []string) []string {
+	if names == nil {
+		return []string{}
+	}
+	return names
+}
+
+// testConnection returns an error only when the test could not be made.
+func (c *RepositoryController) testConnection(r *http.Request, repo db.Repository) (db_lib.RemoteStatus, db_lib.RemoteRefs, error) {
+	logger := log.WithFields(log.Fields{
+		"context":    "repository_test",
+		"project_id": repo.ProjectID,
+		"key_id":     repo.SSHKeyID,
+	})
+
+	// Reading the secrets counts too, they can come from an external storage.
+	deadline := time.Now().Add(remoteRefsTimeout)
+
+	if err := c.encryptionService.DeserializeSecret(&repo.SSHKey); err != nil {
+		logger.WithError(err).Warn("can not read access key")
+		return db_lib.RemoteInvalidKey, db_lib.RemoteRefs{}, nil
+	}
+
+	hostConfigs, err := c.hostConfigs(r, repo)
+	if err != nil {
+		logger.WithError(err).Warn("can not install the host mappings of the project")
+		return db_lib.RemoteFailed, db_lib.RemoteRefs{}, nil
+	}
+	defer hostConfigs.Destroy()
+
+	refs, err := db_lib.GitRepository{
+		Repository:  repo,
+		Client:      db_lib.CreateDefaultGitClient(c.keyInstaller),
+		Logger:      task_logger.NopLogger{},
+		HostConfigs: hostConfigs,
+		Context:     r.Context(),
+		Deadline:    deadline,
+	}.ListRemoteRefs()
+
+	var userErr *common_errors.UserVisibleError
+	switch {
+	case errors.As(err, &userErr):
+		return "", refs, err
+	case r.Context().Err() != nil:
+		// The form was changed or closed. It is not a failure, but the key may have
+		// been sent already, so it is still recorded.
+		return db_lib.RemoteCanceled, db_lib.RemoteRefs{}, nil
+	case err != nil:
+		status := db_lib.ClassifyRemoteError(err)
+		logger.WithField("status", status).Warn(
+			"repository connection test failed: " + db_lib.RedactRemoteError(err, repo))
+		return status, refs, nil
+	case repo.GitBranch != "" && !refs.Has(repo.GitBranch):
+		return db_lib.RemoteBranchNotFound, refs, nil
+	default:
+		return db_lib.RemoteOK, refs, nil
+	}
 }
 
 // GetRepositoryPlaybooks returns the list of playbook (.yml/.yaml) file paths,

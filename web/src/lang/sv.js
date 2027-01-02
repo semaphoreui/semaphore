@@ -156,6 +156,23 @@ export default {
   absPath: 'abs. sökväg',
   branch: 'Gren / tagg',
   accessKey: 'Åtkomstnyckel',
+  branches: 'Grenar',
+  branchListHint:
+    'Ange URL och åtkomstnyckel för att välja från en lista. Du kan också skriva namnet.',
+  branchListLoading: 'Läser in grenar och taggar…',
+  repositoryTest: 'Testa anslutning',
+  repositoryTest_ok: 'Ansluten. Grenen eller taggen finns.',
+  repositoryTest_branch_not_found: 'Ansluten, men grenen eller taggen finns inte.',
+  repositoryTest_invalid_key: 'Åtkomstnyckeln kan inte läsas. Kontrollera den i nyckelarkivet.',
+  repositoryTest_auth_failed:
+    'Åtkomst nekad, eller så finns inte kodarkivet. Kontrollera URL:en och åtkomstnyckeln.',
+  repositoryTest_host_key_failed: 'Serverns SSH-värdnyckel godtogs inte.',
+  repositoryTest_unreachable:
+    'Det går inte att ansluta till servern. Kontrollera adressen, nätverket och TLS-certifikatet.',
+  repositoryTest_timeout: 'Servern svarade inte i tid.',
+  repositoryTest_failed: 'Testet misslyckades. Orsaken finns i Semaphore-serverns logg.',
+  repositoryTestHint:
+    'Testat från Semaphore-servern. En fjärransluten runner kan ha annan nätverksåtkomst.',
   credentialsToAccessToTheGitRepositoryItShouldBe:
     'Inloggningsuppgifter för åtkomst till Git-kodarkivet. Ska vara:',
   ifYouUseGitOrSshUrl: 'om du använder en Git- eller SSH-URL.',
@@ -1251,6 +1268,7 @@ export default {
   audit_kind_resource_repository_create: 'Kodarkiv skapat',
   audit_kind_resource_repository_update: 'Kodarkiv uppdaterat',
   audit_kind_resource_repository_delete: 'Kodarkiv borttaget',
+  audit_kind_resource_repository_test: 'Anslutning till kodarkiv testad',
   audit_kind_resource_template_create: 'Mall skapad',
   audit_kind_resource_template_update: 'Mall uppdaterad',
   audit_kind_resource_template_delete: 'Mall borttagen',

@@ -118,6 +118,24 @@ export default {
   absPath: 'ruta abs.',
   branch: 'Rama',
   accessKey: 'Clave de Acceso',
+  branches: 'Ramas',
+  branchListHint:
+    'Indique la URL y la clave de acceso para elegir de una lista. También puede escribir el nombre.',
+  branchListLoading: 'Cargando ramas y etiquetas…',
+  repositoryTest: 'Probar la conexión',
+  repositoryTest_ok: 'Conectado. La rama o etiqueta existe.',
+  repositoryTest_branch_not_found: 'Conectado, pero no existe esa rama o etiqueta.',
+  repositoryTest_invalid_key:
+    'No se puede leer la clave de acceso. Revísela en el Almacén de Claves.',
+  repositoryTest_auth_failed:
+    'Acceso denegado o el repositorio no existe. Revise la URL y la clave de acceso.',
+  repositoryTest_host_key_failed: 'No se aceptó la clave de host SSH del servidor.',
+  repositoryTest_unreachable:
+    'No se puede conectar con el servidor. Revise la dirección, la red y el certificado TLS.',
+  repositoryTest_timeout: 'El servidor no respondió a tiempo.',
+  repositoryTest_failed: 'La prueba falló. El motivo está en el registro del servidor Semaphore.',
+  repositoryTestHint:
+    'Probado desde el servidor Semaphore. Un runner remoto puede tener otro acceso a la red.',
   credentialsToAccessToTheGitRepositoryItShouldBe: 'Credenciales para acceder al repositorio de Git. Debe ser:',
   ifYouUseGitOrSshUrl: 'si usas URL de Git o SSH.',
   ifYouUseHttpsOrFileUrl: 'si usas URL de HTTPS o archivo.',

@@ -20,83 +20,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestGetRepositoryBranchNames(t *testing.T) {
-	tests := []struct {
-		name     string
-		input    []string
-		expected []string
-	}{
-		{
-			name: "simple branch names",
-			input: []string{
-				"abc123\trefs/heads/main",
-				"def456\trefs/heads/develop",
-			},
-			expected: []string{"main", "develop"},
-		},
-		{
-			name: "branch names with slashes",
-			input: []string{
-				"abc123\trefs/heads/env/test",
-				"def456\trefs/heads/feature/my-feature",
-			},
-			expected: []string{"env/test", "feature/my-feature"},
-		},
-		{
-			name: "mixed branch names",
-			input: []string{
-				"abc123\trefs/heads/main",
-				"def456\trefs/heads/env/test",
-				"ghi789\trefs/heads/release/v1.0",
-			},
-			expected: []string{"main", "env/test", "release/v1.0"},
-		},
-		{
-			name:     "empty input",
-			input:    []string{},
-			expected: []string{},
-		},
-		{
-			name: "skip lines without tab",
-			input: []string{
-				"invalid line",
-				"abc123\trefs/heads/main",
-			},
-			expected: []string{"main"},
-		},
-		{
-			name: "skip non-heads refs",
-			input: []string{
-				"abc123\trefs/tags/v1.0",
-				"def456\trefs/heads/main",
-			},
-			expected: []string{"main"},
-		},
-		{
-			name: "trailing whitespace in ref path",
-			input: []string{
-				"abc123\trefs/heads/env/test\n",
-			},
-			expected: []string{"env/test"},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := getRepositoryBranchNames(tt.input)
-			if len(result) != len(tt.expected) {
-				t.Errorf("expected %d branches, got %d: %v", len(tt.expected), len(result), result)
-				return
-			}
-			for i, branch := range result {
-				if branch != tt.expected[i] {
-					t.Errorf("branch[%d]: expected %q, got %q", i, tt.expected[i], branch)
-				}
-			}
-		})
-	}
-}
-
 // TestCmdGitClient_AppliesHostConfigs proves the credential mappings of the
 // project reach the git command. Without this the whole feature is inert: the
 // config is generated, and git is never told to use it.
@@ -254,7 +177,7 @@ func TestCmdGitClient_SpecialCharAuthAndProxyBypass(t *testing.T) {
 	// 4. Control phase: forward proxy variables without NO_PROXY.
 	// Git MUST attempt to contact the proxy server, hit it, and fail.
 	util.Config.ForwardedEnvVars = []string{"GIT_SSL_NO_VERIFY", "HTTP_PROXY", "HTTPS_PROXY"}
-	_, err = client.GetRemoteBranches(gitRepo)
+	_, err = client.ListRemoteRefs(gitRepo)
 	require.Error(t, err, "Traffic without NO_PROXY forwarded should attempt to use the proxy and fail")
 	controlHits := atomic.LoadInt32(&proxyHitCount)
 	assert.Greater(t, controlHits, int32(0), "Proxy server should have been contacted during control run")
@@ -262,9 +185,9 @@ func TestCmdGitClient_SpecialCharAuthAndProxyBypass(t *testing.T) {
 	// 5. Bypass phase: forward NO_PROXY as well.
 	// Git MUST recognize NO_PROXY, bypass the proxy server, and succeed.
 	util.Config.ForwardedEnvVars = []string{"GIT_SSL_NO_VERIFY", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY"}
-	branches, err := client.GetRemoteBranches(gitRepo)
+	refs, err := client.ListRemoteRefs(gitRepo)
 	require.NoError(t, err)
-	assert.Contains(t, branches, "main")
+	assert.Contains(t, refs.Branches, "main")
 
 	// 6. Test Clone with special chars and NO_PROXY bypass
 	err = client.Clone(gitRepo)

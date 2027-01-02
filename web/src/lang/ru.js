@@ -126,6 +126,24 @@ export default {
   absPath: 'абс. путь',
   branch: 'Ветка',
   accessKey: 'Ключ доступа',
+  branches: 'Ветки',
+  branchListHint:
+    'Укажите URL и ключ доступа, чтобы выбрать из списка. Имя можно также ввести вручную.',
+  branchListLoading: 'Загрузка веток и тегов…',
+  repositoryTest: 'Проверить соединение',
+  repositoryTest_ok: 'Соединение установлено. Ветка или тег существует.',
+  repositoryTest_branch_not_found: 'Соединение установлено, но такой ветки или тега нет.',
+  repositoryTest_invalid_key:
+    'Не удается прочитать ключ доступа. Проверьте его в хранилище ключей.',
+  repositoryTest_auth_failed:
+    'Доступ запрещен, или такого репозитория нет. Проверьте URL и ключ доступа.',
+  repositoryTest_host_key_failed: 'SSH-ключ хоста сервера не принят.',
+  repositoryTest_unreachable:
+    'Не удается подключиться к серверу. Проверьте адрес, сеть и сертификат TLS.',
+  repositoryTest_timeout: 'Сервер не ответил вовремя.',
+  repositoryTest_failed: 'Проверка не удалась. Причина указана в логе сервера Semaphore.',
+  repositoryTestHint:
+    'Проверено с сервера Semaphore. У удаленного раннера может быть другой доступ к сети.',
   credentialsToAccessToTheGitRepositoryItShouldBe: 'Учетные данные для доступа к Git репозиторию. Это должно быть:',
   ifYouUseGitOrSshUrl: 'если вы используете Git или SSH URL.',
   ifYouUseHttpsOrFileUrl: 'если вы используете HTTPS или file URL.',

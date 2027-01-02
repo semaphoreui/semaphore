@@ -33,24 +33,6 @@ na štítek se adresa přepíše na tento druh.
 
 Změna adresy odstraní kopie, které server Semaphore naklonoval z původní adresy.
 
-## Větev / tag {#repository-gitBranch}
-
-Větev, kterou Semaphore klonuje a udržuje aktuální, například `main`. Pole je povinné, kromě
-absolutní cesty, pro kterou je uzamčené.
-
-Šablona úlohy může uvést vlastní větev, která má přednost před touto, a šablona může svým úlohám
-dovolit vybrat větev při spuštění. Funguje i tag, ale tag nelze aktualizovat pomocí pull, takže
-Semaphore před každou úlohou naklonuje repozitář znovu.
-
-## Single checkout for all templates {#repository-monorepo}
-
-Ve výchozím stavu vypnuto: každá šablona úlohy dostane vlastní kopii repozitáře. Zaškrtněte
-políčko, chcete-li repozitář naklonovat jednou a sdílet tuto kopii mezi všemi šablonami, které ho
-používají, u repozitáře příliš velkého na to, aby měla každá šablona vlastní kopii.
-
-Sdílená kopie zůstává na větvi tohoto repozitáře: šablony, které ji používají, nemohou mít vlastní
-větev a jejich úlohy nemohou vybrat jinou větev ani commit. U absolutní cesty je uzamčeno.
-
 ## Přístupový klíč {#repository-sshKeyId}
 
 Klíč z Úložiště klíčů, kterým se Git k repozitáři přihlašuje. Pole je povinné. Nabízí klíče tří
@@ -66,3 +48,32 @@ typů; který zvolit, závisí na URL:
 
 Klíč, který neodpovídá URL, nedá Gitu žádné přihlašovací údaje a soukromý repozitář se pak
 nepodaří naklonovat.
+
+## Větev / tag {#repository-gitBranch}
+
+Větev, kterou Semaphore klonuje a udržuje aktuální, například `main`. Pole je povinné, kromě
+absolutní cesty, pro kterou je uzamčené.
+
+Šablona úlohy může uvést vlastní větev, která má přednost před touto, a šablona může svým úlohám
+dovolit vybrat větev při spuštění. Funguje i tag, ale tag nelze aktualizovat pomocí pull, takže
+Semaphore před každou úlohou naklonuje repozitář znovu.
+
+Po otevření pole se server Semaphore připojí k repozitáři a nabídne jeho větve a tagy. Název lze
+také napsat, například když je repozitář dostupný jen z runneru.
+
+## Single checkout for all templates {#repository-monorepo}
+
+Ve výchozím stavu vypnuto: každá šablona úlohy dostane vlastní kopii repozitáře. Zaškrtněte
+políčko, chcete-li repozitář naklonovat jednou a sdílet tuto kopii mezi všemi šablonami, které ho
+používají, u repozitáře příliš velkého na to, aby měla každá šablona vlastní kopii.
+
+Sdílená kopie zůstává na větvi tohoto repozitáře: šablony, které ji používají, nemohou mít vlastní
+větev a jejich úlohy nemohou vybrat jinou větev ani commit. U absolutní cesty je uzamčeno.
+
+## Otestovat připojení {#repository-testConnection}
+
+Připojí se k repozitáři s adresou, větví nebo tagem a klíčem zadanými ve formuláři a ukáže, zda to
+funguje. Nic se neuloží ani nenaklonuje a neúspěšný test nebrání uložení.
+
+Test běží na serveru Semaphore. Runner na jiném stroji může mít jiný přístup k síti. Tlačítko se
+nezobrazuje u URL `file` ani u absolutní cesty, které mohou existovat jen na stroji, kde úloha běží.

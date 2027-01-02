@@ -124,6 +124,23 @@ export default {
   absPath: 'absolutní cesta',
   branch: 'Větev / tag',
   accessKey: 'Přístupový klíč',
+  branches: 'Větve',
+  branchListHint:
+    'Chcete-li vybrat ze seznamu, zadejte URL a přístupový klíč. Název můžete také napsat.',
+  branchListLoading: 'Načítání větví a tagů…',
+  repositoryTest: 'Otestovat připojení',
+  repositoryTest_ok: 'Připojeno. Větev nebo tag existuje.',
+  repositoryTest_branch_not_found: 'Připojeno, ale taková větev ani tag neexistuje.',
+  repositoryTest_invalid_key: 'Přístupový klíč nelze přečíst. Zkontrolujte ho v Úložišti klíčů.',
+  repositoryTest_auth_failed:
+    'Přístup odepřen, nebo takový repozitář neexistuje. Zkontrolujte URL a přístupový klíč.',
+  repositoryTest_host_key_failed: 'SSH klíč hostitele serveru nebyl přijat.',
+  repositoryTest_unreachable:
+    'K serveru se nelze připojit. Zkontrolujte adresu, síť a certifikát TLS.',
+  repositoryTest_timeout: 'Server neodpověděl včas.',
+  repositoryTest_failed: 'Test selhal. Důvod je v logu serveru Semaphore.',
+  repositoryTestHint:
+    'Testováno ze serveru Semaphore. Vzdálený runner může mít jiný přístup k síti.',
   credentialsToAccessToTheGitRepositoryItShouldBe: 'Přihlašovací údaje pro přístup k repozitáři Git. Mělo by jít o:',
   ifYouUseGitOrSshUrl: 'pokud používáte URL Git nebo SSH.',
   ifYouUseHttpsOrFileUrl: 'pokud používáte URL HTTPS nebo souboru.',

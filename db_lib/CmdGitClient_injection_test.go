@@ -81,8 +81,8 @@ func TestCmdGitClient_OptionInjectionNeutralized(t *testing.T) {
 
 	require.NoError(t, os.RemoveAll(marker))
 
-	t.Run("GetRemoteBranches", func(t *testing.T) {
-		_, err := client.GetRemoteBranches(repo)
+	t.Run("ListRemoteRefs", func(t *testing.T) {
+		_, err := client.ListRemoteRefs(repo)
 		assert.Error(t, err, "injected upload-pack must not succeed")
 		assert.NoFileExists(t, marker, "payload must not be executed")
 	})
@@ -105,9 +105,9 @@ func TestCmdGitClient_LegitRemoteOperations(t *testing.T) {
 		assert.Len(t, hash, 40, "expected a full commit hash")
 	})
 
-	t.Run("GetRemoteBranches", func(t *testing.T) {
-		branches, err := client.GetRemoteBranches(repo)
+	t.Run("ListRemoteRefs", func(t *testing.T) {
+		refs, err := client.ListRemoteRefs(repo)
 		require.NoError(t, err)
-		assert.Equal(t, []string{"main"}, branches)
+		assert.Equal(t, []string{"main"}, refs.Branches)
 	})
 }

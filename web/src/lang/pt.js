@@ -118,6 +118,24 @@ export default {
   absPath: 'caminho absoluto',
   branch: 'Ramo',
   accessKey: 'Chave de Acesso',
+  branches: 'Ramos',
+  branchListHint:
+    'Indique o URL e a chave de acesso para escolher de uma lista. Também pode escrever o nome.',
+  branchListLoading: 'A carregar ramos e tags…',
+  repositoryTest: 'Testar a ligação',
+  repositoryTest_ok: 'Ligado. O ramo ou a tag existe.',
+  repositoryTest_branch_not_found: 'Ligado, mas esse ramo ou tag não existe.',
+  repositoryTest_invalid_key:
+    'Não é possível ler a chave de acesso. Verifique-a no Armazenamento de Chaves.',
+  repositoryTest_auth_failed:
+    'Acesso negado, ou o repositório não existe. Verifique o URL e a chave de acesso.',
+  repositoryTest_host_key_failed: 'A chave de anfitrião SSH do servidor não foi aceite.',
+  repositoryTest_unreachable:
+    'Não é possível ligar ao servidor. Verifique o endereço, a rede e o certificado TLS.',
+  repositoryTest_timeout: 'O servidor não respondeu a tempo.',
+  repositoryTest_failed: 'O teste falhou. O motivo está no registo do servidor Semaphore.',
+  repositoryTestHint:
+    'Testado a partir do servidor Semaphore. Um runner remoto pode ter um acesso à rede diferente.',
   credentialsToAccessToTheGitRepositoryItShouldBe: 'Credenciais para acessar o repositório Git. Deve ser:',
   ifYouUseGitOrSshUrl: 'se você usar URL Git ou SSH.',
   ifYouUseHttpsOrFileUrl: 'se você usar URL HTTPS ou de arquivo.',

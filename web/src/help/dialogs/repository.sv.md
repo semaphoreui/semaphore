@@ -33,24 +33,6 @@ skrivit in, och ett klick på en bricka skriver om adressen till den typen.
 
 Om du ändrar adressen tas de kopior bort som servern för Semaphore klonat från den gamla adressen.
 
-## Gren / tagg {#repository-gitBranch}
-
-Grenen som Semaphore klonar och håller uppdaterad, till exempel `main`. Fältet är obligatoriskt,
-utom för en absolut sökväg där det är låst.
-
-En uppgiftsmall kan ange en egen gren som har företräde framför den här, och en mall kan låta sina
-uppgifter välja gren när de startas. En tagg fungerar också, men en tagg kan inte uppdateras med
-pull, så Semaphore klonar kodarkivet på nytt före varje uppgift.
-
-## En gemensam utcheckning för alla mallar {#repository-monorepo}
-
-Avstängt som standard: varje uppgiftsmall får en egen kopia av kodarkivet. Markera kryssrutan för
-att klona kodarkivet en gång och dela den kopian mellan alla mallar som använder det, avsett för
-kodarkiv som är för stora för att ha en kopia per mall.
-
-Den delade kopian stannar på kodarkivets gren: mallar som använder den kan inte ha en egen gren,
-och deras uppgifter kan inte välja en annan gren eller commit. Låst för en absolut sökväg.
-
 ## Åtkomstnyckel {#repository-sshKeyId}
 
 Nyckeln från nyckelarkivet som Git loggar in i kodarkivet med. Fältet är obligatoriskt. Det
@@ -67,3 +49,33 @@ erbjuder nycklar av tre typer, och valet beror på URL:en:
 
 En nyckel som inte matchar URL:en ger inte Git några inloggningsuppgifter, och ett privat kodarkiv
 misslyckas då med att klonas.
+
+## Gren / tagg {#repository-gitBranch}
+
+Grenen som Semaphore klonar och håller uppdaterad, till exempel `main`. Fältet är obligatoriskt,
+utom för en absolut sökväg där det är låst.
+
+En uppgiftsmall kan ange en egen gren som har företräde framför den här, och en mall kan låta sina
+uppgifter välja gren när de startas. En tagg fungerar också, men en tagg kan inte uppdateras med
+pull, så Semaphore klonar kodarkivet på nytt före varje uppgift.
+
+När du öppnar fältet ansluter Semaphore-servern till kodarkivet och erbjuder dess grenar och
+taggar. Du kan också skriva namnet, till exempel när bara en runner kan nå kodarkivet.
+
+## En gemensam utcheckning för alla mallar {#repository-monorepo}
+
+Avstängt som standard: varje uppgiftsmall får en egen kopia av kodarkivet. Markera kryssrutan för
+att klona kodarkivet en gång och dela den kopian mellan alla mallar som använder det, avsett för
+kodarkiv som är för stora för att ha en kopia per mall.
+
+Den delade kopian stannar på kodarkivets gren: mallar som använder den kan inte ha en egen gren,
+och deras uppgifter kan inte välja en annan gren eller commit. Låst för en absolut sökväg.
+
+## Testa anslutning {#repository-testConnection}
+
+Ansluter till kodarkivet med adressen, grenen eller taggen och nyckeln i formuläret och visar om det
+fungerar. Inget sparas eller klonas, och ett misslyckat test hindrar inte att du sparar.
+
+Testet körs på Semaphore-servern. En runner på en annan maskin kan ha annan nätverksåtkomst. Knappen
+visas inte för en `file`-URL eller en absolut sökväg, som kanske bara finns på maskinen som kör
+uppgiften.

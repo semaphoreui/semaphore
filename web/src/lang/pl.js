@@ -118,6 +118,22 @@ export default {
   absPath: 'absolutna ścieżka',
   branch: 'Gałąź',
   accessKey: 'Klucz dostępu',
+  branches: 'Gałęzie',
+  branchListHint: 'Podaj adres URL i klucz dostępu, aby wybrać z listy. Nazwę można też wpisać.',
+  branchListLoading: 'Ładowanie gałęzi i tagów…',
+  repositoryTest: 'Testuj połączenie',
+  repositoryTest_ok: 'Połączono. Gałąź lub tag istnieje.',
+  repositoryTest_branch_not_found: 'Połączono, ale nie ma takiej gałęzi ani tagu.',
+  repositoryTest_invalid_key: 'Nie można odczytać klucza dostępu. Sprawdź go w Magazynie kluczy.',
+  repositoryTest_auth_failed:
+    'Odmowa dostępu lub repozytorium nie istnieje. Sprawdź adres URL i klucz dostępu.',
+  repositoryTest_host_key_failed: 'Klucz hosta SSH serwera nie został zaakceptowany.',
+  repositoryTest_unreachable:
+    'Nie można połączyć się z serwerem. Sprawdź adres, sieć i certyfikat TLS.',
+  repositoryTest_timeout: 'Serwer nie odpowiedział na czas.',
+  repositoryTest_failed: 'Test nie powiódł się. Przyczyna jest w logu serwera Semaphore.',
+  repositoryTestHint:
+    'Sprawdzono z serwera Semaphore. Zdalny runner może mieć inny dostęp do sieci.',
   credentialsToAccessToTheGitRepositoryItShouldBe: 'Dane logowania do dostępu do repozytorium Git. Powinny być:',
   ifYouUseGitOrSshUrl: 'jeśli używasz URL Git lub SSH.',
   ifYouUseHttpsOrFileUrl: 'jeśli używasz URL HTTPS lub pliku.',

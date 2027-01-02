@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { getRepositoryUrlType, isLocalRepositoryPath } from '@/lib/repositoryUrl';
+import { getRepositoryUrlType, isLocalRepositoryPath, isRemoteRepositoryUrl } from '@/lib/repositoryUrl';
 
 describe('getRepositoryUrlType', () => {
   it('returns null for null', () => {
@@ -67,6 +67,23 @@ describe('getRepositoryUrlType', () => {
     expect(getRepositoryUrlType('ftp://example.com/repo')).to.equal(null);
     expect(getRepositoryUrlType('svn://example.com/repo')).to.equal(null);
   });
+});
+
+describe('isRemoteRepositoryUrl', () => {
+  // The same addresses as in TestIsRemoteGitURL of the API
+  [
+    'https://h/ops.git', 'HTTP://h/ops.git', 'git://h/ops.git', 'ssh://git@h:22/ops.git',
+    'git@h:org/ops.git', 'host:ops.git', 'git@[::1]:ops.git', '[::1]:ops.git',
+  ].forEach((url) => it(`accepts ${url}`, () => {
+    expect(isRemoteRepositoryUrl(url)).to.equal(true);
+  }));
+
+  [
+    '', null, '.', './ops', '../ops:1', './ops://x', 'ops', ':ops', '/srv/ops', 'C:ops', 'D:\\ops',
+    'file:///srv/ops.git', 'FILE:///srv/ops.git', 'ftp://h/ops.git', 'ext::sh -c id',
+  ].forEach((url) => it(`refuses ${url}`, () => {
+    expect(isRemoteRepositoryUrl(url)).to.equal(false);
+  }));
 });
 
 describe('isLocalRepositoryPath', () => {

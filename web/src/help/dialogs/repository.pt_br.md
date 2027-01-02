@@ -33,25 +33,6 @@ você digitou, e um clique em um chip reescreve o endereço para esse tipo.
 
 Alterar o endereço remove as cópias que o servidor Semaphore clonou a partir do antigo.
 
-## Ramo {#repository-gitBranch}
-
-O ramo que o Semaphore clona e mantém atualizado, por exemplo `main`. O campo é obrigatório, exceto
-para um caminho absoluto, para o qual fica bloqueado.
-
-Um modelo de tarefa pode indicar um ramo próprio, que tem precedência sobre este, e um modelo pode
-permitir que as suas tarefas escolham um ramo ao serem iniciadas. Uma tag também funciona, mas uma
-tag não pode receber pull, então o Semaphore clona o repositório de novo antes de cada tarefa.
-
-## Single checkout for all templates {#repository-monorepo}
-
-Desativado por padrão: cada modelo de tarefa recebe a sua própria cópia do repositório. Marque a
-caixa para clonar o repositório uma vez e compartilhar essa cópia entre todos os modelos que o
-usam, para um repositório grande demais para manter uma cópia por modelo.
-
-A cópia compartilhada permanece no ramo deste repositório: os modelos que a usam não podem ter um
-ramo próprio, e as tarefas deles não podem escolher outro ramo ou commit. Bloqueado para um caminho
-absoluto.
-
 ## Chave de Acesso {#repository-sshKeyId}
 
 A chave do Armazenamento de Chaves com a qual o Git faz login no repositório. O campo é
@@ -67,3 +48,34 @@ obrigatório. Ele oferece chaves de três tipos, e a escolha depende da URL:
 
 Uma chave que não corresponde à URL não fornece credenciais ao Git, e um repositório privado então
 falha ao ser clonado.
+
+## Ramo {#repository-gitBranch}
+
+O ramo que o Semaphore clona e mantém atualizado, por exemplo `main`. O campo é obrigatório, exceto
+para um caminho absoluto, para o qual fica bloqueado.
+
+Um modelo de tarefa pode indicar um ramo próprio, que tem precedência sobre este, e um modelo pode
+permitir que as suas tarefas escolham um ramo ao serem iniciadas. Uma tag também funciona, mas uma
+tag não pode receber pull, então o Semaphore clona o repositório de novo antes de cada tarefa.
+
+Ao abrir o campo, o servidor Semaphore se conecta ao repositório e oferece seus ramos e tags. Você
+também pode digitar o nome, por exemplo quando somente um runner consegue acessar o repositório.
+
+## Single checkout for all templates {#repository-monorepo}
+
+Desativado por padrão: cada modelo de tarefa recebe a sua própria cópia do repositório. Marque a
+caixa para clonar o repositório uma vez e compartilhar essa cópia entre todos os modelos que o
+usam, para um repositório grande demais para manter uma cópia por modelo.
+
+A cópia compartilhada permanece no ramo deste repositório: os modelos que a usam não podem ter um
+ramo próprio, e as tarefas deles não podem escolher outro ramo ou commit. Bloqueado para um caminho
+absoluto.
+
+## Testar a conexão {#repository-testConnection}
+
+Conecta-se ao repositório com o endereço, o ramo ou a tag e a chave digitados no formulário e mostra
+se funciona. Nada é salvo nem clonado, e um teste com falha não impede de salvar.
+
+O teste é executado no servidor Semaphore. Um runner em outra máquina pode ter um acesso à rede
+diferente. O botão não aparece para uma URL `file` nem para um caminho absoluto, que podem existir
+apenas na máquina que executa a tarefa.

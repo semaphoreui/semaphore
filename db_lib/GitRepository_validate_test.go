@@ -45,7 +45,9 @@ func (c *recordingGitClient) Checkout(GitRepository, string) error              
 func (c *recordingGitClient) GetLastCommitMessage(GitRepository) (string, error)    { return "", nil }
 func (c *recordingGitClient) GetLastCommitHash(GitRepository) (string, error)       { return "", nil }
 func (c *recordingGitClient) GetLastRemoteCommitHash(GitRepository) (string, error) { return "", nil }
-func (c *recordingGitClient) GetRemoteBranches(GitRepository) ([]string, error)     { return nil, nil }
+func (c *recordingGitClient) ListRemoteRefs(GitRepository) (RemoteRefs, error) {
+	return RemoteRefs{}, nil
+}
 
 // newValidateTestRepo returns a repository whose checkout lives in a scratch
 // dir under the temp dir set up by setupGitRetryTest.

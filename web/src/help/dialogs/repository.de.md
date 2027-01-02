@@ -35,25 +35,6 @@ Sie eingegeben haben, und ein Klick auf einen Chip schreibt die Adresse in diese
 Das Ändern der Adresse entfernt die Kopien, die der Semaphore-Server von der alten Adresse
 geklont hat.
 
-## Branch {#repository-gitBranch}
-
-Der Branch, den Semaphore klont und aktuell hält, zum Beispiel `main`. Das Feld ist ein
-Pflichtfeld, außer bei einem absoluten Pfad, für den es gesperrt ist.
-
-Eine Task-Vorlage kann einen eigenen Branch nennen, der Vorrang vor diesem hat, und eine Vorlage
-kann ihre Tasks beim Start einen Branch wählen lassen. Ein Tag funktioniert auch, aber ein Tag
-kann nicht gepullt werden, daher klont Semaphore das Repository vor jedem Task neu.
-
-## Single checkout for all templates {#repository-monorepo}
-
-Standardmäßig aus: Jede Task-Vorlage erhält ihre eigene Kopie des Repositorys. Haken Sie das
-Kästchen an, um das Repository einmal zu klonen und diese Kopie zwischen allen Vorlagen zu teilen,
-die es verwenden, für ein Repository, das zu groß ist, um eine Kopie pro Vorlage vorzuhalten.
-
-Die gemeinsame Kopie bleibt auf dem Branch dieses Repositorys: Vorlagen, die sie verwenden,
-können keinen eigenen Branch haben, und ihre Tasks können keinen anderen Branch und keinen
-anderen Commit wählen. Bei einem absoluten Pfad gesperrt.
-
 ## Zugangsschlüssel {#repository-sshKeyId}
 
 Der Schlüssel aus dem Schlüsselspeicher, mit dem Git sich am Repository anmeldet. Das Feld ist ein
@@ -71,3 +52,36 @@ Pflichtfeld. Es bietet Schlüssel von drei Typen an; welcher zu wählen ist, hä
 
 Ein Schlüssel, der nicht zur URL passt, gibt Git keine Credentials, und ein privates Repository
 lässt sich dann nicht klonen.
+
+## Branch {#repository-gitBranch}
+
+Der Branch, den Semaphore klont und aktuell hält, zum Beispiel `main`. Das Feld ist ein
+Pflichtfeld, außer bei einem absoluten Pfad, für den es gesperrt ist.
+
+Eine Task-Vorlage kann einen eigenen Branch nennen, der Vorrang vor diesem hat, und eine Vorlage
+kann ihre Tasks beim Start einen Branch wählen lassen. Ein Tag funktioniert auch, aber ein Tag
+kann nicht gepullt werden, daher klont Semaphore das Repository vor jedem Task neu.
+
+Beim Öffnen des Feldes verbindet sich der Semaphore-Server mit dem Repository und bietet dessen
+Branches und Tags an. Der Name lässt sich auch eintippen, etwa wenn nur ein Runner das Repository
+erreicht.
+
+## Single checkout for all templates {#repository-monorepo}
+
+Standardmäßig aus: Jede Task-Vorlage erhält ihre eigene Kopie des Repositorys. Haken Sie das
+Kästchen an, um das Repository einmal zu klonen und diese Kopie zwischen allen Vorlagen zu teilen,
+die es verwenden, für ein Repository, das zu groß ist, um eine Kopie pro Vorlage vorzuhalten.
+
+Die gemeinsame Kopie bleibt auf dem Branch dieses Repositorys: Vorlagen, die sie verwenden,
+können keinen eigenen Branch haben, und ihre Tasks können keinen anderen Branch und keinen
+anderen Commit wählen. Bei einem absoluten Pfad gesperrt.
+
+## Verbindung testen {#repository-testConnection}
+
+Verbindet sich mit der Adresse, dem Branch oder Tag und dem Schlüssel aus dem Formular mit dem
+Repository und zeigt, ob es funktioniert. Nichts wird gespeichert oder geklont, und ein
+fehlgeschlagener Test verhindert das Speichern nicht.
+
+Der Test läuft auf dem Semaphore-Server. Ein Runner auf einer anderen Maschine kann einen anderen
+Netzwerkzugang haben. Bei einer `file`-URL oder einem absoluten Pfad wird die Schaltfläche nicht
+angezeigt, da beide möglicherweise nur auf der Maschine existieren, die den Task ausführt.

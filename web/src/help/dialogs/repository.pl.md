@@ -34,25 +34,6 @@ kliknięcie chipa przepisuje adres na ten rodzaj.
 
 Zmiana adresu usuwa kopie, które serwer Semaphore sklonował ze starego adresu.
 
-## Gałąź {#repository-gitBranch}
-
-Gałąź, którą Semaphore klonuje i aktualizuje, na przykład `main`. Pole jest wymagane, z wyjątkiem
-ścieżki bezwzględnej, dla której jest zablokowane.
-
-Szablon zadania może wskazać własną gałąź, która ma pierwszeństwo przed tą, a szablon może
-pozwolić swoim zadaniom wybrać gałąź przy uruchomieniu. Tag również działa, ale tagu nie można
-pobrać przez pull, więc Semaphore klonuje repozytorium od nowa przed każdym zadaniem.
-
-## Single checkout for all templates {#repository-monorepo}
-
-Domyślnie wyłączone: każdy szablon zadania otrzymuje własną kopię repozytorium. Zaznacz pole, aby
-sklonować repozytorium raz i współdzielić tę kopię między wszystkimi szablonami, które go używają,
-w przypadku repozytorium zbyt dużego, by trzymać kopię dla każdego szablonu.
-
-Współdzielona kopia pozostaje na gałęzi tego repozytorium: szablony, które jej używają, nie mogą
-mieć własnej gałęzi, a ich zadania nie mogą wybrać innej gałęzi ani commita. Zablokowane dla
-ścieżki bezwzględnej.
-
 ## Klucz dostępu {#repository-sshKeyId}
 
 Klucz z Magazynu kluczy, za pomocą którego Git loguje się do repozytorium. Pole jest wymagane.
@@ -69,3 +50,34 @@ Oferuje klucze trzech typów, a wybór zależy od adresu URL:
 
 Klucz, który nie pasuje do adresu URL, nie przekazuje Git żadnych danych logowania, a klonowanie
 prywatnego repozytorium kończy się wtedy niepowodzeniem.
+
+## Gałąź {#repository-gitBranch}
+
+Gałąź, którą Semaphore klonuje i aktualizuje, na przykład `main`. Pole jest wymagane, z wyjątkiem
+ścieżki bezwzględnej, dla której jest zablokowane.
+
+Szablon zadania może wskazać własną gałąź, która ma pierwszeństwo przed tą, a szablon może
+pozwolić swoim zadaniom wybrać gałąź przy uruchomieniu. Tag również działa, ale tagu nie można
+pobrać przez pull, więc Semaphore klonuje repozytorium od nowa przed każdym zadaniem.
+
+Po otwarciu pola serwer Semaphore łączy się z repozytorium i proponuje jego gałęzie i tagi. Nazwę
+można też wpisać, na przykład gdy dostęp do repozytorium ma tylko runner.
+
+## Single checkout for all templates {#repository-monorepo}
+
+Domyślnie wyłączone: każdy szablon zadania otrzymuje własną kopię repozytorium. Zaznacz pole, aby
+sklonować repozytorium raz i współdzielić tę kopię między wszystkimi szablonami, które go używają,
+w przypadku repozytorium zbyt dużego, by trzymać kopię dla każdego szablonu.
+
+Współdzielona kopia pozostaje na gałęzi tego repozytorium: szablony, które jej używają, nie mogą
+mieć własnej gałęzi, a ich zadania nie mogą wybrać innej gałęzi ani commita. Zablokowane dla
+ścieżki bezwzględnej.
+
+## Testuj połączenie {#repository-testConnection}
+
+Łączy się z repozytorium przy użyciu adresu, gałęzi lub tagu i klucza wpisanych w formularzu i
+pokazuje, czy to działa. Nic nie jest zapisywane ani klonowane, a nieudany test nie blokuje zapisu.
+
+Test działa na serwerze Semaphore. Runner na innej maszynie może mieć inny dostęp do sieci. Przycisk
+nie pojawia się dla adresu `file` ani ścieżki bezwzględnej, które mogą istnieć tylko na maszynie
+wykonującej zadanie.

@@ -119,6 +119,24 @@ export default {
   absPath: 'абс. шлях',
   branch: 'Гілка',
   accessKey: 'Ключ доступу',
+  branches: 'Гілки',
+  branchListHint:
+    'Укажіть URL і ключ доступу, щоб вибрати зі списку. Назву також можна ввести вручну.',
+  branchListLoading: 'Завантаження гілок і тегів…',
+  repositoryTest: 'Перевірити з’єднання',
+  repositoryTest_ok: 'З’єднання встановлено. Гілка або тег існує.',
+  repositoryTest_branch_not_found: 'З’єднання встановлено, але такої гілки чи тегу немає.',
+  repositoryTest_invalid_key:
+    'Не вдається прочитати ключ доступу. Перевірте його у сховищі ключів.',
+  repositoryTest_auth_failed:
+    'Доступ заборонено, або такого репозиторію немає. Перевірте URL і ключ доступу.',
+  repositoryTest_host_key_failed: 'SSH-ключ хоста сервера не прийнято.',
+  repositoryTest_unreachable:
+    'Не вдається підключитися до сервера. Перевірте адресу, мережу та сертифікат TLS.',
+  repositoryTest_timeout: 'Сервер не відповів вчасно.',
+  repositoryTest_failed: 'Перевірка не вдалася. Причину вказано в лозі сервера Semaphore.',
+  repositoryTestHint:
+    'Перевірено з сервера Semaphore. Віддалений раннер може мати інший доступ до мережі.',
   credentialsToAccessToTheGitRepositoryItShouldBe: 'Облікові дані для доступу до Git-репозиторію. Має бути:',
   ifYouUseGitOrSshUrl: 'якщо ви використовуєте Git або SSH URL.',
   ifYouUseHttpsOrFileUrl: 'якщо ви використовуєте HTTPS або file URL.',

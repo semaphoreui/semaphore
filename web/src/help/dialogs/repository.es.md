@@ -34,26 +34,6 @@ ha escrito, y un clic en un chip reescribe la dirección a ese tipo.
 
 Al cambiar la dirección se eliminan las copias que el servidor de Semaphore clonó de la anterior.
 
-## Rama {#repository-gitBranch}
-
-La rama que Semaphore clona y mantiene actualizada, por ejemplo `main`. El campo es obligatorio,
-salvo para una ruta absoluta, para la que está bloqueado.
-
-Una plantilla de tarea puede indicar una rama propia, que tiene prioridad sobre esta, y una
-plantilla puede permitir que sus tareas elijan una rama al iniciarse. Una etiqueta también
-funciona, pero no se puede hacer pull de una etiqueta, así que Semaphore vuelve a clonar el
-repositorio antes de cada tarea.
-
-## Single checkout for all templates {#repository-monorepo}
-
-Desactivado por defecto: cada plantilla de tarea recibe su propia copia del repositorio. Marque la
-casilla para clonar el repositorio una sola vez y compartir esa copia entre todas las plantillas que
-lo usan, para un repositorio demasiado grande para mantener una copia por plantilla.
-
-La copia compartida permanece en la rama de este repositorio: las plantillas que la usan no pueden
-tener una rama propia, y sus tareas no pueden elegir otra rama ni otro commit. Bloqueado para una
-ruta absoluta.
-
 ## Clave de Acceso {#repository-sshKeyId}
 
 La clave del Almacén de Claves con la que Git inicia sesión en el repositorio. El campo es
@@ -70,3 +50,36 @@ obligatorio. Ofrece claves de tres tipos; cuál elegir depende de la URL:
 
 Una clave que no corresponde a la URL no da a Git ninguna credencial, y la clonación de un
 repositorio privado falla entonces.
+
+## Rama {#repository-gitBranch}
+
+La rama que Semaphore clona y mantiene actualizada, por ejemplo `main`. El campo es obligatorio,
+salvo para una ruta absoluta, para la que está bloqueado.
+
+Una plantilla de tarea puede indicar una rama propia, que tiene prioridad sobre esta, y una
+plantilla puede permitir que sus tareas elijan una rama al iniciarse. Una etiqueta también
+funciona, pero no se puede hacer pull de una etiqueta, así que Semaphore vuelve a clonar el
+repositorio antes de cada tarea.
+
+Al abrir el campo, el servidor Semaphore se conecta al repositorio y ofrece sus ramas y etiquetas.
+También se puede escribir el nombre, por ejemplo cuando solo un runner puede acceder al
+repositorio.
+
+## Single checkout for all templates {#repository-monorepo}
+
+Desactivado por defecto: cada plantilla de tarea recibe su propia copia del repositorio. Marque la
+casilla para clonar el repositorio una sola vez y compartir esa copia entre todas las plantillas que
+lo usan, para un repositorio demasiado grande para mantener una copia por plantilla.
+
+La copia compartida permanece en la rama de este repositorio: las plantillas que la usan no pueden
+tener una rama propia, y sus tareas no pueden elegir otra rama ni otro commit. Bloqueado para una
+ruta absoluta.
+
+## Probar la conexión {#repository-testConnection}
+
+Se conecta al repositorio con la dirección, la rama o etiqueta y la clave escritas en el formulario,
+y muestra si funciona. No se guarda ni se clona nada, y una prueba fallida no impide guardar.
+
+La prueba se ejecuta en el servidor Semaphore. Un runner en otra máquina puede tener otro acceso a
+la red. El botón no aparece para una URL `file` ni para una ruta absoluta, que pueden existir solo
+en la máquina que ejecuta la tarea.

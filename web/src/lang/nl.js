@@ -118,6 +118,24 @@ export default {
   absPath: 'absoluut pad',
   branch: 'Tak',
   accessKey: 'Toegangssleutel',
+  branches: 'Branches',
+  branchListHint:
+    'Vul de URL en de toegangssleutel in om uit een lijst te kiezen. U kunt de naam ook typen.',
+  branchListLoading: 'Branches en tags laden…',
+  repositoryTest: 'Verbinding testen',
+  repositoryTest_ok: 'Verbonden. De branch of tag bestaat.',
+  repositoryTest_branch_not_found: 'Verbonden, maar deze branch of tag bestaat niet.',
+  repositoryTest_invalid_key:
+    'De toegangssleutel kan niet worden gelezen. Controleer hem in de Sleutel Opslag.',
+  repositoryTest_auth_failed:
+    'Toegang geweigerd, of de repository bestaat niet. Controleer de URL en de toegangssleutel.',
+  repositoryTest_host_key_failed: 'De SSH-hostsleutel van de server is niet geaccepteerd.',
+  repositoryTest_unreachable:
+    'Kan geen verbinding maken met de server. Controleer het adres, het netwerk en het TLS-certificaat.',
+  repositoryTest_timeout: 'De server heeft niet op tijd geantwoord.',
+  repositoryTest_failed: 'De test is mislukt. De reden staat in het log van de Semaphore-server.',
+  repositoryTestHint:
+    'Getest vanaf de Semaphore-server. Een externe runner kan andere netwerktoegang hebben.',
   credentialsToAccessToTheGitRepositoryItShouldBe: 'Referenties om toegang te krijgen tot het Git-repository. Het moet zijn:',
   ifYouUseGitOrSshUrl: 'als u Git of SSH URL gebruikt.',
   ifYouUseHttpsOrFileUrl: 'als u HTTPS of bestand URL gebruikt.',
