@@ -14,7 +14,7 @@ import (
 func (p *TaskPool) applyExecutionEnvironment(task *db.Task, tpl db.Template) error {
 	task.SetExecutionEnvironment(nil)
 
-	if !p.containerExecutors || tpl.ExecutionEnvironmentDisabled {
+	if tpl.ExecutionEnvironmentDisabled {
 		return nil
 	}
 
@@ -85,6 +85,14 @@ func noContainerRunnerError(task db.Task, tag *string) error {
 		"it needs %s that is active and has the Docker or Kubernetes executor. "+
 		"A runner of an older version does not report its executor and has to be upgraded",
 		executionEnvironmentName(task), runner)
+}
+
+// noContainerExecutorsError is for a build that has no container executors at all, for example after
+// a move from Pro to the open-source edition.
+func noContainerExecutorsError(task db.Task) error {
+	return fmt.Errorf("the task needs the execution environment %q, and this edition of Semaphore can not run tasks in containers. "+
+		"Choose \"Do not use\" in the field Execution environment of the template to run it without one",
+		executionEnvironmentName(task))
 }
 
 // CheckExecutionEnvironmentRunner is the last check before a job is handed out: the runner that

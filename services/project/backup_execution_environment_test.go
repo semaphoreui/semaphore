@@ -69,41 +69,46 @@ func TestBackup_ExecutionEnvironments(t *testing.T) {
 }
 
 func TestRestore_ImagesOfAnOlderBackupBecomeEnvironments(t *testing.T) {
-	store, user := environmentBackupStore(t)
-	proj, tpl := createBackupFixture(t, store)
-	tpl.ID = 0
-	tpl.Name = "second"
-	_, err := store.CreateTemplate(tpl)
-	require.NoError(t, err)
-	backup, err := GetBackup(proj.ID, store, proFactory.NewWorkflowStore(store))
-	require.NoError(t, err)
-	body, err := backup.Marshal()
-	require.NoError(t, err)
+	// The field took any text, so the second one must not make the file useless.
+	for _, image := range []string{"my-registry/job:1", "My Registry/Job"} {
+		t.Run(image, func(t *testing.T) {
+			store, user := environmentBackupStore(t)
+			proj, tpl := createBackupFixture(t, store)
+			tpl.ID = 0
+			tpl.Name = "second"
+			_, err := store.CreateTemplate(tpl)
+			require.NoError(t, err)
+			backup, err := GetBackup(proj.ID, store, proFactory.NewWorkflowStore(store))
+			require.NoError(t, err)
+			body, err := backup.Marshal()
+			require.NoError(t, err)
 
-	// The file as version 8 wrote it.
-	body = strings.Replace(body, `"version":9`, `"version":8`, 1)
-	body = strings.Replace(body, `"version": 9`, `"version": 8`, 1)
-	var old BackupFormat
-	require.NoError(t, old.Unmarshal(body))
-	for i := range old.Templates {
-		old.Templates[i].LegacyExecutorImage = new(" my-registry/job:1 ")
-	}
-	old.ExecutionEnvironments = nil
-	old.Meta.Name = "restored"
+			// The file as version 8 wrote it.
+			body = strings.Replace(body, `"version":9`, `"version":8`, 1)
+			body = strings.Replace(body, `"version": 9`, `"version": 8`, 1)
+			var old BackupFormat
+			require.NoError(t, old.Unmarshal(body))
+			for i := range old.Templates {
+				old.Templates[i].LegacyExecutorImage = new(" " + image + " ")
+			}
+			old.ExecutionEnvironments = nil
+			old.Meta.Name = "restored"
 
-	require.NoError(t, old.Verify())
-	restored, err := old.Restore(user, store, proFactory.NewWorkflowStore(store))
-	require.NoError(t, err)
+			require.NoError(t, old.Verify())
+			restored, err := old.Restore(user, store, proFactory.NewWorkflowStore(store))
+			require.NoError(t, err)
 
-	envs, err := store.GetExecutionEnvironments(restored.ID)
-	require.NoError(t, err)
-	require.Len(t, envs, 1)
-	assert.Equal(t, "my-registry/job:1", envs[0].Image)
-	templates, err := store.GetTemplates(restored.ID, db.TemplateFilter{}, db.RetrieveQueryParams{})
-	require.NoError(t, err)
-	require.Len(t, templates, 2)
-	for _, restoredTemplate := range templates {
-		assert.Equal(t, envs[0].ID, *restoredTemplate.ExecutionEnvironmentID)
+			envs, err := store.GetExecutionEnvironments(restored.ID)
+			require.NoError(t, err)
+			require.Len(t, envs, 1)
+			assert.Equal(t, image, envs[0].Image)
+			templates, err := store.GetTemplates(restored.ID, db.TemplateFilter{}, db.RetrieveQueryParams{})
+			require.NoError(t, err)
+			require.Len(t, templates, 2)
+			for _, restoredTemplate := range templates {
+				assert.Equal(t, envs[0].ID, *restoredTemplate.ExecutionEnvironmentID)
+			}
+		})
 	}
 }
 
@@ -126,7 +131,7 @@ func TestVerify_ExecutionEnvironments(t *testing.T) {
 		file BackupFormat
 		want string
 	}{
-		{"an invalid image", BackupFormat{ExecutionEnvironments: []BackupExecutionEnvironment{environment("a", "A B", nil)}}, "container image reference"},
+		{"no image", BackupFormat{ExecutionEnvironments: []BackupExecutionEnvironment{environment("a", "", nil)}}, "image can not be empty"},
 		{"a duplicate name", BackupFormat{ExecutionEnvironments: []BackupExecutionEnvironment{environment("a", "alpine", nil), environment("a ", "alpine", nil)}}, "duplicate"},
 		{"an unknown key", BackupFormat{Keys: keys, ExecutionEnvironments: []BackupExecutionEnvironment{environment("a", "alpine", new("none"))}}, "registry_key does not exist"},
 		{"a key of another type", BackupFormat{Keys: keys, ExecutionEnvironments: []BackupExecutionEnvironment{environment("a", "alpine", new("ssh"))}}, "login with password"},

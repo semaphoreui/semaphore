@@ -18,7 +18,9 @@ templates do not take the default: an agent needs its own command in the image.
 
 The task keeps the name, the image and the pull policy of that moment. The credential is not
 copied: it is read and decrypted when the task is sent to a runner, and the task fails if the
-environment has moved to another registry since, so a password never goes to a foreign registry.
+environment has moved to another registry since, so a password never goes to a foreign registry. For
+the same reason a `PUT` that moves the image to another registry with the same `registry_key_id` is
+refused without `registry_key_confirmed`, which the web form sends when the key is chosen again.
 
 ## Where such a task may run
 
@@ -26,7 +28,10 @@ environment has moved to another registry since, so a password never goes to a f
   (`services/tasks/execution_environment.go`), the server when it sends the job, and the runner
   itself (`services/runners/executor_factory.go`), which also refuses a job without the image.
 - A runner reports its executor (`runner.executor`). A runner too old to report it is not chosen.
-- A community build ignores environments (`containerExecutors` of the pool is false).
+- A community build refuses such a task too (`containerExecutors` of the pool is false), so a move
+  from Pro does not take tasks out of their containers. The way out is **Do not use**: the template
+  form shows the field, and the project settings show the default, while the project still has them.
+- A webhook runner that has not reported its executor is called: it polls only when called.
 - The executors do not check the license: with an expired one existing environments keep working and
   can be read and deleted, not created or changed.
 
@@ -49,6 +54,8 @@ environment has moved to another registry since, so a password never goes to a f
   be deleted; `/refs` names the users.
 - `project.default_execution_environment_id`: a `PUT` without the field keeps the value, `null`
   clears it. A template `PUT` without `execution_environment_id` clears it, like its other fields.
+- `ValidateImage` (the grammar of the image) is called by the API only. The store and the restore take
+  any text: the migration keeps what `executor_image` had, and such a project must stay restorable.
 - Names are compared exactly, as the unique index does.
 - Backup format version 9 holds the environments and refers to keys by name. In a Pro build a file
   with environments, or with an `executor_image` of an older version, is restored only with the feature.

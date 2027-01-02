@@ -2043,6 +2043,11 @@ definitions:
         type: integer
         x-nullable: true
         description: login with password of the same project, used to pull the image
+      registry_key_confirmed:
+        type: boolean
+        description: >-
+          on update, required to keep the same registry_key_id when the image moves to another
+          registry; without it such a request is refused
 
   Task:
     type: object

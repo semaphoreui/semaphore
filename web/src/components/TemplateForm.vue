@@ -399,7 +399,7 @@
           ></v-autocomplete>
 
           <div
-            v-if="hasExecutionEnvironments"
+            v-if="showExecutionEnvironment"
             v-show="canChooseExecutionEnvironment"
             style="position: relative"
           >
@@ -412,12 +412,13 @@
               :hint="executionEnvironmentHint"
               persistent-hint
               class="mb-4"
-              :disabled="formSaving || !features.execution_environments"
+              :disabled="formSaving
+                || (!features.execution_environments && !executionEnvironments?.length)"
               data-testid="templateForm-executionEnvironment"
             ></v-autocomplete>
 
             <v-chip
-              v-if="!features.execution_environments"
+              v-if="isPro && !features.execution_environments"
               color="pro"
               variant="flat"
               class="text-white TemplateForm__smallChip"
@@ -1174,7 +1175,14 @@ export default {
     },
 
     hasExecutionEnvironments() {
-      return this.isPro && hasExecutionEnvironments(this.features);
+      return hasExecutionEnvironments(this.features);
+    },
+
+    // Without the plan, and in the open-source build, the environments left from before still apply
+    // to the tasks, so the field stays to let the template go without one.
+    showExecutionEnvironment() {
+      return this.hasExecutionEnvironments
+        && (this.isPro || (this.executionEnvironments || []).length > 0);
     },
 
     // The container executors do not run AI agents, and the environments are project resources,
@@ -1203,7 +1211,8 @@ export default {
             : this.$t('executionEnvironment_defaultNotSet'),
         },
         { id: TEMPLATE_NONE, name: this.$t('executionEnvironment_notUsed') },
-        ...all,
+        ...all.filter((env) => this.features.execution_environments
+          || env.id === this.executionEnvironmentChoice),
       ];
     },
 

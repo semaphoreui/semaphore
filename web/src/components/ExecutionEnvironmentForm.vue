@@ -76,7 +76,7 @@
       :disabled="formSaving"
       class="mb-3"
       data-testid="executionEnvironment-registryKeyId"
-      @update:model-value="onKeyChosen"
+      @update:model-value="chooseKey"
     ></v-autocomplete>
 
     <v-alert
@@ -147,6 +147,13 @@ export default {
     onKeyChosen(id) {
       this.chosenKeyId = id ?? null;
       this.chosenRegistry = this.registry;
+    },
+
+    // Chosen by the user, so meant for the registry the image names now: the server refuses to
+    // take the saved credential to another registry without the confirmation.
+    chooseKey(id) {
+      this.onKeyChosen(id);
+      this.item.registry_key_confirmed = this.chosenKeyId != null;
     },
 
     getNewItem() {

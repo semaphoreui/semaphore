@@ -129,6 +129,20 @@ describe('Execution environments', () => {
       });
     });
 
+    it('can be cleared in the open-source build', async () => {
+      process.env.VUE_APP_BUILD_TYPE = '';
+      http.respond(({ url }) => {
+        if (url === '/api/project/7') return { id: 7, name: 'Demo', default_execution_environment_id: 2 };
+        return url.endsWith('/execution_environments') ? environments : [];
+      });
+      await mountWith(ProjectForm, { itemId: 7, features: { execution_environments: false } });
+      expect(wrapper.vm.executionEnvironmentItems.map((item) => item.value))
+        .to.deep.equal([null, 2]);
+      wrapper.getComponent(select).vm.$emit('update:modelValue', null);
+      await wrapper.vm.save();
+      expect(writes()[0].data.default_execution_environment_id).to.equal(null);
+    });
+
     [
       ['to a new project', { itemId: 'new', features: LICENSED }],
       ['on a server without environments', { itemId: 7, features: {} }],
@@ -155,6 +169,7 @@ describe('Execution environments', () => {
       expect(wrapper.find(id('executionEnvironment-registryKeyReset')).exists()).to.equal(true);
       await wrapper.vm.save();
       expect(writes()[0].data.registry_key_id).to.equal(null);
+      expect(writes()[0].data).not.to.have.property('registry_key_confirmed');
 
       await image.setValue('quay.io/acme/net:2');
       expect(wrapper.find(id('executionEnvironment-registryKeyReset')).exists()).to.equal(false);
@@ -164,10 +179,9 @@ describe('Execution environments', () => {
     it('keeps the credential chosen again for the new registry', async () => {
       await mountWith(ExecutionEnvironmentForm, { projectId: 7, itemId: 2 });
       await wrapper.get(`${id('executionEnvironment-image')} input`).setValue('ghcr.io/acme/net:1');
-      wrapper.vm.item.registry_key_id = 5;
-      wrapper.vm.onKeyChosen(5);
+      wrapper.getComponent(id('executionEnvironment-registryKeyId')).vm.$emit('update:modelValue', 5);
       await wrapper.vm.save();
-      expect(writes()[0].data.registry_key_id).to.equal(5);
+      expect(writes()[0].data).to.include({ registry_key_id: 5, registry_key_confirmed: true });
     });
 
     it('does not send an invalid image', async () => {
@@ -228,6 +242,23 @@ describe('Execution environments', () => {
       expect(form.item).to.include({
         execution_environment_id: null, execution_environment_disabled: true,
       });
+    });
+
+    it('lets a template go without one in the open-source build', async () => {
+      process.env.VUE_APP_BUILD_TYPE = '';
+      const form = await template({ execution_environments: false });
+      expect(wrapper.find(select).isVisible()).to.equal(true);
+      expect(wrapper.find(id('templateForm-executionEnvironmentUpgrade')).exists()).to.equal(false);
+      expect(wrapper.getComponent(select).props('disabled')).to.equal(false);
+      expect(form.executionEnvironmentItems.map((item) => item.id))
+        .to.deep.equal(['default', 'none', 2]);
+    });
+
+    it('is hidden in the open-source build of a project without environments', async () => {
+      process.env.VUE_APP_BUILD_TYPE = '';
+      environments = [];
+      await template({ execution_environments: false });
+      expect(wrapper.find(select).exists()).to.equal(false);
     });
 
     it('asks a server without environments for none', async () => {

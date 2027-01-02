@@ -125,7 +125,9 @@ func (e *ExecutionEnvironment) Normalize() {
 	}
 }
 
-// Validate checks the fields of the environment itself. The store checks its credential.
+// Validate checks the fields of the environment itself. The store checks its credential. The image
+// may be any text here: the upgrade and the backups of older versions keep what a template had, and
+// the container engine refuses a wrong one. ValidateImage checks what a user enters.
 func (e *ExecutionEnvironment) Validate() error {
 	e.Normalize()
 
@@ -138,12 +140,18 @@ func (e *ExecutionEnvironment) Validate() error {
 		return common_errors.NewValidationError("execution environment image can not be empty")
 	case len(e.Image) > executionEnvironmentTextMax:
 		return common_errors.NewValidationError("execution environment image is longer than 255 characters")
-	case !IsImageReference(e.Image):
-		return common_errors.NewValidationError("image must be a container image reference, for example registry.example.com/team/image:tag")
 	case e.PullPolicy != nil && !e.PullPolicy.IsValid():
 		return common_errors.NewValidationError("pull policy must be always, if-not-present or never")
 	}
 
+	return nil
+}
+
+// ValidateImage checks that the image is a reference to a container image.
+func (e *ExecutionEnvironment) ValidateImage() error {
+	if !IsImageReference(e.Image) {
+		return common_errors.NewValidationError("image must be a container image reference, for example registry.example.com/team/image:tag")
+	}
 	return nil
 }
 

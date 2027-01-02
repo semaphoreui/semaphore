@@ -77,10 +77,11 @@ func (r Runner) RunsContainers() bool {
 	return r.Executor != nil && (*r.Executor == "docker" || *r.Executor == "k8s")
 }
 
-// MayRunContainers also counts a webhook runner that has not polled yet: nothing is known about it
-// before it is called, and the delivery of the task checks it again.
+// MayRunContainers also counts a webhook runner that has not reported its executor: it polls only
+// when it is called, so one that was used before the upgrade would otherwise never be called again.
+// The delivery of the task checks it once more.
 func (r Runner) MayRunContainers() bool {
-	return r.RunsContainers() || r.Webhook != "" && r.Touched == nil
+	return r.RunsContainers() || r.Webhook != "" && r.Executor == nil
 }
 
 // IsRegistered reports whether the runner has been registered (has a token).

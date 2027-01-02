@@ -44,7 +44,6 @@ func TestApplyExecutionEnvironment(t *testing.T) {
 		projectDefault bool
 		disabled       bool
 		app            db.TemplateApp
-		noExecutors    bool
 		want           string
 	}{
 		{name: "nothing is set"},
@@ -54,12 +53,10 @@ func TestApplyExecutionEnvironment(t *testing.T) {
 		{name: "the template runs without one", projectDefault: true, disabled: true},
 		{name: "an agent does not take the default", projectDefault: true, app: db.AppClaude},
 		{name: "an agent takes its own", own: true, app: db.AppClaude, want: "own"},
-		{name: "a build without container executors", own: true, projectDefault: true, noExecutors: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			f := newEnvironmentFixture(t)
-			f.pool.containerExecutors = !tt.noExecutors
 			if tt.projectDefault {
 				require.NoError(t, f.store.SetDefaultExecutionEnvironment(f.template.ProjectID, &f.projectOne.ID))
 			}
@@ -147,6 +144,25 @@ func TestNoContainerRunnerError_NamesTheTag(t *testing.T) {
 	task := db.Task{}
 	task.SetExecutionEnvironment(&db.ExecutionEnvironment{ID: 1, Name: "ansible", Image: "alpine"})
 	assert.ErrorContains(t, noContainerRunnerError(task, new("prod")), `a runner with the tag "prod"`)
+}
+
+// A move to the open-source edition must not take a task out of its container.
+func TestRemoteJobRun_ABuildWithoutContainerExecutors(t *testing.T) {
+	f := newEnvironmentFixture(t)
+	f.pool.containerExecutors = false
+	runner, err := f.store.CreateRunner(db.Runner{Name: "r", Active: true, IsDefault: true, Token: "token"})
+	require.NoError(t, err)
+	runner.Executor = new("docker")
+	require.NoError(t, f.store.TouchRunner(runner))
+	task := f.task
+	tpl := f.template
+	tpl.ExecutionEnvironmentID = &f.own.ID
+	require.NoError(t, f.pool.applyExecutionEnvironment(&task, tpl))
+
+	err = (&RemoteJob{Task: task, taskPool: &f.pool}).Run("", nil, "")
+
+	assert.ErrorContains(t, err, `execution environment "own"`)
+	assert.ErrorContains(t, err, `"Do not use"`)
 }
 
 func TestCheckExecutionEnvironmentRunner(t *testing.T) {

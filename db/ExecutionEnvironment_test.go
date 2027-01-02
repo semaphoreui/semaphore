@@ -25,7 +25,7 @@ func TestExecutionEnvironment_Validate(t *testing.T) {
 		{"a long name", ExecutionEnvironment{Name: strings.Repeat("я", 256), Image: "alpine"}, "longer than 255"},
 		{"no image", ExecutionEnvironment{Name: "a", Image: " "}, "image can not be empty"},
 		{"a long image", ExecutionEnvironment{Name: "a", Image: strings.Repeat("a", 256)}, "longer than 255"},
-		{"not an image", ExecutionEnvironment{Name: "a", Image: "Not An Image"}, "container image reference"},
+		{"an image of a template before the upgrade", ExecutionEnvironment{Name: "a", Image: "Not An Image"}, ""},
 		{"an unknown policy", ExecutionEnvironment{Name: "a", Image: "alpine", PullPolicy: &unknown}, "pull policy"},
 	}
 	for _, tt := range tests {
@@ -38,6 +38,13 @@ func TestExecutionEnvironment_Validate(t *testing.T) {
 			assert.ErrorContains(t, err, tt.wantErr)
 		})
 	}
+}
+
+func TestExecutionEnvironment_ValidateImage(t *testing.T) {
+	valid := ExecutionEnvironment{Image: "alpine:3"}
+	assert.NoError(t, valid.ValidateImage())
+	invalid := ExecutionEnvironment{Image: "Not An Image"}
+	assert.ErrorContains(t, invalid.ValidateImage(), "container image reference")
 }
 
 func TestExecutionEnvironment_Normalize(t *testing.T) {
@@ -133,7 +140,8 @@ func TestRunner_RunsContainers(t *testing.T) {
 		{"local", Runner{Executor: new("local"), Touched: &touched}, false, false},
 		{"an older runner", Runner{Touched: &touched}, false, false},
 		{"a webhook runner that never polled", Runner{Webhook: "https://example.com"}, false, true},
-		{"a webhook runner that polled without an executor", Runner{Webhook: "https://example.com", Touched: &touched}, false, false},
+		{"a webhook runner that polled before the upgrade", Runner{Webhook: "https://example.com", Touched: &touched}, false, true},
+		{"a webhook runner that runs on the host", Runner{Webhook: "https://example.com", Executor: new("local")}, false, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -491,7 +491,7 @@ export default {
           canRead ? this.loadProjectResources('inventory') : [],
           canRead ? this.loadProjectResources('environment') : [],
           canRead ? this.loadProjectResources('repositories') : [],
-          canRead && this.isPro && hasExecutionEnvironments(this.features)
+          canRead && hasExecutionEnvironments(this.features)
             ? this.loadProjectResources('execution_environments') : null,
         ]);
       } catch (err) {

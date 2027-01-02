@@ -13,7 +13,7 @@ func GetFeatures(user *db.User, plan string) pro_interfaces.Features {
 }
 
 // ContainerExecutors reports whether the runners of this build can run tasks in containers. The
-// open-source build has no such executor, so it does not apply execution environments to tasks.
+// open-source build has no such executor, so a task with an execution environment fails there.
 func ContainerExecutors() bool {
 	return false
 }

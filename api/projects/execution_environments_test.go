@@ -81,6 +81,7 @@ func TestUpdateExecutionEnvironment(t *testing.T) {
 	}
 
 	assert.Equal(t, http.StatusForbidden, update(noFeatures, `{"name":"a","image":"alpine:4"}`).Code)
+	assert.Equal(t, http.StatusBadRequest, update(allFeatures, `{"name":"a","image":"A B"}`).Code)
 	assert.Equal(t, http.StatusBadRequest, update(allFeatures, `{"id":999,"name":"a","image":"alpine:4"}`).Code)
 	assert.Equal(t, http.StatusBadRequest, update(allFeatures, `{"project_id":999,"name":"a","image":"alpine:4"}`).Code)
 	stored, err := f.store.GetExecutionEnvironment(f.project.ID, env.ID)
@@ -91,6 +92,51 @@ func TestUpdateExecutionEnvironment(t *testing.T) {
 	stored, err = f.store.GetExecutionEnvironment(f.project.ID, env.ID)
 	require.NoError(t, err)
 	assert.Equal(t, "alpine:4", stored.Image)
+}
+
+// A credential goes only to the registry it was chosen for.
+func TestUpdateExecutionEnvironment_MoveToAnotherRegistry(t *testing.T) {
+	f := newResourceFixture(t)
+	key := func(name string) int {
+		created, err := f.store.CreateAccessKey(db.AccessKey{ProjectID: &f.project.ID, Name: name, Type: db.AccessKeyLoginPassword})
+		require.NoError(t, err)
+		return created.ID
+	}
+	own, another := key("own"), key("another")
+
+	tests := []struct {
+		name string
+		key  *int
+		body string
+		want int
+	}{
+		{"the same credential", &own, `"image":"evil.example.com/a:1","registry_key_id":` + strconv.Itoa(own), http.StatusBadRequest},
+		{"the same credential, confirmed", &own, `"image":"evil.example.com/a:1","registry_key_confirmed":true,"registry_key_id":` + strconv.Itoa(own), http.StatusNoContent},
+		{"another credential", &own, `"image":"ghcr.io/a:1","registry_key_id":` + strconv.Itoa(another), http.StatusNoContent},
+		{"no credential", &own, `"image":"ghcr.io/a:1"`, http.StatusNoContent},
+		{"the first credential", nil, `"image":"ghcr.io/a:1","registry_key_id":` + strconv.Itoa(own), http.StatusNoContent},
+		{"the same registry", &own, `"image":"quay.io/b:2","registry_key_id":` + strconv.Itoa(own), http.StatusNoContent},
+	}
+	for i, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			env, err := f.store.CreateExecutionEnvironment(db.ExecutionEnvironment{
+				ProjectID: f.project.ID, Name: strconv.Itoa(i), Image: "quay.io/a:1", RegistryKeyID: tt.key,
+			})
+			require.NoError(t, err)
+			r, _ := f.request(http.MethodPut, `{"name":"`+env.Name+`",`+tt.body+`}`, map[string]any{"execution_environment": env}, nil)
+			w := httptest.NewRecorder()
+
+			environmentController(allFeatures).Update(w, r)
+
+			require.Equal(t, tt.want, w.Code, w.Body.String())
+			if tt.want == http.StatusBadRequest {
+				assert.Contains(t, w.Body.String(), "registry_key_confirmed")
+				stored, err := f.store.GetExecutionEnvironment(f.project.ID, env.ID)
+				require.NoError(t, err)
+				assert.Equal(t, env, stored)
+			}
+		})
+	}
 }
 
 func TestRemoveExecutionEnvironment_WithoutTheFeature(t *testing.T) {

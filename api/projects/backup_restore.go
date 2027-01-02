@@ -82,9 +82,9 @@ func (c *BackupController) workflowIntegrationsAllowed(w http.ResponseWriter, r 
 
 // executionEnvironmentsAllowed refuses, before anything is created, a backup with execution
 // environments when the user lacks the feature, like the API of the environments does. The images of
-// an older file count too: they become environments. A build without container executors never uses
-// an environment, so there is nothing to sell and the backup is restored. The answer is written on
-// refusal.
+// an older file count too: they become environments. A build without container executors has no
+// plan to sell, so the backup is restored there, and a task with an environment fails until its
+// template refuses it. The answer is written on refusal.
 func (c *BackupController) executionEnvironmentsAllowed(w http.ResponseWriter, user *db.User, backup *projectService.BackupFormat) bool {
 	if !c.containerExecutors || len(backup.ExecutionEnvironments) == 0 {
 		return true

@@ -205,6 +205,10 @@ func (t *RemoteJob) logDispatchFailure(message string) {
 }
 
 func (t *RemoteJob) Run(username string, incomingVersion *string, alias string) (err error) {
+	if t.Task.InExecutionEnvironment() && !t.taskPool.containerExecutors {
+		return noContainerExecutorsError(t.Task)
+	}
+
 	tsk, err := t.taskPool.GetTask(t.Task.ID)
 
 	if err != nil {

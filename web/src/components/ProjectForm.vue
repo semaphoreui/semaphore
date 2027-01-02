@@ -90,19 +90,27 @@ export default {
   data() {
     return {
       executionEnvironments: [],
+      savedDefault: null,
     };
   },
 
   computed: {
     // A new project has no environments to choose from yet.
     hasDefaultExecutionEnvironment() {
-      return !this.isNew && this.isPro && !!this.features?.execution_environments;
+      return !this.isNew && (this.canChooseDefault || this.savedDefault != null);
+    },
+
+    // Without the plan, and in the open-source build, a default left from before still applies to
+    // the tasks, so it can be cleared.
+    canChooseDefault() {
+      return this.isPro && !!this.features?.execution_environments;
     },
 
     executionEnvironmentItems() {
       return [
         { value: null, title: this.$t('executionEnvironment_noDefault') },
-        ...this.executionEnvironments.map((env) => ({ value: env.id, title: env.name })),
+        ...this.executionEnvironments.filter((env) => this.canChooseDefault
+          || env.id === this.savedDefault).map((env) => ({ value: env.id, title: env.name })),
       ];
     },
   },
@@ -115,6 +123,7 @@ export default {
       return `/api/project/${this.itemId}`;
     },
     async afterLoadData() {
+      this.savedDefault = this.item.default_execution_environment_id ?? null;
       if (this.hasDefaultExecutionEnvironment) {
         this.item.default_execution_environment_id ??= null;
         this.executionEnvironments = await this.loadEndpoint(

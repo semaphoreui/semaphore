@@ -6,6 +6,7 @@ import (
 
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
+	"github.com/semaphoreui/semaphore/pkg/common_errors"
 	"github.com/semaphoreui/semaphore/pro_interfaces"
 	"github.com/semaphoreui/semaphore/services/audit"
 )
@@ -19,6 +20,39 @@ const executionEnvironmentsProOnly = "Execution environments are only available 
 // templates into environments in every edition, and an expired license must not lock them in.
 type ExecutionEnvironmentController struct {
 	pro proFeatureGate
+}
+
+// executionEnvironmentRequest is what a client sends.
+type executionEnvironmentRequest struct {
+	db.ExecutionEnvironment
+
+	// RegistryKeyConfirmed says that the credential is meant for the new registry when the image
+	// moves to another one. Without it the move is refused: the password would go to a registry it
+	// was not chosen for.
+	RegistryKeyConfirmed bool `json:"registry_key_confirmed"`
+}
+
+// validate checks what the store does not know: whether a user may send such an image, and whether
+// the credential of the old environment was chosen for the new registry. old is nil for a new one.
+func (e *executionEnvironmentRequest) validate(old *db.ExecutionEnvironment) error {
+	if err := e.Validate(); err != nil {
+		return err
+	}
+	if err := e.ValidateImage(); err != nil {
+		return err
+	}
+
+	if old == nil || old.RegistryKeyID == nil || e.RegistryKeyID == nil || *old.RegistryKeyID != *e.RegistryKeyID {
+		return nil
+	}
+	if e.RegistryKeyConfirmed || db.ImageRegistry(old.Image) == db.ImageRegistry(e.Image) {
+		return nil
+	}
+
+	return common_errors.NewValidationError(fmt.Sprintf(
+		"the image moves to the registry %s and the registry credential was chosen for %s. "+
+			"Send registry_key_confirmed to use it there, or another registry_key_id",
+		db.ImageRegistry(e.Image), db.ImageRegistry(old.Image)))
 }
 
 func NewExecutionEnvironmentController(subscription pro_interfaces.SubscriptionService) *ExecutionEnvironmentController {
@@ -103,7 +137,7 @@ func (c *ExecutionEnvironmentController) Add(w http.ResponseWriter, r *http.Requ
 
 	project := helpers.GetFromContext(r, "project").(db.Project)
 
-	var env db.ExecutionEnvironment
+	var env executionEnvironmentRequest
 	if !helpers.Bind(w, r, &env) {
 		return
 	}
@@ -113,8 +147,13 @@ func (c *ExecutionEnvironmentController) Add(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	if err := env.validate(nil); err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+
 	env.ProjectID = project.ID
-	newEnv, err := helpers.Store(r).CreateExecutionEnvironment(env)
+	newEnv, err := helpers.Store(r).CreateExecutionEnvironment(env.ExecutionEnvironment)
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
@@ -132,7 +171,7 @@ func (c *ExecutionEnvironmentController) Update(w http.ResponseWriter, r *http.R
 
 	old := helpers.GetFromContext(r, "execution_environment").(db.ExecutionEnvironment)
 
-	var env db.ExecutionEnvironment
+	var env executionEnvironmentRequest
 	if !helpers.Bind(w, r, &env) {
 		return
 	}
@@ -147,16 +186,20 @@ func (c *ExecutionEnvironmentController) Update(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	env.ID = old.ID
-	env.ProjectID = old.ProjectID
-	env.Normalize()
-
-	if err := helpers.Store(r).UpdateExecutionEnvironment(env); err != nil {
+	if err := env.validate(&old); err != nil {
 		helpers.WriteError(w, err)
 		return
 	}
 
-	c.record(r, helpers.EventLogUpdate, audit.ResourceExecutionEnvironmentUpdate, env)
+	env.ID = old.ID
+	env.ProjectID = old.ProjectID
+
+	if err := helpers.Store(r).UpdateExecutionEnvironment(env.ExecutionEnvironment); err != nil {
+		helpers.WriteError(w, err)
+		return
+	}
+
+	c.record(r, helpers.EventLogUpdate, audit.ResourceExecutionEnvironmentUpdate, env.ExecutionEnvironment)
 	w.WriteHeader(http.StatusNoContent)
 }
 

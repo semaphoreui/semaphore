@@ -77,6 +77,8 @@ record its status and the last lines of its log.
    `docker executor: pull image 127.0.0.1:5000/acme/job:1` and `401 Unauthorized`, and does not
    contain `nope`.
 2. Run `own` again. It still reaches `Success`.
+3. Create the environment `missing` with the image `acme/missing:1` and the pull policy **Never**, and
+   a template with it. Run it. It reaches `Failed`, and the log contains `No such image`.
 
 ## 4. What is in use is not deleted
 
@@ -100,6 +102,10 @@ Send `POST /api/project/<project ID>/execution_environments` with the name `x1` 
 | `pull_policy` is `sometimes` | `pull policy must be always, if-not-present or never` |
 | `registry_key_id` is the key **none** | `the registry credential must be a login with password` |
 | `registry_key_id` is `999` | `the registry credential is not found in the project` |
+
+Then send `PUT .../<ID of private>` with the name `private`, the image `localhost:5001/acme/job:1` and
+the `registry_key_id` of **registry**. The answer is `400`, the error names `registry_key_confirmed`,
+and the environment keeps its image.
 
 ## 6. A role that only runs tasks can not change environments
 

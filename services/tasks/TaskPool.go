@@ -96,7 +96,7 @@ type TaskPool struct {
 	// auditRecorder is injected after construction, nil means no audit.
 	auditRecorder audit.Recorder
 	// containerExecutors is whether the runners of this build can run tasks in containers; without
-	// them execution environments are not applied.
+	// them a task with an execution environment fails.
 	containerExecutors bool
 	// stop signals the background loops started by Run to exit. Closing it (via
 	// Stop) terminates the runner-task reconcile loop and Run's own select.

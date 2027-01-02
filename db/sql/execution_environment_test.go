@@ -76,7 +76,7 @@ func TestExecutionEnvironment_Rejections(t *testing.T) {
 		want string
 	}{
 		{"a taken name", db.ExecutionEnvironment{Name: " ansible", Image: "alpine"}, "already exists"},
-		{"an invalid image", db.ExecutionEnvironment{Name: "b", Image: "A B"}, "container image reference"},
+		{"no image", db.ExecutionEnvironment{Name: "b", Image: " "}, "image can not be empty"},
 		{"a key of another project", db.ExecutionEnvironment{Name: "b", Image: "alpine", RegistryKeyID: &foreignKey.ID}, "not found in the project"},
 		{"a key of another type", db.ExecutionEnvironment{Name: "b", Image: "alpine", RegistryKeyID: &sshKey.ID}, "login with password"},
 		{"a secret that is not in the Key Store", db.ExecutionEnvironment{Name: "b", Image: "alpine", RegistryKeyID: &variable.ID}, "not found in the project"},
