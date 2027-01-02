@@ -4,7 +4,7 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 # 执行环境
 
-以名称保存的容器镜像，包含任务所需的工具。模板可以选择一个环境，也可以使用项目的默认环境。只有使用 Docker 或 Kubernetes 执行器的运行器才会在容器中运行任务。
+以名称保存的容器镜像，包含任务所需的工具。模板可以选择一个环境，也可以使用项目的默认环境。Claude 和 Codex 模板不使用默认环境。只有使用 Docker 或 Kubernetes 执行器的运行器才会在容器中运行任务。
 
 ## 名称 {#executionEnvironment-name}
 
@@ -22,7 +22,9 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 ## Pull policy {#executionEnvironment-pullPolicy}
 
-运行器何时拉取镜像：**Always** 表示每次任务之前，**If not present** 表示仅当运行器上没有时，**Never** 表示从不拉取。**As set on the runner** 表示由运行器的配置决定。对于共享运行器上的私有镜像，请选择 **Always**，否则其他项目可能会使用已有的副本。
+运行器何时拉取镜像：**Always** 表示每次任务之前，**If not present** 表示仅当运行器上没有时，**Never** 表示从不拉取。**As set on the runner** 表示由运行器的配置决定。
+
+无论此处如何选择，其他项目都可以使用共享运行器上已有的私有镜像副本。要在 Docker 上防止这种情况，请在运行器的配置中将策略设为 `always`。
 
 ## Registry credential {#executionEnvironment-registryKeyId}
 

@@ -5,8 +5,8 @@ form: src/components/ExecutionEnvironmentForm.vue
 # Körningsmiljö
 
 En containeravbildning med de verktyg som uppgifterna behöver, under ett namn. En mall väljer en
-miljö eller tar projektets standard. Uppgifter körs i containrar bara på runners med exekveraren för
-Docker eller Kubernetes.
+miljö eller tar projektets standard. Mallar för Claude och Codex tar inte standarden. Uppgifter körs
+i containrar bara på runners med exekveraren för Docker eller Kubernetes.
 
 ## Namn {#executionEnvironment-name}
 
@@ -27,9 +27,11 @@ version. En ändring gäller bara nya uppgifter: en uppgift behåller den avbild
 ## Pull policy {#executionEnvironment-pullPolicy}
 
 När runnern hämtar avbildningen: **Always** före varje uppgift, **If not present** på runnern, eller
-**Never**. **As set on the runner** överlåter valet till runnerns konfiguration. Välj **Always** för
-en privat avbildning på en delad runner: annars kan ett annat projekt använda kopian som redan finns
-där.
+**Never**. **As set on the runner** överlåter valet till runnerns konfiguration.
+
+En kopia av en privat avbildning som redan finns på en delad runner kan användas av andra projekt,
+oavsett vad som väljs här. För att förhindra det med Docker anger du policyn `always` i runnerns
+konfiguration.
 
 ## Registry credential {#executionEnvironment-registryKeyId}
 

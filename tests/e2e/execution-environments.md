@@ -6,7 +6,8 @@ result of a task, open it from the template page and wait for `Success` or `Fail
 ## Fixture
 
 English UI, a Pro build with the **Execution environments** feature, one Docker host that serves as
-the runner and the registry. Sign in as an administrator who owns the project. No runner is started
+the runner and the registry. The server runs with
+`SEMAPHORE_USE_REMOTE_RUNNER=true`, so no task runs on the server itself. Sign in as an administrator who owns the project. No runner is started
 yet.
 
 1. Start a registry on the Docker host at `127.0.0.1:5000` that asks for the login `robot` with the
@@ -20,14 +21,19 @@ yet.
    USER nobody:0
    ```
 
+   Build `acme/runner-default:1` on the Docker host in the same way, with `runner-default-image` in
+   `/etc/ee-marker`, and do not push it. It is the image of the runner: `image` in the `docker`
+   section of its configuration.
+
 2. Create a Git repository that the runner can clone, with one file `deploy.sh` on the branch `main`:
 
    ```bash
-   echo "WHERE=$(cat /etc/ee-marker 2>/dev/null || echo runner-default-image)"
+   echo "WHERE=$(cat /etc/ee-marker 2>/dev/null || echo no-marker)"
    ```
 
 3. Create a project and the keys **registry** (Login with password, `robot` / `s3cretpw`), **wrong**
-   (Login with password, `robot` / `nope`) and **none** (None). Register the repository with the key
+   (Login with password, `robot` / `nope`), **none** (None) and **deleted** (None). Record the ID of
+   **deleted** as `D` and delete the key. Register the repository with the key
    **none**.
 4. On **Execution Environments** create:
 
@@ -101,7 +107,7 @@ Send `POST /api/project/<project ID>/execution_environments` with the name `x1` 
 | image `a b`, and image `-v/x` | `image must be a container image reference, for example registry.example.com/team/image:tag` |
 | `pull_policy` is `sometimes` | `pull policy must be always, if-not-present or never` |
 | `registry_key_id` is the key **none** | `the registry credential must be a login with password` |
-| `registry_key_id` is `999` | `the registry credential is not found in the project` |
+| `registry_key_id` is `D` | `the registry credential is not found in the project` |
 
 Then send `PUT .../<ID of private>` with the name `private`, the image `localhost:5001/acme/job:1` and
 the `registry_key_id` of **registry**. The answer is `400`, the error names `registry_key_confirmed`,
@@ -114,3 +120,10 @@ and the environment keeps its image.
    `403`.
 3. `PUT /api/project/<project ID>` with `default_execution_environment_id` answers `403`. The
    default is unchanged.
+
+## 7. Cleanup
+
+1. Stop the runner and delete it on **Runners**.
+2. Stop and remove the registry container, and remove the images `127.0.0.1:5000/acme/job:1` and
+   `acme/runner-default:1`.
+3. Delete the project and the user of case 6. The project is no longer in the list.

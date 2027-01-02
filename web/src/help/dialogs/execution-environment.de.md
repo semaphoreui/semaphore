@@ -5,8 +5,9 @@ form: src/components/ExecutionEnvironmentForm.vue
 # Ausführungsumgebung
 
 Ein Container-Image mit den Werkzeugen, die die Tasks brauchen, unter einem Namen. Eine Vorlage
-wählt eine Umgebung oder übernimmt den Standard des Projekts. Tasks laufen nur auf Runnern mit dem
-Docker- oder Kubernetes-Executor in Containern.
+wählt eine Umgebung oder übernimmt den Standard des Projekts. Vorlagen für Claude und Codex
+übernehmen den Standard nicht. Tasks laufen nur auf Runnern mit dem Docker- oder Kubernetes-Executor
+in Containern.
 
 ## Name {#executionEnvironment-name}
 
@@ -28,9 +29,11 @@ wurde.
 ## Pull policy {#executionEnvironment-pullPolicy}
 
 Wann der Runner das Image lädt: **Always** vor jedem Task, **If not present** auf dem Runner oder
-**Never**. **As set on the runner** überlässt die Wahl der Konfiguration des Runners. Wählen Sie für
-ein privates Image auf einem gemeinsamen Runner **Always**: Sonst könnte ein anderes Projekt die
-vorhandene Kopie verwenden.
+**Never**. **As set on the runner** überlässt die Wahl der Konfiguration des Runners.
+
+Eine Kopie eines privaten Images, die schon auf einem gemeinsamen Runner liegt, können andere
+Projekte unabhängig von dieser Auswahl verwenden. Um das bei Docker zu verhindern, setzen Sie in der
+Konfiguration des Runners die Richtlinie `always`.
 
 ## Registry credential {#executionEnvironment-registryKeyId}
 

@@ -578,6 +578,25 @@ func (e BackupHostConfig) Restore(b *BackupDB) error {
 	return nil
 }
 
+// normalizeExecutionEnvironmentNames trims the names like the store does, together with what refers
+// to them: otherwise the references of a file edited by hand are lost in the middle of a restore.
+func (backup *BackupFormat) normalizeExecutionEnvironmentNames() {
+	trimmed := func(name *string) *string {
+		if name == nil {
+			return nil
+		}
+		return new(strings.TrimSpace(*name))
+	}
+
+	for i := range backup.ExecutionEnvironments {
+		backup.ExecutionEnvironments[i].Name = strings.TrimSpace(backup.ExecutionEnvironments[i].Name)
+	}
+	for i := range backup.Templates {
+		backup.Templates[i].ExecutionEnvironment = trimmed(backup.Templates[i].ExecutionEnvironment)
+	}
+	backup.Meta.DefaultExecutionEnvironment = trimmed(backup.Meta.DefaultExecutionEnvironment)
+}
+
 // upgradeLegacyExecutorImages does to a file older than version 9 what migration 2.21.24 does to
 // the database: one environment for every distinct image of the templates. Calling it again changes
 // nothing.
@@ -620,7 +639,7 @@ func (e BackupExecutionEnvironment) Verify(backup *BackupFormat) error {
 	// The store refuses a second name too, but only after the project is created.
 	duplicates := 0
 	for _, other := range backup.ExecutionEnvironments {
-		if strings.TrimSpace(other.Name) == strings.TrimSpace(e.Name) {
+		if other.Name == e.Name {
 			duplicates++
 		}
 	}
@@ -1173,6 +1192,7 @@ func (backup *BackupFormat) Verify() error {
 			return fmt.Errorf("error at host_configs[%d]: %s", i, err.Error())
 		}
 	}
+	backup.normalizeExecutionEnvironmentNames()
 	backup.upgradeLegacyExecutorImages()
 	for i, o := range backup.ExecutionEnvironments {
 		if err := o.Verify(backup); err != nil {
@@ -1313,6 +1333,7 @@ func (backup *BackupFormat) Restore(user db.User, store db.Store, workflowStore 
 		}
 	}
 
+	backup.normalizeExecutionEnvironmentNames()
 	backup.upgradeLegacyExecutorImages()
 	for i, o := range backup.ExecutionEnvironments {
 		if err := o.Restore(&b); err != nil {

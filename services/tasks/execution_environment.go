@@ -54,15 +54,20 @@ func (t *TaskRunner) remoteRunner() (tag *string, remote bool) {
 	return tag, util.Config.IsUseRemoteRunner() || tag != nil || t.Task.InExecutionEnvironment()
 }
 
-// containerRunners keeps the runners an environment can be given to.
+// containerRunners keeps the runners an environment can be given to, those that are known to run
+// containers first.
 func containerRunners(runners []db.Runner) []db.Runner {
 	kept := make([]db.Runner, 0, len(runners))
+	var unknown []db.Runner
 	for _, r := range runners {
-		if r.MayRunContainers() {
+		switch {
+		case r.RunsContainers():
 			kept = append(kept, r)
+		case r.MayRunContainers():
+			unknown = append(unknown, r)
 		}
 	}
-	return kept
+	return append(kept, unknown...)
 }
 
 // executionEnvironmentName is how messages call the environment of a task.

@@ -1315,6 +1315,7 @@ export default {
   audit_target_host_config: '主机配置',
   audit_target_workflow: '工作流',
   audit_target_environment: '变量组',
+  audit_target_execution_environment: '执行环境',
   audit_target_credential: '密钥',
   audit_target_secret_storage: '密钥存储',
   audit_target_task: '任务',

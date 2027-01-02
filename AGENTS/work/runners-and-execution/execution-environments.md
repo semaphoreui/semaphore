@@ -42,7 +42,8 @@ refused without `registry_key_confirmed`, which the web form sends when the key 
 - Kubernetes: the credential becomes a temporary `<pod>-registry` Secret, deleted with the pod.
   `ErrImagePull` gets one minute, an invalid name fails at once.
 - ⚠️ With `if-not-present` an image already on the Docker host is used without checking the
-  credential: on a runner shared between projects use `always`.
+  credential, and the policy is of one environment: another project can choose it for the same image.
+  Only `always` in the configuration of a shared Docker runner closes this.
 - ⚠️ 2027-01-02: Kubernetes was checked with the fake client only, not on a cluster.
 
 ## Data

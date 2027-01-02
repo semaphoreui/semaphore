@@ -70,8 +70,11 @@
           </v-list-item>
         </v-list>
       </v-col>
-      <!-- The container executors do not run AI agents. -->
-      <v-col v-if="executionEnvironments && !AGENT_APPS.includes(template.app)">
+      <!-- The container executors do not run AI agents, so an agent takes no default. -->
+      <v-col
+        v-if="executionEnvironments
+          && (!AGENT_APPS.includes(template.app) || template.execution_environment_id != null)"
+      >
         <v-list>
           <v-list-item>
             <template v-slot:prepend>

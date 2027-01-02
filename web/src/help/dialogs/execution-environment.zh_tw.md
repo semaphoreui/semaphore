@@ -4,7 +4,7 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 # 執行環境設定
 
-以名稱儲存的容器映像檔，包含任務所需的工具。範本可以選擇一個環境，也可以使用專案的預設環境。只有使用 Docker 或 Kubernetes 的執行器才會在容器中執行任務。
+以名稱儲存的容器映像檔，包含任務所需的工具。範本可以選擇一個環境，也可以使用專案的預設環境。Claude 和 Codex 範本不使用預設環境。只有使用 Docker 或 Kubernetes 的執行器才會在容器中執行任務。
 
 ## 名稱 {#executionEnvironment-name}
 
@@ -22,7 +22,9 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 ## Pull policy {#executionEnvironment-pullPolicy}
 
-執行器何時拉取映像檔：**Always** 表示每次任務之前，**If not present** 表示僅當執行器上沒有時，**Never** 表示從不拉取。**As set on the runner** 表示由執行器的設定決定。對於共用執行器上的私人映像檔，請選擇 **Always**，否則其他專案可能會使用已有的副本。
+執行器何時拉取映像檔：**Always** 表示每次任務之前，**If not present** 表示僅當執行器上沒有時，**Never** 表示從不拉取。**As set on the runner** 表示由執行器的設定決定。
+
+無論此處如何選擇，其他專案都可以使用共用執行器上已有的私人映像檔副本。要在 Docker 上防止這種情況，請在執行器的設定中將原則設為 `always`。
 
 ## Registry credential {#executionEnvironment-registryKeyId}
 

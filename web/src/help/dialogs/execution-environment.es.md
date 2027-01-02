@@ -5,8 +5,9 @@ form: src/components/ExecutionEnvironmentForm.vue
 # Entorno de ejecución
 
 Una imagen de contenedor con las herramientas que necesitan las tareas, bajo un nombre. Una
-plantilla elige un entorno o toma el predeterminado del proyecto. Las tareas se ejecutan en
-contenedores solo en ejecutores con Docker o Kubernetes.
+plantilla elige un entorno o toma el predeterminado del proyecto. Las plantillas de Claude y Codex
+no toman el predeterminado. Las tareas se ejecutan en contenedores solo en ejecutores con Docker o
+Kubernetes.
 
 ## Nombre {#executionEnvironment-name}
 
@@ -28,8 +29,10 @@ versión. Un cambio solo afecta a las tareas nuevas: una tarea conserva la image
 
 Cuándo descarga el ejecutor la imagen: **Always** antes de cada tarea, **If not present** en el
 ejecutor, o **Never**. **As set on the runner** deja la elección a la configuración del ejecutor.
-Para una imagen privada en un ejecutor compartido elija **Always**: de lo contrario otro proyecto
-podría usar la copia que ya está allí.
+
+Otros proyectos pueden usar la copia de una imagen privada que ya está en un ejecutor compartido,
+sea cual sea la opción elegida aquí. Para evitarlo en Docker, establezca la política `always` en la
+configuración del ejecutor.
 
 ## Registry credential {#executionEnvironment-registryKeyId}
 

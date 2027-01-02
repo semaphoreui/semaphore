@@ -779,7 +779,8 @@ definitions:
         type: integer
         x-nullable: true
         description: >-
-          Execution environment of the templates that choose none. On update, omit it to keep the
+          Execution environment of the templates that choose none, except for the apps codex and
+          claude. On update, omit it to keep the
           current one and send null to clear it; the server refuses a new default while no active
           runner has the Docker or Kubernetes executor. Ignored on create.
       demo:
@@ -813,7 +814,8 @@ definitions:
         type: integer
         x-nullable: true
         description: >-
-          Execution environment of the templates that choose none.
+          Execution environment of the templates that choose none, except for the apps codex and
+          claude.
 
   RestoredProject:
     allOf:
@@ -2269,7 +2271,9 @@ definitions:
       execution_environment_id:
         type: integer
         x-nullable: true
-        description: Execution environment of the same project. Omitted or null takes the default of the project.
+        description: >-
+          Execution environment of the same project. Omitted or null takes the default of the project,
+          except for the apps codex and claude, which run without one.
       execution_environment_disabled:
         type: boolean
         example: false
@@ -2355,7 +2359,7 @@ definitions:
         x-nullable: true
         description: >-
           Execution environment the tasks of the template run in. Empty means the default of the
-          project, or none when the project has no default.
+          project, or none when the project has no default or the app is codex or claude.
       execution_environment_disabled:
         type: boolean
         description: >-

@@ -1314,6 +1314,7 @@ export default {
   audit_target_host_config: 'Sunucu yapılandırması',
   audit_target_workflow: 'İş akışı',
   audit_target_environment: 'Değişken grubu',
+  audit_target_execution_environment: 'Yürütme ortamı',
   audit_target_credential: 'Anahtar',
   audit_target_secret_storage: 'Gizli bilgi deposu',
   audit_target_task: 'Görev',

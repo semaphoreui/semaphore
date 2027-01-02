@@ -5,8 +5,8 @@ form: src/components/ExecutionEnvironmentForm.vue
 # Ambiente de execução
 
 Uma imagem de contêiner com as ferramentas de que as tarefas precisam, com um nome. Um modelo
-escolhe um ambiente ou usa o padrão do projeto. As tarefas só rodam em contêineres em executores com
-Docker ou Kubernetes.
+escolhe um ambiente ou usa o padrão do projeto. Os modelos Claude e Codex não usam o padrão. As
+tarefas só rodam em contêineres em executores com Docker ou Kubernetes.
 
 ## Nome {#executionEnvironment-name}
 
@@ -27,9 +27,11 @@ alteração vale apenas para novas tarefas: uma tarefa mantém a imagem com que 
 ## Pull policy {#executionEnvironment-pullPolicy}
 
 Quando o executor baixa a imagem: **Always** antes de cada tarefa, **If not present** no executor,
-ou **Never**. **As set on the runner** deixa a escolha para a configuração do executor. Para uma
-imagem privada em um executor compartilhado escolha **Always**: caso contrário outro projeto poderia
-usar a cópia já existente.
+ou **Never**. **As set on the runner** deixa a escolha para a configuração do executor.
+
+A cópia de uma imagem privada já existente em um executor compartilhado pode ser usada por outros
+projetos, seja qual for a escolha feita aqui. Para impedir isso no Docker, defina a política
+`always` na configuração do executor.
 
 ## Registry credential {#executionEnvironment-registryKeyId}
 

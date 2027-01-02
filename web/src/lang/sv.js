@@ -1369,6 +1369,7 @@ export default {
   audit_target_host_config: 'Värdkonfiguration',
   audit_target_workflow: 'Arbetsflöde',
   audit_target_environment: 'Variabelgrupp',
+  audit_target_execution_environment: 'Körningsmiljö',
   audit_target_credential: 'Nyckel',
   audit_target_secret_storage: 'Hemlighetslagring',
   audit_target_task: 'Uppgift',

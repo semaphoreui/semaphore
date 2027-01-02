@@ -5,8 +5,8 @@ form: src/components/ExecutionEnvironmentForm.vue
 # Uitvoeringsomgeving
 
 Een container-image met de gereedschappen die de taken nodig hebben, onder een naam. Een sjabloon
-kiest een omgeving of neemt de standaard van het project. Taken draaien alleen in containers op
-runners met de Docker- of Kubernetes-executor.
+kiest een omgeving of neemt de standaard van het project. Sjablonen voor Claude en Codex nemen de
+standaard niet. Taken draaien alleen in containers op runners met de Docker- of Kubernetes-executor.
 
 ## Naam {#executionEnvironment-name}
 
@@ -28,9 +28,11 @@ aangemaakt.
 ## Pull policy {#executionEnvironment-pullPolicy}
 
 Wanneer de runner het image ophaalt: **Always** voor elke taak, **If not present** op de runner, of
-**Never**. **As set on the runner** laat de keuze aan de configuratie van de runner. Kies voor een
-privé-image op een gedeelde runner **Always**: anders kan een ander project de aanwezige kopie
-gebruiken.
+**Never**. **As set on the runner** laat de keuze aan de configuratie van de runner.
+
+Een kopie van een privé-image die al op een gedeelde runner staat, kunnen andere projecten
+gebruiken, wat hier ook is gekozen. Stel om dat bij Docker te voorkomen het beleid `always` in de
+configuratie van de runner in.
 
 ## Registry credential {#executionEnvironment-registryKeyId}
 

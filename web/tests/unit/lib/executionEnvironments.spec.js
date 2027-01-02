@@ -27,6 +27,8 @@ describe('lib/executionEnvironments', () => {
   it('reads the registry as Docker does', () => {
     expect(imageRegistry('alpine:3')).to.equal('docker.io');
     expect(imageRegistry('acme/job')).to.equal('docker.io');
+    expect(imageRegistry('index.docker.io/acme/job')).to.equal('docker.io');
+    expect(imageRegistry('registry-1.docker.io/acme/job')).to.equal('docker.io');
     expect(imageRegistry('Quay.io/acme/job')).to.equal('quay.io');
     expect(imageRegistry('REGISTRY/acme/job:2')).to.equal('registry');
     expect(imageRegistry('localhost/job')).to.equal('localhost');

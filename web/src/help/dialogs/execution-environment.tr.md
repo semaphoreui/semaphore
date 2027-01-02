@@ -5,8 +5,8 @@ form: src/components/ExecutionEnvironmentForm.vue
 # Yürütme ortamı
 
 Görevlerin ihtiyaç duyduğu araçları içeren, bir adla kaydedilmiş konteyner imajı. Bir şablon bir
-ortam seçer ya da projenin varsayılanını alır. Görevler yalnızca Docker veya Kubernetes yürütücüsü
-olan runner'larda konteynerde çalışır.
+ortam seçer ya da projenin varsayılanını alır. Claude ve Codex şablonları varsayılanı almaz.
+Görevler yalnızca Docker veya Kubernetes yürütücüsü olan runner'larda konteynerde çalışır.
 
 ## Ad {#executionEnvironment-name}
 
@@ -27,9 +27,11 @@ korur.
 ## Pull policy {#executionEnvironment-pullPolicy}
 
 Runner'ın imajı ne zaman çektiği: her görevden önce **Always**, runner'da yoksa **If not present**
-veya **Never**. **As set on the runner** seçimi runner yapılandırmasına bırakır. Paylaşılan bir
-runner'daki özel imaj için **Always** seçin: aksi halde başka bir proje oradaki kopyayı
-kullanabilir.
+veya **Never**. **As set on the runner** seçimi runner yapılandırmasına bırakır.
+
+Paylaşılan bir runner'da zaten bulunan özel imaj kopyasını, burada ne seçilirse seçilsin başka
+projeler de kullanabilir. Docker'da bunu önlemek için runner yapılandırmasında `always` ilkesini
+ayarlayın.
 
 ## Registry credential {#executionEnvironment-registryKeyId}
 

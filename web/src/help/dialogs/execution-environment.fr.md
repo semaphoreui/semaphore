@@ -5,8 +5,9 @@ form: src/components/ExecutionEnvironmentForm.vue
 # Environnement d’exécution
 
 Une image de conteneur avec les outils dont les tâches ont besoin, sous un nom. Un modèle choisit un
-environnement ou prend celui par défaut du projet. Les tâches ne s'exécutent dans des conteneurs que
-sur les exécuteurs Docker ou Kubernetes.
+environnement ou prend celui par défaut du projet. Les modèles Claude et Codex ne prennent pas celui
+par défaut. Les tâches ne s'exécutent dans des conteneurs que sur les exécuteurs Docker ou
+Kubernetes.
 
 ## Nom {#executionEnvironment-name}
 
@@ -29,8 +30,11 @@ laquelle elle a été créée.
 
 Quand l'exécuteur télécharge l'image : **Always** avant chaque tâche, **If not present** sur
 l'exécuteur, ou **Never**. **As set on the runner** laisse le choix à la configuration de
-l'exécuteur. Pour une image privée sur un exécuteur partagé, choisissez **Always** : sinon un autre
-projet pourrait utiliser la copie déjà présente.
+l'exécuteur.
+
+La copie d'une image privée déjà présente sur un exécuteur partagé peut servir à d'autres projets,
+quel que soit le choix fait ici. Pour l'empêcher avec Docker, définissez la politique `always` dans
+la configuration de l'exécuteur.
 
 ## Registry credential {#executionEnvironment-registryKeyId}
 

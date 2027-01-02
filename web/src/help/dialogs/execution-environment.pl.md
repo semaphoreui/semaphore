@@ -5,8 +5,8 @@ form: src/components/ExecutionEnvironmentForm.vue
 # Środowisko wykonawcze
 
 Obraz kontenera z narzędziami potrzebnymi zadaniom, zapisany pod nazwą. Szablon wybiera środowisko
-albo przyjmuje domyślne środowisko projektu. Zadania działają w kontenerach tylko na uruchamiaczach
-z Docker lub Kubernetes.
+albo przyjmuje domyślne środowisko projektu. Szablony Claude i Codex nie przyjmują domyślnego
+środowiska. Zadania działają w kontenerach tylko na uruchamiaczach z Docker lub Kubernetes.
 
 ## Nazwa {#executionEnvironment-name}
 
@@ -29,8 +29,10 @@ utworzono.
 
 Kiedy uruchamiacz pobiera obraz: **Always** przed każdym zadaniem, **If not present** na
 uruchamiaczu albo **Never**. **As set on the runner** pozostawia wybór konfiguracji uruchamiacza.
-Dla prywatnego obrazu na współdzielonym uruchamiaczu wybierz **Always**: inaczej inny projekt mógłby
-użyć istniejącej kopii.
+
+Kopii prywatnego obrazu, która jest już na współdzielonym uruchamiaczu, mogą użyć inne projekty
+niezależnie od wyboru tutaj. Aby temu zapobiec w Dockerze, ustaw zasadę `always` w konfiguracji
+uruchamiacza.
 
 ## Registry credential {#executionEnvironment-registryKeyId}
 

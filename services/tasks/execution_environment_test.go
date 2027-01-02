@@ -165,14 +165,44 @@ func TestRemoteJobRun_ABuildWithoutContainerExecutors(t *testing.T) {
 	assert.ErrorContains(t, err, `"Do not use"`)
 }
 
+func TestContainerRunners_PrefersTheKnownOnes(t *testing.T) {
+	got := containerRunners([]db.Runner{
+		{ID: 1, Webhook: "https://example.com"},
+		{ID: 2, Executor: new("local")},
+		{ID: 3, Executor: new("k8s")},
+		{ID: 4},
+	})
+
+	require.Len(t, got, 2)
+	assert.Equal(t, 3, got[0].ID)
+	assert.Equal(t, 1, got[1].ID)
+}
+
 func TestCheckExecutionEnvironmentRunner(t *testing.T) {
 	inside := db.Task{}
 	inside.SetExecutionEnvironment(&db.ExecutionEnvironment{ID: 1, Name: "ansible", Image: "alpine"})
 
-	assert.NoError(t, CheckExecutionEnvironmentRunner(db.Task{}, db.Runner{}))
-	assert.NoError(t, CheckExecutionEnvironmentRunner(inside, db.Runner{Executor: new("docker")}))
-	assert.ErrorContains(t, CheckExecutionEnvironmentRunner(inside, db.Runner{ID: 7, Executor: new("local")}), "runner #7")
-	assert.Error(t, CheckExecutionEnvironmentRunner(inside, db.Runner{Webhook: "https://example.com"}))
+	tests := []struct {
+		name    string
+		task    db.Task
+		runner  db.Runner
+		wantErr string
+	}{
+		{"a task without an environment", db.Task{}, db.Runner{}, ""},
+		{"a container runner", inside, db.Runner{Executor: new("docker")}, ""},
+		{"a local runner", inside, db.Runner{ID: 7, Executor: new("local")}, "runner #7"},
+		{"a webhook runner that reports no executor", inside, db.Runner{ID: 8, Webhook: "https://example.com"}, "runner #8"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := CheckExecutionEnvironmentRunner(tt.task, tt.runner)
+			if tt.wantErr == "" {
+				assert.NoError(t, err)
+				return
+			}
+			assert.ErrorContains(t, err, tt.wantErr)
+		})
+	}
 }
 
 func TestRegistryCredential(t *testing.T) {

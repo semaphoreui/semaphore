@@ -5,8 +5,8 @@ form: src/components/ExecutionEnvironmentForm.vue
 # Execution environment
 
 A container image with the tools the tasks need, under a name. A template chooses an environment, or
-takes the default of the project. Tasks run in containers only on runners with the Docker or
-Kubernetes executor.
+takes the default of the project. Claude and Codex templates do not take the default. Tasks run in
+containers only on runners with the Docker or Kubernetes executor.
 
 ## Name {#executionEnvironment-name}
 
@@ -27,9 +27,11 @@ version. A change applies to new tasks only: a task keeps the image it was creat
 ## Pull policy {#executionEnvironment-pullPolicy}
 
 When the runner pulls the image: **Always** before every task, **If not present** on the runner, or
-**Never**. **As set on the runner** leaves the choice to the configuration of the runner. For a
-private image on a shared runner choose **Always**: another project could otherwise use the copy
-that is already there.
+**Never**. **As set on the runner** leaves the choice to the configuration of the runner.
+
+A copy of a private image that is already on a shared runner can be used by other projects whatever
+is chosen here. To prevent that on Docker, set the policy `always` in the configuration of the
+runner.
 
 ## Registry credential {#executionEnvironment-registryKeyId}
 

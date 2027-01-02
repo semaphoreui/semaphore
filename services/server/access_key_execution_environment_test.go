@@ -14,7 +14,8 @@ func TestAccessKeyService_KeepsARegistryCredentialInUse(t *testing.T) {
 	t.Cleanup(func() { util.Config = previousConfig })
 	util.Config = &util.ConfigType{}
 	projectID := 1
-	key := db.AccessKey{ID: 10, ProjectID: &projectID, Name: "registry", Type: db.AccessKeyLoginPassword}
+	storageID := 5
+	key := db.AccessKey{ID: 10, ProjectID: &projectID, Name: "registry", Type: db.AccessKeyLoginPassword, SourceStorageID: &storageID}
 	repo := &mockAccessKeyRepo{
 		keys: []db.AccessKey{key},
 		refs: db.ObjectReferrers{ExecutionEnvironments: []db.ObjectReferrer{{ID: 3, Name: "ansible"}}},
@@ -22,7 +23,7 @@ func TestAccessKeyService_KeepsARegistryCredentialInUse(t *testing.T) {
 
 	t.Run("delete", func(t *testing.T) {
 		spy := &spyEncryption{}
-		err := NewAccessKeyService(repo, spy, nil, repo).Delete(projectID, key.ID)
+		err := NewAccessKeyService(repo, spy, &mockSecretStorageRepository{}, repo).Delete(projectID, key.ID)
 		assert.ErrorContains(t, err, "ansible")
 		assert.False(t, spy.deleted)
 	})

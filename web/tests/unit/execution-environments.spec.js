@@ -205,11 +205,11 @@ describe('Execution environments', () => {
       process.env.VUE_APP_BUILD_TYPE = buildType;
     });
 
-    async function template(features, app = 'ansible') {
+    async function template(features, app = 'ansible', environmentId = 2) {
       const respond = ({ url }) => {
         if (url === '/api/project/7/templates/2') {
           return {
-            id: 2, app, name: 'Deploy', execution_environment_id: 2,
+            id: 2, app, name: 'Deploy', execution_environment_id: environmentId,
           };
         }
         return url.endsWith('/execution_environments') ? environments : [];
@@ -268,8 +268,14 @@ describe('Execution environments', () => {
     });
 
     it('is not offered to an AI agent, which containers do not run', async () => {
-      await template(LICENSED, 'claude');
+      await template(LICENSED, 'claude', null);
       expect(wrapper.find(select).isVisible()).to.equal(false);
+    });
+
+    it('lets an AI agent drop the environment made by the upgrade', async () => {
+      const form = await template(LICENSED, 'claude');
+      expect(wrapper.find(select).isVisible()).to.equal(true);
+      expect(form.executionEnvironmentItems.map((item) => item.id)).to.deep.equal(['none', 2]);
     });
   });
 });

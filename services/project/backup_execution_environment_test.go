@@ -143,3 +143,28 @@ func TestVerify_ExecutionEnvironments(t *testing.T) {
 		})
 	}
 }
+
+// The store trims the name, so a reference to the untrimmed one must still find it.
+func TestRestore_ExecutionEnvironmentNameWithSpaces(t *testing.T) {
+	store, user := environmentBackupStore(t)
+	proj, _ := createBackupFixture(t, store)
+	file, err := GetBackup(proj.ID, store, proFactory.NewWorkflowStore(store))
+	require.NoError(t, err)
+	file.ExecutionEnvironments = []BackupExecutionEnvironment{{ExecutionEnvironment: db.ExecutionEnvironment{Name: " env ", Image: "alpine"}}}
+	file.Meta.DefaultExecutionEnvironment = new(" env ")
+	file.Templates[0].ExecutionEnvironment = new("env ")
+	file.Meta.Name = "restored"
+
+	require.NoError(t, file.Verify())
+	restored, err := file.Restore(user, store, proFactory.NewWorkflowStore(store))
+	require.NoError(t, err)
+
+	envs, err := store.GetExecutionEnvironments(restored.ID)
+	require.NoError(t, err)
+	require.Len(t, envs, 1)
+	assert.True(t, envs[0].ProjectDefault)
+	templates, err := store.GetTemplates(restored.ID, db.TemplateFilter{}, db.RetrieveQueryParams{})
+	require.NoError(t, err)
+	require.Len(t, templates, 1)
+	assert.Equal(t, envs[0].ID, *templates[0].ExecutionEnvironmentID)
+}

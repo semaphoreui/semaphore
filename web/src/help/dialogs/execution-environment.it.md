@@ -5,8 +5,8 @@ form: src/components/ExecutionEnvironmentForm.vue
 # Ambiente di esecuzione
 
 Un'immagine di container con gli strumenti necessari ai compiti, sotto un nome. Un modello sceglie
-un ambiente o prende quello predefinito del progetto. I compiti girano in container solo sugli
-esecutori con Docker o Kubernetes.
+un ambiente o prende quello predefinito del progetto. I modelli Claude e Codex non prendono quello
+predefinito. I compiti girano in container solo sugli esecutori con Docker o Kubernetes.
 
 ## Nome {#executionEnvironment-name}
 
@@ -28,8 +28,11 @@ Una modifica vale solo per i nuovi compiti: un compito conserva l'immagine con c
 
 Quando l'esecutore scarica l'immagine: **Always** prima di ogni compito, **If not present**
 sull'esecutore, oppure **Never**. **As set on the runner** lascia la scelta alla configurazione
-dell'esecutore. Per un'immagine privata su un esecutore condiviso scegli **Always**: altrimenti un
-altro progetto potrebbe usare la copia già presente.
+dell'esecutore.
+
+La copia di un'immagine privata già presente su un esecutore condiviso può essere usata da altri
+progetti, qualunque sia la scelta fatta qui. Per impedirlo con Docker, imposta la politica `always`
+nella configurazione dell'esecutore.
 
 ## Registry credential {#executionEnvironment-registryKeyId}
 

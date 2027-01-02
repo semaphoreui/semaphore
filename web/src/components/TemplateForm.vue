@@ -1185,10 +1185,12 @@ export default {
         && (this.isPro || (this.executionEnvironments || []).length > 0);
     },
 
-    // The container executors do not run AI agents, and the environments are project resources,
+    // The container executors do not run AI agents, so an agent can only drop the environment the
+    // upgrade has made out of its image, and the environments are project resources,
     // which a member without read does not see (the saved choice is then kept as it is).
     canChooseExecutionEnvironment() {
-      return this.canRead && !this.needField('prompt');
+      return this.canRead && (!this.needField('prompt')
+        || this.executionEnvironmentChoice !== TEMPLATE_DEFAULT);
     },
 
     executionEnvironmentChoice: {
@@ -1202,6 +1204,12 @@ export default {
 
     executionEnvironmentItems() {
       const all = this.executionEnvironments || [];
+      if (this.needField('prompt')) {
+        return [
+          { id: TEMPLATE_NONE, name: this.$t('executionEnvironment_notUsed') },
+          ...all.filter((env) => env.id === this.executionEnvironmentChoice),
+        ];
+      }
       const inherited = inheritedEnvironment(all);
       return [
         {

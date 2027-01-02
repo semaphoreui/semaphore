@@ -4,7 +4,7 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 # 실행 환경
 
-작업에 필요한 도구가 담긴 컨테이너 이미지에 이름을 붙인 것입니다. 템플릿은 환경을 선택하거나 프로젝트의 기본값을 사용합니다. 작업은 Docker 또는 Kubernetes 실행기를 쓰는 러너에서만 컨테이너로 실행됩니다.
+작업에 필요한 도구가 담긴 컨테이너 이미지에 이름을 붙인 것입니다. 템플릿은 환경을 선택하거나 프로젝트의 기본값을 사용합니다. Claude 및 Codex 템플릿은 기본값을 사용하지 않습니다. 작업은 Docker 또는 Kubernetes 실행기를 쓰는 러너에서만 컨테이너로 실행됩니다.
 
 ## 이름 {#executionEnvironment-name}
 
@@ -22,7 +22,9 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 ## Pull policy {#executionEnvironment-pullPolicy}
 
-러너가 이미지를 가져오는 시점입니다. **Always**: 작업마다, **If not present**: 러너에 없을 때만, **Never**: 가져오지 않음. **As set on the runner**: 러너 구성을 따릅니다. 공유 러너의 비공개 이미지에는 **Always** 값을 선택하세요. 그렇지 않으면 다른 프로젝트가 이미 있는 사본을 사용할 수 있습니다.
+러너가 이미지를 가져오는 시점입니다. **Always**: 작업마다, **If not present**: 러너에 없을 때만, **Never**: 가져오지 않음. **As set on the runner**: 러너 구성을 따릅니다.
+
+공유 러너에 이미 있는 비공개 이미지 사본은 여기서 무엇을 선택하든 다른 프로젝트도 사용할 수 있습니다. Docker에서 이를 막으려면 러너 구성에서 정책을 `always` 값으로 설정하세요.
 
 ## Registry credential {#executionEnvironment-registryKeyId}
 

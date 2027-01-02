@@ -4,7 +4,7 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 # 実行環境
 
-タスクに必要なツールを含むコンテナーイメージに名前を付けたものです。テンプレートは環境を選択するか、プロジェクトの既定値を使います。タスクがコンテナーで実行されるのは、Docker または Kubernetes のエグゼキューターを使うランナーだけです。
+タスクに必要なツールを含むコンテナーイメージに名前を付けたものです。テンプレートは環境を選択するか、プロジェクトの既定値を使います。Claude と Codex のテンプレートは既定値を使いません。タスクがコンテナーで実行されるのは、Docker または Kubernetes のエグゼキューターを使うランナーだけです。
 
 ## 名前 {#executionEnvironment-name}
 
@@ -22,7 +22,9 @@ form: src/components/ExecutionEnvironmentForm.vue
 
 ## Pull policy {#executionEnvironment-pullPolicy}
 
-ランナーがイメージを取得するタイミングです。**Always** はタスクごと、**If not present** はランナーにない場合のみ、**Never** は取得しません。**As set on the runner** はランナーの設定に従います。共有ランナーの非公開イメージには **Always** を選択してください。そうしないと、既存のコピーを別のプロジェクトが使う可能性があります。
+ランナーがイメージを取得するタイミングです。**Always** はタスクごと、**If not present** はランナーにない場合のみ、**Never** は取得しません。**As set on the runner** はランナーの設定に従います。
+
+共有ランナーにすでにある非公開イメージのコピーは、ここでの選択にかかわらず他のプロジェクトも使えます。Docker でこれを防ぐには、ランナーの設定でポリシーを `always` にしてください。
 
 ## Registry credential {#executionEnvironment-registryKeyId}
 

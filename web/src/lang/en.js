@@ -1369,6 +1369,7 @@ export default {
   audit_target_host_config: 'Host config',
   audit_target_workflow: 'Workflow',
   audit_target_environment: 'Variable group',
+  audit_target_execution_environment: 'Execution environment',
   audit_target_credential: 'Key',
   audit_target_secret_storage: 'Secret storage',
   audit_target_task: 'Task',

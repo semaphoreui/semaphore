@@ -22,6 +22,7 @@ export function pullPolicyKey(policy) {
 }
 
 const DEFAULT_REGISTRY = 'docker.io';
+const DEFAULT_REGISTRY_ALIASES = Object.freeze(['index.docker.io', 'registry-1.docker.io']);
 
 // The grammar of github.com/distribution/reference, with the repository in lower case.
 const LABEL = '[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?';
@@ -60,7 +61,8 @@ export function isImageReference(image) {
 export function imageRegistry(image) {
   const [host, ...rest] = (image || '').trim().split('/');
   if (rest.length > 0 && (/[.:A-Z]/.test(host) || host === 'localhost')) {
-    return host.toLowerCase();
+    const registry = host.toLowerCase();
+    return DEFAULT_REGISTRY_ALIASES.includes(registry) ? DEFAULT_REGISTRY : registry;
   }
   return DEFAULT_REGISTRY;
 }

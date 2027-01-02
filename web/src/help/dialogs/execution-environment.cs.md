@@ -5,8 +5,8 @@ form: src/components/ExecutionEnvironmentForm.vue
 # Spouštěcí prostředí
 
 Image kontejneru s nástroji, které úlohy potřebují, uložený pod názvem. Šablona si prostředí vybere,
-nebo převezme výchozí prostředí projektu. Úlohy běží v kontejnerech jen na runnerech s executorem
-Docker nebo Kubernetes.
+nebo převezme výchozí prostředí projektu. Šablony Claude a Codex výchozí prostředí nepřebírají.
+Úlohy běží v kontejnerech jen na runnerech s executorem Docker nebo Kubernetes.
 
 ## Název {#executionEnvironment-name}
 
@@ -27,8 +27,10 @@ Změna platí jen pro nové úlohy: úloha si ponechá image, se kterým byla vy
 ## Pull policy {#executionEnvironment-pullPolicy}
 
 Kdy runner image stahuje: **Always** před každou úlohou, **If not present** na runneru, nebo
-**Never**. **As set on the runner** ponechá volbu na konfiguraci runneru. Pro soukromý image na
-sdíleném runneru zvolte **Always**: jinak by jiný projekt mohl použít kopii, která tam už je.
+**Never**. **As set on the runner** ponechá volbu na konfiguraci runneru.
+
+Kopii soukromého image, která už je na sdíleném runneru, mohou použít i jiné projekty bez ohledu na
+volbu zde. Chcete-li tomu v Dockeru zabránit, nastavte v konfiguraci runneru zásadu `always`.
 
 ## Registry credential {#executionEnvironment-registryKeyId}
 
