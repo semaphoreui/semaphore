@@ -63,6 +63,7 @@ describe('help of the project Settings page', () => {
     expect(fields).to.deep.equal([
       'newProject-name',
       'newProject-maxParallelTasks',
+      'newProject-defaultExecutionEnvironment',
       'newProject-tg',
       'newProject-alert',
     ]);
@@ -81,6 +82,7 @@ describe('help of the project Settings page', () => {
     expect(doc.sections.map((section) => section.title)).to.deep.equal([
       'Project Name',
       'Max number of parallel tasks',
+      'Default execution environment',
       'Telegram Chat ID',
       'Allow alerts for this project',
       'Test Alerts',

@@ -240,3 +240,56 @@ func TestRestore_RefreshesTheSchedulePool(t *testing.T) {
 	require.Len(t, got, 1)
 	assert.False(t, got[0].Active)
 }
+
+func TestRestore_ExecutionEnvironmentsNeedTheFeature(t *testing.T) {
+	const environments = `"execution_environments": [{"name": "ansible", "image": "alpine:3"}], "templates"`
+	tests := []struct {
+		name               string
+		containerExecutors bool
+		licensed           bool
+		old, new           string
+		status             int
+	}{
+		{"with the feature", true, true, `"templates"`, environments, http.StatusOK},
+		{"without the feature", true, false, `"templates"`, environments, http.StatusForbidden},
+		{"image of an older file without the feature", true, false, `"repository": "r"`, `"repository": "r", "executor_image": "alpine:3"`, http.StatusForbidden},
+		{"no environment without the feature", true, false, "", "", http.StatusOK},
+		{"build without container executors", false, false, `"templates"`, environments, http.StatusOK},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newResourceFixture(t)
+			f.template(t)
+			features := noFeatures
+			if tt.licensed {
+				features = allFeatures
+			}
+			controller := &BackupController{
+				workflowStore:      proFactory.NewWorkflowStore(f.store),
+				pro:                proFeatureGate{subscription: noLicense{}, getFeatures: features},
+				containerExecutors: tt.containerExecutors,
+			}
+			backup := f.backup(t, controller)
+			backup = strings.Replace(backup, `"name": "p"`, `"name": "copy"`, 1)
+			if tt.old != "" {
+				backup = strings.Replace(backup, `"execution_environments": [],`, "", 1)
+				require.Contains(t, backup, tt.old)
+				backup = strings.Replace(backup, tt.old, tt.new, 1)
+			}
+
+			r, _ := f.request(http.MethodPost, backup, nil, nil)
+			w := httptest.NewRecorder()
+			controller.Restore(w, r)
+
+			assert.Equal(t, tt.status, w.Code, w.Body.String())
+			projects, err := f.store.GetAllProjects()
+			require.NoError(t, err)
+			restored := 1
+			if tt.status != http.StatusOK {
+				restored = 0
+				assert.Contains(t, w.Body.String(), "not available in your plan")
+			}
+			assert.Len(t, projects, 1+restored)
+		})
+	}
+}

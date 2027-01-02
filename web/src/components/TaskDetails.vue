@@ -159,6 +159,30 @@
                   <td><b>Runner</b></td>
                   <td data-testid="taskDetails-runner">{{ item.used_runner_name }}</td>
                 </tr>
+                <!-- Copied to the task when it was created: an edit or a removal of the environment
+                     does not change what an old task shows. -->
+                <template v-if="item.execution_environment_image">
+                  <tr>
+                    <td><b>{{ $t('executionEnvironment') }}</b></td>
+                    <td data-testid="taskDetails-executionEnvironment">
+                      {{ item.execution_environment_name || `#${item.execution_environment_id}` }}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><b>{{ $t('executionEnvironment_image') }}</b></td>
+                    <td class="TaskDetails__image">
+                      <code
+                        data-testid="taskDetails-executionImage"
+                      >{{ item.execution_environment_image }}</code>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><b>{{ $t('executionEnvironment_pullPolicy') }}</b></td>
+                    <td data-testid="taskDetails-executionPullPolicy">{{
+                      $t(pullPolicyKey(item.execution_environment_pull_policy))
+                    }}</td>
+                  </tr>
+                </template>
                 </tbody>
               </template>
             </v-table>
@@ -328,6 +352,12 @@
   }
 }
 
+// A long reference to an image wraps instead of widening the card.
+.TaskDetails__table .v-table__wrapper .TaskDetails__image {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 // A prompt wraps and keeps its line breaks, against the nowrap App.vue gives every table cell.
 .TaskDetails__table .v-table__wrapper .TaskDetails__prompt {
   white-space: pre-wrap;
@@ -365,6 +395,7 @@
 
 import ProjectMixin from '@/components/ProjectMixin';
 import AppsMixin from '@/components/AppsMixin';
+import { pullPolicyKey } from '@/lib/executionEnvironments';
 import TaskLink from '@/components/TaskLink.vue';
 
 export default {
@@ -446,6 +477,8 @@ export default {
   },
 
   methods: {
+    pullPolicyKey,
+
     skipReason(reason) {
       const key = `workflowOutputSkipped_${reason}`;
       return this.$te(key) ? this.$t(key) : reason;

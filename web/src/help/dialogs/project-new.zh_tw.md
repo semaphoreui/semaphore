@@ -1,5 +1,6 @@
 ---
 form: src/components/ProjectForm.vue
+skip: newProject-defaultExecutionEnvironment
 ---
 
 # 新增專案

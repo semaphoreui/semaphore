@@ -1,5 +1,6 @@
 ---
 form: src/components/ProjectForm.vue
+skip: newProject-defaultExecutionEnvironment
 ---
 
 # 새 프로젝트

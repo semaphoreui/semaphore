@@ -150,15 +150,17 @@ func (d *SqlDb) TouchRunner(runner db.Runner) (err error) {
 
 	if runner.ProjectID == nil {
 		_, err = d.exec(
-			"update `runner` set `touched`=?, `started_at`=? where id=?",
+			"update `runner` set `touched`=?, `started_at`=?, `executor`=? where id=?",
 			now,
 			runner.StartedAt,
+			runner.Executor,
 			runner.ID)
 	} else {
 		_, err = d.exec(
-			"update `runner` set `touched`=?, `started_at`=? where id=? and project_id=?",
+			"update `runner` set `touched`=?, `started_at`=?, `executor`=? where id=? and project_id=?",
 			now,
 			runner.StartedAt,
+			runner.Executor,
 			runner.ID,
 			runner.ProjectID)
 	}

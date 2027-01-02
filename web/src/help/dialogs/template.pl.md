@@ -141,13 +141,13 @@ Zadania tego szablonu są wykonywane tylko na uruchamiaczu, który ma ten tag, n
 wykonać je sam. Tag zastępuje tag uruchamiacza inwentarza. Pozostaw pole puste, aby użyć tagu
 inwentarza lub żadnego.
 
-## Executor image {#templateForm-executorImage}
+## Execution environment {#templateForm-executionEnvironment}
 
-Obraz kontenera, który uruchamiacz uruchamia dla zadań tego szablonu, na przykład
-`semaphoreui/job:latest`. Pozostaw pole puste, aby użyć obrazu z konfiguracji uruchamiacza.
+Obraz kontenera, w którym działają zadania tego szablonu. **Default** przyjmuje domyślne
+środowisko projektu. **Do not use** je pomija.
 
-Tylko wykonawcy (executors) Docker i Kubernetes uruchamiają zadania w kontenerze, więc pole jest
-włączone tylko wtedy, gdy jeden z nich jest dostępny. Zadanie wykonywane bez kontenera je ignoruje.
+Zadanie ze środowiskiem działa tylko na uruchamiaczu z Docker lub Kubernetes i nigdy bezpośrednio
+na hoście. Środowiskami zarządza się na stronie **Execution Environments**.
 
 ## Zmienne ankiety {#surveyVars}
 

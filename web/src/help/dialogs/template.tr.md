@@ -142,14 +142,13 @@ taşıyan bir runner'da çalışır. Bu etiket, envanterin runner etiketini geç
 bırakırsanız envanterin etiketi kullanılır; envanterin de etiketi yoksa hiçbir etiket
 kullanılmaz.
 
-## Yürütücü imajı {#templateForm-executorImage}
+## Execution environment {#templateForm-executionEnvironment}
 
-Runner'ın bu şablonun görevleri için başlattığı konteyner imajı, örneğin
-`semaphoreui/job:latest`. Runner yapılandırmasındaki imajı kullanmak için alanı boş bırakın.
+Bu şablonun görevlerinin çalıştığı konteyner imajı. **Default** projenin varsayılan
+ortamını alır. **Do not use** bunu yok sayar.
 
-Görevleri bir konteynerde yalnızca Docker ve Kubernetes yürütücüleri çalıştırır; bu nedenle alan
-yalnızca bunlardan biri kullanılabilir olduğunda etkindir. Konteyner olmadan çalışan bir görev
-bu alanı yok sayar.
+Ortamı olan bir görev yalnızca Docker veya Kubernetes yürütücüsü olan bir runner'da çalışır, asla
+doğrudan bir ana makinede çalışmaz. Ortamlar **Execution Environments** sayfasında yönetilir.
 
 ## Anket değişkenleri {#surveyVars}
 

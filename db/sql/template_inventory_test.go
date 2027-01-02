@@ -18,8 +18,7 @@ func createTestWorkspaceTemplate(t *testing.T, store *SqlDb, projectID int, name
 	require.NoError(t, err)
 	repo, err := store.CreateRepository(db.Repository{Name: name, ProjectID: projectID, GitURL: "git@example.com:t/t.git", GitBranch: "main", SSHKeyID: key.ID})
 	require.NoError(t, err)
-	template, err := store.CreateTemplate(db.Template{Name: name, ProjectID: projectID, RepositoryID: repo.ID, Playbook: "t.yml", App: db.AppBash})
-	require.NoError(t, err)
+	template := insertPlainTemplate(t, store, db.Template{Name: name, ProjectID: projectID, RepositoryID: repo.ID, Playbook: "t.yml", App: db.AppBash})
 	return template.ID
 }
 

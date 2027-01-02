@@ -398,29 +398,35 @@
             data-testid="templateForm-runnerTag"
           ></v-autocomplete>
 
-          <div style="position: relative">
-            <v-text-field
-              v-if="isPro"
-              v-model="item.executor_image"
-              :label="$t('executor_image')"
+          <div
+            v-if="showExecutionEnvironment"
+            v-show="canChooseExecutionEnvironment"
+            style="position: relative"
+          >
+            <v-autocomplete
+              v-model="executionEnvironmentChoice"
+              :label="$t('executionEnvironment')"
+              :items="executionEnvironmentItems"
+              item-value="id"
+              item-title="name"
+              :hint="executionEnvironmentHint"
               persistent-hint
-              placeholder="semaphoreui/job:latest"
-              clearable
               class="mb-4"
-              :disabled="formSaving || !isExecutorImageAvailable"
-              data-testid="templateForm-executorImage"
-            ></v-text-field>
+              :disabled="formSaving
+                || (!features.execution_environments && !executionEnvironments?.length)"
+              data-testid="templateForm-executionEnvironment"
+            ></v-autocomplete>
 
             <v-chip
-              v-if="isPro && !isExecutorImageAvailable"
+              v-if="isPro && !features.execution_environments"
               color="pro"
               variant="flat"
               class="text-white TemplateForm__smallChip"
               size="small"
               label
               style="position: absolute; top: -10px; right: 15px"
-              @click="upgradeToPro('docker_executor')"
-              data-testid="templateForm-executorImageUpgrade"
+              @click="upgradeToPro('execution_environments')"
+              data-testid="templateForm-executionEnvironmentUpgrade"
             >
               Upgrade to PRO
             </v-chip>
@@ -988,6 +994,10 @@ import {
   TEMPLATE_TYPE_ICONS,
   TEMPLATE_TYPE_TITLES,
 } from '@/lib/constants';
+import {
+  TEMPLATE_DEFAULT, TEMPLATE_NONE, hasExecutionEnvironments, inheritedEnvironment,
+  templateChoice, templateFields,
+} from '@/lib/executionEnvironments';
 import AppFieldsMixin from '@/components/AppFieldsMixin';
 import AppsMixin from '@/components/AppsMixin';
 import RichEditor from '@/components/RichEditor.vue';
@@ -1054,6 +1064,7 @@ export default {
       inventory: null,
       repositories: null,
       environment: null,
+      executionEnvironments: null,
       views: null,
       schedules: null,
       buildTemplates: null,
@@ -1163,10 +1174,67 @@ export default {
       },
     },
 
-    // The image override is only honoured by the container-based executors, which
-    // are themselves paid features: Docker in PRO, Kubernetes in Enterprise.
-    isExecutorImageAvailable() {
-      return !!(this.features?.docker_executor || this.features?.k8s_executor);
+    hasExecutionEnvironments() {
+      return hasExecutionEnvironments(this.features);
+    },
+
+    // Without the plan, and in the open-source build, the environments left from before still apply
+    // to the tasks, so the field stays to let the template go without one.
+    showExecutionEnvironment() {
+      return this.hasExecutionEnvironments
+        && (this.isPro || (this.executionEnvironments || []).length > 0);
+    },
+
+    // The container executors do not run AI agents, so an agent can only drop the environment the
+    // upgrade has made out of its image, and the environments are project resources,
+    // which a member without read does not see (the saved choice is then kept as it is).
+    canChooseExecutionEnvironment() {
+      return this.canRead && (!this.needField('prompt')
+        || this.executionEnvironmentChoice !== TEMPLATE_DEFAULT);
+    },
+
+    executionEnvironmentChoice: {
+      get() {
+        return templateChoice(this.item);
+      },
+      set(choice) {
+        Object.assign(this.item, templateFields(choice));
+      },
+    },
+
+    executionEnvironmentItems() {
+      const all = this.executionEnvironments || [];
+      if (this.needField('prompt')) {
+        return [
+          { id: TEMPLATE_NONE, name: this.$t('executionEnvironment_notUsed') },
+          ...all.filter((env) => env.id === this.executionEnvironmentChoice),
+        ];
+      }
+      const inherited = inheritedEnvironment(all);
+      return [
+        {
+          id: TEMPLATE_DEFAULT,
+          name: inherited
+            ? this.$t('executionEnvironment_defaultIs', { name: inherited.name })
+            : this.$t('executionEnvironment_defaultNotSet'),
+        },
+        { id: TEMPLATE_NONE, name: this.$t('executionEnvironment_notUsed') },
+        ...all.filter((env) => this.features.execution_environments
+          || env.id === this.executionEnvironmentChoice),
+      ];
+    },
+
+    // The image the tasks of the template run in with the current choice.
+    executionEnvironmentHint() {
+      const choice = this.executionEnvironmentChoice;
+      if (choice === TEMPLATE_NONE) {
+        return this.$t('executionEnvironment_notUsedHint');
+      }
+      const all = this.executionEnvironments || [];
+      const env = choice === TEMPLATE_DEFAULT
+        ? inheritedEnvironment(all)
+        : all.find((x) => x.id === choice);
+      return env ? env.image : undefined;
     },
 
     argsJson: {
@@ -1454,6 +1522,7 @@ export default {
         this.environment,
         templates,
         this.runnerTags,
+        this.executionEnvironments,
       ] = await Promise.all([
         this.canRead ? this.loadProjectResources('repositories') : [],
         // Every inventory of the app in the project: an inventory belongs to no template, and a
@@ -1465,6 +1534,8 @@ export default {
         this.canRead ? this.loadProjectResources('environment') : [],
         this.loadProjectResources('templates'),
         this.canRead ? this.loadProjectResources('runner_tags') : [],
+        this.canRead && this.hasExecutionEnvironments
+          ? this.loadProjectResources('execution_environments') : [],
       ]);
 
       // A view of another type (the built-in "All") ignores the assignment, so a
@@ -1532,8 +1603,8 @@ export default {
         this.item.task_params = {};
       }
 
-      // Same reactivity concern as executor_image: keys absent in the API response
-      // must be declared, otherwise galaxyCustomizedCount never updates.
+      // Keys absent in the API response must be declared, otherwise galaxyCustomizedCount never
+      // updates.
       if (this.needField('skip_galaxy_install')) {
         const galaxyDefaults = {
           skip_galaxy_install: false,
@@ -1546,12 +1617,6 @@ export default {
             this.item.task_params[key] = galaxyDefaults[key];
           }
         });
-      }
-
-      // The API omits executor_image when it is not set; declare it explicitly so
-      // the text field stays reactive for templates without an override.
-      if (this.item.executor_image === undefined) {
-        this.item.executor_image = null;
       }
 
       if (!this.item.jwt_params) {

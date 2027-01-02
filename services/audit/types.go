@@ -115,6 +115,7 @@ const (
 	TargetEndpointAlias         = "endpoint_alias"
 	TargetIntegrationGroup      = "integration_group"
 	TargetHostConfig            = "host_config"
+	TargetExecutionEnvironment  = "execution_environment"
 	TargetWorkflow              = "workflow"
 	TargetEnvironment           = "environment"
 	TargetCredential            = "credential"

@@ -216,6 +216,7 @@
       :template="item"
       :inventory="inventory"
       :environment="environment"
+      :execution-environments="executionEnvironments"
       :repositories="repositories"
       :features="features"
       :is-admin="isAdmin"
@@ -269,6 +270,7 @@
 import axios from 'axios';
 import EventBus from '@/event-bus';
 import { getErrorMessage } from '@/lib/error';
+import { hasExecutionEnvironments } from '@/lib/executionEnvironments';
 import YesNoDialog from '@/design-system/components/YesNoDialog.vue';
 import {
   TEMPLATE_TYPE_ACTION_TITLES,
@@ -310,6 +312,7 @@ export default {
       item: null,
       inventory: null,
       environment: null,
+      executionEnvironments: null,
       repositories: null,
       deleteDialog: null,
       editDialog: null,
@@ -482,11 +485,14 @@ export default {
           this.inventory,
           this.environment,
           this.repositories,
+          this.executionEnvironments,
         ] = await Promise.all([
           this.loadProjectResource('templates', this.itemId),
           canRead ? this.loadProjectResources('inventory') : [],
           canRead ? this.loadProjectResources('environment') : [],
           canRead ? this.loadProjectResources('repositories') : [],
+          canRead && hasExecutionEnvironments(this.features)
+            ? this.loadProjectResources('execution_environments') : null,
         ]);
       } catch (err) {
         // A deleted template or one the member may not read answers 404, the page says so.

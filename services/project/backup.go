@@ -178,6 +178,11 @@ func (b *BackupDB) load(projectID int, store db.Store, workflowStore db.Workflow
 		return
 	}
 
+	b.executionEnvironments, err = store.GetExecutionEnvironments(projectID)
+	if err != nil {
+		return
+	}
+
 	b.keys, err = store.GetAccessKeys(projectID, db.GetAccessKeyOptions{IgnoreOwner: true}, db.RetrieveQueryParams{})
 	if err != nil {
 		return
@@ -493,6 +498,27 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 		}
 	}
 
+	executionEnvironments := make([]BackupExecutionEnvironment, len(b.executionEnvironments))
+	for i, o := range b.executionEnvironments {
+		var registryKey *string
+		if o.RegistryKeyID != nil {
+			registryKey, _ = findNameByID[db.AccessKey](*o.RegistryKeyID, b.keys)
+		}
+		executionEnvironments[i] = BackupExecutionEnvironment{
+			ExecutionEnvironment: o,
+			RegistryKey:          registryKey,
+		}
+	}
+
+	var defaultExecutionEnvironment *string
+	if b.meta.DefaultExecutionEnvironmentID != nil {
+		var err error
+		defaultExecutionEnvironment, err = findNameByID[db.ExecutionEnvironment](*b.meta.DefaultExecutionEnvironmentID, b.executionEnvironments)
+		if err != nil {
+			return nil, fmt.Errorf("default execution environment: %w", err)
+		}
+	}
+
 	templates := make([]BackupTemplate, len(b.templates))
 	for i, o := range b.templates {
 		var View *string = nil
@@ -538,6 +564,17 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 		}
 		slices.Sort(attachedInventories)
 
+		// The tables are read one after another. Without the name the restored template would
+		// run on the host, so a backup that misses it is not written.
+		var executionEnvironment *string
+		if o.ExecutionEnvironmentID != nil {
+			var err error
+			executionEnvironment, err = findNameByID[db.ExecutionEnvironment](*o.ExecutionEnvironmentID, b.executionEnvironments)
+			if err != nil {
+				return nil, fmt.Errorf("execution environment of template %q: %w", o.Name, err)
+			}
+		}
+
 		if o.SurveyVarsJSON != nil {
 			surveyVars := make([]db.SurveyVar, 0)
 			err := json.Unmarshal([]byte(*o.SurveyVarsJSON), &surveyVars)
@@ -562,6 +599,8 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 			BuildTemplate: BuildTemplate,
 			Vaults:        vaults,
 			Roles:         roles,
+
+			ExecutionEnvironment: executionEnvironment,
 		}
 	}
 
@@ -677,23 +716,25 @@ func (b *BackupDB) format() (*BackupFormat, error) {
 	return &BackupFormat{
 		Version: BackupFormatVersion,
 		Meta: BackupMeta{
-			b.meta,
+			Project:                     b.meta,
+			DefaultExecutionEnvironment: defaultExecutionEnvironment,
 		},
-		Inventories:       inventories,
-		Environments:      environments,
-		Views:             views,
-		Repositories:      repositories,
-		HostConfigs:       hostConfigs,
-		Keys:              keys,
-		Templates:         templates,
-		Endpoints:         endpoints,
-		IntegrationGroups: integrationGroups,
-		Integration:       integrations,
-		Schedules:         schedules,
-		SecretStorages:    secretStorages,
-		Roles:             roles,
-		Runners:           runners,
-		Workflows:         workflows,
+		ExecutionEnvironments: executionEnvironments,
+		Inventories:           inventories,
+		Environments:          environments,
+		Views:                 views,
+		Repositories:          repositories,
+		HostConfigs:           hostConfigs,
+		Keys:                  keys,
+		Templates:             templates,
+		Endpoints:             endpoints,
+		IntegrationGroups:     integrationGroups,
+		Integration:           integrations,
+		Schedules:             schedules,
+		SecretStorages:        secretStorages,
+		Roles:                 roles,
+		Runners:               runners,
+		Workflows:             workflows,
 	}, nil
 }
 

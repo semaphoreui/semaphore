@@ -81,6 +81,17 @@ func (s *AccessKeyServiceImpl) Delete(projectID int, keyID int) (err error) {
 		return
 	}
 
+	refs, err := s.accessKeyRepo.GetAccessKeyRefs(projectID, keyID)
+	if err != nil {
+		return
+	}
+
+	if len(refs.ExecutionEnvironments) > 0 {
+		err = common_errors.NewValidationError(
+			"the credential is used by the execution environment " + refs.ExecutionEnvironments[0].Name)
+		return
+	}
+
 	if key.SourceStorageID != nil {
 		var storage db.SecretStorage
 		storage, err = s.secretStorageRepo.GetSecretStorage(projectID, *key.SourceStorageID)
@@ -240,6 +251,20 @@ func (s *AccessKeyServiceImpl) Update(key db.AccessKey) (err error) {
 
 	for _, hostConfig := range used {
 		if err = hostConfig.ValidateCredential(key.Type); err != nil {
+			return
+		}
+	}
+
+	if key.Type != db.AccessKeyLoginPassword {
+		var refs db.ObjectReferrers
+		refs, err = s.accessKeyRepo.GetAccessKeyRefs(*key.ProjectID, key.ID)
+		if err != nil {
+			return
+		}
+		if len(refs.ExecutionEnvironments) > 0 {
+			err = common_errors.NewValidationError(
+				"the credential is used by the execution environment " + refs.ExecutionEnvironments[0].Name +
+					", which needs a login with password")
 			return
 		}
 	}

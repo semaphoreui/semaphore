@@ -122,9 +122,10 @@ func seedLegacyIntegrations(t *testing.T, store *SqlDb) legacyIntegrations {
 		"insert into project__integration_extract_value (name, integration_id, value_source, body_data_type, `key`, `variable`, variable_type) values ('v', ?, 'header', '', 'X-Ref', 'ref', 'environment')"),
 		f.ownAliases)
 	require.NoError(t, err)
-	task, err := store.CreateTask(db.Task{ProjectID: f.project.ID, TemplateID: f.template.ID, IntegrationID: &f.ownAliases, Status: "success"}, 0)
+	f.taskID, err = store.insert("id",
+		"insert into task (project_id, template_id, integration_id, status, playbook, environment, created) values (?, ?, ?, 'success', '', '', '2026-01-01 00:00:00')",
+		f.project.ID, f.template.ID, f.ownAliases)
 	require.NoError(t, err)
-	f.taskID = task.ID
 
 	f.searchableOnly, err = store.CreateProject(db.Project{Name: "searchable only"})
 	require.NoError(t, err)
@@ -148,9 +149,7 @@ func createTestTemplateIn(t *testing.T, store *SqlDb, projectID int) int {
 	require.NoError(t, err)
 	repo, err := store.CreateRepository(db.Repository{Name: "r", ProjectID: projectID, GitURL: "git@example.com:t/t.git", GitBranch: "main", SSHKeyID: key.ID})
 	require.NoError(t, err)
-	template, err := store.CreateTemplate(db.Template{Name: "t", ProjectID: projectID, RepositoryID: repo.ID, Playbook: "t.yml", App: db.AppBash})
-	require.NoError(t, err)
-	return template.ID
+	return insertPlainTemplate(t, store, db.Template{Name: "t", ProjectID: projectID, RepositoryID: repo.ID, Playbook: "t.yml", App: db.AppBash}).ID
 }
 
 func TestMigration_2_21_14_MovesAliasesAndAuthToEndpointsAndGroups(t *testing.T) {

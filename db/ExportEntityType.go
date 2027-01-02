@@ -137,3 +137,7 @@ func (e Event) GetDbKey() string {
 func (e Runner) GetDbKey() string {
 	return NewKeyFromInt(e.ID)
 }
+
+func (e ExecutionEnvironment) GetDbKey() string {
+	return NewKeyFromInt(e.ID)
+}

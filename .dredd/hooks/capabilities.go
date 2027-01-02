@@ -36,6 +36,7 @@ var globalRoleAssignment *db.GlobalRoleAssignment
 // Runtime created simple ID values for some items we need to reference in other objects
 var repoID int
 var hostConfigID int
+var executionEnvironmentID int
 var inventoryID int
 var inventoryHostID int
 var inventoryGroupID int
@@ -54,19 +55,20 @@ var workflowNodeID int
 var permID int
 
 var capabilities = map[string][]string{
-	"user":             {},
-	"project":          {"user"},
-	"repository":       {"access_key"},
-	"host_config":      {"access_key"},
-	"inventory":        {"repository"},
-	"inventory_host":   {"repository"},
-	"inventory_group":  {"inventory_host"},
-	"inventory_source": {"repository"},
-	"environment":      {"repository"},
-	"template":         {"repository", "inventory", "environment", "view"},
-	"task":             {"template"},
-	"schedule":         {"template"},
-	"view":             {},
+	"user":                  {},
+	"project":               {"user"},
+	"repository":            {"access_key"},
+	"host_config":           {"access_key"},
+	"execution_environment": {"project"},
+	"inventory":             {"repository"},
+	"inventory_host":        {"repository"},
+	"inventory_group":       {"inventory_host"},
+	"inventory_source":      {"repository"},
+	"environment":           {"repository"},
+	"template":              {"repository", "inventory", "environment", "view"},
+	"task":                  {"template"},
+	"schedule":              {"template"},
+	"view":                  {},
 	// The generated body carries auth_secret_id, which alterRequestBody points at userKey.
 	"endpoint":                {"project", "access_key"},
 	"endpoint_alias":          {"endpoint"},
@@ -139,6 +141,14 @@ func resolveCapability(caps []string, resolved []string, uid string) {
 			})
 			printError(err)
 			hostConfigID = res.ID
+		case "execution_environment":
+			res, err := store.CreateExecutionEnvironment(db.ExecutionEnvironment{
+				ProjectID: userProject.ID,
+				Name:      "ITEE-" + uid,
+				Image:     "semaphoreui/job:latest",
+			})
+			printError(err)
+			executionEnvironmentID = res.ID
 		case "repository":
 			pRepo, err := store.CreateRepository(db.Repository{
 				ProjectID: userProject.ID,
@@ -367,13 +377,14 @@ var pathSubPatterns = []func() string{
 		}
 		return strconv.Itoa(globalRole.ID)
 	}, // global role_id, x-example: 24
-	func() string { return strconv.Itoa(permID) },             // perm_id, x-example: 25
-	func() string { return "0" },                              // host_id, x-example: 26, the stand has no hosts
-	func() string { return strconv.Itoa(inventoryHostID) },    // inventory_host_id, x-example: 27
-	func() string { return strconv.Itoa(inventoryGroupID) },   // inventory_group_id, x-example: 28
-	func() string { return strconv.Itoa(inventorySourceID) },  // inventory_source_id, x-example: 29
-	func() string { return strconv.Itoa(endpointID) },         // endpoint_id, x-example: 30
-	func() string { return strconv.Itoa(integrationGroupID) }, // group_id, x-example: 31
+	func() string { return strconv.Itoa(permID) },                 // perm_id, x-example: 25
+	func() string { return "0" },                                  // host_id, x-example: 26, the stand has no hosts
+	func() string { return strconv.Itoa(inventoryHostID) },        // inventory_host_id, x-example: 27
+	func() string { return strconv.Itoa(inventoryGroupID) },       // inventory_group_id, x-example: 28
+	func() string { return strconv.Itoa(inventorySourceID) },      // inventory_source_id, x-example: 29
+	func() string { return strconv.Itoa(endpointID) },             // endpoint_id, x-example: 30
+	func() string { return strconv.Itoa(integrationGroupID) },     // group_id, x-example: 31
+	func() string { return strconv.Itoa(executionEnvironmentID) }, // execution_environment_id, x-example: 32
 }
 
 // alterRequestPath with the above slice of functions
@@ -422,6 +433,9 @@ func alterRequestBody(t *trans.Transaction) {
 	bodyFieldProcessor("repository_id", repoID, &request)
 	bodyFieldProcessor("template_id", templateID, &request)
 	bodyFieldProcessor("build_template_id", nil, &request)
+	bodyFieldProcessor("execution_environment_id", nil, &request)
+	bodyFieldProcessor("default_execution_environment_id", nil, &request)
+	bodyFieldProcessor("registry_key_id", nil, &request)
 	// An integration runs either a template or a workflow; the generated body
 	// carries both ids, so the workflow one is cleared.
 	bodyFieldProcessor("workflow_id", nil, &request)

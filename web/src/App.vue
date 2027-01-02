@@ -1269,6 +1269,7 @@ import axios from 'axios';
 import { parseQuery } from 'vue-router';
 import { getErrorMessage } from '@/lib/error';
 import { GLOBAL_PERMISSIONS, USER_PERMISSIONS } from '@/lib/constants';
+import { hasExecutionEnvironments } from '@/lib/executionEnvironments';
 import { hasGlobalPermission } from '@/lib/role-permissions';
 import EditDialog from '@/design-system/components/EditDialog.vue';
 import ProjectForm from '@/components/ProjectForm.vue';
@@ -1527,6 +1528,10 @@ export default {
       return (process.env.VUE_APP_BUILD_TYPE || '').startsWith('pro_');
     },
 
+    hasExecutionEnvironments() {
+      return this.isPro && hasExecutionEnvironments(this.systemInfo?.features);
+    },
+
     // The releases the "What's new" dialog can show to this user, newest first.
     whatsNewReleases() {
       const info = this.systemInfo || {};
@@ -1670,6 +1675,13 @@ export default {
             to: `${base}/repositories`,
             testId: 'sidebar-repositories',
           },
+          ...(this.hasExecutionEnvironments ? [{
+            key: 'execution_environments',
+            icon: 'mdi-package-variant-closed',
+            title: this.$t('executionEnvironments'),
+            to: `${base}/execution_environments`,
+            testId: 'sidebar-executionEnvironments',
+          }] : []),
           {
             key: 'host_config',
             icon: 'mdi-server-network',

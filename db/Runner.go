@@ -46,6 +46,11 @@ type Runner struct {
 	// runner lost its in-memory job pool while still polling.
 	StartedAt *time.Time `db:"started_at" json:"started_at"`
 
+	// Executor is where the runner runs its tasks, as it reports on every poll
+	// (X-Runner-Executor header). Nil until the first poll, and for a runner
+	// older than the header.
+	Executor *string `db:"executor" json:"executor" backup:"-"`
+
 	PublicKey *string `db:"public_key" json:"-"`
 
 	// Registered is a transient flag (never persisted) used at creation time to
@@ -64,6 +69,19 @@ type Runner struct {
 	// RegenerateRegistrationToken, not at creation time.
 	RegistrationTokenHash      *string    `db:"registration_token" json:"-" backup:"-"`
 	RegistrationTokenExpiresAt *time.Time `db:"registration_token_expires_at" json:"-" backup:"-"`
+}
+
+// RunsContainers reports whether the runner runs its tasks in containers, so that an execution
+// environment can be given to it. The names are those of util.ExecutorType.
+func (r Runner) RunsContainers() bool {
+	return r.Executor != nil && (*r.Executor == "docker" || *r.Executor == "k8s")
+}
+
+// MayRunContainers also counts a webhook runner that has not reported its executor: it polls only
+// when it is called, so one that was used before the upgrade would otherwise never be called again.
+// The delivery of the task checks it once more.
+func (r Runner) MayRunContainers() bool {
+	return r.RunsContainers() || r.Webhook != "" && r.Executor == nil
 }
 
 // IsRegistered reports whether the runner has been registered (has a token).

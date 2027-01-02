@@ -23,6 +23,14 @@ gestart, wacht in de wachtrij totdat een van de lopende taken klaar is.
 Laat het veld leeg of stel het in op `0` voor geen eigen limiet. De limiet van de hele server,
 ingesteld door de beheerder, geldt in beide gevallen.
 
+## Default execution environment {#newProject-defaultExecutionEnvironment}
+
+De omgeving voor de taken van sjablonen waarin **Default** is gekozen. Met **Not set** draaien
+zulke taken zonder omgeving.
+
+Het veld toont de omgevingen van dit project, die u beheert op de pagina **Execution
+Environments**. Het is alleen zichtbaar als het abonnement van de server ze bevat.
+
 ## Telegram Chat ID {#newProject-tg}
 
 Optioneel. De Telegram-chat die de waarschuwingen van dit project ontvangt. Wanneer het veld leeg

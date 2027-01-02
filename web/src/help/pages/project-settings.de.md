@@ -23,6 +23,14 @@ gestartet wird, wartet in der Warteschlange, bis einer der laufenden Tasks endet
 Lassen Sie das Feld leer oder setzen Sie es auf `0`, um kein eigenes Limit festzulegen. Das vom
 Administrator festgelegte Limit des gesamten Servers gilt in beiden Fällen.
 
+## Default execution environment {#newProject-defaultExecutionEnvironment}
+
+Die Umgebung für die Tasks der Vorlagen, in denen **Default** eingestellt ist. Mit **Not set**
+laufen solche Tasks ohne Umgebung.
+
+Das Feld zeigt die Umgebungen dieses Projekts, die auf der Seite **Execution Environments**
+verwaltet werden. Es erscheint nur, wenn der Tarif des Servers sie enthält.
+
 ## Telegram Chat ID {#newProject-tg}
 
 Optional. Der Telegram-Chat, der die Benachrichtigungen dieses Projekts empfängt. Ist das Feld

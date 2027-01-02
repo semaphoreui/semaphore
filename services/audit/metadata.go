@@ -260,6 +260,14 @@ type HostConfigMetadata struct {
 	Type string `json:"type"`
 }
 
+// ExecutionEnvironmentMetadata names the image the tasks run in and the credential it is pulled
+// with; never the login or the password.
+type ExecutionEnvironmentMetadata struct {
+	Image         string `json:"image"`
+	PullPolicy    string `json:"pull_policy,omitempty"`
+	RegistryKeyID int    `json:"registry_key_id,omitempty"`
+}
+
 // InventoryMetadata names the inventory type. For an mcp inventory it also
 // counts its MCP servers after the save; never a URL or a token. For a managed
 // inventory it names the top-level variable keys the save changed; never their

@@ -149,15 +149,13 @@ Tasks dieser Vorlage laufen nur auf einem Runner, der diesen Tag trägt, auch we
 selbst ausführen könnte. Der Tag überschreibt den Runner-Tag des Inventorys. Lassen Sie das Feld
 leer, um den Tag des Inventorys oder keinen zu verwenden.
 
-## Executor image {#templateForm-executorImage}
+## Execution environment {#templateForm-executionEnvironment}
 
-Das Container-Image, das der Runner für die Tasks dieser Vorlage startet, zum Beispiel
-`semaphoreui/job:latest`. Lassen Sie das Feld leer, um das Image aus der Runner-Konfiguration zu
-verwenden.
+Das Container-Image, in dem die Tasks dieser Vorlage laufen. **Default** übernimmt den Standard des
+Projekts. **Do not use** ignoriert ihn.
 
-Nur die Executors Docker und Kubernetes führen Tasks in einem Container aus, daher ist das Feld
-nur aktiviert, wenn einer von ihnen verfügbar ist. Ein Task, der ohne Container läuft, ignoriert
-es.
+Ein Task mit einer Umgebung läuft nur auf einem Runner mit dem Docker- oder Kubernetes-Executor und
+nie direkt auf einem Host. Umgebungen werden auf der Seite **Execution Environments** verwaltet.
 
 ## Survey-Variablen {#surveyVars}
 

@@ -81,6 +81,9 @@ type ObjectReferrers struct {
 
 	InventorySources []ObjectReferrer `json:"inventory_sources"`
 
+	// ExecutionEnvironments lists the environments which pull their image with an access key.
+	ExecutionEnvironments []ObjectReferrer `json:"execution_environments"`
+
 	// Environments lists the variable groups which keep their secrets in a secret storage.
 	Environments []ObjectReferrer `json:"environments"`
 }
@@ -858,6 +861,7 @@ type Store interface {
 	InventorySourceManager
 	RepositoryManager
 	HostConfigManager
+	ExecutionEnvironmentManager
 	EnvironmentManager
 	AccessKeyManager
 	EndpointManager
@@ -1083,6 +1087,14 @@ var HostConfigProps = ObjectProps{
 	DefaultSortingColumn: "name",
 }
 
+var ExecutionEnvironmentProps = ObjectProps{
+	TableName:            "project__execution_environment",
+	Type:                 reflect.TypeFor[ExecutionEnvironment](),
+	PrimaryColumnName:    "id",
+	SortableColumns:      []string{"name"},
+	DefaultSortingColumn: "name",
+}
+
 var InventorySourceProps = ObjectProps{
 	TableName:            "project__inventory_source",
 	Type:                 reflect.TypeFor[InventorySource](),
@@ -1128,7 +1140,12 @@ func (p ObjectProps) GetReferringFieldsFrom(t reflect.Type) (fields []string, er
 
 	n := t.NumField()
 	for i := range n {
-		if !strings.HasSuffix(t.Field(i).Tag.Get("db"), p.ReferringColumnSuffix) {
+		column := t.Field(i).Tag.Get("db")
+		if !strings.HasSuffix(column, p.ReferringColumnSuffix) {
+			continue
+		}
+		// An execution environment is not a variable group, whose suffix its column has.
+		if p.ReferringColumnSuffix == EnvironmentProps.ReferringColumnSuffix && strings.HasSuffix(column, "execution_environment_id") {
 			continue
 		}
 		fields = append(fields, t.Field(i).Tag.Get("db"))

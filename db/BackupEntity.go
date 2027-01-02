@@ -123,3 +123,11 @@ func (e Project) GetID() int {
 func (e User) GetID() int {
 	return e.ID
 }
+
+func (e ExecutionEnvironment) GetID() int {
+	return e.ID
+}
+
+func (e ExecutionEnvironment) GetName() string {
+	return e.Name
+}

@@ -146,14 +146,13 @@ Les tâches de ce modèle ne s'exécutent que sur un exécuteur portant cette é
 le serveur pourrait les exécuter lui-même. L'étiquette l'emporte sur l'étiquette de l'exécuteur de
 l'inventaire. Laissez le champ vide pour utiliser l'étiquette de l'inventaire, ou aucune.
 
-## Executor image {#templateForm-executorImage}
+## Execution environment {#templateForm-executionEnvironment}
 
-L'image de conteneur que l'exécuteur démarre pour les tâches de ce modèle, par exemple
-`semaphoreui/job:latest`. Laissez le champ vide pour utiliser l'image de la configuration de
-l'exécuteur.
+L'image de conteneur dans laquelle s'exécutent les tâches de ce modèle. **Default** prend
+l'environnement par défaut du projet. **Do not use** l'ignore.
 
-Seuls les exécuteurs Docker et Kubernetes exécutent les tâches dans un conteneur ; le champ n'est
-donc activé que lorsque l'un d'eux est disponible. Une tâche qui s'exécute sans conteneur l'ignore.
+Une tâche avec un environnement ne s'exécute que sur un exécuteur Docker ou Kubernetes et jamais
+directement sur un hôte. Les environnements se gèrent sur la page **Execution Environments**.
 
 ## Variables d'enquête {#surveyVars}
 

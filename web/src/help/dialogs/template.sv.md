@@ -137,13 +137,13 @@ Uppgifter från den här mallen körs bara på en runner som har den här taggen
 skulle kunna köra dem själv. Taggen åsidosätter inventeringens runner-tagg. Lämna fältet tomt för
 att använda inventeringens tagg eller ingen alls.
 
-## Körningsavbildning {#templateForm-executorImage}
+## Execution environment {#templateForm-executionEnvironment}
 
-Containeravbildningen som runnern startar för uppgifter från den här mallen, till exempel
-`semaphoreui/job:latest`. Lämna fältet tomt för att använda avbildningen i runnerns konfiguration.
+Containeravbildningen som uppgifterna från den här mallen körs i. **Default** tar projektets
+standardmiljö. **Do not use** bortser från den.
 
-Endast exekverarna för Docker och Kubernetes kör uppgifter i en container, så fältet är bara
-aktiverat när en av dem är tillgänglig. En uppgift som körs utan container ignorerar det.
+En uppgift med en miljö körs bara på en runner med exekveraren för Docker eller Kubernetes och
+aldrig direkt på en värd. Miljöer hanteras på sidan **Execution Environments**.
 
 ## Formulärvariabler {#surveyVars}
 

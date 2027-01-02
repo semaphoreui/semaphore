@@ -27,6 +27,9 @@ type JobData struct {
 	// response can hold different tokens under the same key ID, so these keys
 	// are never merged into RunnerState.AccessKeys.
 	AccessKeys map[int]db.AccessKey `json:"access_keys,omitempty"`
+
+	// RegistryKeyID is the key in AccessKeys the image of the execution environment is pulled with.
+	RegistryKeyID *int `json:"registry_key_id,omitempty"`
 }
 
 type RunnerState struct {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/semaphoreui/semaphore/util"
 
@@ -85,35 +86,71 @@ func GetTemplate(w http.ResponseWriter, r *http.Request) {
 
 func GetTemplateRefs(w http.ResponseWriter, r *http.Request) {
 	tpl := helpers.GetFromContext(r, "template").(db.Template)
-	user := helpers.GetFromContext(r, "user").(*db.User)
 	refs, err := helpers.Store(r).GetTemplateRefs(tpl.ProjectID, tpl.ID)
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
 	}
 
-	// Templates built on this one are named only when the member may read them.
-	if !user.Admin {
-		filter := db.TemplateFilter{Viewer: &db.Viewer{UserID: user.ID}}
-		visible, err := helpers.Store(r).GetTemplates(tpl.ProjectID, filter, db.RetrieveQueryParams{})
-		if err != nil {
-			helpers.WriteError(w, err)
-			return
-		}
-		seen := map[int]bool{}
-		for _, t := range visible {
-			seen[t.ID] = true
-		}
-		kept := []db.ObjectReferrer{}
-		for _, ref := range refs.Templates {
-			if seen[ref.ID] {
-				kept = append(kept, ref)
-			}
-		}
-		refs.Templates = kept
+	refs.Templates, err = visibleTemplateRefs(r, tpl.ProjectID, refs.Templates)
+	if err != nil {
+		helpers.WriteError(w, err)
+		return
 	}
 
 	helpers.WriteJSON(w, http.StatusOK, refs)
+}
+
+// visibleTemplateRefs leaves the templates the member may read.
+func visibleTemplateRefs(r *http.Request, projectID int, refs []db.ObjectReferrer) ([]db.ObjectReferrer, error) {
+	user := helpers.UserFromContext(r)
+	if user.Admin {
+		return refs, nil
+	}
+
+	filter := db.TemplateFilter{Viewer: &db.Viewer{UserID: user.ID}}
+	visible, err := helpers.Store(r).GetTemplates(projectID, filter, db.RetrieveQueryParams{})
+	if err != nil {
+		return nil, err
+	}
+
+	seen := map[int]bool{}
+	for _, t := range visible {
+		seen[t.ID] = true
+	}
+
+	kept := []db.ObjectReferrer{}
+	for _, ref := range refs {
+		if seen[ref.ID] {
+			kept = append(kept, ref)
+		}
+	}
+
+	return kept, nil
+}
+
+// templateRequest is a template as a client sends it. It still takes the image older versions had,
+// to refuse it: dropped in silence, the tasks would run in another image or on the host.
+type templateRequest struct {
+	db.Template
+	ExecutorImage *string `json:"executor_image"`
+}
+
+func bindTemplate(w http.ResponseWriter, r *http.Request, template *db.Template) bool {
+	var body templateRequest
+	if !helpers.Bind(w, r, &body) {
+		return false
+	}
+
+	if body.ExecutorImage != nil && strings.TrimSpace(*body.ExecutorImage) != "" {
+		helpers.WriteErrorStatus(w,
+			"executor_image is not supported any more: create an execution environment with the image and set execution_environment_id",
+			http.StatusBadRequest)
+		return false
+	}
+
+	*template = body.Template
+	return true
 }
 
 // GetTemplates returns all templates for a project in a sort order
@@ -140,7 +177,7 @@ func AddTemplate(w http.ResponseWriter, r *http.Request) {
 	project := helpers.GetFromContext(r, "project").(db.Project)
 
 	var template db.Template
-	if !helpers.Bind(w, r, &template) {
+	if !bindTemplate(w, r, &template) {
 		return
 	}
 
@@ -264,7 +301,7 @@ func UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 	oldTemplate := helpers.GetFromContext(r, "template").(db.Template)
 
 	var template db.Template
-	if !helpers.Bind(w, r, &template) {
+	if !bindTemplate(w, r, &template) {
 		return
 	}
 

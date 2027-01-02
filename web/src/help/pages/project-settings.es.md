@@ -23,6 +23,14 @@ límite espera en la cola hasta que termine una de las tareas en ejecución.
 Deje el campo vacío o establézcalo en `0` para no tener un límite propio. El límite de todo el
 servidor, establecido por su administrador, se aplica en cualquier caso.
 
+## Default execution environment {#newProject-defaultExecutionEnvironment}
+
+El entorno para las tareas de las plantillas que mantienen la opción **Default**. Con **Not set**,
+esas tareas se ejecutan sin entorno.
+
+El campo muestra los entornos de este proyecto, que se gestionan en la página **Execution
+Environments**. Solo aparece cuando el plan del servidor los incluye.
+
 ## ID de Chat de Telegram {#newProject-tg}
 
 Opcional. El chat de Telegram que recibe las alertas de este proyecto. Cuando el campo está vacío,

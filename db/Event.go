@@ -63,6 +63,7 @@ const (
 	EventProject                 EventObjectType = "project"
 	EventRepository              EventObjectType = "repository"
 	EventHostConfig              EventObjectType = "host_config"
+	EventExecutionEnvironment    EventObjectType = "execution_environment"
 	EventSchedule                EventObjectType = "schedule"
 	EventTemplate                EventObjectType = "template"
 	EventWorkflow                EventObjectType = "workflow"

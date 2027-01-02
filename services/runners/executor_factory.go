@@ -63,7 +63,7 @@ func newExecutor(
 
 	hydrateJobAccessKeys(&jobData, accessKeys)
 
-	return provider.NewExecutor(
+	executor, err := provider.NewExecutor(
 		jobData.Task,
 		jobData.Template,
 		jobData.Inventory,
@@ -72,6 +72,45 @@ func newExecutor(
 		jobData.JWT,
 		jobData.HostConfigs,
 	)
+	if err != nil {
+		return nil, err
+	}
+
+	if err = setExecutionEnvironment(executor, jobData); err != nil {
+		return nil, err
+	}
+
+	return executor, nil
+}
+
+// setExecutionEnvironment refuses a task with an execution environment on an executor that runs on
+// the host. The server does not send such a job; this runner does not rely on that.
+func setExecutionEnvironment(executor tasks.Executor, jobData JobData) error {
+	if !jobData.Task.InExecutionEnvironment() {
+		return nil
+	}
+
+	if jobData.Task.ExecutionEnvironmentImage == nil {
+		return fmt.Errorf("the server did not send the image of the execution environment")
+	}
+
+	environmentExecutor, ok := executor.(tasks.EnvironmentExecutor)
+	if !ok {
+		return fmt.Errorf("the task has an execution environment and the executor of this runner can not run tasks in containers")
+	}
+
+	if jobData.RegistryKeyID == nil {
+		environmentExecutor.SetRegistryCredential(nil)
+		return nil
+	}
+
+	key, ok := jobData.AccessKeys[*jobData.RegistryKeyID]
+	if !ok {
+		return fmt.Errorf("the server did not send the registry credential of the execution environment")
+	}
+
+	environmentExecutor.SetRegistryCredential(&key.LoginPassword)
+	return nil
 }
 
 // hydrateJobAccessKeys decrypts/wires the access keys the server sent us into the

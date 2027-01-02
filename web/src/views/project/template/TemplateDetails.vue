@@ -70,6 +70,23 @@
           </v-list-item>
         </v-list>
       </v-col>
+      <!-- The container executors do not run AI agents, so an agent takes no default. -->
+      <v-col
+        v-if="executionEnvironments
+          && (!AGENT_APPS.includes(template.app) || template.execution_environment_id != null)"
+      >
+        <v-list>
+          <v-list-item>
+            <template v-slot:prepend>
+              <v-icon>mdi-package-variant-closed</v-icon>
+            </template>
+              <v-list-item-title>{{ $t('executionEnvironment') }}</v-list-item-title>
+              <v-list-item-subtitle data-testid="template-detailsExecutionEnvironment">
+                {{ executionEnvironmentName }}
+              </v-list-item-subtitle>
+          </v-list-item>
+        </v-list>
+      </v-col>
     </v-row>
 
     <TaskStats
@@ -113,10 +130,14 @@
 </style>
 <script>
 import {
+  AGENT_APPS,
   TEMPLATE_TYPE_ACTION_TITLES,
   TEMPLATE_TYPE_ICONS,
   TEMPLATE_TYPE_TITLES,
 } from '@/lib/constants';
+import {
+  TEMPLATE_DEFAULT, TEMPLATE_NONE, inheritedEnvironment, templateChoice,
+} from '@/lib/executionEnvironments';
 import TaskStats from '@/components/TaskStats.vue';
 
 export default {
@@ -127,6 +148,8 @@ export default {
     repositories: Array,
     inventory: Array,
     environment: Array,
+    // Null when the server has no execution environments or the member may not read the project.
+    executionEnvironments: Array,
     canRead: Boolean,
   },
 
@@ -146,6 +169,7 @@ export default {
         text: 'All users',
         value: null,
       }],
+      AGENT_APPS,
       TEMPLATE_TYPE_ICONS,
       TEMPLATE_TYPE_TITLES,
       TEMPLATE_TYPE_ACTION_TITLES,
@@ -155,6 +179,20 @@ export default {
   computed: {
     repositoryName() {
       return (this.repositories.find((x) => x.id === this.template.repository_id) || { name: '—' }).name;
+    },
+
+    executionEnvironmentName() {
+      const choice = templateChoice(this.template);
+      if (choice === TEMPLATE_NONE) {
+        return this.$t('executionEnvironment_notUsed');
+      }
+      if (choice === TEMPLATE_DEFAULT) {
+        const inherited = inheritedEnvironment(this.executionEnvironments);
+        return inherited
+          ? this.$t('executionEnvironment_defaultIs', { name: inherited.name })
+          : '—';
+      }
+      return this.executionEnvironments.find((x) => x.id === choice)?.name || '—';
     },
 
     environmentNames() {

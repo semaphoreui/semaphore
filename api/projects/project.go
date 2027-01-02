@@ -1,6 +1,7 @@
 package projects
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"slices"
@@ -9,6 +10,7 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
+	"github.com/semaphoreui/semaphore/pkg/common_errors"
 	"github.com/semaphoreui/semaphore/services/audit"
 	"github.com/semaphoreui/semaphore/services/server"
 	"github.com/semaphoreui/semaphore/services/tasks"
@@ -138,18 +140,73 @@ func (c *ProjectController) SendTestNotification(w http.ResponseWriter, r *http.
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// sentID tells a field a client left out from one it cleared with null.
+type sentID struct {
+	sent  bool
+	value *int
+}
+
+func (v *sentID) UnmarshalJSON(data []byte) error {
+	v.sent = true
+	return json.Unmarshal(data, &v.value)
+}
+
+// projectRequest is a project as a client sends it. A client written before there were execution
+// environments does not send the default one, and saving a project name with it must not move the
+// tasks of the project to the host.
+type projectRequest struct {
+	db.Project
+	DefaultExecutionEnvironmentID sentID `json:"default_execution_environment_id"`
+}
+
+// checkDefaultExecutionEnvironment refuses to take an environment for the default while no runner
+// could run a task in it: every template without an environment of its own would stop working.
+func checkDefaultExecutionEnvironment(store db.Store, project db.Project, id *int) error {
+	if id == nil || project.DefaultExecutionEnvironmentID != nil && *project.DefaultExecutionEnvironmentID == *id {
+		return nil
+	}
+
+	projectRunners, err := store.GetRunners(project.ID, true, db.RunnerFilterIgnoreTags, nil)
+	if err != nil {
+		return err
+	}
+
+	globalRunners, err := store.GetAllRunners(true, true, db.RunnerFilterIgnoreTags, nil)
+	if err != nil {
+		return err
+	}
+
+	if slices.ContainsFunc(append(projectRunners, globalRunners...), db.Runner.MayRunContainers) {
+		return nil
+	}
+
+	return common_errors.NewValidationError(
+		"no active runner has the Docker or Kubernetes executor, so no task could run in the default execution environment")
+}
+
 func (c *ProjectController) UpdateProject(w http.ResponseWriter, r *http.Request) {
 	project := helpers.GetFromContext(r, "project").(db.Project)
-	var body db.Project
+	var request projectRequest
 
-	if !helpers.Bind(w, r, &body) {
+	if !helpers.Bind(w, r, &request) {
 		return
+	}
+
+	body := request.Project
+	body.DefaultExecutionEnvironmentID = project.DefaultExecutionEnvironmentID
+	if request.DefaultExecutionEnvironmentID.sent {
+		body.DefaultExecutionEnvironmentID = request.DefaultExecutionEnvironmentID.value
 	}
 
 	if body.ID != project.ID {
 		helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "Project ID in body and URL must be the same",
 		})
+		return
+	}
+
+	if err := checkDefaultExecutionEnvironment(helpers.Store(r), project, body.DefaultExecutionEnvironmentID); err != nil {
+		helpers.WriteError(w, err)
 		return
 	}
 

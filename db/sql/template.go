@@ -47,35 +47,40 @@ func (d *SqlDb) CreateTemplate(tmpl db.Template) (db.Template, error) {
 		return db.Template{}, err
 	}
 
+	if err := d.verifyTemplateExecutionEnvironment(tmpl); err != nil {
+		return db.Template{}, err
+	}
+
 	tmpl.ApplyLegacyEnvironmentField()
 
 	query, args, err := sq.Insert("project__template").
 		SetMap(map[string]any{
-			"project_id":                    tmpl.ProjectID,
-			"inventory_id":                  tmpl.InventoryID,
-			"repository_id":                 tmpl.RepositoryID,
-			"name":                          tmpl.Name,
-			"playbook":                      tmpl.Playbook,
-			"working_directory":             tmpl.WorkingDirectory,
-			"arguments":                     tmpl.Arguments,
-			"allow_override_args_in_task":   tmpl.AllowOverrideArgsInTask,
-			"description":                   tmpl.Description,
-			"`type`":                        tmpl.Type,
-			"start_version":                 tmpl.StartVersion,
-			"build_template_id":             tmpl.BuildTemplateID,
-			"view_id":                       tmpl.ViewID,
-			"autorun":                       tmpl.Autorun,
-			"survey_vars":                   db.ObjectToJSON(tmpl.SurveyVars),
-			"suppress_success_alerts":       tmpl.SuppressSuccessAlerts,
-			"suppress_error_alerts":         tmpl.SuppressErrorAlerts,
-			"app":                           tmpl.App,
-			"git_branch":                    tmpl.GitBranch,
-			"runner_tag":                    tmpl.RunnerTag,
-			"task_params":                   tmpl.TaskParams,
-			"allow_override_branch_in_task": tmpl.AllowOverrideBranchInTask,
-			"allow_parallel_tasks":          tmpl.AllowParallelTasks,
-			"jwt_params":                    tmpl.JWTParams,
-			"executor_image":                tmpl.NormalizedExecutorImage(),
+			"project_id":                     tmpl.ProjectID,
+			"inventory_id":                   tmpl.InventoryID,
+			"repository_id":                  tmpl.RepositoryID,
+			"name":                           tmpl.Name,
+			"playbook":                       tmpl.Playbook,
+			"working_directory":              tmpl.WorkingDirectory,
+			"arguments":                      tmpl.Arguments,
+			"allow_override_args_in_task":    tmpl.AllowOverrideArgsInTask,
+			"description":                    tmpl.Description,
+			"`type`":                         tmpl.Type,
+			"start_version":                  tmpl.StartVersion,
+			"build_template_id":              tmpl.BuildTemplateID,
+			"view_id":                        tmpl.ViewID,
+			"autorun":                        tmpl.Autorun,
+			"survey_vars":                    db.ObjectToJSON(tmpl.SurveyVars),
+			"suppress_success_alerts":        tmpl.SuppressSuccessAlerts,
+			"suppress_error_alerts":          tmpl.SuppressErrorAlerts,
+			"app":                            tmpl.App,
+			"git_branch":                     tmpl.GitBranch,
+			"runner_tag":                     tmpl.RunnerTag,
+			"task_params":                    tmpl.TaskParams,
+			"allow_override_branch_in_task":  tmpl.AllowOverrideBranchInTask,
+			"allow_parallel_tasks":           tmpl.AllowParallelTasks,
+			"jwt_params":                     tmpl.JWTParams,
+			"execution_environment_id":       tmpl.ExecutionEnvironmentID,
+			"execution_environment_disabled": tmpl.ExecutionEnvironmentDisabled,
 		}).
 		ToSql()
 	if err != nil {
@@ -131,32 +136,37 @@ func (d *SqlDb) UpdateTemplate(tmpl db.Template) error {
 		return err
 	}
 
+	if err := d.verifyTemplateExecutionEnvironment(tmpl); err != nil {
+		return err
+	}
+
 	query, args, err := sq.Update("project__template").
 		SetMap(map[string]any{
-			"inventory_id":                  tmpl.InventoryID,
-			"repository_id":                 tmpl.RepositoryID,
-			"name":                          tmpl.Name,
-			"playbook":                      tmpl.Playbook,
-			"working_directory":             tmpl.WorkingDirectory,
-			"arguments":                     tmpl.Arguments,
-			"allow_override_args_in_task":   tmpl.AllowOverrideArgsInTask,
-			"description":                   tmpl.Description,
-			"`type`":                        tmpl.Type,
-			"start_version":                 tmpl.StartVersion,
-			"build_template_id":             tmpl.BuildTemplateID,
-			"view_id":                       tmpl.ViewID,
-			"autorun":                       tmpl.Autorun,
-			"survey_vars":                   db.ObjectToJSON(tmpl.SurveyVars),
-			"suppress_success_alerts":       tmpl.SuppressSuccessAlerts,
-			"suppress_error_alerts":         tmpl.SuppressErrorAlerts,
-			"app":                           tmpl.App,
-			"`git_branch`":                  tmpl.GitBranch,
-			"task_params":                   tmpl.TaskParams,
-			"runner_tag":                    tmpl.RunnerTag,
-			"allow_override_branch_in_task": tmpl.AllowOverrideBranchInTask,
-			"allow_parallel_tasks":          tmpl.AllowParallelTasks,
-			"jwt_params":                    tmpl.JWTParams,
-			"executor_image":                tmpl.NormalizedExecutorImage(),
+			"inventory_id":                   tmpl.InventoryID,
+			"repository_id":                  tmpl.RepositoryID,
+			"name":                           tmpl.Name,
+			"playbook":                       tmpl.Playbook,
+			"working_directory":              tmpl.WorkingDirectory,
+			"arguments":                      tmpl.Arguments,
+			"allow_override_args_in_task":    tmpl.AllowOverrideArgsInTask,
+			"description":                    tmpl.Description,
+			"`type`":                         tmpl.Type,
+			"start_version":                  tmpl.StartVersion,
+			"build_template_id":              tmpl.BuildTemplateID,
+			"view_id":                        tmpl.ViewID,
+			"autorun":                        tmpl.Autorun,
+			"survey_vars":                    db.ObjectToJSON(tmpl.SurveyVars),
+			"suppress_success_alerts":        tmpl.SuppressSuccessAlerts,
+			"suppress_error_alerts":          tmpl.SuppressErrorAlerts,
+			"app":                            tmpl.App,
+			"`git_branch`":                   tmpl.GitBranch,
+			"task_params":                    tmpl.TaskParams,
+			"runner_tag":                     tmpl.RunnerTag,
+			"allow_override_branch_in_task":  tmpl.AllowOverrideBranchInTask,
+			"allow_parallel_tasks":           tmpl.AllowParallelTasks,
+			"jwt_params":                     tmpl.JWTParams,
+			"execution_environment_id":       tmpl.ExecutionEnvironmentID,
+			"execution_environment_disabled": tmpl.ExecutionEnvironmentDisabled,
 		}).
 		Where(sq.Eq{
 			"id":         tmpl.ID,
@@ -312,7 +322,8 @@ func (d *SqlDb) getTemplates(
 		"pt.allow_override_branch_in_task",
 		"pt.allow_parallel_tasks",
 		"pt.jwt_params",
-		"pt.executor_image",
+		"pt.execution_environment_id",
+		"pt.execution_environment_disabled",
 		"pt.suppress_success_alerts",
 		"pt.suppress_error_alerts",
 		"(SELECT `id` FROM `task` WHERE template_id = pt.id ORDER BY `id` DESC LIMIT 1) last_task_id",

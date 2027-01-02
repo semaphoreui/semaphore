@@ -145,14 +145,13 @@ Las tareas de esta plantilla se ejecutan solo en un ejecutor que lleva esta etiq
 servidor pudiera ejecutarlas por sí mismo. La etiqueta tiene prioridad sobre la etiqueta del
 ejecutor del inventario. Deje el campo vacío para usar la etiqueta del inventario, o ninguna.
 
-## Executor image {#templateForm-executorImage}
+## Execution environment {#templateForm-executionEnvironment}
 
-La imagen de contenedor que el ejecutor inicia para las tareas de esta plantilla, por ejemplo
-`semaphoreui/job:latest`. Deje el campo vacío para usar la imagen de la configuración del ejecutor.
+La imagen de contenedor en la que se ejecutan las tareas de esta plantilla. **Default** toma el
+entorno predeterminado del proyecto. **Do not use** lo ignora.
 
-Solo los ejecutores Docker y Kubernetes ejecutan las tareas en un contenedor, por lo que el campo
-solo está habilitado cuando uno de ellos está disponible. Una tarea que se ejecuta sin contenedor lo
-ignora.
+Una tarea con entorno se ejecuta solo en un ejecutor con Docker o Kubernetes y nunca directamente
+en un host. Los entornos se gestionan en la página **Execution Environments**.
 
 ## Variables de Encuesta {#surveyVars}
 

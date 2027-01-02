@@ -192,6 +192,9 @@ func (t *RemoteJob) logDispatchFailure(message string) {
 	runningTasks := countRunningTasksByRunner(t.taskPool.state.RunningRange())
 	for _, r := range runners {
 		reason := runnerExclusionReason(r, t.RunnerTag, now, offlineTimeout, runningTasks[r.ID])
+		if reason == "" && t.Task.InExecutionEnvironment() && !r.MayRunContainers() {
+			reason = "no_container_executor"
+		}
 		runnerLog := dispatchLog.WithField("runner_id", r.ID)
 		if reason == "" {
 			runnerLog.Debug("Runner passes dispatch filters")
@@ -202,6 +205,10 @@ func (t *RemoteJob) logDispatchFailure(message string) {
 }
 
 func (t *RemoteJob) Run(username string, incomingVersion *string, alias string) (err error) {
+	if t.Task.InExecutionEnvironment() && !t.taskPool.containerExecutors {
+		return noContainerExecutorsError(t.Task)
+	}
+
 	tsk, err := t.taskPool.GetTask(t.Task.ID)
 
 	if err != nil {
@@ -237,6 +244,13 @@ func (t *RemoteJob) Run(username string, incomingVersion *string, alias string) 
 
 	runners = append(runners, shuffleRunners(projectRunners)...)
 	runners = append(runners, shuffleRunners(globalRunners)...)
+
+	if t.Task.InExecutionEnvironment() {
+		if runners = containerRunners(runners); len(runners) == 0 {
+			t.logDispatchFailure("No runner matches the execution environment")
+			return noContainerRunnerError(t.Task, t.RunnerTag)
+		}
+	}
 
 	if len(runners) == 0 {
 		t.logDispatchFailure("No runners matched dispatch filters")

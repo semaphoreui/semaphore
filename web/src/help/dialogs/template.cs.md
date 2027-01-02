@@ -139,13 +139,13 @@ Zobrazí se, když jsou k dispozici runnery projektu.
 sám. Tag přepisuje tag runneru inventáře. Ponechte pole prázdné, chcete-li použít tag inventáře,
 nebo žádný.
 
-## Executor image {#templateForm-executorImage}
+## Execution environment {#templateForm-executionEnvironment}
 
-Image kontejneru, který runner spouští pro úlohy této šablony, například
-`semaphoreui/job:latest`. Ponechte pole prázdné, chcete-li použít image z konfigurace runneru.
+Image kontejneru, ve kterém běží úlohy této šablony. **Default** převezme výchozí prostředí
+projektu. **Do not use** ho ignoruje.
 
-Úlohy v kontejneru spouštějí pouze executory Docker a Kubernetes, takže pole je aktivní jen
-tehdy, když je jeden z nich k dispozici. Úloha, která běží bez kontejneru, ho ignoruje.
+Úloha s prostředím běží jen na runneru s executorem Docker nebo Kubernetes a nikdy přímo na
+hostiteli. Prostředí se spravují na stránce **Execution Environments**.
 
 ## Vstupní proměnné {#surveyVars}
 

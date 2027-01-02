@@ -144,13 +144,13 @@ As tarefas deste modelo são executadas apenas num executor que tenha esta tag, 
 próprio servidor as poderia executar. A tag tem prioridade sobre a tag de executor do inventário.
 Deixe o campo vazio para utilizar a tag do inventário, ou nenhuma.
 
-## Executor image {#templateForm-executorImage}
+## Execution environment {#templateForm-executionEnvironment}
 
-A imagem de contentor que o executor inicia para as tarefas deste modelo, por exemplo
-`semaphoreui/job:latest`. Deixe o campo vazio para utilizar a imagem da configuração do executor.
+A imagem de contentor em que as tarefas deste modelo são executadas. **Default** usa o ambiente
+predefinido do projeto. **Do not use** ignora-o.
 
-Apenas os executores Docker e Kubernetes executam tarefas num contentor, pelo que o campo só fica
-ativo quando um deles está disponível. Uma tarefa executada sem contentor ignora-o.
+Uma tarefa com ambiente só é executada num executor com Docker ou Kubernetes e nunca diretamente
+num anfitrião. Os ambientes são geridos na página **Execution Environments**.
 
 ## Variáveis de Pesquisa {#surveyVars}
 

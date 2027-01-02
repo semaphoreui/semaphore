@@ -13,6 +13,7 @@ import (
 	"github.com/semaphoreui/semaphore/pkg/metrics"
 	"github.com/semaphoreui/semaphore/pkg/random"
 	"github.com/semaphoreui/semaphore/pkg/tz"
+	proFeatures "github.com/semaphoreui/semaphore/pro/pkg/features"
 	"github.com/semaphoreui/semaphore/pro/pkg/stage_parsers"
 	"github.com/semaphoreui/semaphore/pro_interfaces"
 	"github.com/semaphoreui/semaphore/services/audit"
@@ -94,6 +95,9 @@ type TaskPool struct {
 	workflowRepo db.WorkflowManager
 	// auditRecorder is injected after construction, nil means no audit.
 	auditRecorder audit.Recorder
+	// containerExecutors is whether the runners of this build can run tasks in containers; without
+	// them a task with an execution environment fails.
+	containerExecutors bool
 	// stop signals the background loops started by Run to exit. Closing it (via
 	// Stop) terminates the runner-task reconcile loop and Run's own select.
 	// Channels are used rather than sync.WaitGroup/sync.Once because TaskPool is
@@ -133,6 +137,7 @@ func CreateTaskPool(
 		signer:                 signer,
 		metrics:                appMetrics,
 		repoLock:               &KeyLock{},
+		containerExecutors:     proFeatures.ContainerExecutors(),
 		stop:                   make(chan struct{}),
 		reconcileDone:          make(chan struct{}),
 	}
@@ -710,11 +715,7 @@ func (p *TaskPool) hydrateTaskRunner(taskID int, projectID int) (*TaskRunner, er
 
 	// set the appropriate job handler for consistency (not run)
 	var job Job
-	if util.Config.IsUseRemoteRunner() || tr.Template.RunnerTag != nil || tr.Inventory.RunnerTag != nil {
-		tag := tr.Template.RunnerTag
-		if tag == nil {
-			tag = tr.Inventory.RunnerTag
-		}
+	if tag, remote := tr.remoteRunner(); remote {
 		job = &RemoteJob{RunnerTag: tag, Task: tr.Task, taskPool: p}
 	} else {
 		app := db_lib.CreateApp(tr.Template, tr.Repository, tr.Inventory, tr)
@@ -1245,6 +1246,11 @@ func (p *TaskPool) AddFailedTask(taskObj db.Task, userID *int, username string, 
 		return
 	}
 
+	// The task has failed already, so an environment that is gone is no reason to lose it.
+	if envErr := p.applyExecutionEnvironment(&taskObj, tpl); envErr != nil {
+		lines = append(lines, "Error: "+envErr.Error())
+	}
+
 	newTask, err = p.store.CreateTask(taskObj, util.Config.MaxTasksPerTemplate)
 	if err != nil {
 		return
@@ -1312,6 +1318,10 @@ func (p *TaskPool) AddTaskFrom(
 		taskObj.CommitHash = nil
 	}
 
+	if err = p.applyExecutionEnvironment(&taskObj, tpl); err != nil {
+		return
+	}
+
 	if tpl.Type == db.TemplateBuild { // get next version for TaskRunner if it is a Build
 		var builds []db.TaskWithTpl
 		builds, err = p.store.GetTemplateTasks(tpl.ProjectID, tpl.ID, db.RetrieveQueryParams{Count: 1})
@@ -1368,15 +1378,7 @@ func (p *TaskPool) AddTaskFrom(
 
 	var job Job
 
-	if util.Config.IsUseRemoteRunner() ||
-		taskRunner.Template.RunnerTag != nil ||
-		taskRunner.Inventory.RunnerTag != nil {
-
-		tag := taskRunner.Template.RunnerTag
-		if tag == nil {
-			tag = taskRunner.Inventory.RunnerTag
-		}
-
+	if tag, remote := taskRunner.remoteRunner(); remote {
 		job = &RemoteJob{
 			RunnerTag: tag,
 			Task:      taskRunner.Task,

@@ -2,6 +2,8 @@ package runners
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -211,4 +213,56 @@ func TestHydrateJobAccessKeys_McpTokenNotSent(t *testing.T) {
 	hydrateJobAccessKeys(&jobData, map[int]db.AccessKey{})
 
 	assert.Empty(t, jobData.Inventory.McpServers[0].Token)
+}
+
+type containerExecutorFake struct {
+	tasks.Executor
+	credential *db.LoginPassword
+}
+
+func (e *containerExecutorFake) SetRegistryCredential(credential *db.LoginPassword) {
+	e.credential = credential
+}
+
+func TestSetExecutionEnvironment(t *testing.T) {
+	inside := db.Task{}
+	inside.SetExecutionEnvironment(&db.ExecutionEnvironment{ID: 1, Name: "ansible", Image: "alpine"})
+	keys := map[int]db.AccessKey{4: {ID: 4, LoginPassword: db.LoginPassword{Login: "robot", Password: "secret"}}}
+
+	tests := []struct {
+		name     string
+		executor tasks.Executor
+		job      JobData
+		login    string
+		wantErr  string
+	}{
+		{"no environment on the host", &tasks.LocalExecutor{}, JobData{}, "", ""},
+		{"an environment on the host", &tasks.LocalExecutor{}, JobData{Task: inside}, "", "can not run tasks in containers"},
+		{"an anonymous pull", &containerExecutorFake{}, JobData{Task: inside}, "", ""},
+		{"a pull with a credential", &containerExecutorFake{}, JobData{Task: inside, AccessKeys: keys, RegistryKeyID: new(4)}, "robot", ""},
+		{"a credential that was not sent", &containerExecutorFake{}, JobData{Task: inside, RegistryKeyID: new(4)}, "", "did not send the registry credential"},
+		{"an image that was not sent", &containerExecutorFake{}, JobData{Task: db.Task{ExecutionEnvironmentID: new(1)}}, "", "did not send the image"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := setExecutionEnvironment(tt.executor, tt.job)
+			if tt.wantErr != "" {
+				assert.ErrorContains(t, err, tt.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			if fake, ok := tt.executor.(*containerExecutorFake); ok && tt.login != "" {
+				require.NotNil(t, fake.credential)
+				assert.Equal(t, tt.login, fake.credential.Login)
+			}
+		})
+	}
+}
+
+func TestSetCommonHeaders_ReportsTheExecutor(t *testing.T) {
+	initConfig(t)
+	util.Config.Runner.Executor = &util.ExecutorConfig{Type: util.ExecutorTypeDocker}
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	(&JobPool{}).setCommonHeaders(req)
+	assert.Equal(t, "docker", req.Header.Get("X-Runner-Executor"))
 }

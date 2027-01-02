@@ -559,6 +559,12 @@ func integrationHistoryEnabled() bool {
 	return proFeatures.GetFeatures(&db.User{}, "").IntegrationHistory
 }
 
+// executionEnvironmentsEnabled reports whether the server under test lets the test user create and change
+// execution environments: like the call history, only with an active PRO plan.
+func executionEnvironmentsEnabled() bool {
+	return proFeatures.GetFeatures(&db.User{}, "").ExecutionEnvironments
+}
+
 // HELPERS
 var randSetup = false
 

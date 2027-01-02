@@ -142,14 +142,13 @@ I compiti di questo modello vengono eseguiti solo su un esecutore che ha questo 
 server potrebbe eseguirli da sé. Il tag sovrascrive il tag esecutore dell'inventario. Lascia il campo
 vuoto per usare il tag dell'inventario, o nessuno.
 
-## Executor image {#templateForm-executorImage}
+## Execution environment {#templateForm-executionEnvironment}
 
-L'immagine del container che l'esecutore avvia per i compiti di questo modello, ad esempio
-`semaphoreui/job:latest`. Lascia il campo vuoto per usare l'immagine della configurazione
-dell'esecutore.
+L'immagine di container in cui girano i compiti di questo modello. **Default** prende l'ambiente
+predefinito del progetto. **Do not use** lo ignora.
 
-Solo gli executor Docker e Kubernetes eseguono i compiti in un container, quindi il campo è attivo
-solo quando uno di essi è disponibile. Un compito eseguito senza container lo ignora.
+Un compito con un ambiente gira solo su un esecutore con Docker o Kubernetes e mai direttamente su
+un host. Gli ambienti si gestiscono nella pagina **Execution Environments**.
 
 ## Variabili del sondaggio {#surveyVars}
 

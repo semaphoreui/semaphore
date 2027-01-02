@@ -20,6 +20,8 @@ func (d *SqlDb) CreateProject(project db.Project) (newProject db.Project, err er
 
 	newProject = project
 	newProject.ID = insertId
+	// An environment belongs to its project, so a new project has none.
+	newProject.DefaultExecutionEnvironmentID = nil
 	return
 }
 
@@ -109,6 +111,8 @@ func (d *SqlDb) DeleteProject(projectID int) error {
 		"delete from project__endpoint where project_id=?",
 		"delete from project__workflow_run where project_id=?",
 		"delete from project__template where project_id=?",
+		// Next to the templates, the default of the project holds an environment.
+		"update project set default_execution_environment_id=null where id=?",
 		"delete from project__template_role where project_id=?",
 		"delete from project__workflow_role where project_id=?",
 		"delete from project__invite where project_id=?",
@@ -125,6 +129,7 @@ func (d *SqlDb) DeleteProject(projectID int) error {
 		// The restriction stays, so deleting a key on its own still reports the
 		// mappings using it.
 		"delete from project__host_config where project_id=?",
+		"delete from project__execution_environment where project_id=?",
 		"delete from access_key where project_id=?",
 	}
 
@@ -148,12 +153,17 @@ func (d *SqlDb) DeleteProject(projectID int) error {
 }
 
 func (d *SqlDb) UpdateProject(project db.Project) error {
+	if err := d.verifyExecutionEnvironmentScope(project.ID, project.DefaultExecutionEnvironmentID); err != nil {
+		return err
+	}
+
 	_, err := d.exec(
-		"update project set name=?, alert=?, alert_chat=?, max_parallel_tasks=? where id=?",
+		"update project set name=?, alert=?, alert_chat=?, max_parallel_tasks=?, default_execution_environment_id=? where id=?",
 		project.Name,
 		project.Alert,
 		project.AlertChat,
 		project.MaxParallelTasks,
+		project.DefaultExecutionEnvironmentID,
 		project.ID)
 	return err
 }

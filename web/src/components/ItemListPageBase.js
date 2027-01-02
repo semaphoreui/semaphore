@@ -83,6 +83,25 @@ export default {
       await this.loadItems();
     },
 
+    // Whether the references keep the item from being deleted. Some answers list only what goes
+    // with the item (the matchers of an integration) or what it is part of (the integration of a
+    // matcher). They lack the lists read first here, which throws: askDeleteItem then asks to
+    // confirm the deletion.
+    isReferenced(refs) {
+      return refs.templates.length > 0
+        || refs.repositories.length > 0
+        || refs.inventories.length > 0
+        || refs.access_keys.length > 0
+        || refs.schedules.length > 0
+        || (refs.host_configs || []).length > 0
+        || (refs.integrations || []).length > 0
+        || (refs.integration_groups || []).length > 0
+        || (refs.endpoints || []).length > 0
+        || (refs.inventory_sources || []).length > 0
+        || (refs.environments || []).length > 0
+        || (refs.execution_environments || []).length > 0;
+    },
+
     async askDeleteItem(itemId) {
       this.itemId = itemId;
 
@@ -93,17 +112,7 @@ export default {
           responseType: 'json',
         })).data;
 
-        if (this.itemRefs.templates.length > 0
-          || this.itemRefs.repositories.length > 0
-          || this.itemRefs.inventories.length > 0
-          || this.itemRefs.access_keys.length > 0
-          || this.itemRefs.schedules.length > 0
-          || (this.itemRefs.host_configs || []).length > 0
-          || (this.itemRefs.integrations || []).length > 0
-          || (this.itemRefs.integration_groups || []).length > 0
-          || (this.itemRefs.endpoints || []).length > 0
-          || (this.itemRefs.inventory_sources || []).length > 0
-          || (this.itemRefs.environments || []).length > 0) {
+        if (this.isReferenced(this.itemRefs)) {
           this.itemRefsDialog = true;
           return;
         }

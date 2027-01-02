@@ -18,6 +18,12 @@ skip: newProject-demo
 
 將此欄位留空或設為 `0`，表示專案本身不設上限。無論哪種情況，由管理員設定的整個伺服器的上限都會適用。
 
+## Default execution environment {#newProject-defaultExecutionEnvironment}
+
+選擇維持為 **Default** 的範本，其任務使用此環境。選擇 **Not set** 時，這些任務不使用環境執行。
+
+此欄位列出此專案的環境，這些環境在 **Execution Environments** 頁面中管理。僅當伺服器的方案包含環境時才會顯示。
+
 ## Telegram 聊天 ID {#newProject-tg}
 
 選填。接收此專案警報的 Telegram 聊天室。若此欄位為空，警報會傳送到為整個伺服器設定的聊天室。

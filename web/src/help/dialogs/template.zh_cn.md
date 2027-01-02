@@ -114,11 +114,11 @@ skip: surveyVarDialog-name, surveyVarDialog-title, surveyVarDialog-description, 
 此模板的任务只在带有此标签的运行器上运行，即使服务器本身可以运行它们。此标签会覆盖库存的运行器标签。将此字段留空则使用库存的标签，
 或者不使用标签。
 
-## 执行器镜像 {#templateForm-executorImage}
+## Execution environment {#templateForm-executionEnvironment}
 
-运行器为此模板的任务启动的容器镜像，例如 `semaphoreui/job:latest`。将此字段留空则使用运行器配置中的镜像。
+运行此模板任务的容器镜像。**Default** 使用项目的默认环境。**Do not use** 忽略该默认环境。
 
-只有 Docker 和 Kubernetes 执行器会在容器中运行任务，因此只有当其中之一可用时此字段才会启用。不在容器中运行的任务会忽略它。
+带有环境的任务只在使用 Docker 或 Kubernetes 执行器的运行器上运行，绝不会直接在主机上运行。环境在 **Execution Environments** 页面中管理。
 
 ## 调查变量 {#surveyVars}
 

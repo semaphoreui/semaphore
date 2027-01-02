@@ -142,15 +142,13 @@ Taken van dit sjabloon draaien alleen op een runner met deze tag, ook wanneer de
 zou kunnen uitvoeren. De tag gaat voor de runner tag van de inventaris. Laat het veld leeg om de
 tag van de inventaris te gebruiken, of geen.
 
-## Executor image {#templateForm-executorImage}
+## Execution environment {#templateForm-executionEnvironment}
 
-Het container-image dat de runner start voor de taken van dit sjabloon, bijvoorbeeld
-`semaphoreui/job:latest`. Laat het veld leeg om het image uit de configuratie van de runner te
-gebruiken.
+Het container-image waarin de taken van dit sjabloon draaien. **Default** neemt de standaard van
+het project. **Do not use** negeert die.
 
-Alleen de executors Docker en Kubernetes voeren taken in een container uit, dus het veld is alleen
-ingeschakeld wanneer een van beide beschikbaar is. Een taak die zonder container draait, negeert
-het.
+Een taak met een omgeving draait alleen op een runner met de Docker- of Kubernetes-executor en
+nooit rechtstreeks op een host. Omgevingen beheert u op de pagina **Execution Environments**.
 
 ## Enquête Variabelen {#surveyVars}
 

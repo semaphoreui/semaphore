@@ -1263,13 +1263,13 @@ func resolveGitBranch(repoBranch string, template db.Template, task db.Task) str
 	return branch
 }
 
-// withEffectiveBranch settles the branch before the App is built, so the App
+// WithEffectiveBranch settles the branch before the App is built, so the App
 // and Git operations use the same branch-specific checkout directory.
 //
 // A monorepo is one checkout shared by every template on the repository's own
 // branch, so the template's branch and the task's branch are ignored there even
 // if a template still carries them from before the repository became a monorepo.
-func withEffectiveBranch(repository db.Repository, template db.Template, task db.Task) db.Repository {
+func WithEffectiveBranch(repository db.Repository, template db.Template, task db.Task) db.Repository {
 	if repository.Monorepo {
 		return repository
 	}

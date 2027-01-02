@@ -786,6 +786,14 @@ func (d *SqlDb) getObjectRefs(projectID int, objectProps db.ObjectProps, objectI
 		return
 	}
 
+	refs.ExecutionEnvironments = make([]db.ObjectReferrer, 0)
+	if objectProps.Type == db.AccessKeyProps.Type {
+		refs.ExecutionEnvironments, err = d.getObjectRefsByColumn(projectID, db.ExecutionEnvironmentProps, "registry_key_id", objectID)
+		if err != nil {
+			return
+		}
+	}
+
 	refs.InventorySources = make([]db.ObjectReferrer, 0)
 
 	// Sources go with their inventory, so only a repository and an access key are held by them.

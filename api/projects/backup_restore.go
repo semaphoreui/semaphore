@@ -11,6 +11,7 @@ import (
 	"github.com/semaphoreui/semaphore/api/helpers"
 	"github.com/semaphoreui/semaphore/db"
 	"github.com/semaphoreui/semaphore/pkg/common_errors"
+	proFeatures "github.com/semaphoreui/semaphore/pro/pkg/features"
 	"github.com/semaphoreui/semaphore/pro_interfaces"
 	"github.com/semaphoreui/semaphore/services/audit"
 	projectService "github.com/semaphoreui/semaphore/services/project"
@@ -25,10 +26,16 @@ import (
 type BackupController struct {
 	workflowStore db.WorkflowManager
 	pro           proFeatureGate
+	// The runners of this build can run tasks in execution environments.
+	containerExecutors bool
 }
 
 func NewBackupController(workflowStore db.WorkflowManager, subscription pro_interfaces.SubscriptionService) *BackupController {
-	return &BackupController{workflowStore: workflowStore, pro: newProFeatureGate(subscription)}
+	return &BackupController{
+		workflowStore:      workflowStore,
+		pro:                newProFeatureGate(subscription),
+		containerExecutors: proFeatures.ContainerExecutors(),
+	}
 }
 
 // workflowIntegrationsAllowed refuses, before anything is created, a backup
@@ -68,6 +75,31 @@ func (c *BackupController) workflowIntegrationsAllowed(w http.ResponseWriter, r 
 	}
 	if scheduleRunsWorkflow && !features.WorkflowSchedulesManagement {
 		helpers.WriteErrorStatus(w, workflowSchedulesProOnly, http.StatusForbidden)
+		return false
+	}
+	return true
+}
+
+// executionEnvironmentsAllowed refuses, before anything is created, a backup with execution
+// environments when the user lacks the feature, like the API of the environments does. The images of
+// an older file count too: they become environments. A build without container executors has no
+// plan to sell, so the backup is restored there, and a task with an environment fails until its
+// template refuses it. The answer is written on refusal.
+func (c *BackupController) executionEnvironmentsAllowed(w http.ResponseWriter, user *db.User, backup *projectService.BackupFormat) bool {
+	if !c.containerExecutors || len(backup.ExecutionEnvironments) == 0 {
+		return true
+	}
+
+	features, err := c.pro.features(user)
+	if err != nil {
+		log.WithFields(log.Fields{
+			"context": "backup_api",
+		}).WithError(err).Error("Failed to read the subscription plan")
+		helpers.WriteErrorStatus(w, "Failed to read the subscription plan", http.StatusInternalServerError)
+		return false
+	}
+	if !features.ExecutionEnvironments {
+		helpers.WriteErrorStatus(w, "The backup has execution environments, and they are not available in your plan", http.StatusForbidden)
 		return false
 	}
 	return true
@@ -168,6 +200,10 @@ func (c *BackupController) Restore(w http.ResponseWriter, r *http.Request) {
 			"context": "backup_api",
 		}).WithError(err).Error("failed to verify backup")
 		helpers.WriteErrorStatus(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if !c.executionEnvironmentsAllowed(w, user, &backup) {
 		return
 	}
 

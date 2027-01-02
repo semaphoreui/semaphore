@@ -25,7 +25,11 @@ type Features struct {
 	WorkflowSchedulesManagement bool `json:"workflow_schedules_management"`
 	DockerExecutor              bool `json:"docker_executor"`
 	K8sExecutor                 bool `json:"k8s_executor"`
-	AuditLogFilters             bool `json:"audit_log_filters"`
+	// ExecutionEnvironments lets a project define the container images its tasks run in. Without it
+	// the API refuses to create or change an environment; the ones there are keep working and can
+	// be removed.
+	ExecutionEnvironments bool `json:"execution_environments"`
+	AuditLogFilters       bool `json:"audit_log_filters"`
 	// Hosts opens the hosts registry: the hosts the tasks ran on, per project and for the whole
 	// instance. In a Pro plan only Pro users have it; in Enterprise everyone. Without it the API
 	// refuses to list or show hosts; the hosts are still recorded.

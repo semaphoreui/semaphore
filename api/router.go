@@ -117,6 +117,7 @@ func Route(
 	backupController := projects.NewBackupController(workflowStore, subscriptionService)
 	projectIntegrationController := projects.NewIntegrationController(subscriptionService)
 	projectIntegrationCallController := projects.NewIntegrationCallController(subscriptionService)
+	executionEnvironmentController := projects.NewExecutionEnvironmentController(subscriptionService)
 	scheduleController := projects.NewScheduleController(subscriptionService)
 	userController := NewUserController(subscriptionService)
 	userTokenController := newUserTokenController(util.MCPEnabled(), subscriptionService)
@@ -411,6 +412,9 @@ func Route(
 	projectUserAPI.Path("/host_configs").HandlerFunc(projects.GetHostConfigs).Methods("GET", "HEAD")
 	projectUserAPI.Path("/host_configs").HandlerFunc(projects.AddHostConfig).Methods("POST")
 
+	projectUserAPI.Path("/execution_environments").HandlerFunc(executionEnvironmentController.GetAll).Methods("GET", "HEAD")
+	projectUserAPI.Path("/execution_environments").HandlerFunc(executionEnvironmentController.Add).Methods("POST")
+
 	projectUserAPI.Path("/inventory").HandlerFunc(projects.GetInventory).Methods("GET", "HEAD")
 	projectUserAPI.Path("/inventory").HandlerFunc(projects.AddInventory).Methods("POST")
 
@@ -519,6 +523,14 @@ func Route(
 	projectHostConfigManagement.HandleFunc("/{host_config_id}", projects.GetHostConfigs).Methods("GET", "HEAD")
 	projectHostConfigManagement.HandleFunc("/{host_config_id}", projects.UpdateHostConfig).Methods("PUT")
 	projectHostConfigManagement.HandleFunc("/{host_config_id}", projects.RemoveHostConfig).Methods("DELETE")
+
+	projectExecutionEnvironmentManagement := projectUserAPI.PathPrefix("/execution_environments").Subrouter()
+	projectExecutionEnvironmentManagement.Use(executionEnvironmentController.Middleware)
+
+	projectExecutionEnvironmentManagement.HandleFunc("/{execution_environment_id}", executionEnvironmentController.Get).Methods("GET", "HEAD")
+	projectExecutionEnvironmentManagement.HandleFunc("/{execution_environment_id}/refs", executionEnvironmentController.GetRefs).Methods("GET", "HEAD")
+	projectExecutionEnvironmentManagement.HandleFunc("/{execution_environment_id}", executionEnvironmentController.Update).Methods("PUT")
+	projectExecutionEnvironmentManagement.HandleFunc("/{execution_environment_id}", executionEnvironmentController.Remove).Methods("DELETE")
 
 	projectInventoryManagement := projectUserAPI.PathPrefix("/inventory").Subrouter()
 	projectInventoryManagement.Use(projects.InventoryMiddleware)

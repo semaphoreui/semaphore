@@ -41,7 +41,7 @@
             ref="form"
             @error="onError"
             @save="onSave"
-            :system-info="systemInfo"
+            :features="(systemInfo || {}).features"
           />
         </div>
 

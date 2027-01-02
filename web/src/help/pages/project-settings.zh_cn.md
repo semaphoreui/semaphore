@@ -18,6 +18,12 @@ skip: newProject-demo
 
 将此字段留空或设为 `0`，表示项目本身不设限制。无论哪种情况，由管理员设置的整个服务器的限制都适用。
 
+## Default execution environment {#newProject-defaultExecutionEnvironment}
+
+选择保持为 **Default** 的模板，其任务使用此环境。选择 **Not set** 时，这些任务不使用环境运行。
+
+此字段列出此项目的环境，这些环境在 **Execution Environments** 页面中管理。仅当服务器的套餐包含环境时才会显示。
+
 ## Telegram 聊天 ID {#newProject-tg}
 
 可选。接收此项目警报的 Telegram 聊天。如果此字段为空，警报将发送到为整个服务器设置的聊天。

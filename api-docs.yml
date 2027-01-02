@@ -775,6 +775,14 @@ definitions:
         minimum: 0
       type:
         type: string
+      default_execution_environment_id:
+        type: integer
+        x-nullable: true
+        description: >-
+          Execution environment of the templates that choose none, except for the apps codex and
+          claude. On update, omit it to keep the
+          current one and send null to clear it; the server refuses a new default while no active
+          runner has the Docker or Kubernetes executor. Ignored on create.
       demo:
         description: Create Demo project resources?
         type: boolean
@@ -802,6 +810,12 @@ definitions:
         minimum: 0
       type:
         type: string
+      default_execution_environment_id:
+        type: integer
+        x-nullable: true
+        description: >-
+          Execution environment of the templates that choose none, except for the apps codex and
+          claude.
 
   RestoredProject:
     allOf:
@@ -1965,6 +1979,78 @@ definitions:
       ignored:
         type: integer
 
+  ExecutionEnvironment:
+    type: object
+    properties:
+      id:
+        type: integer
+      project_id:
+        type: integer
+        minimum: 1
+      name:
+        type: string
+        example: Ansible 2.18
+      description:
+        type: string
+        example: Ansible with the network collections
+      image:
+        type: string
+        example: registry.example.com/team/ansible:2.18
+        description: container image reference
+      pull_policy:
+        type: string
+        enum: [always, if-not-present, never]
+        x-nullable: true
+        description: >-
+          when the runner pulls the image; null leaves it to the configuration of the runner. An
+          explicit always or never of a Docker runner wins over this field.
+      registry_key_id:
+        type: integer
+        x-nullable: true
+        description: login with password of the same project, used to pull the image
+      project_default:
+        type: boolean
+        description: whether the project names it as its default environment
+
+  ExecutionEnvironmentRequest:
+    type: object
+    required:
+      - name
+      - image
+    properties:
+      id:
+        type: integer
+        description: on update, must equal the id in the path
+      project_id:
+        type: integer
+        minimum: 1
+      name:
+        type: string
+        example: Ansible 2.18
+      description:
+        type: string
+        example: Ansible with the network collections
+      image:
+        type: string
+        example: registry.example.com/team/ansible:2.18
+        description: container image reference
+      pull_policy:
+        type: string
+        enum: [always, if-not-present, never]
+        x-nullable: true
+        description: >-
+          when the runner pulls the image; null leaves it to the configuration of the runner. An
+          explicit always or never of a Docker runner wins over this field.
+      registry_key_id:
+        type: integer
+        x-nullable: true
+        description: login with password of the same project, used to pull the image
+      registry_key_confirmed:
+        type: boolean
+        description: >-
+          on update, required to keep the same registry_key_id when the image moves to another
+          registry; without it such a request is refused
+
   Task:
     type: object
     properties:
@@ -2014,6 +2100,20 @@ definitions:
           {"values": {"<name>": <any JSON value>}, "skipped": {"<name>": "<reason>"}}.
           Set by the server after the task succeeded with outputs; reasons are sensitive, too_large,
           invalid_name and limit. Ignored on create.
+      execution_environment_id:
+        type: integer
+        description: >-
+          Execution environment the task was created with. It may not exist any more: the task keeps
+          the name, the image and the pull policy. Set by the server, ignored on create.
+      execution_environment_name:
+        type: string
+        description: Set by the server. Ignored on create.
+      execution_environment_image:
+        type: string
+        description: Set by the server. Ignored on create.
+      execution_environment_pull_policy:
+        type: string
+        description: Set by the server. Ignored on create.
 
   AnsibleTaskParams:
     type: object
@@ -2168,6 +2268,18 @@ definitions:
         type: boolean
       task_params:
         $ref: '#/definitions/TaskPrams'
+      execution_environment_id:
+        type: integer
+        x-nullable: true
+        description: >-
+          Execution environment of the same project. Omitted or null takes the default of the project,
+          except for the apps codex and claude, which run without one.
+      execution_environment_disabled:
+        type: boolean
+        example: false
+        description: >-
+          Run without an execution environment even when the project has a default one. Cannot be
+          combined with execution_environment_id.
 
   Template:
     type: object
@@ -2242,12 +2354,17 @@ definitions:
           $ref: "#/definitions/TemplateVault"
       task_params:
         $ref: '#/definitions/TaskPrams'
-      executor_image:
-        type: string
+      execution_environment_id:
+        type: integer
+        x-nullable: true
         description: >-
-          Container image used to run the task by the Docker and Kubernetes runner
-          executors. Empty means the image configured on the runner is used.
-        example: semaphoreui/job:latest
+          Execution environment the tasks of the template run in. Empty means the default of the
+          project, or none when the project has no default or the app is codex or claude.
+      execution_environment_disabled:
+        type: boolean
+        description: >-
+          The tasks run without an execution environment even when the project has a default one.
+          Cannot be combined with execution_environment_id.
 
   TemplateSurveyVar:
     type: object
@@ -2473,6 +2590,12 @@ definitions:
         type: string
         format: date-time
         x-nullable: true
+      executor:
+        type: string
+        x-nullable: true
+        description: >-
+          Where the runner runs its tasks: local, docker or k8s, as it reported in its last poll.
+          Null when it has not reported, for example because its version is older.
       registered:
         type: boolean
         description: Whether the runner has been registered (has an auth token).
@@ -2975,6 +3098,13 @@ parameters:
     type: integer
     required: true
     x-example: 21
+  execution_environment_id:
+    name: execution_environment_id
+    description: Execution environment ID
+    in: path
+    type: integer
+    required: true
+    x-example: 32
   revision_id:
     name: revision_id
     description: workflow revision ID
@@ -5012,6 +5142,104 @@ paths:
       responses:
         204:
           description: host config deleted
+
+  /project/{project_id}/execution_environments:
+    parameters:
+      - $ref: "#/parameters/project_id"
+    get:
+      tags:
+        - project
+      summary: Get the execution environments of the project
+      responses:
+        200:
+          description: execution environments
+          schema:
+            type: array
+            items:
+              $ref: "#/definitions/ExecutionEnvironment"
+    post:
+      tags:
+        - project
+      summary: Add an execution environment (PRO)
+      parameters:
+        - name: Execution environment
+          in: body
+          required: true
+          schema:
+            $ref: "#/definitions/ExecutionEnvironmentRequest"
+      responses:
+        201:
+          description: execution environment created
+          schema:
+            $ref: "#/definitions/ExecutionEnvironment"
+        400:
+          description: invalid name, image, pull policy or registry credential
+        403:
+          description: the plan does not include execution environments
+
+  /project/{project_id}/execution_environments/{execution_environment_id}:
+    parameters:
+      - $ref: "#/parameters/project_id"
+      - $ref: "#/parameters/execution_environment_id"
+    get:
+      tags:
+        - project
+      summary: Get an execution environment
+      responses:
+        200:
+          description: execution environment
+          schema:
+            $ref: "#/definitions/ExecutionEnvironment"
+    put:
+      tags:
+        - project
+      summary: Update an execution environment (PRO)
+      parameters:
+        - name: Execution environment
+          in: body
+          required: true
+          schema:
+            $ref: "#/definitions/ExecutionEnvironmentRequest"
+      responses:
+        204:
+          description: execution environment updated
+        400:
+          description: invalid name, image, pull policy or registry credential
+        403:
+          description: the plan does not include execution environments
+    delete:
+      tags:
+        - project
+      summary: Delete an execution environment
+      responses:
+        204:
+          description: execution environment deleted
+        400:
+          description: a template uses it, or it is the default of the project
+
+  /project/{project_id}/execution_environments/{execution_environment_id}/refs:
+    parameters:
+      - $ref: "#/parameters/project_id"
+      - $ref: "#/parameters/execution_environment_id"
+    get:
+      tags:
+        - project
+      summary: Get what uses the execution environment
+      responses:
+        200:
+          description: references
+          schema:
+            type: object
+            properties:
+              templates:
+                type: array
+                items:
+                  $ref: "#/definitions/ObjectReferrer"
+              projects:
+                type: array
+                description: the project itself when the environment is its default
+                items:
+                  $ref: "#/definitions/ObjectReferrer"
 
   /project/{project_id}/inventory:
     parameters:

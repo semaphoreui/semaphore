@@ -23,6 +23,14 @@ limite attend dans la file d'attente jusqu'à ce que l'une des tâches en cours 
 Laissez le champ vide ou indiquez `0` pour ne pas fixer de limite propre au projet. La limite du
 serveur entier, définie par son administrateur, s'applique dans tous les cas.
 
+## Default execution environment {#newProject-defaultExecutionEnvironment}
+
+L'environnement des tâches dont le modèle garde le choix **Default**. Avec **Not set**, ces tâches
+s'exécutent sans environnement.
+
+Le champ propose les environnements de ce projet, qui se gèrent sur la page **Execution
+Environments**. Il n'apparaît que si l'offre du serveur les inclut.
+
 ## ID de chat Telegram {#newProject-tg}
 
 Optionnel. Le chat Telegram qui reçoit les alertes de ce projet. Lorsque le champ est vide, les

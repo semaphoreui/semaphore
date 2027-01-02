@@ -78,6 +78,15 @@ func (e *TemplateExporter) restoreValue(val EntityObject[db.Template], store db.
 		return err
 	}
 
+	// Never left out, even where a missing key is ignored: the template would run on the host.
+	if old.ExecutionEnvironmentID != nil {
+		id, mapErr := exporter.getNewKeyInt(ExecutionEnvironment, val.scope, *old.ExecutionEnvironmentID)
+		if mapErr != nil {
+			return mapErr
+		}
+		old.ExecutionEnvironmentID = &id
+	}
+
 	newObj, err := store.CreateTemplate(old)
 	if err != nil {
 		return err
@@ -95,5 +104,5 @@ func (e *TemplateExporter) exportDependsOn() []string {
 }
 
 func (e *TemplateExporter) importDependsOn() []string {
-	return []string{Project, Inventory, Environment, Repository, View}
+	return []string{Project, Inventory, Environment, Repository, View, ExecutionEnvironment}
 }
