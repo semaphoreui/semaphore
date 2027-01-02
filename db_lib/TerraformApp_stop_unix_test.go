@@ -127,7 +127,9 @@ func newPromptApp(t *testing.T, script string, onPrompt func(l *promptLogger)) (
 	dir := t.TempDir()
 	binary := filepath.Join(dir, "terraform")
 	require.NoError(t, os.WriteFile(binary, []byte("#!/bin/sh\n"+script), 0700))
-	util.Config = &util.ConfigType{Apps: map[string]util.App{"terraform": {AppPath: binary}}}
+	util.Config = &util.ConfigType{TmpPath: dir, Apps: map[string]util.App{"terraform": {AppPath: binary}}}
+	// The plan is saved there, as in a real task, which creates it beforehand.
+	require.NoError(t, os.MkdirAll(util.Config.GetProjectTmpDir(0), 0700))
 	logger := &promptLogger{onPrompt: onPrompt}
 	app := &TerraformApp{Name: "terraform", Repository: db.Repository{GitURL: dir}}
 	app.SetLogger(logger)
