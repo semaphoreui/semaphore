@@ -196,8 +196,8 @@ type RunnerK8sConfig struct {
 	// Namespace is where ephemeral task Pods are created.
 	Namespace string `json:"namespace,omitempty" default:"semaphore" env:"SEMAPHORE_RUNNER_K8S_NAMESPACE"`
 
-	// Image is the image of the build container of each task Pod. A template's
-	// Executor image overrides it.
+	// Image is the image of the build container of each task Pod. Used when the
+	// task has no execution environment.
 	Image string `json:"image,omitempty" default:"semaphoreui/job:latest" env:"SEMAPHORE_RUNNER_K8S_IMAGE"`
 
 	// HelperImage is the image of the git-clone init container that clones the repository.
@@ -236,8 +236,8 @@ type RunnerDockerConfig struct {
 	// against a remote daemon.
 	CertPath string `json:"cert_path,omitempty" env:"SEMAPHORE_RUNNER_DOCKER_CERT_PATH"`
 
-	// Image is the image of the build container of each task. A template's
-	// Executor image overrides it.
+	// Image is the image of the build container of each task. Used when the
+	// task has no execution environment.
 	Image string `json:"image,omitempty" default:"semaphoreui/job:latest" env:"SEMAPHORE_RUNNER_DOCKER_IMAGE"`
 
 	// HelperImage is the image of the transient git-clone container; it also seeds

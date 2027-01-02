@@ -119,6 +119,13 @@ func (c *RunnerController) GetRunner(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// What the runner says now, not what it said before: one that stopped reporting was replaced by
+	// an older version, which would run a task with an execution environment in another image.
+	executor := reportedExecutor(r.Header.Get("X-Runner-Executor"))
+	executorChanged := (executor == nil) != (runner.Executor == nil) ||
+		executor != nil && *executor != *runner.Executor
+	runner.Executor = executor
+
 	wasOffline := !runner.IsOnline(now, util.Config.RunnersOfflineTimeout())
 
 	if runner.CleaningRequested != nil && (runner.Touched == nil || runner.CleaningRequested.After(*runner.Touched)) {
@@ -135,6 +142,7 @@ func (c *RunnerController) GetRunner(w http.ResponseWriter, r *http.Request) {
 
 	if wasOffline ||
 		startedAtChanged ||
+		executorChanged ||
 		clearCache ||
 		runner.Touched == nil ||
 		lastTouch >= runnerTouchInterval() {
@@ -181,11 +189,29 @@ func (c *RunnerController) GetRunner(w http.ResponseWriter, r *http.Request) {
 	helpers.WriteJSON(w, http.StatusOK, data)
 }
 
+// reportedExecutor is the executor a runner names in its poll, nil for one the server does not know.
+func reportedExecutor(header string) *string {
+	switch util.ExecutorType(header) {
+	case util.ExecutorTypeLocal, util.ExecutorTypeDocker, util.ExecutorTypeKubernetes:
+		return &header
+	default:
+		return nil
+	}
+}
+
 // prepareRemoteJob builds the job for a waiting/starting task and stages it,
 // together with the task's decrypted access keys, into data. On any failure it
 // fails and finalizes the task in place, leaving data untouched, so a single
 // bad task does not abort the poll for the whole runner.
 func (c *RunnerController) prepareRemoteJob(tsk *tasks.TaskRunner, runner *db.Runner, data *runners.RunnerState) {
+	// Before any secret is read: this runner would run the task outside of its environment.
+	if err := tasks.CheckExecutionEnvironmentRunner(tsk.Task, *runner); err != nil {
+		tsk.Log("Error: " + err.Error())
+		tsk.FailDispatch()
+		c.taskPool.FinalizeRemoteTask(tsk, runner)
+		return
+	}
+
 	// Survey secret variables are stored as a task-bound encrypted
 	// access key in the shared DB, so any HA node serving this poll can
 	// deliver them. An unreadable (e.g. expired) secret fails the task
@@ -283,6 +309,26 @@ func (c *RunnerController) prepareRemoteJob(tsk *tasks.TaskRunner, runner *db.Ru
 		tsk.FailDispatch()
 		c.taskPool.FinalizeRemoteTask(tsk, runner)
 		return
+	}
+
+	registryKey, err := c.taskPool.RegistryCredential(tsk.Task)
+	if err != nil {
+		log.WithError(err).WithFields(log.Fields{
+			"runner_id": runner.ID,
+			"task_id":   tsk.Task.ID,
+			"context":   "execution_environment",
+		}).Error("failed to prepare the registry credential")
+		tsk.Log("Error: " + err.Error())
+		tsk.FailDispatch()
+		c.taskPool.FinalizeRemoteTask(tsk, runner)
+		return
+	}
+	if registryKey != nil {
+		if jobData.AccessKeys == nil {
+			jobData.AccessKeys = make(map[int]db.AccessKey)
+		}
+		jobData.AccessKeys[registryKey.ID] = *registryKey
+		jobData.RegistryKeyID = &registryKey.ID
 	}
 
 	maps.Copy(data.AccessKeys, taskKeys)

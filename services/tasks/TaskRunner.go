@@ -722,7 +722,7 @@ func (t *TaskRunner) populateDetails() error {
 		return err
 	}
 
-	t.Repository = withEffectiveBranch(t.Repository, t.Template, t.Task)
+	t.Repository = WithEffectiveBranch(t.Repository, t.Template, t.Task)
 
 	if err = t.loadHostConfigs(); err != nil {
 		return err

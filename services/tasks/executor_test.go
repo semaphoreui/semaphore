@@ -71,7 +71,7 @@ func TestWithEffectiveBranch(t *testing.T) {
 	template := db.Template{AllowOverrideBranchInTask: true}
 	task := db.Task{GitBranch: new("release")}
 
-	effective := withEffectiveBranch(repository, template, task)
+	effective := WithEffectiveBranch(repository, template, task)
 
 	assert.Equal(t, "release", effective.GitBranch)
 	assert.Equal(t, "main", repository.GitBranch)
@@ -84,10 +84,10 @@ func TestWithEffectiveBranch_MonorepoIgnoresOverrides(t *testing.T) {
 	template := db.Template{GitBranch: new("release"), AllowOverrideBranchInTask: true}
 	task := db.Task{GitBranch: new("feature")}
 
-	assert.Equal(t, "main", withEffectiveBranch(repository, template, task).GitBranch)
+	assert.Equal(t, "main", WithEffectiveBranch(repository, template, task).GitBranch)
 
 	repository.Monorepo = false
-	assert.Equal(t, "feature", withEffectiveBranch(repository, template, task).GitBranch)
+	assert.Equal(t, "feature", WithEffectiveBranch(repository, template, task).GitBranch)
 }
 
 // TestLocalExecutorImplementsExecutor is a compile-time guard: if LocalExecutor stops

@@ -30,14 +30,13 @@ func createTestTemplate(t *testing.T, store *SqlDb) (db.Project, db.Template) {
 	})
 	require.NoError(t, err)
 
-	template, err := store.CreateTemplate(db.Template{
+	template := insertPlainTemplate(t, store, db.Template{
 		Name:         "test template",
 		ProjectID:    project.ID,
 		RepositoryID: repo.ID,
 		Playbook:     "test.yml",
 		App:          db.AppBash,
 	})
-	require.NoError(t, err)
 
 	return project, template
 }

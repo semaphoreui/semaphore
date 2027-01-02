@@ -63,6 +63,15 @@ type HostsProvider interface {
 	Hosts() *string
 }
 
+// EnvironmentExecutor is implemented by executors that run a task in the container image of its
+// execution environment (db.Task.ExecutionEnvironmentImage). Any other executor is refused a task
+// that has one.
+type EnvironmentExecutor interface {
+	// SetRegistryCredential gives the login and the password the image is pulled with, nil for an
+	// anonymous pull. Called once, before Run.
+	SetRegistryCredential(credential *db.LoginPassword)
+}
+
 type Executor interface {
 	Job
 

@@ -113,10 +113,44 @@ type Task struct {
 
 	Params MapStringAnyField `db:"params" json:"params,omitempty"`
 
+	// The execution environment as it was when the task was created. Set by the server only, all
+	// of them empty for a task that runs in none.
+	ExecutionEnvironmentID         *int        `db:"execution_environment_id" json:"execution_environment_id,omitempty"`
+	ExecutionEnvironmentName       *string     `db:"execution_environment_name" json:"execution_environment_name,omitempty"`
+	ExecutionEnvironmentImage      *string     `db:"execution_environment_image" json:"execution_environment_image,omitempty"`
+	ExecutionEnvironmentPullPolicy *PullPolicy `db:"execution_environment_pull_policy" json:"execution_environment_pull_policy,omitempty"`
+
 	Artifacts *string `db:"artifacts" json:"artifacts,omitempty"`
 
 	// Limit is deprecated, use Params.Limit instead
 	Limit string `db:"-" json:"limit"`
+}
+
+// InExecutionEnvironment reports whether the task runs in a container of its execution environment
+// and never on the host of a runner or of the server.
+func (task *Task) InExecutionEnvironment() bool {
+	return task.ExecutionEnvironmentID != nil || task.ExecutionEnvironmentImage != nil
+}
+
+// SetExecutionEnvironment records the environment the task runs in, nil for none.
+func (task *Task) SetExecutionEnvironment(env *ExecutionEnvironment) {
+	task.ExecutionEnvironmentID = nil
+	task.ExecutionEnvironmentName = nil
+	task.ExecutionEnvironmentImage = nil
+	task.ExecutionEnvironmentPullPolicy = nil
+
+	if env == nil {
+		return
+	}
+
+	id, name, image := env.ID, env.Name, env.Image
+	task.ExecutionEnvironmentID = &id
+	task.ExecutionEnvironmentName = &name
+	task.ExecutionEnvironmentImage = &image
+	if env.PullPolicy != nil {
+		policy := *env.PullPolicy
+		task.ExecutionEnvironmentPullPolicy = &policy
+	}
 }
 
 func (task *Task) ExtractParams(target any) (err error) {

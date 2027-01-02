@@ -34,6 +34,18 @@ func newTemplateTestProject(t *testing.T, store *SqlDb) (projectID int, reposito
 	return project.ID, repo.ID
 }
 
+// insertPlainTemplate writes a template with the columns every version has, so that the tests of the
+// older migrations can use it: CreateTemplate writes the columns of the current schema.
+func insertPlainTemplate(t *testing.T, store *SqlDb, tpl db.Template) db.Template {
+	t.Helper()
+	id, err := store.insert("id",
+		"insert into project__template (project_id, repository_id, name, playbook, app) values (?, ?, ?, ?, ?)",
+		tpl.ProjectID, tpl.RepositoryID, tpl.Name, tpl.Playbook, tpl.App)
+	require.NoError(t, err)
+	tpl.ID = id
+	return tpl
+}
+
 func TestCreateTemplateReturnsPersistedVaultIDs(t *testing.T) {
 	store := InitConfigCreateTestStore()
 	projectID, repositoryID := newTemplateTestProject(t, store)
@@ -56,70 +68,6 @@ func TestCreateTemplateReturnsPersistedVaultIDs(t *testing.T) {
 	assert.NotZero(t, created.Vaults[0].ID)
 	assert.Equal(t, projectID, created.Vaults[0].ProjectID)
 	assert.Equal(t, created.ID, created.Vaults[0].TemplateID)
-}
-
-// TestTemplateExecutorImageRoundTrip checks project__template.executor_image is
-// written, read back, updated and cleared through the store.
-func TestTemplateExecutorImageRoundTrip(t *testing.T) {
-	store := InitConfigCreateTestStore()
-	projectID, repositoryID := newTemplateTestProject(t, store)
-
-	image := "my-registry/job:1.2"
-	created, err := store.CreateTemplate(db.Template{
-		ProjectID:     projectID,
-		RepositoryID:  repositoryID,
-		Name:          "with-image",
-		Playbook:      "site.yml",
-		ExecutorImage: &image,
-	})
-	require.NoError(t, err)
-
-	loaded, err := store.GetTemplate(projectID, created.ID)
-	require.NoError(t, err)
-	assert.Equal(t, image, *loaded.ExecutorImage)
-
-	// getTemplates() builds its own column list, so it needs asserting separately.
-	listed, err := store.GetTemplates(projectID, db.TemplateFilter{}, db.RetrieveQueryParams{})
-	require.NoError(t, err)
-	require.Len(t, listed, 1)
-	assert.Equal(t, image, *listed[0].ExecutorImage)
-
-	newImage := "my-registry/job:2.0"
-	loaded.ExecutorImage = &newImage
-	require.NoError(t, store.UpdateTemplate(loaded))
-
-	loaded, err = store.GetTemplate(projectID, created.ID)
-	require.NoError(t, err)
-	assert.Equal(t, newImage, *loaded.NormalizedExecutorImage())
-
-	// Clearing the field in the WebUI sends "", which must be stored as NULL.
-	blank := ""
-	loaded.ExecutorImage = &blank
-	require.NoError(t, store.UpdateTemplate(loaded))
-
-	loaded, err = store.GetTemplate(projectID, created.ID)
-	require.NoError(t, err)
-	assert.Nil(t, loaded.NormalizedExecutorImage())
-	assert.Empty(t, loaded.ExecutorImage)
-}
-
-// TestTemplateWithoutExecutorImage guards the common case: a template that does
-// not override the image reads back as nil rather than failing to scan NULL.
-func TestTemplateWithoutExecutorImage(t *testing.T) {
-	store := InitConfigCreateTestStore()
-	projectID, repositoryID := newTemplateTestProject(t, store)
-
-	created, err := store.CreateTemplate(db.Template{
-		ProjectID:    projectID,
-		RepositoryID: repositoryID,
-		Name:         "no-image",
-		Playbook:     "site.yml",
-	})
-	require.NoError(t, err)
-
-	loaded, err := store.GetTemplate(projectID, created.ID)
-	require.NoError(t, err)
-	assert.Nil(t, loaded.ExecutorImage)
 }
 
 // TestTemplateNameUniqueness covers the check which lets a template be referred

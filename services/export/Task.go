@@ -64,6 +64,15 @@ func (e *TaskExporter) restoreValue(val EntityObject[db.Task], store db.Store, e
 	// The recorded inventory has no foreign key and may be gone, so it is not carried over.
 	old.EffectiveInventoryID = nil
 
+	// The execution environment has none either; the task keeps its name and image.
+	if old.ExecutionEnvironmentID != nil {
+		id, mapErr := exporter.getNewKeyInt(ExecutionEnvironment, val.scope, *old.ExecutionEnvironmentID)
+		old.ExecutionEnvironmentID = &id
+		if mapErr != nil {
+			old.ExecutionEnvironmentID = nil
+		}
+	}
+
 	old.ScheduleID, err = exporter.getNewKeyIntRef(Schedule, val.scope, old.ScheduleID, e)
 	if err != nil {
 		return err
@@ -111,5 +120,5 @@ func (e *TaskExporter) exportDependsOn() []string {
 }
 
 func (e *TaskExporter) importDependsOn() []string {
-	return []string{Project, Template, Inventory, Integration, Schedule, User}
+	return []string{Project, Template, Inventory, Integration, Schedule, User, ExecutionEnvironment}
 }

@@ -7,10 +7,13 @@ import (
 )
 
 type BackupDB struct {
-	meta             db.Project
-	templates        []db.Template
-	repositories     []db.Repository
-	hostConfigs      []db.HostConfig
+	meta         db.Project
+	templates    []db.Template
+	repositories []db.Repository
+	hostConfigs  []db.HostConfig
+
+	executionEnvironments []db.ExecutionEnvironment
+
 	keys             []db.AccessKey
 	views            []db.View
 	inventories      []db.Inventory
@@ -55,8 +58,9 @@ type BackupDB struct {
 // and which source owns each host and group, 7 keeps the webhook URLs and the auth in endpoints and
 // integration groups and no longer on each integration, so an older server would restore the integrations
 // with neither, 8 carries the inventories attached to each template, which an older server would
-// restore attached to no template.
-const BackupFormatVersion = 8
+// restore attached to no template, 9 carries the execution environments, without which an older server
+// would run the templates on the host of the runner.
+const BackupFormatVersion = 9
 
 // CleanupError says the project stayed behind after a failed restore.
 type CleanupError struct {
@@ -108,18 +112,21 @@ type RestoredProject struct {
 }
 
 type BackupFormat struct {
-	Version           int                      `backup:"version"`
-	Meta              BackupMeta               `backup:"meta"`
-	Templates         []BackupTemplate         `backup:"templates"`
-	Repositories      []BackupRepository       `backup:"repositories"`
-	HostConfigs       []BackupHostConfig       `backup:"host_configs"`
-	Keys              []BackupAccessKey        `backup:"keys"`
-	Views             []BackupView             `backup:"views"`
-	Inventories       []BackupInventory        `backup:"inventories"`
-	Environments      []BackupEnvironment      `backup:"environments"`
-	Endpoints         []BackupEndpoint         `backup:"endpoints"`
-	IntegrationGroups []BackupIntegrationGroup `backup:"integration_groups"`
-	Integration       []BackupIntegration      `backup:"integrations"`
+	Version      int                `backup:"version"`
+	Meta         BackupMeta         `backup:"meta"`
+	Templates    []BackupTemplate   `backup:"templates"`
+	Repositories []BackupRepository `backup:"repositories"`
+	HostConfigs  []BackupHostConfig `backup:"host_configs"`
+	// ExecutionEnvironments of a file older than version 9 are made out of the images of its
+	// templates, see upgradeLegacyExecutorImages.
+	ExecutionEnvironments []BackupExecutionEnvironment `backup:"execution_environments"`
+	Keys                  []BackupAccessKey            `backup:"keys"`
+	Views                 []BackupView                 `backup:"views"`
+	Inventories           []BackupInventory            `backup:"inventories"`
+	Environments          []BackupEnvironment          `backup:"environments"`
+	Endpoints             []BackupEndpoint             `backup:"endpoints"`
+	IntegrationGroups     []BackupIntegrationGroup     `backup:"integration_groups"`
+	Integration           []BackupIntegration          `backup:"integrations"`
 	// IntegrationAliases are the project-level aliases of a file written
 	// before 2.21.14; upgradeLegacyIntegrations turns them into a Default
 	// endpoint.
@@ -133,6 +140,7 @@ type BackupFormat struct {
 
 type BackupMeta struct {
 	db.Project
+	DefaultExecutionEnvironment *string `backup:"default_execution_environment"`
 }
 
 type BackupEnvironment struct {
@@ -210,6 +218,12 @@ type BackupHostConfig struct {
 	SSHKey *string `backup:"ssh_key"`
 }
 
+// BackupExecutionEnvironment names its registry credential; the secret is never in a backup.
+type BackupExecutionEnvironment struct {
+	db.ExecutionEnvironment
+	RegistryKey *string `backup:"registry_key"`
+}
+
 type BackupTemplateRole struct {
 	Slug        string                   `backup:"slug"`
 	Permissions db.ProjectUserPermission `backup:"permissions"`
@@ -224,11 +238,17 @@ type BackupTemplate struct {
 	// Inventory as well.
 	Inventories []string `backup:"inventories"`
 
-	Repository    string                `backup:"repository"`
-	Environments  []string              `backup:"environments"`
-	BuildTemplate *string               `backup:"build_template"`
-	View          *string               `backup:"view"`
-	Vaults        []BackupTemplateVault `backup:"vaults"`
+	Repository    string   `backup:"repository"`
+	Environments  []string `backup:"environments"`
+	BuildTemplate *string  `backup:"build_template"`
+	View          *string  `backup:"view"`
+
+	// ExecutionEnvironment is the name of the environment the template runs in.
+	ExecutionEnvironment *string `backup:"execution_environment"`
+	// LegacyExecutorImage is the image of a template in a file older than version 9.
+	LegacyExecutorImage *string `backup:"executor_image,legacy"`
+
+	Vaults []BackupTemplateVault `backup:"vaults"`
 	//Cron          *string               `backup:"cron"`
 
 	// Deprecated: Left here for compatibility with old backups
@@ -334,6 +354,10 @@ func (e BackupAccessKey) GetName() string {
 }
 
 func (e BackupRepository) GetName() string {
+	return e.Name
+}
+
+func (e BackupExecutionEnvironment) GetName() string {
 	return e.Name
 }
 

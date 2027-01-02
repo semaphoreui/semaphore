@@ -53,8 +53,7 @@ func createLegacyUser(t *testing.T, store *SqlDb, name string) int {
 func createLegacyTemplate(t *testing.T, store *SqlDb) (int, int) {
 	t.Helper()
 	projectID, repositoryID := newTemplateTestProject(t, store)
-	template, err := store.CreateTemplate(db.Template{ProjectID: projectID, RepositoryID: repositoryID, Name: "t", Playbook: "p.yml"})
-	require.NoError(t, err)
+	template := insertPlainTemplate(t, store, db.Template{ProjectID: projectID, RepositoryID: repositoryID, Name: "t", Playbook: "p.yml"})
 	return projectID, template.ID
 }
 

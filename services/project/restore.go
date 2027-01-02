@@ -578,6 +578,90 @@ func (e BackupHostConfig) Restore(b *BackupDB) error {
 	return nil
 }
 
+// upgradeLegacyExecutorImages does to a file older than version 9 what migration 2.21.24 does to
+// the database: one environment for every distinct image of the templates. Calling it again changes
+// nothing.
+func (backup *BackupFormat) upgradeLegacyExecutorImages() {
+	environments := make(map[string]string)
+
+	for i := range backup.Templates {
+		tpl := &backup.Templates[i]
+		if tpl.LegacyExecutorImage == nil {
+			continue
+		}
+
+		image := strings.TrimSpace(*tpl.LegacyExecutorImage)
+		tpl.LegacyExecutorImage = nil
+		if image == "" || tpl.ExecutionEnvironment != nil {
+			continue
+		}
+
+		name, ok := environments[image]
+		if !ok {
+			names := make([]string, 0, len(backup.ExecutionEnvironments))
+			for _, env := range backup.ExecutionEnvironments {
+				names = append(names, env.Name)
+			}
+			name = db.ExecutionEnvironmentNameForImage(image, names)
+			environments[image] = name
+			backup.ExecutionEnvironments = append(backup.ExecutionEnvironments, BackupExecutionEnvironment{
+				ExecutionEnvironment: db.ExecutionEnvironment{Name: name, Image: image},
+			})
+		}
+		tpl.ExecutionEnvironment = &name
+	}
+}
+
+func (e BackupExecutionEnvironment) Verify(backup *BackupFormat) error {
+	if err := e.Validate(); err != nil {
+		return err
+	}
+
+	// The store refuses a second name too, but only after the project is created.
+	duplicates := 0
+	for _, other := range backup.ExecutionEnvironments {
+		if strings.EqualFold(strings.TrimSpace(other.Name), e.Name) {
+			duplicates++
+		}
+	}
+	if duplicates > 1 {
+		return fmt.Errorf("%s is duplicate", e.Name)
+	}
+
+	if e.RegistryKey == nil {
+		return nil
+	}
+
+	key := getEntryByName[BackupAccessKey](e.RegistryKey, backup.Keys)
+	if key == nil {
+		return fmt.Errorf("registry_key does not exist in keys[].name")
+	}
+
+	return e.ValidateRegistryKey(key.AccessKey)
+}
+
+func (e BackupExecutionEnvironment) Restore(b *BackupDB) error {
+	env := e.ExecutionEnvironment
+	env.ProjectID = b.meta.ID
+	env.RegistryKeyID = nil
+
+	if e.RegistryKey != nil {
+		key := findEntityByName[db.AccessKey](e.RegistryKey, b.keys)
+		if key == nil {
+			return fmt.Errorf("registry_key does not exist in keys[].name")
+		}
+		env.RegistryKeyID = &key.ID
+	}
+
+	newEnv, err := b.store.CreateExecutionEnvironment(env)
+	if err != nil {
+		return err
+	}
+
+	b.executionEnvironments = append(b.executionEnvironments, newEnv)
+	return nil
+}
+
 func (e BackupTemplate) Verify(backup *BackupFormat) error {
 	if err := verifyDuplicate[BackupTemplate](e.Name, backup.Templates); err != nil {
 		return err
@@ -598,6 +682,10 @@ func (e BackupTemplate) Verify(backup *BackupFormat) error {
 		if slices.Contains(e.Inventories[:i], name) {
 			return fmt.Errorf("inventories lists inventory %q twice", name)
 		}
+	}
+
+	if e.ExecutionEnvironment != nil && getEntryByName[BackupExecutionEnvironment](e.ExecutionEnvironment, backup.ExecutionEnvironments) == nil {
+		return fmt.Errorf("execution_environment does not exist in execution_environments[].name")
 	}
 
 	if e.VaultKey != nil && getEntryByName[BackupAccessKey](e.VaultKey, backup.Keys) == nil {
@@ -675,8 +763,18 @@ func (e BackupTemplate) Restore(b *BackupDB) error {
 		ViewID = &k.ID
 	}
 
+	var ExecutionEnvironmentID *int
+	if e.ExecutionEnvironment != nil {
+		k := findEntityByName[db.ExecutionEnvironment](e.ExecutionEnvironment, b.executionEnvironments)
+		if k == nil {
+			return fmt.Errorf("execution_environment does not exist in execution_environments[].name")
+		}
+		ExecutionEnvironmentID = &k.ID
+	}
+
 	template := e.Template
 	template.ProjectID = b.meta.ID
+	template.ExecutionEnvironmentID = ExecutionEnvironmentID
 	template.RepositoryID = RepositoryID
 	template.EnvironmentIDs = EnvironmentIDs
 	template.InventoryID = InventoryID
@@ -1075,6 +1173,16 @@ func (backup *BackupFormat) Verify() error {
 			return fmt.Errorf("error at host_configs[%d]: %s", i, err.Error())
 		}
 	}
+	backup.upgradeLegacyExecutorImages()
+	for i, o := range backup.ExecutionEnvironments {
+		if err := o.Verify(backup); err != nil {
+			return fmt.Errorf("error at execution_environments[%d]: %s", i, err.Error())
+		}
+	}
+	if backup.Meta.DefaultExecutionEnvironment != nil &&
+		getEntryByName[BackupExecutionEnvironment](backup.Meta.DefaultExecutionEnvironment, backup.ExecutionEnvironments) == nil {
+		return fmt.Errorf("error at meta: default_execution_environment does not exist in execution_environments[].name")
+	}
 	for i, o := range backup.Inventories {
 		if err := o.Verify(backup); err != nil {
 			return fmt.Errorf("error at inventories[%d]: %s", i, err.Error())
@@ -1203,6 +1311,24 @@ func (backup *BackupFormat) Restore(user db.User, store db.Store, workflowStore 
 		if err := o.Restore(&b); err != nil {
 			return nil, fmt.Errorf("error at host_configs[%d]: %w", i, err)
 		}
+	}
+
+	backup.upgradeLegacyExecutorImages()
+	for i, o := range backup.ExecutionEnvironments {
+		if err := o.Restore(&b); err != nil {
+			return nil, fmt.Errorf("error at execution_environments[%d]: %w", i, err)
+		}
+	}
+	if name := backup.Meta.DefaultExecutionEnvironment; name != nil {
+		env := findEntityByName[db.ExecutionEnvironment](name, b.executionEnvironments)
+		if env == nil {
+			return nil, fmt.Errorf("error at meta: default_execution_environment does not exist in execution_environments[].name")
+		}
+		if err = b.store.SetDefaultExecutionEnvironment(newProject.ID, &env.ID); err != nil {
+			return nil, fmt.Errorf("error at meta: %w", err)
+		}
+		newProject.DefaultExecutionEnvironmentID = &env.ID
+		b.meta = newProject
 	}
 
 	for i, o := range backup.Inventories {

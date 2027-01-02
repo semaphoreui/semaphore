@@ -23,6 +23,7 @@ const (
 	InventorySource         = "InventorySource"
 	Repository              = "Repository"
 	HostConfig              = "HostConfig"
+	ExecutionEnvironment    = "ExecutionEnvironment"
 	View                    = "View"
 	Role                    = "Role"
 	RoleMapping             = "RoleMapping"
@@ -430,6 +431,7 @@ func InitProjectExporters(mapper KeyMapper, skipTaskOutput bool, mergeExistingUs
 		Environment:             &EnvironmentExporter{},
 		Repository:              &RepositoryExporter{},
 		HostConfig:              &HostConfigExporter{},
+		ExecutionEnvironment:    &ExecutionEnvironmentExporter{},
 		SecretStorage:           &SecretStorageExporter{},
 		Inventory:               &InventoryExporter{},
 		InventoryHost:           &InventoryHostExporter{contents: contents},

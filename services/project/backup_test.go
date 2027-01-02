@@ -164,6 +164,7 @@ func TestBackup_BackupSecretStorage(t *testing.T) {
 	assert.Equal(t, `{
   "endpoints": [],
   "environments": [],
+  "execution_environments": [],
   "host_configs": [],
   "integration_groups": [],
   "integrations": [],
@@ -198,7 +199,7 @@ func TestBackup_BackupSecretStorage(t *testing.T) {
     }
   ],
   "templates": [],
-  "version": 8,
+  "version": 9,
   "views": [],
   "workflows": []
 }`, str)
@@ -252,6 +253,7 @@ func TestBackup_RestoreScheduleWithoutTaskParams(t *testing.T) {
 	// succeed and recreate the schedule, not panic.
 	payload := `{
   "environments": [],
+  "execution_environments": [],
   "integration_aliases": [],
   "integrations": [],
   "inventories": [],

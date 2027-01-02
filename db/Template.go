@@ -402,11 +402,11 @@ type Template struct {
 
 	RunnerTag *string `db:"runner_tag" json:"runner_tag,omitempty"`
 
-	// ExecutorImage overrides the container image the runner uses to run this
-	// template's tasks. Only the container-based executors (Docker, Kubernetes)
-	// honour it; the local executor ignores it. Empty/nil means "use the image
-	// from the runner configuration".
-	ExecutorImage *string `db:"executor_image" json:"executor_image,omitempty"`
+	// ExecutionEnvironmentID is the container image the tasks run in; nil takes the default of the
+	// project. A task with an environment runs only on a runner with a container executor.
+	ExecutionEnvironmentID *int `db:"execution_environment_id" json:"execution_environment_id,omitempty" backup:"-"`
+	// ExecutionEnvironmentDisabled refuses the default of the project.
+	ExecutionEnvironmentDisabled bool `db:"execution_environment_disabled" json:"execution_environment_disabled,omitempty"`
 
 	AllowOverrideBranchInTask bool `db:"allow_override_branch_in_task" json:"allow_override_branch_in_task,omitempty"`
 	//AllowOverrideEnvInTask    bool `db:"allow_override_env_in_task" json:"allow_override_env_in_task,omitempty"`
@@ -427,23 +427,6 @@ func (tpl *Template) FillParams(target any) error {
 	}
 	err = json.Unmarshal(content, target)
 	return err
-}
-
-// NormalizedExecutorImage returns the value to persist. Clearing the field in the
-// WebUI sends an empty string; storing it as NULL keeps "no override" a single
-// representation in the database.
-func (tpl *Template) NormalizedExecutorImage() *string {
-	if tpl.ExecutorImage == nil {
-		return nil
-	}
-
-	img := strings.TrimSpace(*tpl.ExecutorImage)
-
-	if img == "" {
-		return nil
-	}
-
-	return &img
 }
 
 // agentPrompt returns the prompt an agent task runs with, as it is written:

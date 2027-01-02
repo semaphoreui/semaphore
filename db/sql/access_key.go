@@ -78,6 +78,9 @@ func (d *SqlDb) UpdateAccessKey(key db.AccessKey) error {
 		if err = d.verifyHostConfigsAcceptKey(key); err != nil {
 			return err
 		}
+		if err = d.verifyExecutionEnvironmentsAcceptKey(key); err != nil {
+			return err
+		}
 	}
 
 	var args []any

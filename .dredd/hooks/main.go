@@ -142,6 +142,17 @@ func main() {
 	h.Before("project > /api/project/{project_id}/host_configs/{host_config_id} > Get a credential mapping > 200 > application/json", capabilityWrapper("host_config"))
 	h.Before("project > /api/project/{project_id}/host_configs/{host_config_id} > Update a credential mapping > 204 > application/json", capabilityWrapper("host_config"))
 	h.Before("project > /api/project/{project_id}/host_configs/{host_config_id} > Delete a credential mapping > 204 > application/json", capabilityWrapper("host_config"))
+	h.Before("project > /api/project/{project_id}/execution_environments > Get the execution environments of the project > 200 > application/json", capabilityWrapper("execution_environment"))
+	h.Before("project > /api/project/{project_id}/execution_environments/{execution_environment_id} > Get an execution environment > 200 > application/json", capabilityWrapper("execution_environment"))
+	h.Before("project > /api/project/{project_id}/execution_environments/{execution_environment_id}/refs > Get what uses the execution environment > 200 > application/json", capabilityWrapper("execution_environment"))
+	h.Before("project > /api/project/{project_id}/execution_environments/{execution_environment_id} > Delete an execution environment > 204 > application/json", capabilityWrapper("execution_environment"))
+	if executionEnvironmentsEnabled() {
+		h.Before("project > /api/project/{project_id}/execution_environments/{execution_environment_id} > Update an execution environment (PRO) > 204 > application/json", capabilityWrapper("execution_environment"))
+	} else {
+		// Creating and changing one needs a PRO plan: both the community and the PRO server answer 403 without it.
+		h.Before("project > /api/project/{project_id}/execution_environments > Add an execution environment (PRO) > 201 > application/json", skipTest)
+		h.Before("project > /api/project/{project_id}/execution_environments/{execution_environment_id} > Update an execution environment (PRO) > 204 > application/json", skipTest)
+	}
 
 	h.Before("inventory > /api/project/{project_id}/inventory > create inventory > 201 > application/json", capabilityWrapper("inventory"))
 	h.Before("inventory > /api/project/{project_id}/inventory/{inventory_id} > Get inventory > 200 > application/json", capabilityWrapper("inventory"))

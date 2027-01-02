@@ -187,10 +187,12 @@ func (p *JobPool) taskOutputs(t *job, running *runningJob) *string {
 }
 
 // setCommonHeaders sets the headers every runner→server request carries:
-// the auth token and the process start time (restart detection).
+// the auth token, the process start time (restart detection) and where the runner
+// runs its tasks (execution environments).
 func (p *JobPool) setCommonHeaders(req *http.Request) {
 	req.Header.Set("X-Runner-Token", util.Config.Runner.Token)
 	req.Header.Set("X-Runner-Started-At", p.startedAt.UTC().Format(time.RFC3339))
+	req.Header.Set("X-Runner-Executor", string(resolveExecutorType(util.Config.Runner.Executor)))
 }
 
 // addRunningJob registers a running job under the lock.
