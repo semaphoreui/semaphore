@@ -88,6 +88,10 @@ type LocalAppInstallingArgs struct {
 	Installer       AccessKeyInstaller
 	// GalaxyServer is the only server collections are installed from; nil leaves the choice to ansible.cfg.
 	GalaxyServer *GalaxyServer
+	// InitArgs are the template and task args of terraform init; other apps ignore them.
+	InitArgs []string
+	// StopCh is closed when the task is stopped.
+	StopCh <-chan struct{}
 }
 
 type GalaxyServer struct {

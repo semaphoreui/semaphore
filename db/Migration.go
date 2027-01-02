@@ -172,6 +172,7 @@ func GetMigrations(dialect string) []Migration {
 		{Version: "2.21.19"},
 		{Version: "2.21.20"},
 		{Version: "2.21.21"},
+		{Version: "2.21.22"},
 	}
 
 	return append(initScripts, commonScripts...)
